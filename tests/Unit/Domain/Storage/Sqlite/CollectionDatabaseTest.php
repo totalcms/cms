@@ -137,7 +137,7 @@ it('adds a column when the layout gains a property, without a rebuild', function
 	$reopened->upsert(['id' => 'b', 'subtitle' => 'Sub']);
 	expect($reopened->get('b')['subtitle'])->toBe('Sub');
 	$reopened->close();
-})->todo();
+});
 
 it('needs a rebuild when a column changes kind', function (): void {
 	$this->db->beginRebuild();
@@ -149,7 +149,7 @@ it('needs a rebuild when a column changes kind', function (): void {
 
 	expect($reopened->needsRebuild())->toBeTrue();
 	$reopened->close();
-})->todo();
+});
 
 it('still reads a row whose column holds text of the old kind', function (): void {
 	$this->db->upsert(['id' => 'a', 'title' => 'plain text']);

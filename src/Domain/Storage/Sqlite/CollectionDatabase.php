@@ -33,8 +33,19 @@ final class CollectionDatabase
 
 	private readonly TableSync $sync;
 
+	/** Rows a rebuild writes in one transaction. */
+	private const int REBUILD_BATCH = 500;
+
 	/** A column holds values of another kind than the layout gives it. */
 	private bool $kindChanged = false;
+
+	/**
+	 * Objects waiting to be written to the rebuild table; null when no
+	 * rebuild is under way.
+	 *
+	 * @var list<array<string,mixed>>|null
+	 */
+	private ?array $rebuild = null;
 
 	public function __construct(
 		string $path,
@@ -174,6 +185,82 @@ final class CollectionDatabase
 		return (int)$this->sync->meta($this->connection, 'builtAt');
 	}
 
+	/**
+	 * Start a rebuild: an empty second table with the current layout. A
+	 * table left by a rebuild that never finished is dropped.
+	 *
+	 * Readers and writers keep using the live table until finishRebuild().
+	 * A database file is never replaced: another process may have it open
+	 * with a WAL file, and a new database beside an old WAL file is corrupt.
+	 */
+	public function beginRebuild(): void
+	{
+		$this->connection->transaction(function (): void {
+			$this->connection->exec('DROP TABLE IF EXISTS ' . TableSync::REBUILD_TABLE);
+			$this->sync->createTable($this->connection, TableSync::REBUILD_TABLE);
+		});
+
+		$this->rebuild = [];
+	}
+
+	/**
+	 * Add an object to the rebuild. Rows are written in batches, each in a
+	 * short transaction of its own: the write lock is held while rows are
+	 * inserted, never while the caller reads the next object file.
+	 *
+	 * @param array<string,mixed> $object
+	 */
+	public function addToRebuild(array $object): void
+	{
+		if ($this->rebuild === null) {
+			throw new \LogicException('addToRebuild() needs beginRebuild() first.');
+		}
+
+		$this->rebuild[] = $object;
+
+		if (count($this->rebuild) >= self::REBUILD_BATCH) {
+			$this->flushRebuild();
+		}
+	}
+
+	/**
+	 * Take an object out of the rebuild: it was deleted while the rebuild
+	 * was reading.
+	 */
+	public function removeFromRebuild(string $id): void
+	{
+		$this->flushRebuild();
+		$this->connection->run(sprintf('DELETE FROM %s WHERE "id" = ?', TableSync::REBUILD_TABLE), [$id]);
+	}
+
+	/**
+	 * Swap the rebuilt table in. One transaction drops the live table,
+	 * renames the new one into its place, recreates the SQL indexes and
+	 * records the layout, so a reader sees the old rows or the new ones and
+	 * nothing in between.
+	 *
+	 * @return int the number of rows in the table
+	 */
+	public function finishRebuild(): int
+	{
+		$this->flushRebuild();
+
+		$this->connection->transaction(function (): void {
+			$this->connection->exec('DROP TABLE ' . TableSync::TABLE);
+			$this->connection->exec(sprintf('ALTER TABLE %s RENAME TO %s', TableSync::REBUILD_TABLE, TableSync::TABLE));
+			$this->sync->syncIndexes($this->connection);
+			$this->sync->recordColumns($this->connection);
+			$this->sync->setMeta($this->connection, 'layout', $this->layout->hash());
+			$this->sync->setMeta($this->connection, 'built', '1');
+			$this->sync->setMeta($this->connection, 'builtAt', (string)time());
+		});
+
+		$this->rebuild     = null;
+		$this->kindChanged = false;
+
+		return $this->count();
+	}
+
 	public function close(): void
 	{
 		$this->connection->close();
@@ -205,6 +292,25 @@ final class CollectionDatabase
 			),
 			array_values($row),
 		);
+	}
+
+	private function flushRebuild(): void
+	{
+		if ($this->rebuild === null) {
+			throw new \LogicException('No rebuild is under way: call beginRebuild() first.');
+		}
+		if ($this->rebuild === []) {
+			return;
+		}
+
+		$objects       = $this->rebuild;
+		$this->rebuild = [];
+
+		$this->connection->transaction(function () use ($objects): void {
+			foreach ($objects as $object) {
+				$this->insertInto(TableSync::REBUILD_TABLE, $object);
+			}
+		});
 	}
 
 	/** @return list<string> id, then every column of the layout */
