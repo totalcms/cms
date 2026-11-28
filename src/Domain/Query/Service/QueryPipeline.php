@@ -8,17 +8,26 @@ use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Utilities\CollectionSorter;
 use TotalCMS\Domain\Collection\Utilities\SortRuleParser;
 use TotalCMS\Domain\Query\Data\QueryResult;
+use TotalCMS\Domain\Storage\Sqlite\RowMatchers;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
+use TotalCMS\Domain\Storage\Sqlite\RowResult;
+use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
 /**
  * Shared query pipeline for paginated queries.
  *
  * Handles searching, filtering, sorting, pagination, and caching.
- * Used by both IndexQueryService and DataViewQueryService.
+ * Used by both IndexQueryService and DataViewQueryService. execute() works on
+ * a list of items in PHP; executeSql() asks a collection's table the same
+ * question and gives the same answer.
  */
 readonly class QueryPipeline
 {
 	private const MAX_LIMIT     = 100;
 	private const DEFAULT_LIMIT = 20;
+
+	/** More ids than this are matched by a row test: old SQLite builds bind at most 999 values. */
+	private const MAX_IDS_IN_SQL = 500;
 
 	public function __construct(
 		private ObjectFilter $objectFilter,
@@ -59,18 +68,14 @@ readonly class QueryPipeline
 			$items = $items();
 		}
 
-		// Explicit id set (the table's "show selected" view) takes precedence
-		// over filter/search — it renders exactly the chosen objects.
-		if ($ids !== '') {
-			$items = $this->idsFilter($items, $ids);
-		} elseif ($filter !== '') {
-			$items = $this->containsFilter($items, $filter);
-		} elseif ($search !== '') {
+		// An explicit id set takes precedence over the filter, the filter
+		// over a search, and a search over include/exclude (see matcher()).
+		if ($ids === '' && $filter === '' && $search !== '') {
 			$items = $this->objectSearcher->search($items, $search);
 		} else {
-			$filterOptions = $this->objectFilter->extractFilterOptions($params);
-			if ($filterOptions !== []) {
-				$items = $this->objectFilter->filterObjects($items, $filterOptions);
+			$matcher = $this->matcher($params);
+			if ($matcher instanceof \Closure) {
+				$items = array_values(array_filter($items, $matcher));
 			}
 		}
 
@@ -96,32 +101,188 @@ readonly class QueryPipeline
 	}
 
 	/**
-	 * Restrict items to an explicit set of ids (comma-separated). Used by the
-	 * collection table's "show selected" view to render only the rows the
-	 * operator ticked, regardless of the active filter.
+	 * The test one item must pass, for whichever of these the parameters
+	 * carry, in this order of precedence:
 	 *
-	 * @param array<int,array<string,mixed>> $items
+	 * - `ids`: an explicit set of ids (comma-separated). The collection
+	 *   table's "show selected" view uses it to render only the rows the
+	 *   operator ticked, whatever filter is active;
+	 * - `filter`: the table's filter box (see containsTerm());
+	 * - `include` / `exclude`: the ObjectFilter grammar.
 	 *
-	 * @return array<int,array<string,mixed>>
+	 * Null when the parameters filter nothing. A search is not part of it: it
+	 * ranks its matches, which one item's test cannot do.
+	 *
+	 * @param array<string,string> $params
+	 *
+	 * @return (\Closure(array<string,mixed>): bool)|null
 	 */
-	private function idsFilter(array $items, string $ids): array
+	public function matcher(array $params): ?\Closure
 	{
-		$wanted = array_filter(array_map(trim(...), explode(',', $ids)), static fn (string $id): bool => $id !== '');
-		if ($wanted === []) {
-			return [];
+		$ids    = $params['ids'] ?? '';
+		$filter = $params['filter'] ?? '';
+
+		if ($ids !== '') {
+			$lookup = array_flip(self::wantedIds($ids));
+
+			return static fn (array $item): bool => isset($item['id']) && isset($lookup[(string)$item['id']]);
 		}
 
-		$lookup = array_flip($wanted);
+		if ($filter !== '') {
+			$term = mb_strtolower(trim($filter));
 
-		return array_values(array_filter(
-			$items,
-			static fn (array $item): bool => isset($item['id']) && isset($lookup[(string)$item['id']]),
-		));
+			return $term === '' ? null : static fn (array $item): bool => self::containsTerm($item, $term);
+		}
+
+		if (($params['search'] ?? '') !== '') {
+			return null;
+		}
+
+		$options = $this->objectFilter->extractFilterOptions($params);
+
+		return $options === [] ? null : fn (array $item): bool => $this->objectFilter->matchesFilter($item, $options);
 	}
 
 	/**
-	 * Simple contains filter — matches if any scalar field contains the term
-	 * (case-insensitive).
+	 * The same query answered by a collection's table: the test, the sort
+	 * and the page run in SQLite, and only the page's rows are read. The
+	 * result, the limit and the cache are those of execute().
+	 *
+	 * @param \Closure(RowQuery): RowResult               $find        runs a query on the collection's table
+	 * @param array<string,string>                        $params      as for execute()
+	 * @param (\Closure(array<string,mixed>): bool)|null  $also        one more test every row must pass, whatever the
+	 *                                                                 parameters say: the caller's read scope
+	 * @param list<string>                                $alsoColumns the properties $also reads
+	 *
+	 * @return QueryResult|null null when the query is PHP's to answer: it has a search, or its test reads more
+	 *                          properties of a row than SQLite passes to a function
+	 */
+	public function executeSql(\Closure $find, TableLayout $layout, array $params, string $cachePrefix, ?\Closure $also = null, array $alsoColumns = []): ?QueryResult
+	{
+		$limit  = $this->clampInt($params['limit'] ?? '', 1, self::MAX_LIMIT, self::DEFAULT_LIMIT);
+		$offset = max(0, (int)($params['offset'] ?? 0));
+		$sort   = $params['sort'] ?? '';
+		$search = $params['search'] ?? '';
+		$filter = $params['filter'] ?? '';
+		$ids    = $params['ids'] ?? '';
+
+		if ($ids === '' && $filter === '' && $search !== '') {
+			return null;
+		}
+
+		$query = $this->tableQuery($layout, $params, $also, $alsoColumns);
+		if (!$query instanceof RowQuery) {
+			return null;
+		}
+
+		$useCache = $search === '' && $filter === '' && $ids === '';
+		if ($useCache) {
+			$cached = $this->cacheManager->getApiResponse($cachePrefix, $params);
+			if ($cached instanceof QueryResult) {
+				return $cached;
+			}
+		}
+
+		$rules = $sort !== '' ? SortRuleParser::parse($sort) : [];
+		$order = SortPushdown::plan($layout, $rules);
+
+		if ($order instanceof SortPushdown) {
+			$found  = $find($order->apply($query)->limit($limit, $offset));
+			$result = new QueryResult($found->rows, $found->total, $limit, $offset);
+		} else {
+			// An order SQL cannot give exactly (a shuffle, a nested or list
+			// property): only the matches are read, and PHP orders them.
+			$items  = (new CollectionSorter($find($query)->rows))->sortByRules($rules);
+			$result = new QueryResult(array_slice($items, $offset, $limit), count($items), $limit, $offset);
+		}
+
+		if ($useCache) {
+			$this->cacheManager->storeApiResponse($cachePrefix, $params, $result);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * The parameters' test, and the caller's own, as a query on the table.
+	 * Null when the two together read more columns than a row test can be
+	 * given.
+	 *
+	 * A test is handed only the properties it reads, and only those a
+	 * listing row holds: that is all it could see in a row of the listing.
+	 *
+	 * @param array<string,string>                        $params
+	 * @param (\Closure(array<string,mixed>): bool)|null  $also
+	 * @param list<string>                                $alsoColumns
+	 */
+	private function tableQuery(TableLayout $layout, array $params, ?\Closure $also, array $alsoColumns): ?RowQuery
+	{
+		$query   = RowQuery::all();
+		$matcher = $this->matcher($params);
+		$reads   = $alsoColumns;
+		$wanted  = ($params['ids'] ?? '') !== '' ? self::wantedIds($params['ids']) : null;
+
+		if ($wanted !== null && count($wanted) <= self::MAX_IDS_IN_SQL) {
+			// A short list of ids is a lookup SQLite does by itself.
+			$query   = $query->where(TableLayout::ID, $wanted, 'in');
+			$matcher = null;
+		} elseif ($matcher instanceof \Closure) {
+			$reads = [...$reads, ...$this->matcherColumns($layout, $params)];
+		}
+
+		if (!$also instanceof \Closure && !$matcher instanceof \Closure) {
+			return $query;
+		}
+
+		$columns = array_values(array_intersect($layout->listed, $reads));
+		if (count($columns) > RowMatchers::MAX_COLUMNS) {
+			return null;
+		}
+
+		return $query->matching(
+			$columns,
+			static fn (array $item): bool => (!$also instanceof \Closure || $also($item)) && (!$matcher instanceof \Closure || $matcher($item)),
+		);
+	}
+
+	/**
+	 * The properties matcher()'s test reads for these parameters.
+	 *
+	 * @param array<string,string> $params
+	 *
+	 * @return list<string>
+	 */
+	private function matcherColumns(TableLayout $layout, array $params): array
+	{
+		if (($params['ids'] ?? '') !== '') {
+			return [TableLayout::ID];
+		}
+		if (($params['filter'] ?? '') !== '') {
+			// The filter box looks in every property of the row.
+			return $layout->listed;
+		}
+
+		$columns = [];
+		foreach ($this->objectFilter->extractFilterOptions($params) as $clauses) {
+			foreach ($this->objectFilter->parseFilterString($clauses) as $clause) {
+				$columns[] = $clause['field'];
+			}
+		}
+
+		return $columns;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function wantedIds(string $ids): array
+	{
+		return array_values(array_filter(array_map(trim(...), explode(',', $ids)), static fn (string $id): bool => $id !== ''));
+	}
+
+	/**
+	 * The table's filter box: whether any scalar field of the item contains
+	 * the term (lowercase already), ignoring case.
 	 *
 	 * List-shaped fields (`tags`, `categories`, and any other `list` property —
 	 * a sequential array) are matched item by item, so filtering for a known tag
@@ -129,40 +290,31 @@ readonly class QueryPipeline
 	 * file) are skipped: their internal metadata is not what the operator sees in
 	 * the table, and matching it would make terms like "png" hit every row.
 	 *
-	 * @param array<int,array<string,mixed>> $items
-	 *
-	 * @return array<int,array<string,mixed>>
+	 * @param array<string,mixed> $item
 	 */
-	private function containsFilter(array $items, string $term): array
+	private static function containsTerm(array $item, string $term): bool
 	{
-		$term = mb_strtolower(trim($term));
-		if ($term === '') {
-			return $items;
-		}
-
-		return array_values(array_filter($items, static function (array $item) use ($term): bool {
-			foreach ($item as $value) {
-				if (is_scalar($value)) {
-					if (str_contains(mb_strtolower((string)$value), $term)) {
-						return true;
-					}
-
-					continue;
+		foreach ($item as $value) {
+			if (is_scalar($value)) {
+				if (str_contains(mb_strtolower((string)$value), $term)) {
+					return true;
 				}
 
-				if (!is_array($value) || !array_is_list($value)) {
-					continue;
-				}
-
-				foreach ($value as $listItem) {
-					if (is_scalar($listItem) && str_contains(mb_strtolower((string)$listItem), $term)) {
-						return true;
-					}
-				}
+				continue;
 			}
 
-			return false;
-		}));
+			if (!is_array($value) || !array_is_list($value)) {
+				continue;
+			}
+
+			foreach ($value as $listItem) {
+				if (is_scalar($listItem) && str_contains(mb_strtolower((string)$listItem), $term)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -13,6 +13,7 @@ use TotalCMS\Domain\Index\Service\IndexFilter;
 use TotalCMS\Domain\Index\Service\IndexQueryService;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Query\Data\QueryResult;
+use TotalCMS\Domain\Query\Service\CollectionTables;
 use TotalCMS\Domain\Query\Service\ObjectFilter;
 use TotalCMS\Domain\Query\Service\ObjectSearcher;
 use TotalCMS\Domain\Query\Service\QueryPipeline;
@@ -57,7 +58,7 @@ final class IndexQueryServiceTest extends TestCase
 		$objectFilter = new ObjectFilter();
 		$pipeline     = new QueryPipeline($objectFilter, $this->createMock(ObjectSearcher::class), $cache);
 
-		return new IndexQueryService(new IndexFilter($reader, $objectFilter), $pipeline, $cache);
+		return new IndexQueryService(new IndexFilter($reader, $objectFilter), $pipeline, $cache, $this->createMock(CollectionTables::class));
 	}
 
 	/**

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Cache\CacheManager;
-use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\DataView\Service\DataViewFetcher;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
@@ -14,7 +13,6 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\Domain\Query\Service\CollectionTables;
 use TotalCMS\Domain\Query\Service\TemplateQuery;
-use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\RowResult;
 use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
@@ -25,84 +23,6 @@ use TotalCMS\Support\Config;
  * PHP reads the whole listing: the same objects, in the same order, with the
  * same total. Every case here asks one question down both paths.
  */
-
-/** @return array<string,mixed> */
-function paritySchema(): array
-{
-	$ref = 'https://www.totalcms.co/schemas/properties/';
-
-	return [
-		'id'         => 'parityrec',
-		'type'       => 'object',
-		'properties' => [
-			'id'       => ['type' => 'string', 'field' => 'id'],
-			'title'    => ['type' => 'string', 'field' => 'text'],
-			'code'     => ['type' => 'string', 'field' => 'text'],
-			'category' => ['type' => 'string', 'field' => 'text'],
-			'draft'    => ['type' => 'boolean', 'field' => 'toggle'],
-			'date'     => ['$ref' => $ref . 'date.json', 'field' => 'datetime'],
-			'price'    => ['type' => 'number', 'field' => 'number'],
-			'count'    => ['type' => 'integer', 'field' => 'number'],
-			'tags'     => ['$ref' => $ref . 'list.json', 'field' => 'list'],
-			'seo'      => ['$ref' => $ref . 'card.json', 'field' => 'card', 'schemaref' => 'https://www.totalcms.co/schemas/seo.json'],
-			'notes'    => ['type' => 'string', 'field' => 'textarea'],
-			'password' => ['$ref' => $ref . 'password.json', 'field' => 'password'],
-		],
-		'index' => ['id', 'title', 'code', 'category', 'draft', 'date', 'price', 'count', 'tags', 'seo'],
-	];
-}
-
-/**
- * Sixty objects, the same every run: titles with accents and an empty one,
- * a text property of numbers only, booleans, dates in the past and the
- * future with two UTC offsets and none at all, whole and decimal prices and
- * none, lists, and a card.
- *
- * @return list<array<string,mixed>>
- */
-function parityObjects(): array
-{
-	$titles = ['Hello', 'World', 'École', 'éclair', 'Apple', 'apple', 'Zebra', 'mango', 'Ångström', 'banana', 'Hello'];
-	$tags   = [['news'], ['news', 'php'], [], ['old'], ['old', 'news', 'x'], ['php']];
-	$year   = (int)date('Y');
-
-	$objects = [];
-	foreach (range(1, 60) as $n) {
-		$object = [
-			'id'       => 'p' . $n,
-			'title'    => $n % 13 === 0 ? '' : $titles[$n % count($titles)],
-			'code'     => $n % 11 === 0 ? '' : (string)(($n * 7) % 23),
-			'category' => ['a', 'b', 'c'][$n % 3],
-			'tags'     => $tags[$n % count($tags)],
-			'notes'    => 'note ' . $n,
-		];
-
-		if ($n % 3 !== 2) {
-			$object['draft'] = $n % 3 === 0;
-		}
-
-		$object['date'] = match ($n % 6) {
-			0       => sprintf('%d-%02d-%02dT10:00:00-08:00', $year - 2, ($n % 12) + 1, ($n % 27) + 1),
-			1       => sprintf('%d-%02d-%02dT19:00:00+01:00', $year + 2, ($n % 12) + 1, ($n % 27) + 1),
-			2       => '',
-			3       => sprintf('%d-01-%02dT03:00:00+01:00', $year, ($n % 27) + 1),
-			4       => date('c', (int)strtotime('today') + 1800),
-			default => sprintf('%d-%02d-15T12:00:00-08:00', $year - 1, ($n % 12) + 1),
-		};
-
-		if ($n % 5 !== 0) {
-			$object['price'] = $n % 4 === 0 ? $n / 8 : (float)($n % 9);
-			$object['count'] = $n % 7;
-		}
-		if ($n % 4 === 1) {
-			$object['seo'] = ['title' => $n % 8 === 1 ? 'x' : 'Page ' . $n];
-		}
-
-		$objects[] = $object;
-	}
-
-	return $objects;
-}
 
 /** @return list<array{string, list<array<string,mixed>>}> a name and the filter rules */
 function parityFilters(): array
@@ -158,12 +78,8 @@ beforeEach(function (): void {
 	$this->setUpApp(bootstrap());
 	$this->c = $this->app->getContainer();
 
-	$this->c->get(SchemaSaver::class)->saveSchema(paritySchema());
-	$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'parity', 'name' => 'Parity', 'schema' => 'parityrec']);
+	saveParityCollection($this->c);
 	$this->saver = $this->c->get(ObjectSaver::class);
-	foreach (parityObjects() as $object) {
-		$this->saver->saveObject('parity', $object);
-	}
 
 	$this->query = $this->c->get(TemplateQuery::class);
 	$this->cache = $this->c->get(CacheManager::class);

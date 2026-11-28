@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types=1);
+
+use TotalCMS\Domain\Auth\Data\ReadScope;
+use TotalCMS\Domain\Cache\CacheManager;
+use TotalCMS\Domain\Collection\Data\OwnerScope;
+use TotalCMS\Domain\Collection\Service\CollectionSaver;
+use TotalCMS\Domain\Index\Data\IndexData;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
+use TotalCMS\Domain\Index\Service\IndexBuilder;
+use TotalCMS\Domain\Index\Service\IndexFilter;
+use TotalCMS\Domain\Index\Service\IndexQueryService;
+use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Query\Service\CollectionTables;
+use TotalCMS\Domain\Query\Service\ObjectFilter;
+use TotalCMS\Domain\Query\Service\QueryPipeline;
+use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
+use TotalCMS\Domain\Storage\Sqlite\RowResult;
+use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
+use TotalCMS\Support\Config;
+
+/*
+ * The REST query, MCP query_collection, the CLI and the admin table all ask
+ * IndexQueryService. Answered by SQLite it gives exactly what it gives when
+ * PHP reads the whole listing, for every caller's read scope.
+ */
+
+/** @return array<string,array<string,string>> a name and the query parameters, without sort and paging */
+function indexParityParams(): array
+{
+	return [
+		'nothing'                  => [],
+		'include a boolean'        => ['include' => 'draft:false'],
+		'include, bare field'      => ['include' => 'draft'],
+		'include a list value'     => ['include' => 'tags:news'],
+		'include, number'          => ['include' => 'price:gte:5'],
+		'include, contains'        => ['include' => 'title:contains:a'],
+		'include, one of'          => ['include' => 'category:in:a|b'],
+		'include, wildcard'        => ['include' => 'title:*pp*'],
+		'include, date'            => ['include' => 'date:lt:' . date('Y') . '-01-01'],
+		'include, two clauses'     => ['include' => 'draft:false,category:a'],
+		'include, not listed'      => ['include' => 'notes:contains:note'],
+		'include, no such field'   => ['include' => 'nope:x'],
+		'exclude a boolean'        => ['exclude' => 'draft'],
+		'exclude, not equal'       => ['exclude' => 'category:ne:a'],
+		'include and exclude'      => ['include' => 'draft:false', 'exclude' => 'tags:old'],
+		'empty include'            => ['include' => ' '],
+		'filter'                   => ['filter' => 'news'],
+		'filter, accents and case' => ['filter' => 'ÉCOLE'],
+		'filter, a number'         => ['filter' => '10'],
+		'filter, blank'            => ['filter' => ' '],
+		'filter wins over include' => ['filter' => 'hello', 'include' => 'draft:true'],
+		'ids'                      => ['ids' => 'p1,p9,missing'],
+		'ids, spaces and blanks'   => ['ids' => ' p3 ,,p12'],
+		'ids, none named'          => ['ids' => ' , '],
+		'ids win over a filter'    => ['ids' => 'p1,p2', 'filter' => 'zzz'],
+		'ids win over a search'    => ['ids' => 'p1,p2', 'search' => 'zzz'],
+		'ids win over include'     => ['ids' => 'p1,p3', 'include' => 'draft:true'],
+	];
+}
+
+beforeEach(function (): void {
+	recursiveDelete(cmsDataDir());
+	restoreFixtures();
+	$this->setUpApp(bootstrap());
+	$this->c = $this->app->getContainer();
+	saveParityCollection($this->c);
+
+	$this->service = $this->c->get(IndexQueryService::class);
+	$this->cache   = $this->c->get(CacheManager::class);
+
+	/** The same query down both paths: [what PHP gave, what SQLite gave]. */
+	$this->both = function (array $params, ?ReadScope $scope = null, string $collection = 'parity'): array {
+		setQuerySql($this->c, false);
+		$php = $this->service->query($collection, $params, $scope);
+		$this->cache->bumpQueryVersion('collection:' . $collection);
+		setQuerySql($this->c, true);
+		$sql = $this->service->query($collection, $params, $scope);
+		$this->cache->bumpQueryVersion('collection:' . $collection);
+
+		return [$php, $sql];
+	};
+
+	/** An IndexQueryService whose reader counts what is asked of it. */
+	$this->counted = function (): array {
+		$calls  = new ArrayObject(['fetchIndex' => 0, 'find' => 0]);
+		$reader = new readonly class($this->c->get(IndexRepository::class), $this->c->get(IndexBuilder::class), $calls) extends IndexReader {
+			public function __construct(IndexRepository $storage, IndexBuilder $builder, private ArrayObject $calls)
+			{
+				parent::__construct($storage, $builder);
+			}
+
+			public function fetchIndex(string $collection): IndexData
+			{
+				++$this->calls['fetchIndex'];
+
+				return parent::fetchIndex($collection);
+			}
+
+			public function find(string $collection, RowQuery $query): RowResult
+			{
+				++$this->calls['find'];
+
+				return parent::find($collection, $query);
+			}
+		};
+
+		$service = new IndexQueryService(
+			new IndexFilter($reader, $this->c->get(ObjectFilter::class)),
+			$this->c->get(QueryPipeline::class),
+			$this->cache,
+			new CollectionTables($this->c->get(Config::class), $this->c->get(TableLayoutFactory::class), $reader),
+		);
+
+		return [$service, $calls];
+	};
+});
+
+it('returns from SQLite what it returns from PHP', function (?ReadScope $scope, string $sort): void {
+	$pagings = [
+		'default page'   => [],
+		'a page'         => ['limit' => '5'],
+		'too large'      => ['limit' => '500'],
+		'a later page'   => ['limit' => '5', 'offset' => '10'],
+		'past the end'   => ['offset' => '57'],
+	];
+	$differences = [];
+
+	foreach (indexParityParams() as $name => $params) {
+		foreach ($pagings as $paging => $page) {
+			[$php, $sql] = ($this->both)($params + $page + ($sort === '' ? [] : ['sort' => $sort]), $scope);
+			$case        = $name . ' (' . $paging . ')';
+
+			if (array_column($sql->items, 'id') !== array_column($php->items, 'id')) {
+				$differences[] = sprintf('%s: ids %s, expected %s', $case, implode(',', array_column($sql->items, 'id')), implode(',', array_column($php->items, 'id')));
+			} elseif ($sql->items !== $php->items) {
+				$differences[] = $case . ': the same ids, other values';
+			} elseif ([$sql->total, $sql->limit, $sql->offset] !== [$php->total, $php->limit, $php->offset]) {
+				$differences[] = sprintf('%s: total/limit/offset %s, expected %s', $case, json_encode([$sql->total, $sql->limit, $sql->offset]), json_encode([$php->total, $php->limit, $php->offset]));
+			}
+		}
+	}
+
+	expect($differences)->toBe([]);
+})->with([
+	'no scope'            => [null],
+	'published only'      => [ReadScope::publishedOnly()],
+	'own and published'   => [new ReadScope(new OwnerScope('category', 'a'), published: true, drafts: false)],
+	'own only'            => [new ReadScope(new OwnerScope('category', 'b'), published: false, drafts: false)],
+	'own, in a list'      => [new ReadScope(new OwnerScope('tags', 'php'), published: false, drafts: false)],
+	'nothing'             => [ReadScope::none()],
+])->with([
+	'no sort'           => '',
+	'date:desc'         => 'date:desc',
+	'title:asc:natural' => 'title:asc:natural',
+	'a nested property' => 'seo.title:desc',
+]);
+
+it('returns the same matches for a shuffle', function (): void {
+	[$php, $sql] = ($this->both)(['include' => 'draft:false', 'sort' => 'shuffle', 'limit' => '100'], ReadScope::publishedOnly());
+
+	$phpIds = array_column($php->items, 'id');
+	$sqlIds = array_column($sql->items, 'id');
+	sort($phpIds);
+	sort($sqlIds);
+
+	expect($sqlIds)->toBe($phpIds)->and($sqlIds)->not->toBe([])->and($sql->total)->toBe($php->total);
+});
+
+it('reads only the page', function (): void {
+	[$service, $calls] = ($this->counted)();
+
+	$result = $service->query('parity', ['include' => 'draft:false', 'sort' => 'date:desc', 'limit' => '5', 'offset' => '5'], ReadScope::publishedOnly());
+
+	expect($result->items)->toHaveCount(5);
+	expect($calls['fetchIndex'])->toBe(0)->and($calls['find'])->toBe(1);
+});
+
+it('uses the PHP path when there is a search', function (): void {
+	[$service, $calls] = ($this->counted)();
+
+	$result = $service->query('parity', ['search' => 'hello']);
+
+	expect($result->total)->toBeGreaterThan(0);
+	expect($calls['find'])->toBe(0)->and($calls['fetchIndex'])->toBe(1);
+});
+
+it('uses the PHP path when the setting turns SQL off', function (): void {
+	[$service, $calls] = ($this->counted)();
+	setQuerySql($this->c, false);
+
+	$service->query('parity', ['limit' => '5']);
+
+	expect($calls['find'])->toBe(0)->and($calls['fetchIndex'])->toBe(1);
+});
+
+it('uses the PHP path, with the same result, when the listing row has more than 99 properties', function (): void {
+	$properties = ['id' => ['type' => 'string', 'field' => 'id'], 'draft' => ['type' => 'boolean', 'field' => 'toggle']];
+	foreach (range(1, 100) as $n) {
+		$properties['f' . $n] = ['type' => 'string', 'field' => 'text'];
+	}
+	// No index list: a listing row holds every property.
+	$this->c->get(SchemaSaver::class)->saveSchema(['id' => 'widerec', 'type' => 'object', 'properties' => $properties, 'index' => []]);
+	$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'wide', 'name' => 'Wide', 'schema' => 'widerec']);
+	foreach (['one' => 'apple', 'two' => 'pear', 'three' => 'Apple pie'] as $id => $text) {
+		$this->c->get(ObjectSaver::class)->saveObject('wide', ['id' => $id, 'f100' => $text, 'draft' => $id === 'two']);
+	}
+
+	// The table filter reads every property of the row: more than SQLite
+	// passes to a function.
+	[$php, $sql] = ($this->both)(['filter' => 'apple'], null, 'wide');
+	expect(array_column($sql->items, 'id'))->toBe(['one', 'three'])->and($sql->items)->toBe($php->items)->and($sql->total)->toBe(2);
+
+	[$service, $calls] = ($this->counted)();
+	$service->query('wide', ['filter' => 'apple']);
+	expect($calls['find'])->toBe(0)->and($calls['fetchIndex'])->toBe(1);
+
+	// A filter that names its property reads one column, and runs in SQL.
+	[$php, $sql] = ($this->both)(['include' => 'f100:contains:apple', 'sort' => 'f100:desc'], ReadScope::publishedOnly(), 'wide');
+	expect(array_column($sql->items, 'id'))->toBe(['one', 'three'])->and($sql->items)->toBe($php->items);
+
+	$service->query('wide', ['include' => 'f100:contains:apple']);
+	expect($calls['find'])->toBe(1);
+});
+
+it('never shows a scoped caller a row its scope hides, with ids set', function (): void {
+	// p3 is a draft; p1 is published.
+	$result = $this->service->query('parity', ['ids' => 'p3'], ReadScope::publishedOnly());
+	expect($result->items)->toBe([])->and($result->total)->toBe(0);
+
+	$result = $this->service->query('parity', ['ids' => 'p1,p3'], ReadScope::publishedOnly());
+	expect(array_column($result->items, 'id'))->toBe(['p1']);
+
+	$result = $this->service->query('parity', ['ids' => 'p1,p3'], ReadScope::none());
+	expect($result->items)->toBe([]);
+});
+
+it('keeps a scoped result away from a caller with another scope', function (): void {
+	$params = ['limit' => '100'];
+
+	$all       = $this->service->query('parity', $params);
+	$published = $this->service->query('parity', $params, ReadScope::publishedOnly());
+	$again     = $this->service->query('parity', $params);
+
+	expect($published->total)->toBeLessThan($all->total)->and($again->total)->toBe($all->total);
+});
+
+it('names many ids without a statement that old SQLite refuses', function (): void {
+	$ids = implode(',', array_map(static fn (int $n): string => 'p' . $n, range(1, 1200)));
+
+	[$php, $sql] = ($this->both)(['ids' => $ids, 'limit' => '100']);
+
+	expect($sql->total)->toBe(60)->and($sql->items)->toBe($php->items);
+});
