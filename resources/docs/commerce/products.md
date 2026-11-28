@@ -101,7 +101,7 @@ Make a collection with the schema `book` and the ID `books`, under **Collections
 
 Open the new collection, find **File Access Groups**, and choose `admin`.
 
-The store does this for the `products` collection it installs, and not for a collection you make. Without a group, the file can be fetched from its ordinary download address by anyone who knows a book's ID. A buyer does not need the group: their signed link works without one. The dashboard's **Store** widget warns you while a products collection with a download has none, or has the group `default`. See [Who else can get the file](docs/commerce/digital-delivery#who-else-can-get-the-file).
+The store does this for the `products` collection it installs, and not for a collection you make. Without a group, the file can be fetched from its ordinary download address by anyone who knows a book's ID. A buyer does not need the group: their signed link works without one. The dashboard's **Needs Attention** card warns you while a products collection with a download has none, or has the group `default`. See [Who else can get the file](docs/commerce/digital-delivery#who-else-can-get-the-file).
 
 ### 4. Point the store at the collection
 

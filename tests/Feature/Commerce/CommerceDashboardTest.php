@@ -171,32 +171,55 @@ describe('on the admin home page', function (): void {
 		expect((string)get('/admin')->getBody())->not->toContain('id="commerce-dashboard"');
 	});
 
-	it('warns when paid downloads are open to the public', function (): void {
+	it('lists paid downloads open to the public under Needs Attention, not in the store section', function (): void {
 		commerceDownloadIs($this->c, 'file');
-		$this->c->get(CollectionSaver::class)->updateCollection('downloads', ['id' => 'downloads', 'name' => 'Downloads', 'schema' => 'download-is-file', 'groups' => []]);
+		$this->c->get(CollectionSaver::class)->updateCollection('downloads', ['id' => 'downloads', 'name' => 'Down <i>loads', 'schema' => 'download-is-file', 'groups' => []]);
 		signInAs($this->app, 'boss', 'auth');
 		$html = (string)get('/admin')->getBody();
 
-		expect($html)->toContain('Paid downloads are open to the public', 'Product files in the Downloads collection', 'href="collections/downloads/edit"', 'Open collection settings');
+		expect(needsAttentionCard($html))->toContain(
+			'needs-attention-item--warning',
+			'Paid downloads are open to the public',
+			'The Down &lt;i&gt;loads collection has no File Access Groups',
+			'href="collections/downloads/edit"',
+			'Open collection settings',
+		)->and(storeSection($html))->not->toContain('Paid downloads', 'warning-box');
 	});
 
-	it('warns when paid downloads are open to anyone who signs in', function (array $groups): void {
+	it('lists paid downloads open to anyone who signs in', function (array $groups): void {
 		commerceDownloadIs($this->c, 'file');
 		$this->c->get(CollectionSaver::class)->updateCollection('downloads', ['id' => 'downloads', 'name' => 'Downloads', 'schema' => 'download-is-file', 'groups' => $groups]);
 		signInAs($this->app, 'boss', 'auth');
 		$html = (string)get('/admin')->getBody();
 
-		expect($html)->toContain('Paid downloads are open to anyone who signs in', 'The File Access Groups of the Downloads collection include default', 'href="collections/downloads/edit"')
-			->not->toContain('Paid downloads are open to the public');
+		expect(needsAttentionCard($html))->toContain('Paid downloads are open to anyone who signs in', 'The File Access Groups of the Downloads collection include default', 'href="collections/downloads/edit"')
+			->and($html)->not->toContain('Paid downloads are open to the public');
 	})->with(['only default' => [['default']], 'admin and default' => [['admin', 'default']]]);
 
 	it('says nothing when downloads are protected', function (): void {
 		signInAs($this->app, 'boss', 'auth');
 
-		expect((string)get('/admin')->getBody())->not->toContain('Paid downloads are open to the public');
+		expect((string)get('/admin')->getBody())->not->toContain('Paid downloads are open');
 	});
 
-	it('names the digital products that have nothing to give a buyer', function (): void {
+	it('shows the store\'s alerts to store staff who are not admins, and only those', function (): void {
+		commerceDownloadIs($this->c, 'file');
+		$this->c->get(CollectionSaver::class)->updateCollection('downloads', ['id' => 'downloads', 'name' => 'Downloads', 'schema' => 'download-is-file', 'groups' => []]);
+		signInAs($this->app, 'keeper', 'auth');
+		$card = needsAttentionCard((string)get('/admin')->getBody());
+
+		expect($card)->toContain('Paid downloads are open to the public', '<span class="needs-attention-count">1</span>');
+	});
+
+	it('keeps the store\'s alerts from those who may not see the store', function (): void {
+		commerceDownloadIs($this->c, 'file');
+		$this->c->get(CollectionSaver::class)->updateCollection('downloads', ['id' => 'downloads', 'name' => 'Downloads', 'schema' => 'download-is-file', 'groups' => []]);
+		signInAs($this->app, 'writer', 'auth');
+
+		expect((string)get('/admin')->getBody())->not->toContain('Paid downloads are open');
+	});
+
+	it('names the digital product that has nothing to give a buyer, and links to it', function (): void {
 		($this->product)(['id' => 'course', 'title' => 'Course <b>', 'type' => 'digital']);
 		// What is not a mistake: it ships, the buyer names the price, it gives a
 		// group, something else delivers it, or it is not on sale.
@@ -207,10 +230,23 @@ describe('on the admin home page', function (): void {
 		($this->product)(['id' => 'draft', 'title' => 'Unfinished', 'type' => 'digital', 'status' => 'draft']);
 		signInAs($this->app, 'boss', 'auth');
 		$html = (string)get('/admin')->getBody();
+		$card = needsAttentionCard($html);
 
 		expect($this->store->nothingToDeliver())->toBe([['productId' => 'course', 'title' => 'Course <b>']])
-			->and($html)->toContain('has nothing to deliver', 'href="collections/products/course"', 'Course &lt;b&gt;')
-			->not->toContain('Tip jar', 'License key', 'Unfinished');
+			->and($card)->toContain('needs-attention-item--info', 'A digital product has nothing to deliver', 'Course &lt;b&gt; has no download', 'href="collections/products/course"', 'Open the product')
+			->not->toContain('Tip jar', 'License key', 'Unfinished')
+			->and(storeSection($html))->not->toContain('nothing to deliver', 'info-box');
+	});
+
+	it('names several of them in one alert that links to the products', function (): void {
+		foreach (['one', 'two', 'three', 'four', 'five'] as $id) {
+			($this->product)(['id' => $id, 'title' => ucfirst($id), 'type' => 'digital']);
+		}
+		signInAs($this->app, 'boss', 'auth');
+		$card = needsAttentionCard((string)get('/admin')->getBody());
+
+		expect($card)->toContain('5 digital products have nothing to deliver', 'and 2 more have no download', 'href="collections/products"', 'Open products')
+			->and(substr_count($card, 'nothing to deliver'))->toBe(1);
 	});
 
 	it('says nothing about them when every digital product has its download', function (): void {
@@ -234,3 +270,18 @@ describe('on the admin home page', function (): void {
 		expect($html)->toContain('collections/downloads/scarce')->not->toContain('collections/products/scarce');
 	});
 });
+
+/** The Needs Attention card of the admin home page, or '' when it is not there. */
+function needsAttentionCard(string $html): string
+{
+	return preg_match('/<div class="dashboard-section needs-attention">.*?<\/ul>/s', $html, $found) === 1 ? $found[0] : '';
+}
+
+/** The store's own section of the admin home page, or '' when it is not there. */
+function storeSection(string $html): string
+{
+	$start = strpos($html, 'id="commerce-dashboard"');
+	$end   = strpos($html, 'commerce-dashboard-figures');
+
+	return $start === false || $end === false ? '' : substr($html, $start, $end - $start);
+}

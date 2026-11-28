@@ -132,7 +132,7 @@ Total CMS can serve any file field at an address such as `/download/products/gui
 A new store's products collection is made with the group `admin` there, so a product's file is closed to the public from the first upload. Check yours in **Collections → Products → File Access Groups**:
 
 - **Keep at least one group there.** With none, the address above gives the file to anyone, and a product's ID is in your shop's URLs.
-- **A collection you made yourself has no group until you add one.** The store only sets the group on the collection it creates. If your products live in a collection you built on your own product schema, add a group there. The Store widget on the admin dashboard warns you while a products collection with a file download has none.
+- **A collection you made yourself has no group until you add one.** The store only sets the group on the collection it creates. If your products live in a collection you built on your own product schema, add a group there. The **Needs Attention** card on the admin dashboard warns you while a products collection with a file download has none.
 - **Use a staff group.** A group your customers hold, such as one a membership grants, lets every customer in it fetch every product's file. The group `default` means any signed-in user at all, and on a store where customers sign up themselves that is anyone. The Store widget warns you while the products collection's groups include `default`, as it does when they are empty.
 
 Staff in one of the groups can use the download button on the product's form.
@@ -166,7 +166,7 @@ Fifteen minutes after payment, an order with a digital item still unfulfilled is
 
 ### A file you forgot to add
 
-A product with no download is sold and nothing is sent, and the store cannot tell a donation from a guide whose file was never uploaded. So the Store widget on the admin dashboard lists the digital products on sale that have no download, no access group and no Fulfillment Data. A product whose buyer [names the price](docs/commerce/name-your-price) is left off the list.
+A product with no download is sold and nothing is sent, and the store cannot tell a donation from a guide whose file was never uploaded. So the **Needs Attention** card on the admin dashboard names the digital products on sale that have no download, no access group and no Fulfillment Data. A product whose buyer [names the price](docs/commerce/name-your-price) is left off the list.
 
 If you add the file to the product later, choose **Run fulfillment again** on each order already paid and the item is delivered.
 

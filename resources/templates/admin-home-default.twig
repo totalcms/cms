@@ -8,8 +8,15 @@
 	{% if cms.edition.isSimulating %}
 		{% set alerts = [{level: 'warning', message: t('dashboard.simulation_warning', {'{edition}': cms.edition.current | capitalize}), link: 'settings/license', linkText: t('dashboard.disable_simulation'), critical: true}]|merge(alerts) %}
 	{% endif %}
-	{{ dashboard.criticalAlerts(alerts|filter(alert => alert.critical)) }}
 {% endif %}
+
+{# The store, for those who may see orders. Null on a site without Commerce.
+   What it needs fixed joins the alerts, for store staff who are not admins too. #}
+{% set store = cms.commerce.dashboard() %}
+{% if store %}
+	{% set alerts = alerts|merge(store.alerts) %}
+{% endif %}
+{{ dashboard.criticalAlerts(alerts|filter(alert => alert.critical)) }}
 
 {# Get dashboard data #}
 {% set stats = cms.admin.dashboardStats() %}
@@ -38,8 +45,6 @@
 	{# Main content area - two column layout #}
 	<div class="dashboard-grid">
 		<div class="dashboard-main">
-			{# The store, for those who may see orders. Null on a site without Commerce. #}
-			{% set store = cms.commerce.dashboard() %}
 			{% if store %}
 				{% include 'admin/partials/dashboard/commerce.twig' %}
 			{% endif %}

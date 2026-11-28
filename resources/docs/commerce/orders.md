@@ -176,7 +176,7 @@ If your site delivers something automatically when an order is paid, such as a l
 
 ## On the dashboard
 
-The admin home page shows your store to anyone who can see orders: what it took in the last 30 days less refunds, how many orders need attention, the newest orders, and the products with 5 or fewer left. It also lists digital products that have [nothing to deliver](docs/commerce/digital-delivery#a-file-you-forgot-to-add).
+The admin home page shows your store to anyone who can see orders: what it took in the last 30 days less refunds, how many orders need attention, the newest orders, and the products with 5 or fewer left. What the store needs fixed is listed with the rest of the site's alerts in the **Needs Attention** card beside it: digital products that have [nothing to deliver](docs/commerce/digital-delivery#a-file-you-forgot-to-add), and paid downloads that [anyone can fetch](docs/commerce/digital-delivery#who-else-can-get-the-file).
 
 ## Orders cannot be edited by hand
 
