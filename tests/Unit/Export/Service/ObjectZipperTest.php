@@ -28,6 +28,8 @@ final class ObjectZipperTest extends TestCase
 		// {collection}/{id}.json / .md actually exists on disk, .json preferred.
 		$tempDir  = $this->tempDir;
 		$objects  = $this->createMock(ObjectRepository::class);
+		// An object is there when its file is: these are collections of files.
+		$objects->method('existsObject')->willReturnCallback(static fn (string $collection, string $id): bool => is_file($tempDir . "/{$collection}/{$id}.json") || is_file($tempDir . "/{$collection}/{$id}.md"));
 		$objects->method('objectPath')->willReturnCallback(function (string $collection, string $id) use ($tempDir): ?string {
 			foreach (['.json', '.md'] as $ext) {
 				$path = sprintf('%s/%s%s', $collection, $id, $ext);

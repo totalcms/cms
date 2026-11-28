@@ -93,6 +93,41 @@ test('the collections are labelled for the people who use them', function (): vo
 		->and($name('discounts'))->toBe('Discount codes');
 });
 
+test('the store\'s record collections are created in the sqlite format', function (string $role): void {
+	commerceInstall();
+
+	$collection = $this->c->get(CollectionFetcher::class)->fetchCollection($role);
+
+	expect($collection->format)->toBe('sqlite')->and($collection->isSqlite())->toBeTrue();
+})->with(['orders', 'transactions', 'carts', 'subscriptions']);
+
+test('products and discounts, which the merchant edits, are created as json', function (string $role): void {
+	commerceInstall();
+
+	expect($this->c->get(CollectionFetcher::class)->fetchCollection($role)->format)->toBe('json');
+})->with(['products', 'discounts']);
+
+test('a fresh install has nothing to say about formats', function (): void {
+	expect(commerceInstall()->notes)->toBe([]);
+});
+
+test('an existing json orders collection is left as it is, with a note on how to convert it', function (): void {
+	$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'orders', 'name' => 'Orders', 'schema' => 'commerce-order']);
+
+	$report = commerceInstall();
+
+	expect($report->errors)->toBe([])->and($report->existing)->toContain('orders');
+	expect($this->c->get(CollectionFetcher::class)->fetchCollection('orders')->format)->toBe('json');
+	expect($report->notes)->toBe(['Collection "orders" keeps its records as json files. To move them into SQLite: tcms collection:convert orders --to=sqlite']);
+	expect($report->toArray()['notes'])->toBe($report->notes);
+});
+
+test('an existing json products collection gets no such note: products stay json', function (): void {
+	$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'products', 'name' => 'Products', 'schema' => 'commerce-product']);
+
+	expect(commerceInstall()->notes)->toBe([]);
+});
+
 test('a second run creates nothing and reports everything as already there', function (): void {
 	commerceInstall();
 	$report = commerceInstall();
@@ -319,6 +354,7 @@ describe('tcms commerce:install', function (): void {
 				'created'  => [...array_keys(COMMERCE_COLLECTIONS), ...COMMERCE_MAILERS],
 				'existing' => [],
 				'errors'   => [],
+				'notes'    => [],
 			]);
 	});
 
@@ -329,6 +365,15 @@ describe('tcms commerce:install', function (): void {
 		$this->command->execute([]);
 		expect($this->command->getDisplay())->toContain('Already there', 'products')
 			->and($this->command->getDisplay())->not->toContain('Created');
+	});
+
+	test('prints a note about a record collection that is still json', function (): void {
+		$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'carts', 'name' => 'Carts', 'schema' => 'commerce-cart']);
+
+		$code = $this->command->execute([]);
+
+		expect($code)->toBe(0)
+			->and($this->command->getDisplay())->toContain('tcms collection:convert carts --to=sqlite');
 	});
 
 	test('fails, and says why, when a collection is in the way', function (): void {

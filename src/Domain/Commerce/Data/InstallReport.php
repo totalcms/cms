@@ -15,11 +15,13 @@ final readonly class InstallReport
 	 * @param list<string> $created  made by this run
 	 * @param list<string> $existing already there, and left as they were
 	 * @param list<string> $errors   what could not be installed, and why
+	 * @param list<string> $notes    what the operator may want to do next; nothing here is wrong
 	 */
 	public function __construct(
 		public array $created = [],
 		public array $existing = [],
 		public array $errors = [],
+		public array $notes = [],
 	) {
 	}
 
@@ -28,9 +30,9 @@ final readonly class InstallReport
 		return $this->errors === [];
 	}
 
-	/** @return array{created: list<string>, existing: list<string>, errors: list<string>} */
+	/** @return array{created: list<string>, existing: list<string>, errors: list<string>, notes: list<string>} */
 	public function toArray(): array
 	{
-		return ['created' => $this->created, 'existing' => $this->existing, 'errors' => $this->errors];
+		return ['created' => $this->created, 'existing' => $this->existing, 'errors' => $this->errors, 'notes' => $this->notes];
 	}
 }

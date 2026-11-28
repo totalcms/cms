@@ -54,6 +54,9 @@ class CommerceInstallCommand extends BaseCommand
 				$output->writeln("<info>{$label}:</info> " . implode(', ', $data[$key]));
 			}
 		}
+		foreach ($data['notes'] ?? [] as $note) {
+			$output->writeln("<comment>{$note}</comment>");
+		}
 		foreach ($data['errors'] as $error) {
 			$output->writeln("<error>{$error}</error>");
 		}

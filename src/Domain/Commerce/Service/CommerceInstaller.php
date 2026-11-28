@@ -52,6 +52,9 @@ final readonly class CommerceInstaller
 	 */
 	private const FILE_ACCESS_GROUP = 'admin';
 
+	/** The collections the engine writes: created in the sqlite format. */
+	private const array RECORD_ROLES = ['orders', 'transactions', 'carts', 'subscriptions'];
+
 	public function __construct(
 		private CommerceSettings $settings,
 		private CollectionFetcher $collections,
@@ -67,16 +70,17 @@ final readonly class CommerceInstaller
 	{
 		// Whoever runs it, the install is the site's own work.
 		return $this->actors->runAs(Actor::system(), function (): InstallReport {
-			$done = ['created' => [], 'existing' => [], 'errors' => []];
+			$done = ['created' => [], 'existing' => [], 'errors' => [], 'notes' => []];
 
 			foreach (array_keys(self::COLLECTIONS) as $role) {
 				$this->record($done, $this->settings->collection($role), fn (string $id): string => $this->installCollection($role, $id));
+				$this->noteFileFormat($done, $role, $this->settings->collection($role));
 			}
 			foreach (self::MAILERS as $mailer) {
 				$this->record($done, self::MAILER_COLLECTION . '/' . $mailer, fn (): string => $this->installMailer($mailer));
 			}
 
-			return new InstallReport($done['created'], $done['existing'], $done['errors']);
+			return new InstallReport($done['created'], $done['existing'], $done['errors'], $done['notes']);
 		});
 	}
 
@@ -84,7 +88,7 @@ final readonly class CommerceInstaller
 	 * Run one step and file its outcome. A step that fails is reported and
 	 * the rest still run: one collection in the way does not strand the others.
 	 *
-	 * @param array{created: list<string>, existing: list<string>, errors: list<string>} $done
+	 * @param array{created: list<string>, existing: list<string>, errors: list<string>, notes: list<string>} $done
 	 * @param \Closure(string): string                                                   $step returns 'created' or 'existing'
 	 */
 	private function record(array &$done, string $name, \Closure $step): void
@@ -93,6 +97,25 @@ final readonly class CommerceInstaller
 			$done[$step($name) === 'created' ? 'created' : 'existing'][] = $name;
 		} catch (\Throwable $e) {
 			$done['errors'][] = $e->getMessage();
+		}
+	}
+
+	/**
+	 * A record collection that was there before this install is left in the
+	 * format it has: converting moves every record, and that is the
+	 * operator's to start. The report says how.
+	 *
+	 * @param array{created: list<string>, existing: list<string>, errors: list<string>, notes: list<string>} $done
+	 */
+	private function noteFileFormat(array &$done, string $role, string $id): void
+	{
+		if (!in_array($role, self::RECORD_ROLES, true)) {
+			return;
+		}
+
+		$collection = $this->collections->fetchCollection($id);
+		if ($collection instanceof CollectionData && $this->roles->serves($role, $collection->schema) && !$collection->isSqlite()) {
+			$done['notes'][] = sprintf('Collection "%s" keeps its records as %s files. To move them into SQLite: tcms collection:convert %s --to=sqlite', $id, $collection->format, $id);
 		}
 	}
 
@@ -114,6 +137,11 @@ final readonly class CommerceInstaller
 		$this->collectionSaver->saveCollection([
 			'id'               => $id,
 			'schema'           => CollectionRoles::SCHEMAS[$role],
+			// What the store writes and nobody edits by hand is kept as rows:
+			// a payment saves its order several times and looks records up
+			// by reference, and a busy store has no use for a file per order.
+			// What the merchant edits (products, discount codes) stays as files.
+			'format'           => in_array($role, self::RECORD_ROLES, true) ? CollectionData::FORMAT_SQLITE : CollectionData::FORMAT_JSON,
 			'name'             => $wanted['name'],
 			'labelPlural'      => $wanted['name'],
 			'labelSingular'    => $wanted['singular'],

@@ -134,7 +134,7 @@ describe('the import routes', function (): void {
 
 		expect($response->getStatusCode())->toBe(403)
 			->and(json_decode((string)$response->getBody(), true)['error']['code'] ?? null)->toBe('commerce_collection_readonly')
-			->and(glob(cmsDataDir() . 'orders/*.json'))->toHaveCount(1);
+			->and(indexIdsOnDiskOf('orders'))->toHaveCount(1);
 	})->with([
 		'/api/import/collections/orders/factory?fqty=2',
 		'/api/import/collections/orders/factory?fqty=2&queue=1',

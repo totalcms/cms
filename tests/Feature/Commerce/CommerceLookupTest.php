@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Collection\Service\CollectionFormatConverter;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Cart\CartRepository;
 use TotalCMS\Domain\Commerce\Order\OrderData;
@@ -40,9 +41,13 @@ it('finds an order by its payment reference exactly, case and all', function ():
 });
 
 it('finds an order made before the table was ever built', function (): void {
-	// The state right after the update: object files, and no table yet.
+	// A store whose orders are still JSON files (one set up before orders
+	// were kept in SQLite), in the state right after the update: object
+	// files, and no table yet.
+	$this->c->get(CollectionFormatConverter::class)->convert('orders', 'json');
 	$order = $this->orders->create(commerceDraft(), 'fake');
 	$this->orders->withLock($order->id(), fn (OrderData $o): OrderData => $o->with(['providerPaymentRef' => 'pi_old']));
+	expect(glob(collectionPath('orders') . '*.json'))->toHaveCount(1);
 	CollectionDatabases::resetAll();
 	array_map(unlink(...), glob(indexPath('orders') . '*') ?: []);
 	$this->c->get(IndexRepository::class)->forgetIndex('orders');

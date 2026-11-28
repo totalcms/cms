@@ -128,11 +128,12 @@ describe('changing an order', function (): void {
 	it('gives the callback the order as it is on disk now, not as this request first read it', function (): void {
 		$stale = $this->orders->find($this->order->id());
 
-		// Another process pays the order while this one is still holding its old copy.
-		$file                    = cmsDataDir() . 'orders/' . $this->order->id() . '.json';
-		$onDisk                  = json_decode((string)file_get_contents($file), true);
-		$onDisk['paymentStatus'] = 'paid';
-		file_put_contents($file, json_encode($onDisk));
+		// Another process pays the order while this one is still holding its
+		// old copy. Orders are rows of the collection's table, so that is
+		// where the other process writes: on a connection of its own.
+		$pdo = new PDO('sqlite:' . indexPath('orders'));
+		$pdo->prepare('UPDATE objects SET "paymentStatus" = ? WHERE "id" = ?')->execute(['paid', $this->order->id()]);
+		$pdo = null;
 
 		$this->orders->withLock($this->order->id(), fn (OrderData $o): OrderData => $o->withFlag('adminNote'));
 		$found = $this->orders->find($this->order->id());
