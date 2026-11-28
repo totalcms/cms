@@ -35,6 +35,8 @@ final readonly class TableLayout
 	 * @param array<string,string>     $renamed property => column name, for the few properties whose column cannot
 	 *                                          carry the property's own name: SQLite column names ignore case, so of
 	 *                                          two properties `name` and `Name` only one can be the column `name`
+	 * @param list<string>             $dates   the columns whose property is a date: text that is ISO 8601 with its
+	 *                                          UTC offset, or empty. Not part of the hash: it changes no column
 	 */
 	public function __construct(
 		public array $columns,
@@ -43,6 +45,7 @@ final readonly class TableLayout
 		public array $secret = [],
 		public array $empty = [],
 		public array $renamed = [],
+		public array $dates = [],
 	) {
 		$this->hash = sha1((string)json_encode([
 			self::VERSION,
@@ -88,6 +91,14 @@ final readonly class TableLayout
 		$property = array_search($column, $this->renamed, true);
 
 		return is_string($property) ? $property : $column;
+	}
+
+	/**
+	 * The column holds dates, so its text can be read as a moment.
+	 */
+	public function isDate(string $column): bool
+	{
+		return in_array($column, $this->dates, true);
 	}
 
 	public function isSecret(string $column): bool

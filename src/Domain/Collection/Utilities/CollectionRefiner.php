@@ -72,6 +72,19 @@ class CollectionRefiner
 	}
 
 	/**
+	 * Whether one record passes the rules: what filter() answers for a
+	 * collection of that record alone. For a caller that meets its records
+	 * one at a time (a query that tests rows as SQLite reads them).
+	 *
+	 * @param array<string,mixed>        $record
+	 * @param array<array<string,mixed>> $rules
+	 */
+	public static function matchesRecord(array $record, array $rules): bool
+	{
+		return (new self([$record]))->filter($rules) !== [];
+	}
+
+	/**
 	 * Filters the collection by the rules.
 	 *
 	 * @param array<array<string,mixed>> $rules
@@ -113,7 +126,7 @@ class CollectionRefiner
 			$filteredCollection = $this->filterByRule(
 				collection  : $filteredCollection,
 				property    : $rule['property'],
-				filterValue : $this->filterValueToString($value),
+				filterValue : self::ruleValue($value),
 				operator    : $rule['operator'] ?? 'equal',
 			);
 		}
@@ -165,7 +178,7 @@ class CollectionRefiner
 			$filtered = $this->filterByRule(
 				collection  : $collection,
 				property    : $property,
-				filterValue : $this->filterValueToString($value),
+				filterValue : self::ruleValue($value),
 				operator    : $operator,
 			);
 
@@ -204,7 +217,7 @@ class CollectionRefiner
 			$filteredCollection = $this->filterByRule(
 				collection  : $filteredCollection,
 				property    : $property,
-				filterValue : $this->filterValueToString($value),
+				filterValue : self::ruleValue($value),
 				operator    : $operator,
 			);
 		}
@@ -247,7 +260,7 @@ class CollectionRefiner
 	 * equal() compares loosely, and a stored `false` equals '0' while a stored
 	 * `true` does not.
 	 */
-	private function filterValueToString(mixed $value): string
+	public static function ruleValue(mixed $value): string
 	{
 		if (is_bool($value)) {
 			return $value ? '1' : '0';

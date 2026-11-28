@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Storage\Sqlite;
 
+use TotalCMS\Domain\Property\Data\DateData;
 use TotalCMS\Domain\Property\Data\PasswordData;
 use TotalCMS\Domain\Property\Service\PropertyFactory;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
@@ -49,6 +50,7 @@ final class TableLayoutFactory
 		$columns = [];
 		$secret  = [];
 		$empty   = [];
+		$dates   = [];
 
 		foreach ($schema->properties as $name => $definition) {
 			$name = (string)$name;
@@ -63,6 +65,9 @@ final class TableLayoutFactory
 
 			if (is_a($class, PasswordData::class, true)) {
 				$secret[] = $name;
+			}
+			if (is_a($class, DateData::class, true) && $columns[$name] === ColumnKind::Text) {
+				$dates[] = $name;
 			}
 		}
 
@@ -83,7 +88,7 @@ final class TableLayoutFactory
 
 		$indexed = array_values(array_filter($named, static fn (string $name): bool => $columns[$name] !== ColumnKind::Json));
 
-		return new TableLayout($columns, [TableLayout::ID, ...$listed], $indexed, $secret, $empty, $renamed);
+		return new TableLayout($columns, [TableLayout::ID, ...$listed], $indexed, $secret, $empty, $renamed, $dates);
 	}
 
 	/**

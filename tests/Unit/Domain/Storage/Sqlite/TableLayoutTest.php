@@ -182,3 +182,14 @@ it('reads many rows at once exactly as it reads them one by one', function (): v
 	expect($layout->toObjects($rows))->toBe(array_map($layout->toObject(...), $rows));
 	expect($layout->toObjects([]))->toBe([]);
 });
+
+it('knows which columns hold dates, without that changing the table', function (): void {
+	$ref    = SchemaData::PROPERTY_TYPE_TO_REF;
+	$layout = $this->factory->forSchema(layoutSchema(extra: ['date' => ['$ref' => $ref['date'], 'field' => 'date']]));
+
+	expect($layout->dates)->toBe(['date']);
+	expect($layout->isDate('date'))->toBeTrue()->and($layout->isDate('title'))->toBeFalse()->and($layout->isDate('nope'))->toBeFalse();
+
+	$plain = new TableLayout($layout->columns, $layout->listed, $layout->indexed, $layout->secret, $layout->empty, $layout->renamed);
+	expect($plain->hash())->toBe($layout->hash());
+});
