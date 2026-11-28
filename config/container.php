@@ -483,6 +483,7 @@ return [
 		// Resolved on first use: the factory reads schemas, and the schema
 		// services depend, through the collection repository, on this.
 		static fn (string $collection): TableLayout => $container->get(TableLayoutFactory::class)->forCollection($collection),
+		static fn (string $collection): bool => $container->get(CollectionFetcher::class)->fetchCollection($collection)?->isSqlite() ?? false,
 	),
 
 	// Read-modify-write for the `.system` JSON documents (extension state,

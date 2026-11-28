@@ -29,6 +29,10 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  * A copy that is missing, was never built, or is damaged is not an error: the
  * index is then "not there", and the reader rebuilds it from the files.
  *
+ * For a sqlite collection the table is the data. getObject() and hasObject()
+ * read an object from it, a damaged database is reported and never deleted,
+ * and a rebuild copies the table's own rows.
+ *
  * @SuppressWarnings("PHPMD.TooManyPublicMethods") Listing, lookup, row writes and the two locks are one concern: everything that touches a collection's table goes through here, so the lock rules are in one place.
  */
 class IndexRepository extends StorageRepository
@@ -189,8 +193,56 @@ class IndexRepository extends StorageRepository
 	public function putObject(string $collection, array $object): void
 	{
 		$this->writeRow($collection, (string)($object['id'] ?? ''), function () use ($collection, $object): void {
-			$this->databases->for($collection)->upsert($object);
+			// A sqlite collection's table holds every object it has from its
+			// first row on, so it is built from the start: there is nothing
+			// else to build it from later.
+			$isNewData = !$this->databases->exists($collection) && $this->databases->holdsData($collection);
+			$database  = $this->databases->for($collection);
+
+			if ($isNewData) {
+				$database->beginRebuild();
+				$database->finishRebuild();
+			}
+
+			$database->upsert($object);
 		});
+	}
+
+	/**
+	 * One object of a sqlite collection, with every property, or null when
+	 * the collection holds none with the id. Never from a cache.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public function getObject(string $collection, string $id): ?array
+	{
+		return $this->databases->exists($collection) ? $this->databases->for($collection)->get($id) : null;
+	}
+
+	public function hasObject(string $collection, string $id): bool
+	{
+		return $this->databases->exists($collection) && $this->databases->for($collection)->exists($id);
+	}
+
+	/**
+	 * The collection's table is its data (a sqlite collection), not a copy
+	 * of object files.
+	 */
+	public function holdsData(string $collection): bool
+	{
+		return $this->databases->holdsData($collection);
+	}
+
+	/**
+	 * Every id in the collection's table, whether or not a build has
+	 * finished, bypassing all caches. For a sqlite collection this is what
+	 * fetchObjectIdsFromDisk() is for a collection of files.
+	 *
+	 * @return list<string>
+	 */
+	public function fetchObjectIdsFromTable(string $collection): array
+	{
+		return $this->databases->tableIds($collection, false) ?? [];
 	}
 
 	/**
@@ -279,8 +331,13 @@ class IndexRepository extends StorageRepository
 			return $cached;
 		}
 
-		// Cache miss - the table when it is built, else the files
+		// Cache miss - the table when it is built, else the files. A table
+		// that is not built and has no files beside it is a sqlite collection
+		// waiting for a rebuild: its rows are still all it has.
 		$objectIds = $this->idsFromTable($collection) ?? $this->objectIdsFromFiles($collection);
+		if ($objectIds === []) {
+			$objectIds = $this->idsFromTable($collection, false) ?? [];
+		}
 
 		if ($objectIds === []) {
 			// Clear cache if no objects to prevent serving stale data
@@ -386,11 +443,13 @@ class IndexRepository extends StorageRepository
 	 * being read (its object count), before a layout can exist.
 	 *
 	 * @return list<string>|null
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") passed straight to the registry's one query
 	 */
-	private function idsFromTable(string $collection): ?array
+	private function idsFromTable(string $collection, bool $builtOnly = true): ?array
 	{
 		try {
-			return $this->databases->builtIds($collection);
+			return $this->databases->tableIds($collection, $builtOnly);
 		} catch (CorruptedStorageFileException) {
 			// Not discarded here. Counting objects happens whenever a
 			// collection is read, and `tcms repair:index --check` must still
@@ -416,9 +475,19 @@ class IndexRepository extends StorageRepository
 	/**
 	 * Delete a database that SQLite will not read. The table is a copy of the
 	 * object files, so the next build puts it back.
+	 *
+	 * Never for a sqlite collection: its database is the only copy of its
+	 * objects, damaged or not. There the damage is reported, and what to do
+	 * about the file is for a person to decide.
+	 *
+	 * @throws CorruptedStorageFileException for a sqlite collection
 	 */
 	private function discardDamaged(string $collection, CorruptedStorageFileException $exception): void
 	{
+		if ($this->databases->holdsData($collection)) {
+			throw $exception;
+		}
+
 		$this->logger->warning('A collection database could not be read and will be rebuilt from the object files', [
 			'collection' => $collection,
 			'error'      => $exception->getMessage(),

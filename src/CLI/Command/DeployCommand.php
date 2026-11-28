@@ -138,6 +138,10 @@ class DeployCommand extends BaseCommand
 		$queued    = 0;
 
 		foreach ($container->get(CollectionLister::class)->listAllCollections() as $collection) {
+			// A sqlite collection has no object files for a deploy to have changed.
+			if ($collection->isSqlite()) {
+				continue;
+			}
 			$queuer->queueBuildIndex($collection->id);
 			$queued++;
 		}

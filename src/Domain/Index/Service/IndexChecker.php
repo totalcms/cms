@@ -31,7 +31,12 @@ class IndexChecker
 
 	public function check(string $collection): IndexCheckResult
 	{
-		$objectIds  = $this->storage->fetchObjectIdsFromDisk($collection);
+		// A sqlite collection's objects are the rows of its table: there are
+		// no files for the table to disagree with. What can still be wrong is
+		// a row the schema cannot read, or a count that is off.
+		$objectIds  = $this->storage->holdsData($collection)
+			? $this->storage->fetchObjectIdsFromTable($collection)
+			: $this->storage->fetchObjectIdsFromDisk($collection);
 		$unreadable = [];
 		foreach ($objectIds as $id) {
 			try {

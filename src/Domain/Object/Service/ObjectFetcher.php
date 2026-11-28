@@ -49,6 +49,19 @@ readonly class ObjectFetcher
 	}
 
 	/**
+	 * Stored data as the collection's schema reads it now (see
+	 * ObjectRepository::normalizeStored()).
+	 *
+	 * @param array<string,mixed> $stored
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function normalizeStored(string $collection, array $stored): array
+	{
+		return $this->storage->normalizeStored($collection, $stored);
+	}
+
+	/**
 	 * Get a collection object directly from disk, bypassing all caches.
 	 * Use for bulk operations like index building where fresh data is required.
 	 */

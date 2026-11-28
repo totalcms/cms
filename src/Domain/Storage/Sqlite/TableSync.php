@@ -144,6 +144,24 @@ final readonly class TableSync
 		}
 	}
 
+	/**
+	 * The kind each column's values were stored with, by lower-cased name.
+	 *
+	 * @return array<string,ColumnKind>
+	 */
+	public function storedKinds(Connection $connection): array
+	{
+		$kinds = [];
+		foreach ($connection->rows('SELECT name, kind FROM columns') as $row) {
+			$kind = ColumnKind::tryFrom((string)$row['kind']);
+			if ($kind instanceof ColumnKind) {
+				$kinds[strtolower((string)$row['name'])] = $kind;
+			}
+		}
+
+		return $kinds;
+	}
+
 	public function meta(Connection $connection, string $key): ?string
 	{
 		$value = $connection->value('SELECT value FROM meta WHERE key = ?', [$key]);

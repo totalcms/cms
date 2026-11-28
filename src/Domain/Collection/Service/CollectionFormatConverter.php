@@ -52,6 +52,9 @@ readonly class CollectionFormatConverter
 			throw new \UnexpectedValueException("Collection not found: {$collectionId}");
 		}
 		$from = $collection->format;
+		if (in_array(CollectionData::FORMAT_SQLITE, [$from, $to], true) && $from !== $to) {
+			throw new \DomainException('Converting to or from the sqlite format is not available yet.');
+		}
 
 		if (!$dryRun && $from !== $to) {
 			// Flip first so ObjectRepository writes the target extension; the

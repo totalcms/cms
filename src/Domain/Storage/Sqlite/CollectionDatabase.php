@@ -54,12 +54,16 @@ final class CollectionDatabase
 	/** Marks the rebuild table as this rebuild's own. */
 	private string $rebuildToken = '';
 
+	/**
+	 * @param string $synchronous Connection::SYNC_COPY for a copy of object files, Connection::SYNC_DATA when the table is the data
+	 */
 	public function __construct(
 		string $path,
 		private readonly TableLayout $layout,
+		string $synchronous = Connection::SYNC_COPY,
 	) {
 		$this->sync       = new TableSync($layout);
-		$this->connection = new Connection($path, $this->sync->sync(...));
+		$this->connection = new Connection($path, $this->sync->sync(...), $synchronous);
 	}
 
 	public function layout(): TableLayout
@@ -177,6 +181,30 @@ final class CollectionDatabase
 		$total = $this->withColumns(fn (): mixed => $this->connection->value(sprintf('SELECT COUNT(*) FROM %s%s', TableSync::TABLE, $where), $values));
 
 		return new RowResult($rows, is_numeric($total) ? (int)$total : 0);
+	}
+
+	/**
+	 * A page of rows as they are stored, each value read with the kind it
+	 * was written with, not the kind the layout gives its column now. For a
+	 * table that rebuilds from its own rows after a property changed kind:
+	 * the old values have to be read as what they are before they can be
+	 * converted. A column the layout no longer has is included.
+	 *
+	 * @return list<array<string,mixed>> ordered by id
+	 */
+	public function storedObjects(int $limit, int $offset): array
+	{
+		$kinds = $this->sync->storedKinds($this->connection);
+		$rows  = $this->connection->rows(sprintf('SELECT * FROM %s ORDER BY "id" LIMIT ? OFFSET ?', TableSync::TABLE), [$limit, $offset]);
+
+		foreach ($rows as $index => $row) {
+			foreach ($row as $column => $value) {
+				$row[$column] = ($kinds[strtolower((string)$column)] ?? ColumnKind::Text)->fromSql($value);
+			}
+			$rows[$index] = $row;
+		}
+
+		return $rows;
 	}
 
 	/**

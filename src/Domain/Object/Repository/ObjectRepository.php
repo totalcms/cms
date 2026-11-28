@@ -89,15 +89,25 @@ class ObjectRepository extends StorageRepository
 		// them in the canonical object JSON so the value lives in one place.
 		$persisted = $this->externalFields->persist($collection, $object);
 
-		$objectFile = $this->writePath($collection, $object->id);
-		$data       = $object->toArray();
+		$data = $object->toArray();
 		foreach ($persisted as $name) {
 			$data[$name] = '';
 		}
+		$cacheKey = "object:{$collection}:{$object->id}";
+
+		if ($collectionInfo->isSqlite()) {
+			// The row is the object: there is no file. Written first, then
+			// the caches dropped, so nothing can cache the old row after.
+			$this->indexRepository->putObject($collection, $data);
+			$this->invalidateObjectCache($cacheKey, $collection);
+
+			return;
+		}
+
+		$objectFile = $this->writePath($collection, $object->id);
 		$this->filesystem->write($objectFile, $this->codec->encode($data, $this->format($collection), $this->bodyProperty($collection)));
 
 		// Invalidate object cache when saved (data has changed)
-		$cacheKey = "object:{$collection}:{$object->id}";
 		$this->invalidateObjectCache($cacheKey, $collection);
 
 		// The row holds exactly what the file holds. The file is written
@@ -109,6 +119,10 @@ class ObjectRepository extends StorageRepository
 
 	public function existsObject(string $collection, string $id): bool
 	{
+		if ($this->isSqlite($collection)) {
+			return $this->indexRepository->hasObject($collection, $id);
+		}
+
 		return $this->objectPath($collection, $id) !== null;
 	}
 
@@ -174,6 +188,21 @@ class ObjectRepository extends StorageRepository
 	}
 
 	/**
+	 * An object's stored data as the collection's schema reads it now: every
+	 * property the schema has, each value converted to its property's type,
+	 * and anything the schema no longer has dropped. For rebuilding a sqlite
+	 * collection's table from its own rows after a schema change.
+	 *
+	 * @param array<string,mixed> $stored
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function normalizeStored(string $collection, array $stored): array
+	{
+		return $this->factory->generateObject($collection, $stored)->toArray();
+	}
+
+	/**
 	 * Fetch an object from disk once per request, never from the persistent
 	 * cache. For authentication and authorization: a hand edit to a user's
 	 * password, `active` flag or groups must apply on the next request, not
@@ -212,6 +241,17 @@ class ObjectRepository extends StorageRepository
 	public function deleteObject(string $collection, string $id): bool
 	{
 		$filesPath = $this->buildObjectFilesPath($collection, $id);
+
+		if ($this->isSqlite($collection)) {
+			// The row first: it is the object. Its uploaded files go after,
+			// so a failure leaves files without an object, never the reverse.
+			$deleted = $this->indexRepository->hasObject($collection, $id);
+			$this->indexRepository->removeObject($collection, $id);
+			$this->filesystem->deleteDirectory($filesPath);
+			$this->invalidateObjectCache("object:{$collection}:{$id}", $collection);
+
+			return $deleted;
+		}
 
 		$this->filesystem->deleteDirectory($filesPath);
 		$deleted = false;
@@ -376,6 +416,15 @@ class ObjectRepository extends StorageRepository
 		return $info instanceof CollectionData ? $info->format : CollectionData::FORMAT_JSON;
 	}
 
+	/**
+	 * The collection keeps its objects as rows of its table, with no object
+	 * files.
+	 */
+	private function isSqlite(string $collection): bool
+	{
+		return $this->format($collection) === CollectionData::FORMAT_SQLITE;
+	}
+
 	private function bodyProperty(string $collection): ?string
 	{
 		if (!array_key_exists($collection, $this->bodyPropertyCache)) {
@@ -400,10 +449,16 @@ class ObjectRepository extends StorageRepository
 	 * The file the object actually has, or null. The collection's format is
 	 * tried first, then the other extension, so a half-converted collection
 	 * and a file dropped in by hand both load.
+	 *
+	 * Always null for a sqlite collection, which has no object files: a
+	 * caller that needs the object itself reads it with fetchStored().
 	 */
 	public function objectPath(string $collection, string $id): ?string
 	{
 		$preferred = $this->format($collection);
+		if ($preferred === CollectionData::FORMAT_SQLITE) {
+			return null;
+		}
 		$other     = $preferred === CollectionData::FORMAT_MARKDOWN ? CollectionData::FORMAT_JSON : CollectionData::FORMAT_MARKDOWN;
 		foreach ([$preferred, $other] as $format) {
 			$path = PathUtils::buildPath(collection: $collection, filename: $id . $this->codec->extension($format));
@@ -421,9 +476,13 @@ class ObjectRepository extends StorageRepository
 		return str_ends_with($path, '.md') ? CollectionData::FORMAT_MARKDOWN : CollectionData::FORMAT_JSON;
 	}
 
-	/** @return array<string,mixed>|null null when the file is missing or unparseable */
+	/** @return array<string,mixed>|null null when the object is not there, or its file is unparseable */
 	private function readContents(string $collection, string $id): ?array
 	{
+		if ($this->isSqlite($collection)) {
+			return $this->indexRepository->getObject($collection, $id);
+		}
+
 		$path = $this->objectPath($collection, $id);
 		if ($path === null) {
 			return null;

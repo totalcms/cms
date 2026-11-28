@@ -311,7 +311,7 @@ it('gives a layout another hash when a property becomes a password', function ()
 });
 
 it('removes the journal, the WAL and the shared-memory file with a destroyed database', function (): void {
-	$databases = new CollectionDatabases($this->dir, fn (): TableLayout => hardLayout());
+	$databases = new CollectionDatabases($this->dir, fn (): TableLayout => hardLayout(), fn (): bool => false);
 	mkdir($this->dir . '/things');
 	$path = $databases->path('things');
 	$databases->for('things')->upsert(['id' => 'a']);

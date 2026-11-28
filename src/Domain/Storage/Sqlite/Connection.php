@@ -21,6 +21,12 @@ final class Connection
 	/** Seconds a statement waits for another connection's write lock. */
 	private const int BUSY_TIMEOUT = 5;
 
+	/** For a copy of object files: a commit does not wait for the disk. A power cut may lose the last rows, and a copy is rebuilt. */
+	public const string SYNC_COPY = 'NORMAL';
+
+	/** For a table that is the data: every commit is on disk before the save returns. A paid order must survive a power cut. */
+	public const string SYNC_DATA = 'FULL';
+
 	/** SQLite result codes for a file that is damaged or is not a database. */
 	private const array CORRUPT_CODES = [11, 26];
 
@@ -35,6 +41,7 @@ final class Connection
 	public function __construct(
 		public readonly string $path,
 		private readonly \Closure $onOpen,
+		private readonly string $synchronous = self::SYNC_COPY,
 	) {
 	}
 
@@ -193,9 +200,7 @@ final class Connection
 				$mode->fetchAll();
 			}
 
-			// The table of a file-format collection is a copy: a row must not
-			// cost a disk sync on every save or import.
-			$pdo->exec('PRAGMA synchronous = NORMAL');
+			$pdo->exec('PRAGMA synchronous = ' . ($this->synchronous === self::SYNC_DATA ? self::SYNC_DATA : self::SYNC_COPY));
 		} catch (\PDOException $exception) {
 			throw $this->translated($exception);
 		}

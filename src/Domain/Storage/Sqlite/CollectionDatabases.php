@@ -31,12 +31,27 @@ final class CollectionDatabases
 	 *                                                 A closure, not the factory: the factory reads
 	 *                                                 schemas, the schema services read collections,
 	 *                                                 and the collection repository needs this registry
+	 * @param \Closure(string): bool        $holdsData whether a collection's table is its data (a sqlite
+	 *                                                 collection) and not a copy of object files.
+	 *                                                 It reads the collection, so it is never asked
+	 *                                                 while a collection is being read (see tableIds())
 	 */
 	public function __construct(
 		private readonly string $datadir,
 		private readonly \Closure $layoutFor,
+		private readonly \Closure $holdsData,
 	) {
 		self::$registries[] = \WeakReference::create($this);
+	}
+
+	/**
+	 * The collection's table is its data: a sqlite collection. Its database
+	 * is never deleted, and its rows are written to disk before a save
+	 * returns.
+	 */
+	public function holdsData(string $collection): bool
+	{
+		return ($this->holdsData)($collection);
 	}
 
 	/**
@@ -67,7 +82,11 @@ final class CollectionDatabases
 			$database->close();
 		}
 
-		return $this->open[$collection] = new CollectionDatabase($this->path($collection), $layout);
+		return $this->open[$collection] = new CollectionDatabase(
+			$this->path($collection),
+			$layout,
+			$this->holdsData($collection) ? Connection::SYNC_DATA : Connection::SYNC_COPY,
+		);
 	}
 
 	/**
@@ -81,16 +100,20 @@ final class CollectionDatabases
 
 	/**
 	 * The ids in the collection's table, ordered, or null when there is no
-	 * built table to read them from.
+	 * table to read them from.
 	 *
 	 * Reads only the id column on a connection of its own, so it needs no
-	 * layout. That matters: counting a collection's objects is part of
-	 * reading the collection, and a layout cannot be made without reading
-	 * the collection first.
+	 * layout and never asks what format the collection has. That matters:
+	 * counting a collection's objects is part of reading the collection, and
+	 * both a layout and the format need the collection read first.
+	 *
+	 * @param bool $builtOnly leave out a table no build has finished for: its rows are a part of the collection, not all of it
 	 *
 	 * @return list<string>|null
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") one query either way; two methods would repeat it
 	 */
-	public function builtIds(string $collection): ?array
+	public function tableIds(string $collection, bool $builtOnly = true): ?array
 	{
 		if (!$this->exists($collection)) {
 			return null;
@@ -100,8 +123,11 @@ final class CollectionDatabases
 		});
 
 		try {
-			$hasMeta = $connection->value("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'") !== null;
-			if (!$hasMeta || $connection->value("SELECT value FROM meta WHERE key = 'built'") !== '1') {
+			$hasTable = $connection->value(sprintf("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '%s'", TableSync::TABLE)) !== null;
+			if (!$hasTable) {
+				return null;
+			}
+			if ($builtOnly && $connection->value("SELECT value FROM meta WHERE key = 'built'") !== '1') {
 				return null;
 			}
 

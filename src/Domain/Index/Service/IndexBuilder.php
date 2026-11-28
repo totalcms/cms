@@ -39,6 +39,9 @@ class IndexBuilder
 	 */
 	private const LISTING_THRESHOLD = 500;
 
+	/** Rows a sqlite collection's rebuild reads at a time. */
+	private const REFILL_PAGE = 500;
+
 	/** Objects read between forced garbage collections. */
 	private const GC_BATCH_SIZE = 100;
 
@@ -186,6 +189,12 @@ class IndexBuilder
 			'collection' => $collection,
 		]);
 
+		if ($this->storage->holdsData($collection)) {
+			$this->refill($collection);
+
+			return;
+		}
+
 		// The files are read without the index lock, so saves keep writing
 		// their rows while a large collection is read. Anything written from
 		// here on has a modified time at or after $since, and is read again
@@ -248,6 +257,76 @@ class IndexBuilder
 			'collection'    => $collection,
 			'indexed_count' => $this->indexedCount,
 		]);
+	}
+
+	/**
+	 * Rebuild a sqlite collection's table from its own rows: there are no
+	 * object files, the rows are the data.
+	 *
+	 * The whole of it runs under the index lock, so no save lands in the old
+	 * table after its rows were copied. Each row is read as it was stored
+	 * and passed through the schema as it is now, which converts a property
+	 * that changed kind and drops one the schema no longer has. A row the
+	 * schema cannot read is copied as it is and reported: a rebuild must
+	 * never lose a record, and an unreadable order is still an order.
+	 *
+	 * Nothing is deleted if this fails part-way: the old table stays until
+	 * the swap, and a database that cannot be read throws before any of it.
+	 */
+	private function refill(string $collection): void
+	{
+		$this->indexedCount = $this->storage->withIndexLock($collection, function () use ($collection): int {
+			$database = $this->storage->database($collection);
+			$database->beginRebuild();
+
+			for ($offset = 0; ($rows = $database->storedObjects(self::REFILL_PAGE, $offset)) !== []; $offset += self::REFILL_PAGE) {
+				foreach ($rows as $row) {
+					$database->addToRebuild($this->readNow($collection, $row));
+				}
+				gc_collect_cycles();
+			}
+
+			$count = $database->finishRebuild();
+			$this->storage->forgetIndex($collection);
+
+			return $count;
+		});
+
+		$this->logger->info('Index build complete', [
+			'collection'    => $collection,
+			'indexed_count' => $this->indexedCount,
+		]);
+	}
+
+	/**
+	 * A stored row as the schema reads it now, or the row itself when the
+	 * schema cannot read it (recorded in skippedIds).
+	 *
+	 * @param array<string,mixed> $row
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function readNow(string $collection, array $row): array
+	{
+		$id = (string)($row['id'] ?? '');
+
+		try {
+			$object = $this->objectFetcher->normalizeStored($collection, $row);
+		} catch (\Throwable $e) {
+			$this->skip($collection, $id, $e);
+
+			return $row;
+		}
+
+		// The factory may rewrite an id (it slugs it). The row keeps the id
+		// it has: a rebuild does not rename records.
+		if (($object['id'] ?? '') !== $id) {
+			$this->skip($collection, $id, new \UnexpectedValueException('The id would change on a rebuild.'));
+
+			return $row;
+		}
+
+		return $object;
 	}
 
 	/**

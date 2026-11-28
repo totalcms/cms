@@ -38,13 +38,18 @@ class CollectionData
 	public bool $queueRebuildOnSave       = false;  // queue a rebuild of the collection
 	public bool $prettyUrl                = false;           // use pretty URLs for the collection
 	public bool $singleton                = false;           // collection holds exactly one object, edited directly (object id == collection id)
-	/** Object file format on disk: `json` (`{id}.json`) or `markdown` (`{id}.md`, YAML frontmatter + `content` body). Creation-only; see CollectionFormatConverter. */
+	/**
+	 * How objects are stored: `json` (`{id}.json`), `markdown` (`{id}.md`, YAML
+	 * frontmatter + `content` body) or `sqlite` (rows of the collection's table,
+	 * with no object files). Creation-only; see CollectionFormatConverter.
+	 */
 	public string $format = self::FORMAT_JSON;
 
 	public const FORMAT_JSON     = 'json';
 	public const FORMAT_MARKDOWN = 'markdown';
+	public const FORMAT_SQLITE   = 'sqlite';
 	/** @var list<string> */
-	public const FORMATS                  = [self::FORMAT_JSON, self::FORMAT_MARKDOWN];
+	public const FORMATS                  = [self::FORMAT_JSON, self::FORMAT_MARKDOWN, self::FORMAT_SQLITE];
 	/** Visitors may register through POST /admin/register/{collection}. Counts only on a collection whose schema is `auth` or inherits it; OR-ed with the `auth.publicRegistration` config list; see RegistrationCollections. */
 	public bool $publicRegistration       = false;
 	public bool $requireEmailVerification = false;     // when true, public registration creates inactive users + sends a verification email
@@ -193,6 +198,15 @@ class CollectionData
 	public function isMarkdown(): bool
 	{
 		return $this->format === self::FORMAT_MARKDOWN;
+	}
+
+	/**
+	 * The collection's table is its data: there are no object files, and the
+	 * table can never be rebuilt from anything else.
+	 */
+	public function isSqlite(): bool
+	{
+		return $this->format === self::FORMAT_SQLITE;
 	}
 
 	public function toJson(): string
