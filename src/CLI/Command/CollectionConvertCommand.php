@@ -23,9 +23,9 @@ class CollectionConvertCommand extends BaseCommand
 		parent::configure();
 		$this
 			->setName('collection:convert')
-			->setDescription('Convert a collection between json and markdown object storage')
+			->setDescription('Convert a collection between json, markdown and sqlite object storage')
 			->addArgument('collection', InputArgument::REQUIRED, 'Collection ID')
-			->addOption('to', null, InputOption::VALUE_REQUIRED, 'Target format: json or markdown')
+			->addOption('to', null, InputOption::VALUE_REQUIRED, 'Target format: json, markdown or sqlite')
 			->addOption('dry-run', null, InputOption::VALUE_NONE, 'Report what would change without writing anything');
 	}
 
@@ -36,7 +36,7 @@ class CollectionConvertCommand extends BaseCommand
 		$dryRun     = (bool)$input->getOption('dry-run');
 
 		if ($to === '') {
-			return $this->outputError($input, $output, 'Provide the target format with --to=json or --to=markdown.');
+			return $this->outputError($input, $output, 'Provide the target format with --to=json, --to=markdown or --to=sqlite.');
 		}
 
 		try {
@@ -71,6 +71,11 @@ class CollectionConvertCommand extends BaseCommand
 			$output->writeln("<info>{$message}</info>");
 		}
 		foreach ($report->failed as $id => $reason) {
+			if ($reason === 'verify') {
+				$output->writeln("<error>'{$id}' did not read back from the table the same as its file; nothing was converted.</error>");
+
+				continue;
+			}
 			$verb = $reason === 'write' ? 'write' : 'read';
 			$output->writeln("<error>Could not {$verb} '{$id}'; left as is.</error>");
 		}

@@ -308,6 +308,17 @@ class IndexRepository extends StorageRepository
 	}
 
 	/**
+	 * Close the collection's database so the next use opens it again. After
+	 * a collection changed format: a table that is the data is opened to
+	 * sync every commit to disk, a copy is not.
+	 */
+	public function reopenDatabase(string $collection): void
+	{
+		$this->databases->forget($collection);
+		$this->invalidateIndexCache($collection);
+	}
+
+	/**
 	 * Drop the cached copies of a collection's index. After the table was
 	 * changed through database().
 	 */

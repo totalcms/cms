@@ -540,6 +540,7 @@ return [
 		$container->get(ObjectRepository::class),
 		$container->get(IndexRepository::class),
 		$container->get(IndexBuilder::class),
+		$container->get(SqliteSupportCheck::class),
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::App),
 	),
 

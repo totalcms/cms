@@ -188,6 +188,19 @@ class ObjectRepository extends StorageRepository
 	}
 
 	/**
+	 * The object a stored row is, with its external fields read from their
+	 * sidecar files, as fetchObject() returns it. For writing a sqlite
+	 * collection's rows out as object files: saving an object persists its
+	 * external fields again, so they must be carried, not left blank.
+	 *
+	 * @param array<string,mixed> $stored
+	 */
+	public function objectFromStored(string $collection, array $stored): ObjectData
+	{
+		return $this->buildObject($collection, $stored);
+	}
+
+	/**
 	 * An object's stored data as the collection's schema reads it now: every
 	 * property the schema has, each value converted to its property's type,
 	 * and anything the schema no longer has dropped. For rebuilding a sqlite
@@ -459,6 +472,18 @@ class ObjectRepository extends StorageRepository
 		if ($preferred === CollectionData::FORMAT_SQLITE) {
 			return null;
 		}
+
+		return $this->objectFile($collection, $id, $preferred);
+	}
+
+	/**
+	 * An object file with the id, whatever format the collection has now.
+	 * For the format converter: after a collection becomes sqlite its old
+	 * object files are still there to remove, and objectPath() no longer
+	 * names them.
+	 */
+	public function objectFile(string $collection, string $id, string $preferred = CollectionData::FORMAT_JSON): ?string
+	{
 		$other     = $preferred === CollectionData::FORMAT_MARKDOWN ? CollectionData::FORMAT_JSON : CollectionData::FORMAT_MARKDOWN;
 		foreach ([$preferred, $other] as $format) {
 			$path = PathUtils::buildPath(collection: $collection, filename: $id . $this->codec->extension($format));
