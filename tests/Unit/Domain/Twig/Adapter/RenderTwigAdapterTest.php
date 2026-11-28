@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Twig\Adapter;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -33,25 +34,25 @@ final class RenderTwigAdapterTest extends TestCase
 		$this->indexQueryService    = $this->createMock(IndexQueryService::class);
 		$this->dataViewQueryService = $this->createMock(DataViewQueryService::class);
 
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$this->adapter = buildRenderTwigAdapter(
 			$this->htmxRenderer,
 			$config,
-			$this->createMock(DataTwigAdapter::class),
-			$this->createMock(MediaTwigAdapter::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(DataTwigAdapter::class),
+			$this->createStub(MediaTwigAdapter::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 			indexQueryService: $this->indexQueryService,
-			dataViewQueryServiceFactory: fn (): MockObject => $this->dataViewQueryService,
+			dataViewQueryServiceFactory: fn (): Stub => $this->dataViewQueryService,
 		);
 	}
 
@@ -100,26 +101,26 @@ final class RenderTwigAdapterTest extends TestCase
 
 	private function makeAdapterWithTwig(TwigEngine $twigEngine): RenderTwigAdapter
 	{
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		return buildRenderTwigAdapter(
 			$this->htmxRenderer,
 			$config,
-			$this->createMock(DataTwigAdapter::class),
-			$this->createMock(MediaTwigAdapter::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(DataTwigAdapter::class),
+			$this->createStub(MediaTwigAdapter::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 			twigEngineFactory: fn (): TwigEngine => $twigEngine,
 			indexQueryService: $this->indexQueryService,
-			dataViewQueryServiceFactory: fn (): MockObject => $this->dataViewQueryService,
+			dataViewQueryServiceFactory: fn (): Stub => $this->dataViewQueryService,
 		);
 	}
 
@@ -394,31 +395,31 @@ final class RenderTwigAdapterTest extends TestCase
 	// --- load option ---
 
 	private function buildAdapterWithTwigEngine(
-		MockObject&HtmxRenderer $htmxRenderer,
-		MockObject&IndexQueryService $indexQueryService,
-		MockObject&DataViewQueryService $dataViewQueryService,
-		MockObject&TwigEngine $twigEngine,
+		Stub&HtmxRenderer $htmxRenderer,
+		Stub&IndexQueryService $indexQueryService,
+		Stub&DataViewQueryService $dataViewQueryService,
+		Stub&TwigEngine $twigEngine,
 	): RenderTwigAdapter {
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		return buildRenderTwigAdapter(
 			$htmxRenderer,
 			$config,
-			$this->createMock(DataTwigAdapter::class),
-			$this->createMock(MediaTwigAdapter::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(DataTwigAdapter::class),
+			$this->createStub(MediaTwigAdapter::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 			indexQueryService: $indexQueryService,
-			dataViewQueryServiceFactory: fn (): MockObject&\TotalCMS\Domain\DataView\Service\DataViewQueryService => $dataViewQueryService,
-			twigEngineFactory: fn (): MockObject&\TotalCMS\Domain\Twig\Service\TwigEngine => $twigEngine,
+			dataViewQueryServiceFactory: fn (): Stub&\TotalCMS\Domain\DataView\Service\DataViewQueryService => $dataViewQueryService,
+			twigEngineFactory: fn (): Stub&\TotalCMS\Domain\Twig\Service\TwigEngine => $twigEngine,
 		);
 	}
 

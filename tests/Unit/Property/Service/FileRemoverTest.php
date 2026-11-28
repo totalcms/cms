@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Property\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -29,16 +30,16 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
 class FileRemoverTest extends TestCase
 {
 	private MockObject $storage;
-	private MockObject $propFetcher;
+	private Stub $propFetcher;
 	private MockObject $objectPatcher;
-	private MockObject $objectFetcher;
+	private Stub $objectFetcher;
 
 	protected function setUp(): void
 	{
 		$this->storage       = $this->createMock(PropertyRepository::class);
-		$this->propFetcher   = $this->createMock(PropertyFetcher::class);
+		$this->propFetcher   = $this->createStub(PropertyFetcher::class);
 		$this->objectPatcher = $this->createMock(ObjectPatcher::class);
-		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher = $this->createStub(ObjectFetcher::class);
 		$this->objectFetcher->method('existsObject')->willReturn(true);
 	}
 
@@ -51,7 +52,7 @@ class FileRemoverTest extends TestCase
 		$this->objectPatcher->expects($this->once())
 			->method('patchObject')
 			->with('faculty', 'arlene-hines', ['facultyPhoto' => []])
-			->willReturn($this->createMock(ObjectData::class));
+			->willReturn($this->createStub(ObjectData::class));
 
 		$this->remover()->deleteFile('faculty', 'arlene-hines', 'facultyPhoto', 'upload-test.png');
 	}
@@ -71,7 +72,7 @@ class FileRemoverTest extends TestCase
 
 				return count($images) === 1 && $images[0]['name'] === 'keep-me.png';
 			}))
-			->willReturn($this->createMock(ObjectData::class));
+			->willReturn($this->createStub(ObjectData::class));
 
 		$this->remover()->deleteFile('gallery', 'obj-1', 'photos', 'delete-me.png');
 	}

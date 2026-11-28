@@ -18,7 +18,7 @@ function installActionWith(ExtensionInstaller $installer): ExtensionInstallActio
 	$config->tmpdir = tcmsTestTempDir('tcms-ext-action');
 	mkdir($config->tmpdir, 0755, true);
 
-	$routes = test()->createMock(RouteParserInterface::class);
+	$routes = test()->createStub(RouteParserInterface::class);
 	$routes->method('urlFor')->willReturnCallback(
 		static fn (string $name, array $data = [], array $query = []): string => ($name === 'admin-extension-review'
 			? '/admin/extensions/' . ($data['extension'] ?? '') . '/review'

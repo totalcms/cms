@@ -40,7 +40,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 		$this->csrfManager = new CSRFTokenManager($this->session);
 
 		// Default middleware has a no-op ApiKeyAuthenticator mock (no header present)
-		$noApiKey = $this->createMock(ApiKeyAuthenticator::class);
+		$noApiKey = $this->createStub(ApiKeyAuthenticator::class);
 		$noApiKey->method('hasApiKeyHeader')->willReturn(false);
 
 		$this->middleware = new CSRFProtectionMiddleware($noApiKey, csrfValidatorFor($this->csrfManager), translationsFor());
@@ -54,7 +54,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	private function makeHandler(ResponseInterface $returnResponse): RequestHandlerInterface
 	{
-		$handler = $this->createMock(RequestHandlerInterface::class);
+		$handler = $this->createStub(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturn($returnResponse);
 
 		return $handler;
@@ -139,7 +139,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 			'scopes'  => ['methods' => [], 'paths' => []],
 		]);
 
-		$authenticator = $this->createMock(ApiKeyAuthenticator::class);
+		$authenticator = $this->createStub(ApiKeyAuthenticator::class);
 		$authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$authenticator->method('authenticate')->willReturn($apiKeyData);
 
@@ -161,7 +161,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testInvalidApiKeyHeaderIsRejectedWith403(): void
 	{
-		$authenticator = $this->createMock(ApiKeyAuthenticator::class);
+		$authenticator = $this->createStub(ApiKeyAuthenticator::class);
 		$authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$authenticator->method('authenticate')->willReturn(null); // key doesn't validate
 
@@ -183,7 +183,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testInvalidBearerHeaderIsRejectedWith403(): void
 	{
-		$authenticator = $this->createMock(ApiKeyAuthenticator::class);
+		$authenticator = $this->createStub(ApiKeyAuthenticator::class);
 		$authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$authenticator->method('authenticate')->willReturn(null); // Bearer token is not a stored API key
 
@@ -205,7 +205,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testRefusalMessageFollowsTheLocale(): void
 	{
-		$noApiKey = $this->createMock(ApiKeyAuthenticator::class);
+		$noApiKey = $this->createStub(ApiKeyAuthenticator::class);
 		$noApiKey->method('hasApiKeyHeader')->willReturn(false);
 		$middleware = new CSRFProtectionMiddleware($noApiKey, csrfValidatorFor($this->csrfManager), translationsFor('es_ES'));
 

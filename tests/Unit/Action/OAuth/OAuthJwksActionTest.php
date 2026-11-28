@@ -67,7 +67,7 @@ final class OAuthJwksActionTest extends TestCase
 
 	private function makeEditionService(bool $allowsOAuth = true): EditionFeatureService
 	{
-		$editionFeatures = $this->createMock(EditionFeatureService::class);
+		$editionFeatures = $this->createStub(EditionFeatureService::class);
 		$editionFeatures->method('can')->willReturnCallback(
 			fn (EditionFeature $f): bool => $f === EditionFeature::OAUTH_SERVER ? $allowsOAuth : true,
 		);

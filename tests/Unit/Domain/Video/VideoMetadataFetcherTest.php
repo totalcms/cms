@@ -182,7 +182,7 @@ final class VideoMetadataFetcherTest extends TestCase
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('info')
-			->with('Video metadata fetch failed', $this->isType('array'));
+			->with('Video metadata fetch failed', $this->isArray());
 
 		$info = new VideoInfo(
 			provider: 'Provider',
@@ -218,7 +218,7 @@ final class VideoMetadataFetcherTest extends TestCase
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('info')
-			->with('Video metadata fetch failed', $this->isType('array'));
+			->with('Video metadata fetch failed', $this->isArray());
 
 		$info = new VideoInfo(
 			provider: 'Provider',
@@ -256,7 +256,7 @@ final class VideoMetadataFetcherTest extends TestCase
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('info')
-			->with('Video metadata fetch failed', $this->isType('array'));
+			->with('Video metadata fetch failed', $this->isArray());
 
 		$info = new VideoInfo(
 			provider: 'Provider',
@@ -451,7 +451,7 @@ final class VideoMetadataFetcherTest extends TestCase
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('info')
-			->with('Video metadata fetch failed', $this->isType('array'));
+			->with('Video metadata fetch failed', $this->isArray());
 
 		$info = new VideoInfo(
 			provider: 'Provider',

@@ -38,28 +38,28 @@ it('does not deploy on a plain install', function (): void {
 
 beforeEach(function (): void {
 	// bin-dir has no tcms binary (--no-scripts, partial install): every handler must simply return.
-	$config = $this->createMock(Config::class);
+	$config = $this->createStub(Config::class);
 	$config->method('get')->willReturnCallback(fn (string $key): string => match ($key) {
 		'bin-dir'    => sys_get_temp_dir() . '/tcms-missing-bin-' . uniqid(),
 		'vendor-dir' => sys_get_temp_dir() . '/tcms-missing-vendor-' . uniqid(),
 		default      => '',
 	});
 
-	$composer = $this->createMock(Composer::class);
+	$composer = $this->createStub(Composer::class);
 	$composer->method('getConfig')->willReturn($config);
 
 	$this->plugin = new Plugin();
-	$this->plugin->activate($composer, $this->createMock(IOInterface::class));
+	$this->plugin->activate($composer, $this->createStub(IOInterface::class));
 });
 
 it('the skill handler no-ops without throwing when the tcms binary is absent', function (): void {
-	$this->plugin->installSkill($this->createMock(Event::class));
+	$this->plugin->installSkill($this->createStub(Event::class));
 
 	expect(true)->toBeTrue();
 });
 
 it('the deploy handler no-ops without throwing when the tcms binary is absent', function (): void {
-	$this->plugin->deploy($this->createMock(Event::class));
+	$this->plugin->deploy($this->createStub(Event::class));
 
 	expect(true)->toBeTrue();
 });
@@ -72,13 +72,13 @@ it('runs the real tcms binary from the project root with the deploy command', fu
 	$log = "$root/calls.log";
 	file_put_contents("$root/vendor/bin/tcms", '<?php file_put_contents(' . var_export($log, true) . ", implode(' ', array_slice(\$argv, 1)) . '|' . getcwd()); echo 'Deploy cleanup complete.';");
 
-	$config = $this->createMock(Config::class);
+	$config = $this->createStub(Config::class);
 	$config->method('get')->willReturnCallback(fn (string $key): string => match ($key) {
 		'bin-dir'    => "$root/vendor/bin",
 		'vendor-dir' => "$root/vendor",
 		default      => '',
 	});
-	$composer = $this->createMock(Composer::class);
+	$composer = $this->createStub(Composer::class);
 	$composer->method('getConfig')->willReturn($config);
 
 	$io = $this->createMock(IOInterface::class);
@@ -90,7 +90,7 @@ it('runs the real tcms binary from the project root with the deploy command', fu
 
 	$plugin = new Plugin();
 	$plugin->activate($composer, $io);
-	$plugin->deploy($this->createMock(Event::class));
+	$plugin->deploy($this->createStub(Event::class));
 
 	[$args, $cwd] = explode('|', (string)file_get_contents($log));
 	expect($args)->toBe('deploy')

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Collection;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -14,14 +15,14 @@ final class CollectionExistsActionTest extends TestCase
 {
 	private CollectionExistsAction $action;
 	private MockObject $collectionFetcher;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->request           = $this->createMock(ServerRequestInterface::class);
-		$this->response          = $this->createMock(ResponseInterface::class);
+		$this->request           = $this->createStub(ServerRequestInterface::class);
+		$this->response          = $this->createStub(ResponseInterface::class);
 
 		$this->action = new CollectionExistsAction($this->collectionFetcher);
 	}

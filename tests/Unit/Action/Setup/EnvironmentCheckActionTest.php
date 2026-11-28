@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Setup;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,14 +18,14 @@ use TotalCMS\Renderer\TwigRenderer;
 final class EnvironmentCheckActionTest extends TestCase
 {
 	private MockObject $twigRenderer;
-	private MockObject $serverChecker;
+	private Stub $serverChecker;
 	private MockObject $setupState;
 	private EnvironmentCheckAction $action;
 
 	protected function setUp(): void
 	{
 		$this->twigRenderer  = $this->createMock(TwigRenderer::class);
-		$this->serverChecker = $this->createMock(ServerChecker::class);
+		$this->serverChecker = $this->createStub(ServerChecker::class);
 		$this->setupState    = $this->createMock(SetupStateManager::class);
 
 		$this->action = new EnvironmentCheckAction(
@@ -47,7 +48,7 @@ final class EnvironmentCheckActionTest extends TestCase
 			->method('completeStep')
 			->with('environment');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -62,7 +63,7 @@ final class EnvironmentCheckActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		$result = ($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		$result = ($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 		$this->assertSame($expected, $result);
 	}
 
@@ -77,7 +78,7 @@ final class EnvironmentCheckActionTest extends TestCase
 
 		$this->setupState->expects($this->never())->method('completeStep');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -91,15 +92,15 @@ final class EnvironmentCheckActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 	}
 
 	private function createRequest(): ServerRequestInterface
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/setup/environment');
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getUri')->willReturn($uri);
 
 		return $request;

@@ -42,7 +42,7 @@ test('a fetch falls back to the legacy export route on a 4xx and fails on a 5xx'
 
 	expect($this->transport->fetchExport('https://old.example', 'k1'))->toBe(['schemas' => []]);
 
-	$http = test()->createMock(HttpClientInterface::class);
+	$http = test()->createStub(HttpClientInterface::class);
 	$http->method('request')->willReturn(new HttpResponse(500, 'boom'));
 	expect(fn () => (new SyncTransport($http))->fetchExport('https://x', 'k'))->toThrow(RuntimeException::class, 'Pull failed (HTTP 500): boom');
 });

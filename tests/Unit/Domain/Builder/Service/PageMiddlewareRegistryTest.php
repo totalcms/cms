@@ -23,8 +23,8 @@ final class PageMiddlewareRegistryTest extends TestCase
 
 	public function testRegistersAndResolvesByName(): void
 	{
-		$middleware = $this->createMock(PageMiddlewareInterface::class);
-		$this->container->method('get')->with('my.middleware')->willReturn($middleware);
+		$middleware = $this->createStub(PageMiddlewareInterface::class);
+		$this->container->expects($this->atLeastOnce())->method('get')->with('my.middleware')->willReturn($middleware);
 
 		$this->registry->register('auth', 'my.middleware');
 
@@ -90,8 +90,8 @@ final class PageMiddlewareRegistryTest extends TestCase
 
 	public function testLastWriteWinsOnCollision(): void
 	{
-		$first  = $this->createMock(PageMiddlewareInterface::class);
-		$second = $this->createMock(PageMiddlewareInterface::class);
+		$first  = $this->createStub(PageMiddlewareInterface::class);
+		$second = $this->createStub(PageMiddlewareInterface::class);
 
 		$this->container->method('get')->willReturnMap([
 			['first', $first],

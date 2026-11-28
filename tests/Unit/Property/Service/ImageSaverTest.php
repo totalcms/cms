@@ -6,6 +6,7 @@ namespace Tests\Unit\Property\Service;
 
 use Monolog\Level;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -23,21 +24,21 @@ class ImageSaverTest extends TestCase
 {
 	private ImageSaver $imageSaver;
 	private MockObject $mockStorage;
-	private MockObject $mockPropFetcher;
+	private Stub $mockPropFetcher;
 	private MockObject $mockObjectSaver;
-	private MockObject $mockObjectPatcher;
+	private Stub $mockObjectPatcher;
 	private MockObject $mockObjectFetcher;
 	private LoggerFactory $loggerFactory;
-	private MockObject $mockLogger;
+	private Stub $mockLogger;
 
 	protected function setUp(): void
 	{
 		$this->mockStorage       = $this->createMock(PropertyRepository::class);
-		$this->mockPropFetcher   = $this->createMock(PropertyFetcher::class);
+		$this->mockPropFetcher   = $this->createStub(PropertyFetcher::class);
 		$this->mockObjectSaver   = $this->createMock(ObjectSaver::class);
-		$this->mockObjectPatcher = $this->createMock(ObjectPatcher::class);
+		$this->mockObjectPatcher = $this->createStub(ObjectPatcher::class);
 		$this->mockObjectFetcher = $this->createMock(ObjectFetcher::class);
-		$this->mockLogger        = $this->createMock(LoggerInterface::class);
+		$this->mockLogger        = $this->createStub(LoggerInterface::class);
 
 		// Create LoggerFactory in test mode with mock logger
 		$this->loggerFactory = new LoggerFactory(['test' => $this->mockLogger, 'level' => Level::Debug]);
@@ -49,7 +50,7 @@ class ImageSaverTest extends TestCase
 			$this->mockObjectPatcher,
 			$this->mockObjectFetcher,
 			$this->loggerFactory,
-			$this->createMock(Config::class),
+			$this->createStub(Config::class),
 		);
 	}
 

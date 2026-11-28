@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Tool\Discovery;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\Auth\Service\ActorContext;
@@ -19,13 +20,13 @@ use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 final class ListViewsToolTest extends TestCase
 {
 	/** @var MockObject&DataViewLister */
-	private MockObject $lister;
+	private Stub $lister;
 	private PersonaContext $persona;
 	private ListViewsTool $tool;
 
 	protected function setUp(): void
 	{
-		$this->lister = $this->createMock(DataViewLister::class);
+		$this->lister = $this->createStub(DataViewLister::class);
 		// ListViewsTool never touches canReadCollection()/canReadDrafts() —
 		// PersonaContext's Task 10b constructor deps are unused here; plain
 		// stubs satisfy the type only.

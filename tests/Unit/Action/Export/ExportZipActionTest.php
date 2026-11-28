@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Export;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,14 +19,14 @@ final class ExportZipActionTest extends TestCase
 	private ExportZipAction $action;
 	private MockObject $collectionZipper;
 	private MockObject $objectZipper;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->collectionZipper = $this->createMock(CollectionZipper::class);
 		$this->objectZipper     = $this->createMock(ObjectZipper::class);
-		$this->request          = $this->createMock(ServerRequestInterface::class);
+		$this->request          = $this->createStub(ServerRequestInterface::class);
 		$this->response         = $this->createMock(ResponseInterface::class);
 
 		// No `ids` query param by default → the whole-collection branch runs.
@@ -64,7 +65,7 @@ final class ExportZipActionTest extends TestCase
 
 	public function testExportsSelectedIdsWhenIdsQueryPresent(): void
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getQueryParams')->willReturn(['ids' => 'a, b']);
 
 		$zipPath = sys_get_temp_dir() . '/test-' . uniqid('', true) . '-' . getmypid() . '.zip';
@@ -151,7 +152,7 @@ final class ExportZipActionTest extends TestCase
 	public function testReturns400WhenAllIdsAreNonExistent(): void
 	{
 		// createObjectsZip throws RuntimeException when no objects resolve → 400.
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getQueryParams')->willReturn(['ids' => 'ghost-1,ghost-2']);
 
 		$this->objectZipper->expects($this->once())
@@ -159,7 +160,7 @@ final class ExportZipActionTest extends TestCase
 			->with('posts', ['ghost-1', 'ghost-2'])
 			->willThrowException(new \RuntimeException('No objects found to export in collection: posts'));
 
-		$response400 = $this->createMock(ResponseInterface::class);
+		$response400 = $this->createStub(ResponseInterface::class);
 		$body        = $this->createMock(StreamInterface::class);
 		$response400->method('getBody')->willReturn($body);
 		$response400->method('withHeader')->willReturnSelf();
@@ -183,7 +184,7 @@ final class ExportZipActionTest extends TestCase
 		$this->collectionZipper->method('createCollectionZip')->willReturn('/nonexistent/file.zip');
 		$this->collectionZipper->method('getZipFilename')->willReturn('test.zip');
 
-		$response500 = $this->createMock(ResponseInterface::class);
+		$response500 = $this->createStub(ResponseInterface::class);
 		$body        = $this->createMock(StreamInterface::class);
 		$response500->method('getBody')->willReturn($body);
 		$response500->method('withHeader')->willReturnSelf();
@@ -207,7 +208,7 @@ final class ExportZipActionTest extends TestCase
 		$this->collectionZipper->method('createCollectionZip')
 			->willThrowException(new \RuntimeException('Zip creation failed'));
 
-		$response500 = $this->createMock(ResponseInterface::class);
+		$response500 = $this->createStub(ResponseInterface::class);
 		$body        = $this->createMock(StreamInterface::class);
 		$response500->method('getBody')->willReturn($body);
 		$response500->method('withHeader')->willReturnSelf();
@@ -263,7 +264,7 @@ final class ExportZipActionTest extends TestCase
 
 		$this->response->method('withHeader')->willReturnSelf();
 
-		$responseWithBody = $this->createMock(ResponseInterface::class);
+		$responseWithBody = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withBody')
 			->with($this->isInstanceOf(StreamInterface::class))

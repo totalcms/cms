@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,24 +19,24 @@ final class ImportJsonActionTest extends TestCase
 	private MockObject $jsonImporter;
 	private MockObject $renderer;
 	private MockObject $request;
-	private MockObject $response;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->jsonImporter = $this->createMock(JsonImporter::class);
 		$this->renderer     = $this->createMock(JsonRenderer::class);
 		$this->request      = $this->createMock(ServerRequestInterface::class);
-		$this->response     = $this->createMock(ResponseInterface::class);
+		$this->response     = $this->createStub(ResponseInterface::class);
 
 		$this->action = new ImportJsonAction($this->jsonImporter, $this->renderer);
 	}
 
 	public function testImportsJsonSuccessfully(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getUploadedFiles')->willReturn(['json' => $file]);
 
@@ -56,7 +57,7 @@ final class ImportJsonActionTest extends TestCase
 
 	public function testThrowsExceptionWhenFileNotUploaded(): void
 	{
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getUploadedFiles')->willReturn([]);
 
@@ -68,10 +69,10 @@ final class ImportJsonActionTest extends TestCase
 
 	public function testThrowsExceptionWhenUploadHasError(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_INI_SIZE);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getUploadedFiles')->willReturn(['json' => $file]);
 
@@ -83,10 +84,10 @@ final class ImportJsonActionTest extends TestCase
 
 	public function testSupportsUpdateMode(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn(['update' => '1']);
 		$this->request->method('getUploadedFiles')->willReturn(['json' => $file]);
 
@@ -102,10 +103,10 @@ final class ImportJsonActionTest extends TestCase
 
 	public function testSupportsQueueMode(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn(['queue' => 'true']);
 		$this->request->method('getUploadedFiles')->willReturn(['json' => $file]);
 
@@ -123,10 +124,10 @@ final class ImportJsonActionTest extends TestCase
 
 	public function testSupportsUpdateAndQueueMode(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn(['update' => '1', 'queue' => 'true']);
 		$this->request->method('getUploadedFiles')->willReturn(['json' => $file]);
 
@@ -145,10 +146,10 @@ final class ImportJsonActionTest extends TestCase
 
 	public function testReturnsImportCount(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getUploadedFiles')->willReturn(['json' => $file]);
 

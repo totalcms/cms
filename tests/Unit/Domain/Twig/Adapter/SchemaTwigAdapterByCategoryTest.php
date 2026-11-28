@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Twig\Adapter;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Service\CollectionEditionService;
 use TotalCMS\Domain\Schema\Data\SchemaData;
@@ -22,16 +23,16 @@ use TotalCMS\Factory\LoggerFactory;
 final class SchemaTwigAdapterByCategoryTest extends TestCase
 {
 	private SchemaTwigAdapter $adapter;
-	private MockObject $schemaLister;
-	private MockObject $collectionEditionService;
+	private Stub $schemaLister;
+	private Stub $collectionEditionService;
 
 	protected function setUp(): void
 	{
-		$this->schemaLister             = $this->createMock(SchemaLister::class);
-		$schemaFetcher                  = $this->createMock(SchemaFetcher::class);
-		$deckCompatibilityChecker       = $this->createMock(DeckCompatibilityChecker::class);
-		$this->collectionEditionService = $this->createMock(CollectionEditionService::class);
-		$loggerFactory                  = $this->createMock(LoggerFactory::class);
+		$this->schemaLister             = $this->createStub(SchemaLister::class);
+		$schemaFetcher                  = $this->createStub(SchemaFetcher::class);
+		$deckCompatibilityChecker       = $this->createStub(DeckCompatibilityChecker::class);
+		$this->collectionEditionService = $this->createStub(CollectionEditionService::class);
+		$loggerFactory                  = $this->createStub(LoggerFactory::class);
 
 		$this->collectionEditionService->method('isSchemaAccessible')->willReturn(true);
 

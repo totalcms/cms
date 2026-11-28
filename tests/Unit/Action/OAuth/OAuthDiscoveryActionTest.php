@@ -36,7 +36,7 @@ final class OAuthDiscoveryActionTest extends TestCase
 
 	private function makeEditionService(bool $allowsOAuth = true): EditionFeatureService
 	{
-		$editionFeatures = $this->createMock(EditionFeatureService::class);
+		$editionFeatures = $this->createStub(EditionFeatureService::class);
 		$editionFeatures->method('can')->willReturnCallback(
 			fn (EditionFeature $f): bool => $f === EditionFeature::OAUTH_SERVER ? $allowsOAuth : true,
 		);
@@ -68,7 +68,7 @@ final class OAuthDiscoveryActionTest extends TestCase
 			->createServerRequest('GET', '/.well-known/oauth-authorization-server', ['SCRIPT_NAME' => $scriptName]);
 
 		if ($suffixPath !== null) {
-			$route = $this->createMock(RouteInterface::class);
+			$route = $this->createStub(RouteInterface::class);
 			$route->method('getArgument')->willReturnCallback(
 				fn (string $name): ?string => $name === 'path' ? $suffixPath : null,
 			);

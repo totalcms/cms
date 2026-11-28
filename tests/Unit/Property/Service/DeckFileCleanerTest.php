@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Property\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
@@ -19,16 +20,16 @@ final class DeckFileCleanerTest extends TestCase
 {
 	private DeckFileCleaner $cleaner;
 	/** @var SchemaFetcher&MockObject */
-	private MockObject $schemaFetcher;
+	private Stub $schemaFetcher;
 	/** @var PropertyRepository&MockObject */
 	private MockObject $repository;
 
 	protected function setUp(): void
 	{
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$this->repository    = $this->createMock(PropertyRepository::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
@@ -36,7 +37,7 @@ final class DeckFileCleanerTest extends TestCase
 			$this->schemaFetcher,
 			$this->repository,
 			$loggerFactory,
-			$this->createMock(FileBackupStore::class),
+			$this->createStub(FileBackupStore::class),
 		);
 	}
 

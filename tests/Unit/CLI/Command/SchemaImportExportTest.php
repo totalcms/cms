@@ -15,13 +15,13 @@ use TotalCMS\TotalCMS;
 
 describe('schema:export', function (): void {
 	beforeEach(function (): void {
-		$this->totalcms = $this->createMock(TotalCMS::class);
+		$this->totalcms = $this->createStub(TotalCMS::class);
 
 		$schema              = new SchemaData();
 		$schema->id          = 'products';
 		$schema->description = 'Products schema';
 
-		$fetcher = $this->createMock(SchemaFetcher::class);
+		$fetcher = $this->createStub(SchemaFetcher::class);
 		$fetcher->method('schemaExists')->willReturnCallback(
 			fn (string $id): bool => $id === 'products'
 		);
@@ -61,12 +61,12 @@ describe('schema:export', function (): void {
 
 describe('schema:import', function (): void {
 	beforeEach(function (): void {
-		$this->totalcms = $this->createMock(TotalCMS::class);
+		$this->totalcms = $this->createStub(TotalCMS::class);
 
 		$schema     = new SchemaData();
 		$schema->id = 'new-schema';
 
-		$saver = $this->createMock(SchemaSaver::class);
+		$saver = $this->createStub(SchemaSaver::class);
 		$saver->method('saveSchema')->willReturn($schema);
 		$this->totalcms->method('schemaSaver')->willReturn($saver);
 

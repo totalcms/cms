@@ -91,7 +91,7 @@ final class BootStepsTest extends TestCase
 
 	public function testSchemaDirectoriesRegisterEachPermittedDirOnProOrHigher(): void
 	{
-		$editions = $this->createMock(EditionFeatureService::class);
+		$editions = $this->createStub(EditionFeatureService::class);
 		$editions->method('getEdition')->willReturn(Edition::PRO);
 		$repo = $this->createMock(SchemaRepository::class);
 		$repo->expects($this->exactly(2))->method('registerExtensionSchemaDir');
@@ -103,7 +103,7 @@ final class BootStepsTest extends TestCase
 
 	public function testSchemaDirectoriesSkipBelowPro(): void
 	{
-		$editions = $this->createMock(EditionFeatureService::class);
+		$editions = $this->createStub(EditionFeatureService::class);
 		$editions->method('getEdition')->willReturn(Edition::LITE);
 		$repo = $this->createMock(SchemaRepository::class);
 		$repo->expects($this->never())->method('registerExtensionSchemaDir');
@@ -140,7 +140,7 @@ final class BootStepsTest extends TestCase
 		// ran. Assert the guard's real effect instead: the container's
 		// get() must never be called to resolve the dispatcher at all.
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('has')->with(EventDispatcher::class)->willReturn(true);
+		$container->expects($this->atLeastOnce())->method('has')->with(EventDispatcher::class)->willReturn(true);
 		$container->expects($this->never())->method('get');
 		$this->manager->method('getAllEventListeners')->willReturn([]);
 
@@ -244,7 +244,7 @@ final class BootStepsTest extends TestCase
 
 	public function testMcpRegistersToolsAndOnlyResolvesTheResourceRegistryWhenNeeded(): void
 	{
-		$tools = $this->createMock(ToolRegistry::class);
+		$tools = $this->createStub(ToolRegistry::class);
 		$this->manager->method('getAllMcpTools')->willReturn([]);
 		$this->manager->method('getAllMcpResources')->willReturn([]);
 		$this->manager->method('getAllMcpResourceTemplates')->willReturn([]);

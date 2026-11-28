@@ -27,7 +27,7 @@ final class CollectionToolsTest extends TestCase
 	protected function setUp(): void
 	{
 		$this->saver   = $this->createMock(CollectionSaver::class);
-		$this->persona = new PersonaContext($this->createMock(CollectionFetcher::class), $this->createMock(McpSchemaResolver::class), mcpGuard($this), new ActorContext());
+		$this->persona = new PersonaContext($this->createStub(CollectionFetcher::class), $this->createStub(McpSchemaResolver::class), mcpGuard($this), new ActorContext());
 		$this->persona->set(McpPersona::ADMIN);
 		$this->tool = new CollectionTools($this->saver, $this->persona);
 	}

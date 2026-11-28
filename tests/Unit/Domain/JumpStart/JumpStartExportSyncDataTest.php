@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\JumpStart;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
@@ -30,26 +31,26 @@ final class JumpStartExportSyncDataTest extends TestCase
 {
 	private JumpStartExporter $exporter;
 	private MockObject $collectionLister;
-	private MockObject $schemaLister;
-	private MockObject $templateLister;
+	private Stub $schemaLister;
+	private Stub $templateLister;
 	private MockObject $templateFetcher;
 	private MockObject $indexReader;
-	private MockObject $objectFetcher;
+	private Stub $objectFetcher;
 
 	protected function setUp(): void
 	{
 		$this->collectionLister = $this->createMock(CollectionLister::class);
-		$this->schemaLister     = $this->createMock(SchemaLister::class);
-		$schemaFetcher          = $this->createMock(SchemaFetcher::class);
-		$this->objectFetcher    = $this->createMock(ObjectFetcher::class);
+		$this->schemaLister     = $this->createStub(SchemaLister::class);
+		$schemaFetcher          = $this->createStub(SchemaFetcher::class);
+		$this->objectFetcher    = $this->createStub(ObjectFetcher::class);
 		$this->indexReader      = $this->createMock(IndexReader::class);
-		$this->templateLister   = $this->createMock(TemplateLister::class);
+		$this->templateLister   = $this->createStub(TemplateLister::class);
 		$this->templateFetcher  = $this->createMock(TemplateFetcher::class);
-		$cacheManager           = $this->createMock(CacheManager::class);
-		$loggerFactory          = $this->createMock(LoggerFactory::class);
+		$cacheManager           = $this->createStub(CacheManager::class);
+		$loggerFactory          = $this->createStub(LoggerFactory::class);
 
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
-		$loggerFactory->method('createLogger')->willReturn($this->createMock(LoggerInterface::class));
+		$loggerFactory->method('createLogger')->willReturn($this->createStub(LoggerInterface::class));
 
 		$this->exporter = new JumpStartExporter(
 			$this->collectionLister,
@@ -61,7 +62,7 @@ final class JumpStartExportSyncDataTest extends TestCase
 			$this->templateFetcher,
 			new JumpStartData(),
 			$cacheManager,
-			$this->createMock(BuilderOrderRepository::class),
+			$this->createStub(BuilderOrderRepository::class),
 			$loggerFactory,
 			new AccessGroupExport($this->createStub(AccessGroupLister::class)),
 		);
@@ -81,7 +82,7 @@ final class JumpStartExportSyncDataTest extends TestCase
 		$template1->contents = '<h1>Blog</h1>';
 
 		$this->templateLister->method('listBuilderTemplates')->willReturn(['blog-post']);
-		$this->templateFetcher->method('fetchTemplate')->with('blog-post')->willReturn($template1);
+		$this->templateFetcher->expects($this->atLeastOnce())->method('fetchTemplate')->with('blog-post')->willReturn($template1);
 		$this->collectionLister->method('listAllCollections')->willReturn([]);
 
 		$result = $this->exporter->exportSyncData();

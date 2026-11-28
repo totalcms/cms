@@ -26,7 +26,7 @@ beforeEach(function (): void {
 function extensionSettingsForms(array $permissions): SettingsForms
 {
 	$c       = test()->diContainer;
-	$manager = test()->createMock(ExtensionManager::class);
+	$manager = test()->createStub(ExtensionManager::class);
 	$manager->method('getPermissions')->willReturn($permissions);
 
 	return new SettingsForms(

@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Content;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -30,9 +31,9 @@ final class SearchCollectionToolTest extends TestCase
 	/** @var MockObject&SearchServiceInterface */
 	private MockObject $searchService;
 	private MockObject $objectFetcher;
-	private MockObject $collections;
-	private MockObject $urls;
-	private MockObject $resolver;
+	private Stub $collections;
+	private Stub $urls;
+	private Stub $resolver;
 	private PersonaContext $persona;
 	private SearchCollectionTool $tool;
 
@@ -40,9 +41,9 @@ final class SearchCollectionToolTest extends TestCase
 	{
 		$this->searchService = $this->createMock(SearchServiceInterface::class);
 		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
-		$this->collections   = $this->createMock(CollectionFetcher::class);
-		$this->urls          = $this->createMock(ObjectUrlBuilder::class);
-		$this->resolver      = $this->createMock(McpSchemaResolver::class);
+		$this->collections   = $this->createStub(CollectionFetcher::class);
+		$this->urls          = $this->createStub(ObjectUrlBuilder::class);
+		$this->resolver      = $this->createStub(McpSchemaResolver::class);
 		// PersonaContext's constructor deps (Task 10b) are unused by this
 		// file's tests: SearchCollectionTool::handler() has no inline
 		// canReadCollection() call — the objects+read group gate is enforced
@@ -75,7 +76,7 @@ final class SearchCollectionToolTest extends TestCase
 	 */
 	private function objectDataMock(array $data): ObjectData
 	{
-		$mock = $this->createMock(ObjectData::class);
+		$mock = $this->createStub(ObjectData::class);
 		$mock->method('toArray')->willReturn($data);
 
 		return $mock;
@@ -214,7 +215,7 @@ final class SearchCollectionToolTest extends TestCase
 		]);
 
 		$this->objectFetcher->method('existsObject')->willReturn(true);
-		$this->objectFetcher->method('fetchObject')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObject')
 			->with('blog', 'a')
 			->willReturn($this->objectDataMock(['id' => 'a', 'title' => 'Rust adventures', 'body' => 'Memory safe code.']));
 		$this->urls->method('buildUrl')->willReturn('/blog/a');

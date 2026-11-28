@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Sitemap\Service;
 
 use Illuminate\Support\Collection;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -27,19 +27,19 @@ final class SitemapBuilderFilterTest extends TestCase
 {
 	private SitemapBuilder $sitemapBuilder;
 	private IndexFilter $mockIndexFilter;
-	private MockObject $mockIndexReader;
-	private MockObject $mockCollectionFetcher;
-	private MockObject $mockObjectUrlBuilder;
-	private MockObject $mockSeoSettings;
+	private Stub $mockIndexReader;
+	private Stub $mockCollectionFetcher;
+	private Stub $mockObjectUrlBuilder;
+	private Stub $mockSeoSettings;
 
 	protected function setUp(): void
 	{
 		// Use real IndexFilter with mocked IndexReader for proper filtering logic
-		$mockIndexReader             = $this->createMock(IndexReader::class);
+		$mockIndexReader             = $this->createStub(IndexReader::class);
 		$this->mockIndexFilter       = new IndexFilter($mockIndexReader, new ObjectFilter());
-		$this->mockCollectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->mockObjectUrlBuilder  = $this->createMock(ObjectUrlBuilder::class);
-		$this->mockSeoSettings       = $this->createMock(SeoSettingsLoader::class);
+		$this->mockCollectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->mockObjectUrlBuilder  = $this->createStub(ObjectUrlBuilder::class);
+		$this->mockSeoSettings       = $this->createStub(SeoSettingsLoader::class);
 
 		$this->mockSeoSettings->method('load')->willReturn(SeoSettings::fromArray([], 'example.com'));
 
@@ -48,8 +48,8 @@ final class SitemapBuilderFilterTest extends TestCase
 			$this->mockCollectionFetcher,
 			$this->mockObjectUrlBuilder,
 			$this->mockSeoSettings,
-			$this->createMock(ObjectFetcher::class),
-			$this->createMock(SitemapMedia::class),
+			$this->createStub(ObjectFetcher::class),
+			$this->createStub(SitemapMedia::class),
 		);
 
 		// Mock ObjectUrlBuilder to return simple URL based on object id

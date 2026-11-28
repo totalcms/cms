@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Builder\Service;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,7 +18,7 @@ use TotalCMS\Factory\LoggerFactory;
 
 final class PageMiddlewareRunnerTest extends TestCase
 {
-	private PageMiddlewareRegistry&MockObject $registry;
+	private PageMiddlewareRegistry&Stub $registry;
 	private PageMiddlewareRunner $runner;
 	private ServerRequestInterface $request;
 
@@ -26,7 +26,7 @@ final class PageMiddlewareRunnerTest extends TestCase
 	{
 		$this->registry = $this->createMock(PageMiddlewareRegistry::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$this->runner  = new PageMiddlewareRunner($this->registry, $loggerFactory);
@@ -59,7 +59,7 @@ final class PageMiddlewareRunnerTest extends TestCase
 	{
 		$shortResponse = (new Psr17Factory())->createResponse(401);
 		$mw1           = $this->mwReturning($shortResponse);
-		$mw2           = $this->mwReturning((new Psr17Factory())->createResponse(403));
+		$mw2           = $this->createMock(PageMiddlewareInterface::class);
 
 		$this->registry->method('resolve')->willReturnMap([
 			['auth', $mw1],
@@ -109,7 +109,7 @@ final class PageMiddlewareRunnerTest extends TestCase
 
 	public function testThrowingMiddlewareFailsClosedWith500(): void
 	{
-		$mw = $this->createMock(PageMiddlewareInterface::class);
+		$mw = $this->createStub(PageMiddlewareInterface::class);
 		$mw->method('handle')->willThrowException(new \RuntimeException('boom'));
 
 		$this->registry->method('resolve')->willReturn($mw);
@@ -123,7 +123,7 @@ final class PageMiddlewareRunnerTest extends TestCase
 
 	public function testThrowingMiddlewareDoesNotRunSubsequent(): void
 	{
-		$mw1 = $this->createMock(PageMiddlewareInterface::class);
+		$mw1 = $this->createStub(PageMiddlewareInterface::class);
 		$mw1->method('handle')->willThrowException(new \RuntimeException('boom'));
 		$mw2 = $this->createMock(PageMiddlewareInterface::class);
 		$mw2->expects($this->never())->method('handle');
@@ -142,17 +142,17 @@ final class PageMiddlewareRunnerTest extends TestCase
 		return new PageData(['id' => 'about', 'middleware' => $middleware]);
 	}
 
-	private function mwReturning(?ResponseInterface $result): PageMiddlewareInterface&MockObject
+	private function mwReturning(?ResponseInterface $result): PageMiddlewareInterface&Stub
 	{
-		$mw = $this->createMock(PageMiddlewareInterface::class);
+		$mw = $this->createStub(PageMiddlewareInterface::class);
 		$mw->method('handle')->willReturn($result);
 
 		return $mw;
 	}
 
-	private function mwSpy(callable $fn): PageMiddlewareInterface&MockObject
+	private function mwSpy(callable $fn): PageMiddlewareInterface&Stub
 	{
-		$mw = $this->createMock(PageMiddlewareInterface::class);
+		$mw = $this->createStub(PageMiddlewareInterface::class);
 		$mw->method('handle')->willReturnCallback($fn);
 
 		return $mw;

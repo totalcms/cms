@@ -12,7 +12,7 @@ use TotalCMS\TotalCMS;
 
 describe('update:rollback', function (): void {
 	it('rolls back with --force', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$applier = $this->createMock(UpdateApplier::class);
 		$applier->expects($this->once())->method('rollback');
@@ -30,7 +30,7 @@ describe('update:rollback', function (): void {
 	});
 
 	it('outputs JSON on success', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$applier = $this->createMock(UpdateApplier::class);
 		$totalcms->method('updateApplier')->willReturn($applier);
@@ -48,7 +48,7 @@ describe('update:rollback', function (): void {
 	});
 
 	it('handles rollback failure', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$applier = $this->createMock(UpdateApplier::class);
 		$applier->method('rollback')->willThrowException(new \RuntimeException('No backup found'));

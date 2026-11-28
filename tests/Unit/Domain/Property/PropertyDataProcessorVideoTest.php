@@ -32,7 +32,7 @@ final class PropertyDataProcessorVideoTest extends TestCase
 	/** Build a VideoProvider double that matches everything and returns $info. */
 	private function providerReturning(VideoInfo $info): VideoProvider
 	{
-		$provider = $this->createMock(VideoProvider::class);
+		$provider = $this->createStub(VideoProvider::class);
 		$provider->method('id')->willReturn($info->provider);
 		$provider->method('matches')->willReturn(true);
 		$provider->method('parse')->willReturn($info);

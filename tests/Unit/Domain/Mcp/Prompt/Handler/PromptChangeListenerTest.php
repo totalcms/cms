@@ -22,7 +22,7 @@ final class PromptChangeListenerTest extends TestCase
 	 */
 	private function discoveryWithCallCount(int &$callCount): PromptDiscoveryService
 	{
-		$indexFilter = $this->createMock(IndexFilter::class);
+		$indexFilter = $this->createStub(IndexFilter::class);
 		$indexFilter
 			->method('fetchFilteredIndex')
 			->willReturnCallback(function () use (&$callCount): array {
@@ -31,7 +31,7 @@ final class PromptChangeListenerTest extends TestCase
 				return [];
 			});
 
-		$collections = $this->createMock(CollectionRepository::class);
+		$collections = $this->createStub(CollectionRepository::class);
 		$collections->method('collectionExists')->willReturn(true);
 
 		return new PromptDiscoveryService($indexFilter, $collections, $this->createStub(McpSchemaResolver::class), new NullLogger());

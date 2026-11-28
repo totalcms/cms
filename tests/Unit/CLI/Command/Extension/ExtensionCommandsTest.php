@@ -27,7 +27,7 @@ function createTestDependencies(): array
 {
 	$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(true);
 	$storage->method('read')->willReturn(json_encode([
 		'test-vendor/hello-world' => ['enabled' => true, 'installed_at' => '2026-01-01', 'version' => '1.0.0', 'error' => null],
@@ -39,14 +39,14 @@ function createTestDependencies(): array
 	$config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = $fixturesDir;
 
-	$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 	$discovery         = new ExtensionDiscovery($config, $manifestValidator, new NullLogger());
 
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
 	$settingsManager = new ExtensionSettingsManager($settingsStorage);
 
-	$mockContainer = test()->createMock(ContainerInterface::class);
+	$mockContainer = test()->createStub(ContainerInterface::class);
 	$mockContainer->method('has')->willReturn(false);
 
 	$manager = new ExtensionManager(
@@ -76,7 +76,7 @@ function createMockTotalCMS(array $deps): TotalCMS
 		ExtensionManager::class         => $deps['manager'],
 	]);
 
-	$totalcms = test()->createMock(TotalCMS::class);
+	$totalcms = test()->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 
 	return $totalcms;

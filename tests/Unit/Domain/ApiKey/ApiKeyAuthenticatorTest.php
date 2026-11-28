@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\ApiKey;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
@@ -17,13 +18,13 @@ final class ApiKeyAuthenticatorTest extends TestCase
 {
 	private ApiKeyAuthenticator $authenticator;
 	private MockObject $apiKeyFetcher;
-	private MockObject $config;
+	private Stub $config;
 	private MockObject $request;
 
 	protected function setUp(): void
 	{
 		$this->apiKeyFetcher = $this->createMock(ApiKeyFetcher::class);
-		$this->config        = $this->createMock(Config::class);
+		$this->config        = $this->createStub(Config::class);
 		$this->request       = $this->createMock(ServerRequestInterface::class);
 
 		// Mock the config->api property

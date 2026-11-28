@@ -34,7 +34,7 @@ function installerHarness(?string $bundledDir = null, ?string $projectDir = null
 	$config->datadir = $datadir;
 	$config->tmpdir  = $tmpdir;
 
-	$validator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$validator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 	$discovery = new ExtensionDiscovery(
 		$config,
 		$validator,

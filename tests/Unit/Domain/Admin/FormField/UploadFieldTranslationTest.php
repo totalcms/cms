@@ -28,7 +28,7 @@ function uploadFieldForm(string $locale, array &$subFields): TotalForm
 	$real   = $realRc->newInstanceWithoutConstructor();
 	$realRc->getProperty('translator')->setValue($real, $service->trans(...));
 
-	$form             = test()->createMock(TotalForm::class);
+	$form             = test()->createStub(TotalForm::class);
 	$form->id         = '';
 	$form->collection = 'test-collection';
 	$form->api        = '/api';

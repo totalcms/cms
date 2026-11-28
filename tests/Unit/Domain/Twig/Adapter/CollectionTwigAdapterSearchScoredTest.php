@@ -22,19 +22,19 @@ final class CollectionTwigAdapterSearchScoredTest extends TestCase
 {
 	private function makeAdapter(IndexSearcher $indexSearcher): CollectionTwigAdapter
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		return new CollectionTwigAdapter(
-			$this->createMock(Config::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionEditionService::class),
-			$this->createMock(IndexReader::class),
+			$this->createStub(Config::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionEditionService::class),
+			$this->createStub(IndexReader::class),
 			$indexSearcher,
-			$this->createMock(ObjectFetcher::class),
-			$this->createMock(ObjectUrlBuilder::class),
-			$this->createMock(TemplateQuery::class),
+			$this->createStub(ObjectFetcher::class),
+			$this->createStub(ObjectUrlBuilder::class),
+			$this->createStub(TemplateQuery::class),
 			$loggerFactory,
 		);
 	}

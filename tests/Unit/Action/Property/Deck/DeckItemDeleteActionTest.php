@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Property\Deck;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,14 +18,14 @@ final class DeckItemDeleteActionTest extends TestCase
 	private DeckItemDeleteAction $action;
 	private MockObject $deckItemRemover;
 	private MockObject $renderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->deckItemRemover = $this->createMock(DeckItemRemover::class);
 		$this->renderer        = $this->createMock(JsonRenderer::class);
-		$this->request         = $this->createMock(ServerRequestInterface::class);
+		$this->request         = $this->createStub(ServerRequestInterface::class);
 		$this->response        = $this->createMock(ResponseInterface::class);
 
 		$this->action = new DeckItemDeleteAction($this->renderer, $this->deckItemRemover);
@@ -39,7 +40,7 @@ final class DeckItemDeleteActionTest extends TestCase
 			'itemId'     => 'feature-1',
 		];
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemRemover->expects($this->once())
 			->method('removeDeckItem')
@@ -65,7 +66,7 @@ final class DeckItemDeleteActionTest extends TestCase
 			'itemId'     => 'section-2',
 		];
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemRemover->expects($this->once())
 			->method('removeDeckItem')
@@ -89,7 +90,7 @@ final class DeckItemDeleteActionTest extends TestCase
 		$this->deckItemRemover->method('removeDeckItem')
 			->willThrowException(new \InvalidArgumentException('Item not found'));
 
-		$statusResponse = $this->createMock(ResponseInterface::class);
+		$statusResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('json')
@@ -115,7 +116,7 @@ final class DeckItemDeleteActionTest extends TestCase
 			'itemId'     => 'item-1',
 		];
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemRemover->method('removeDeckItem')->willReturn($objectData);
 

@@ -165,7 +165,7 @@ final class BulkMailerPreviewActionTest extends TestCase
 	/** @param array<string,mixed> $body */
 	private function createRequest(array $body): ServerRequestInterface
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn($body);
 
 		return $request;
@@ -173,7 +173,7 @@ final class BulkMailerPreviewActionTest extends TestCase
 
 	private function createResponse(): ResponseInterface
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$buffer = '';
 
 		$stream->method('write')->willReturnCallback(function (string $data) use (&$buffer): int {
@@ -186,12 +186,12 @@ final class BulkMailerPreviewActionTest extends TestCase
 			return $buffer;
 		});
 
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$response->method('getBody')->willReturn($stream);
 		$response->method('withHeader')->willReturnCallback(
 			function (string $name, string $value) use (&$buffer): ResponseInterface {
-				$newResponse = $this->createMock(ResponseInterface::class);
-				$stream      = $this->createMock(StreamInterface::class);
+				$newResponse = $this->createStub(ResponseInterface::class);
+				$stream      = $this->createStub(StreamInterface::class);
 
 				$stream->method('write')->willReturnCallback(function (string $data) use (&$buffer): int {
 					$buffer .= $data;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Object\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\AutogenIdService;
@@ -19,17 +20,17 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 final class ObjectFactoryTest extends TestCase
 {
 	private ObjectFactory $factory;
-	private MockObject $schemaFetcher;
+	private Stub $schemaFetcher;
 	private MockObject $propertyFactory;
-	private MockObject $autogenIdService;
-	private MockObject $autogenService;
+	private Stub $autogenIdService;
+	private Stub $autogenService;
 
 	protected function setUp(): void
 	{
-		$this->schemaFetcher    = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher    = $this->createStub(SchemaFetcher::class);
 		$this->propertyFactory  = $this->createMock(PropertyFactory::class);
-		$this->autogenIdService = $this->createMock(AutogenIdService::class);
-		$this->autogenService   = $this->createMock(AutogenService::class);
+		$this->autogenIdService = $this->createStub(AutogenIdService::class);
+		$this->autogenService   = $this->createStub(AutogenService::class);
 
 		$this->factory = new ObjectFactory(
 			$this->schemaFetcher,

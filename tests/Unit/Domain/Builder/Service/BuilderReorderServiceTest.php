@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Builder\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Builder\Service\BuilderOrderService;
@@ -12,13 +13,13 @@ use TotalCMS\Domain\Builder\Service\BuilderReorderService;
 
 final class BuilderReorderServiceTest extends TestCase
 {
-	private BuilderConfigService&MockObject $config;
+	private BuilderConfigService&Stub $config;
 	private BuilderOrderService&MockObject $order;
 	private BuilderReorderService $service;
 
 	protected function setUp(): void
 	{
-		$this->config  = $this->createMock(BuilderConfigService::class);
+		$this->config  = $this->createStub(BuilderConfigService::class);
 		$this->order   = $this->createMock(BuilderOrderService::class);
 		$this->service = new BuilderReorderService($this->config, $this->order);
 

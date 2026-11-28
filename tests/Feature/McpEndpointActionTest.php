@@ -102,7 +102,7 @@ describe('McpEndpointAction', function (): void {
 	it('non-Pro edition error body carries edition and required fields', function (): void {
 		// The host needs to know WHICH edition it got and what is required, or
 		// it cannot tell the operator what to do about it.
-		$editions = test()->createMock(EditionFeatureService::class);
+		$editions = test()->createStub(EditionFeatureService::class);
 		$editions->method('can')->willReturn(false);
 		$editions->method('getEdition')->willReturn(Edition::LITE);
 		$this->app->getContainer()->set(EditionFeatureService::class, $editions);

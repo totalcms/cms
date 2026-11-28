@@ -34,14 +34,14 @@ beforeEach(function (): void {
 	$this->config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$this->config->auth = [];
 
-	$fetcher = $this->createMock(FileFetcher::class);
+	$fetcher = $this->createStub(FileFetcher::class);
 	$fetcher->method('fileExists')->willReturn(true);
 
 	$this->file = new PropertyFile(
 		$fetcher,
-		$this->createMock(DepotFileFetcher::class),
-		$this->createMock(PropertyFetcher::class),
-		$this->createMock(ObjectUpdater::class),
+		$this->createStub(DepotFileFetcher::class),
+		$this->createStub(PropertyFetcher::class),
+		$this->createStub(ObjectUpdater::class),
 		new ActorContext(),
 		PropertyFileKind::File,
 		'docs',
@@ -53,10 +53,10 @@ beforeEach(function (): void {
 	$this->access->method('isProtectedByGroups')->willReturn(false);
 	$this->access->method('isPasswordProtected')->willReturn(true);
 
-	$this->twig = $this->createMock(TwigRenderer::class);
+	$this->twig = $this->createStub(TwigRenderer::class);
 	$this->twig->method('template')->willReturnArgument(0);
 
-	$this->translator = $this->createMock(TranslationService::class);
+	$this->translator = $this->createStub(TranslationService::class);
 	$this->translator->method('trans')->willReturnArgument(0);
 
 	$this->throttle = testAuthThrottle(['downloadMaxAttempts' => 3, 'deniedTimeout' => 7]);

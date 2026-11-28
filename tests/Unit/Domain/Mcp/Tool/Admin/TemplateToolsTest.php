@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Admin;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
 use TotalCMS\Domain\Mcp\Tool\Admin\TemplateTools;
@@ -18,7 +19,7 @@ final class TemplateToolsTest extends TestCase
 {
 	private MockObject $lister;
 	private MockObject $fetcher;
-	private MockObject $paths;
+	private Stub $paths;
 	private TemplateTools $tool;
 
 	// Knob read by the paths mock's willReturnCallback — set inside a test to
@@ -33,7 +34,7 @@ final class TemplateToolsTest extends TestCase
 	{
 		$this->lister  = $this->createMock(TemplateLister::class);
 		$this->fetcher = $this->createMock(TemplateFetcher::class);
-		$this->paths   = $this->createMock(BuilderTemplatePaths::class);
+		$this->paths   = $this->createStub(BuilderTemplatePaths::class);
 		$this->paths->method('isProjectManaged')
 			->willReturnCallback(fn (): bool => $this->projectManaged);
 		$this->paths->method('locked')

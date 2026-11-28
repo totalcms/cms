@@ -7,6 +7,7 @@ namespace Tests\Unit\Action\Setup;
 use Odan\Session\FlashInterface;
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -22,7 +23,7 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 	private MockObject $licenseValidator;
 	private MockObject $session;
 	private MockObject $redirectRenderer;
-	private MockObject $translator;
+	private Stub $translator;
 	private MockObject $flash;
 
 	protected function setUp(): void
@@ -30,13 +31,13 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 		$this->licenseValidator = $this->createMock(LicenseValidator::class);
 		$this->session          = $this->createMock(SessionInterface::class);
 		$this->redirectRenderer = $this->createMock(RedirectRenderer::class);
-		$this->translator       = $this->createMock(TranslationService::class);
+		$this->translator       = $this->createStub(TranslationService::class);
 		$this->flash            = $this->createMock(FlashInterface::class);
 
 		$this->session->method('getFlash')->willReturn($this->flash);
 		$this->translator->method('trans')->willReturnArgument(0);
 
-		$redirectResponse = $this->createMock(ResponseInterface::class);
+		$redirectResponse = $this->createStub(ResponseInterface::class);
 		$this->redirectRenderer->method('redirectFor')->willReturn($redirectResponse);
 
 		$this->action = new LicenseRegisterSubmitAction(
@@ -49,7 +50,7 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 
 	public function testRedirectsOnEmptyName(): void
 	{
-		$this->session->method('get')->with('setup_license_pending')->willReturn(null);
+		$this->session->expects($this->atLeastOnce())->method('get')->with('setup_license_pending')->willReturn(null);
 
 		$this->flash->expects($this->once())->method('add')->with('error', $this->anything());
 		$this->licenseValidator->expects($this->never())->method('registerTrial');
@@ -58,22 +59,22 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 			->method('redirectFor')
 			->with($this->anything(), 'setup-license');
 
-		($this->action)($this->createRequest(['name' => '', 'email' => 'jane@example.com']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => '', 'email' => 'jane@example.com']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testRedirectsOnInvalidEmail(): void
 	{
-		$this->session->method('get')->with('setup_license_pending')->willReturn(null);
+		$this->session->expects($this->atLeastOnce())->method('get')->with('setup_license_pending')->willReturn(null);
 
 		$this->flash->expects($this->once())->method('add')->with('error', $this->anything());
 		$this->licenseValidator->expects($this->never())->method('registerTrial');
 
-		($this->action)($this->createRequest(['name' => 'Jane Smith', 'email' => 'not-an-email']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Jane Smith', 'email' => 'not-an-email']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testVerificationRequiredStashesPending(): void
 	{
-		$this->session->method('get')->with('setup_license_pending')->willReturn(null);
+		$this->session->expects($this->atLeastOnce())->method('get')->with('setup_license_pending')->willReturn(null);
 
 		$this->licenseValidator->expects($this->once())
 			->method('registerTrial')
@@ -90,12 +91,12 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 			->method('redirectFor')
 			->with($this->anything(), 'setup-license');
 
-		($this->action)($this->createRequest(['name' => 'Jane Smith', 'email' => 'jane@example.com']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Jane Smith', 'email' => 'jane@example.com']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testTrialCreatedClearsPending(): void
 	{
-		$this->session->method('get')->with('setup_license_pending')->willReturn(null);
+		$this->session->expects($this->atLeastOnce())->method('get')->with('setup_license_pending')->willReturn(null);
 
 		$this->licenseValidator->method('registerTrial')
 			->willReturn(['status' => 'trial_created']);
@@ -103,12 +104,12 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 		$this->session->expects($this->once())->method('delete')->with('setup_license_pending');
 		$this->session->expects($this->never())->method('set');
 
-		($this->action)($this->createRequest(['name' => 'Jane Smith', 'email' => 'jane@example.com']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Jane Smith', 'email' => 'jane@example.com']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testLicenseExceptionFlashesServerMessage(): void
 	{
-		$this->session->method('get')->with('setup_license_pending')->willReturn(null);
+		$this->session->expects($this->atLeastOnce())->method('get')->with('setup_license_pending')->willReturn(null);
 
 		$this->licenseValidator->method('registerTrial')
 			->willThrowException(new LicenseException('Trial already registered to a different contact'));
@@ -119,14 +120,14 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 			->method('redirectFor')
 			->with($this->anything(), 'setup-license');
 
-		($this->action)($this->createRequest(['name' => 'Jane Smith', 'email' => 'jane@example.com']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Jane Smith', 'email' => 'jane@example.com']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testEmptyResendPostFallsBackToPendingSessionValues(): void
 	{
 		// The code screen's "Resend code" link is just an empty re-POST to this
 		// same route — the name/email should come from the pending session data.
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with('setup_license_pending')
 			->willReturn(['name' => 'Jane Smith', 'email' => 'jane@example.com']);
 
@@ -135,7 +136,7 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 			->with('Jane Smith', 'jane@example.com')
 			->willReturn(['status' => 'verification_required', 'email' => 'jane@example.com']);
 
-		($this->action)($this->createRequest([]), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest([]), $this->createStub(ResponseInterface::class));
 	}
 
 	/**
@@ -143,7 +144,7 @@ final class LicenseRegisterSubmitActionTest extends TestCase
 	 */
 	private function createRequest(array $body): ServerRequestInterface
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn($body);
 
 		return $request;

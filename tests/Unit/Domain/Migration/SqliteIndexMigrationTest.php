@@ -42,7 +42,7 @@ beforeEach(function (): void {
 	file_put_contents($this->oldIndex . '.lock', '');
 
 	$this->queued = [];
-	$queuer       = $this->createMock(JobQueuer::class);
+	$queuer       = $this->createStub(JobQueuer::class);
 	$queuer->method('queueBuildIndex')->willReturnCallback(function (string $collection): void {
 		$this->queued[] = $collection;
 	});

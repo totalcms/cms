@@ -63,13 +63,13 @@ final class ApiKeyCreateActionTest extends TestCase
 			->with('Test API Key', $expectedScopes)
 			->willReturn($apiKeyData);
 
-		$createdResponse = $this->createMock(ResponseInterface::class);
+		$createdResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(201)
 			->willReturn($createdResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($createdResponse, [
@@ -115,13 +115,13 @@ final class ApiKeyCreateActionTest extends TestCase
 			->with('Universal API Key', $expectedScopes)
 			->willReturn($apiKeyData);
 
-		$createdResponse = $this->createMock(ResponseInterface::class);
+		$createdResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(201)
 			->willReturn($createdResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($createdResponse, $this->callback(fn ($data): bool => $data['success'] === true
@@ -160,13 +160,13 @@ final class ApiKeyCreateActionTest extends TestCase
 			->with('', $expectedScopes)
 			->willReturn($apiKeyData);
 
-		$createdResponse = $this->createMock(ResponseInterface::class);
+		$createdResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(201)
 			->willReturn($createdResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->willReturn($jsonResponse);
@@ -193,13 +193,13 @@ final class ApiKeyCreateActionTest extends TestCase
 			->method('createApiKey')
 			->willThrowException(new \InvalidArgumentException('Name is required'));
 
-		$badRequestResponse = $this->createMock(ResponseInterface::class);
+		$badRequestResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(400)
 			->willReturn($badRequestResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($badRequestResponse, [
@@ -241,8 +241,8 @@ final class ApiKeyCreateActionTest extends TestCase
 			->method('createApiKey')
 			->with('Automation Key', $expectedScopes)
 			->willReturn($apiKeyData);
-		$this->response->method('withStatus')->willReturn($this->createMock(ResponseInterface::class));
-		$this->jsonRenderer->method('json')->willReturn($this->createMock(ResponseInterface::class));
+		$this->response->method('withStatus')->willReturn($this->createStub(ResponseInterface::class));
+		$this->jsonRenderer->method('json')->willReturn($this->createStub(ResponseInterface::class));
 
 		$actualResponse = ($this->action)($this->request, $this->response);
 
@@ -280,13 +280,13 @@ final class ApiKeyCreateActionTest extends TestCase
 			->with('Multi-Path Key', $expectedScopes)
 			->willReturn($apiKeyData);
 
-		$createdResponse = $this->createMock(ResponseInterface::class);
+		$createdResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(201)
 			->willReturn($createdResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->willReturn($jsonResponse);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Export\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Export\Service\CollectionZipper;
 use TotalCMS\Support\Config;
@@ -14,7 +15,7 @@ use TotalCMS\Domain\Object\Repository\ObjectRepository;
 final class CollectionZipperTest extends TestCase
 {
 	private CollectionZipper $collectionZipper;
-	private MockObject $config;
+	private Stub $config;
 	private string $tempDir;
 
 	protected function setUp(): void
@@ -23,14 +24,14 @@ final class CollectionZipperTest extends TestCase
 		mkdir($this->tempDir);
 
 		// Create mock config (now that Config is no longer final)
-		$this->config          = $this->createMock(Config::class);
+		$this->config          = $this->createStub(Config::class);
 		$this->config->datadir = $this->tempDir;
 
 		// Collections of files: nothing to read from a table.
-		$index = $this->createMock(IndexRepository::class);
+		$index = $this->createStub(IndexRepository::class);
 		$index->method('holdsData')->willReturn(false);
 
-		$this->collectionZipper = new CollectionZipper($this->config, $this->createMock(ObjectRepository::class), $index);
+		$this->collectionZipper = new CollectionZipper($this->config, $this->createStub(ObjectRepository::class), $index);
 	}
 
 	protected function tearDown(): void

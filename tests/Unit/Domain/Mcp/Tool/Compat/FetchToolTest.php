@@ -79,13 +79,13 @@ final class FetchToolTest extends TestCase
 		$collection->id     = 'blog';
 		$collection->schema = 'blog';
 
-		$getObject = $this->createMock(GetObjectTool::class);
+		$getObject = $this->createStub(GetObjectTool::class);
 		$getObject->method('handler')->willReturn($object);
 
-		$collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$collectionFetcher->method('fetchCollection')->willReturn($collection);
 
-		$schemaResolver = $this->createMock(McpSchemaResolver::class);
+		$schemaResolver = $this->createStub(McpSchemaResolver::class);
 		$schemaResolver->method('renderableProperties')->willReturn(['content']);
 		$schemaResolver->method('forCollection')->willReturn(
 			['access' => 'public', 'owned' => false, 'description' => null, 'resource' => true, 'titleProperty' => ''],

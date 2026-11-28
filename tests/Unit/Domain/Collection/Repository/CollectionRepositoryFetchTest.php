@@ -38,9 +38,9 @@ beforeEach(function (): void {
 	$this->repo = new CollectionRepository(
 		$storage,
 		new CollectionFactory(),
-		$this->createMock(SchemaValidator::class),
-		$this->createMock(CacheManager::class),
-		$this->createMock(IndexRepository::class),
+		$this->createStub(SchemaValidator::class),
+		$this->createStub(CacheManager::class),
+		$this->createStub(IndexRepository::class),
 		new FileLock($this->tmpRoot),
 	);
 });

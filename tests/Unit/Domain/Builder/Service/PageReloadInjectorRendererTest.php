@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Builder\Service;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Builder\Service\PageReloadInjectorRenderer;
@@ -19,13 +20,13 @@ use TotalCMS\Support\Config;
  */
 final class PageReloadInjectorRendererTest extends TestCase
 {
-	private DevModeManager&MockObject $devModeManager;
+	private DevModeManager&Stub $devModeManager;
 	private Config $config;
 	private PageReloadInjectorRenderer $renderer;
 
 	protected function setUp(): void
 	{
-		$this->devModeManager = $this->createMock(DevModeManager::class);
+		$this->devModeManager = $this->createStub(DevModeManager::class);
 		$this->config         = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->config->api    = 'https://example.test';
 		$this->renderer       = new PageReloadInjectorRenderer($this->devModeManager, $this->config);

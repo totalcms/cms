@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Sitemap\Service;
 
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -31,18 +32,18 @@ final class SitemapBuilderSettingsTest extends TestCase
 {
 	private SitemapBuilder $builder;
 	private IndexFilter $indexFilter;
-	private MockObject $mockIndexReader;
-	private MockObject $mockCollectionFetcher;
-	private MockObject $mockObjectUrlBuilder;
-	private MockObject $mockSeoSettings;
+	private Stub $mockIndexReader;
+	private Stub $mockCollectionFetcher;
+	private Stub $mockObjectUrlBuilder;
+	private Stub $mockSeoSettings;
 
 	protected function setUp(): void
 	{
-		$this->mockIndexReader       = $this->createMock(IndexReader::class);
+		$this->mockIndexReader       = $this->createStub(IndexReader::class);
 		$this->indexFilter           = new IndexFilter($this->mockIndexReader, new ObjectFilter());
-		$this->mockCollectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->mockObjectUrlBuilder  = $this->createMock(ObjectUrlBuilder::class);
-		$this->mockSeoSettings       = $this->createMock(SeoSettingsLoader::class);
+		$this->mockCollectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->mockObjectUrlBuilder  = $this->createStub(ObjectUrlBuilder::class);
+		$this->mockSeoSettings       = $this->createStub(SeoSettingsLoader::class);
 
 		$this->mockSeoSettings->method('load')->willReturn(SeoSettings::fromArray([], 'example.com'));
 
@@ -56,8 +57,8 @@ final class SitemapBuilderSettingsTest extends TestCase
 			$this->mockCollectionFetcher,
 			$this->mockObjectUrlBuilder,
 			$this->mockSeoSettings,
-			$this->createMock(ObjectFetcher::class),
-			$this->createMock(SitemapMedia::class),
+			$this->createStub(ObjectFetcher::class),
+			$this->createStub(SitemapMedia::class),
 		);
 	}
 
@@ -169,7 +170,7 @@ final class SitemapBuilderSettingsTest extends TestCase
 	{
 		// The canonical tags read Site SEO → Base URL; the sitemap has to
 		// agree with them or the two disagree on `www.` vs the apex domain.
-		$seoSettings = $this->createMock(SeoSettingsLoader::class);
+		$seoSettings = $this->createStub(SeoSettingsLoader::class);
 		$seoSettings->method('load')->willReturn(SeoSettings::fromArray(['baseUrl' => 'https://www.example.com/'], 'example.com'));
 
 		$this->setupCollectionAndObjects(['enabled' => true], [['id' => 'post1']]);
@@ -179,8 +180,8 @@ final class SitemapBuilderSettingsTest extends TestCase
 			$this->mockCollectionFetcher,
 			$this->mockObjectUrlBuilder,
 			$seoSettings,
-			$this->createMock(ObjectFetcher::class),
-			$this->createMock(SitemapMedia::class),
+			$this->createStub(ObjectFetcher::class),
+			$this->createStub(SitemapMedia::class),
 		);
 
 		$xml = $builder->buildSitemap('blog');

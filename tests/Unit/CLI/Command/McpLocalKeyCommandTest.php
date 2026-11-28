@@ -25,7 +25,7 @@ beforeEach(function (): void {
 	$container        = $this->app->getContainer();
 	$this->repository = $container->get(ApiKeyRepository::class);
 	$this->creator    = $container->get(ApiKeyCreator::class);
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 	$console = new Application();
 	$console->addCommand(new McpLocalKeyCommand($totalcms));

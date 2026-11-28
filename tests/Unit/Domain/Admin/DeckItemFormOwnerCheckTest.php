@@ -46,14 +46,14 @@ final class DeckItemFormOwnerCheckTest extends TestCase
 		$config->api       = '/api';
 		$config->dashboard = [];
 
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArray')->willReturn([
 			'id'      => 'doc-1',
 			'owner'   => 'sam',
 			'gallery' => ['item-1' => ['id' => 'item-1', 'title' => 'Sam secret']],
 		]);
 
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('existsObject')->willReturn(true);
 		$objectFetcher->method('fetchObject')->willReturn($object);
 
@@ -62,16 +62,16 @@ final class DeckItemFormOwnerCheckTest extends TestCase
 		$collection->name   = 'Docs';
 		$collection->schema = 'docs';
 
-		$collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$collectionFetcher->method('fetchCollection')->willReturn($collection);
 
 		$schema             = new SchemaData();
 		$schema->id         = 'docs';
 		$schema->properties = ['id' => ['field' => 'id'], 'title' => ['field' => 'text', 'label' => 'Title']];
-		$schemaFetcher      = $this->createMock(SchemaFetcher::class);
+		$schemaFetcher      = $this->createStub(SchemaFetcher::class);
 		$schemaFetcher->method('fetchSchema')->willReturn($schema);
 
-		$csrf = $this->createMock(CSRFTokenManager::class);
+		$csrf = $this->createStub(CSRFTokenManager::class);
 		$csrf->method('getTokenField')->willReturn('');
 
 		$overrides = [
@@ -84,10 +84,10 @@ final class DeckItemFormOwnerCheckTest extends TestCase
 		];
 
 		if ($withChecks) {
-			$resolver = $this->createMock(OwnerPropertyResolver::class);
+			$resolver = $this->createStub(OwnerPropertyResolver::class);
 			$resolver->method('resolve')->willReturn($ownerProp);
 
-			$overrides += formOwnerServices($actor, $superAdmin, 'members', $resolver, $objectFetcher, $config, $this->createMock(LoggerFactory::class));
+			$overrides += formOwnerServices($actor, $superAdmin, 'members', $resolver, $objectFetcher, $config, $this->createStub(LoggerFactory::class));
 		}
 
 		// The ids arrive from the URL, as on a front-end deck edit page.

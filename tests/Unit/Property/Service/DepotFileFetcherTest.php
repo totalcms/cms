@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Property\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Property\Data\DepotData;
 use TotalCMS\Domain\Property\Data\FileData;
@@ -15,12 +16,12 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
 class DepotFileFetcherTest extends TestCase
 {
 	private MockObject $mockStorage;
-	private MockObject $mockPropFetcher;
+	private Stub $mockPropFetcher;
 
 	protected function setUp(): void
 	{
 		$this->mockStorage     = $this->createMock(PropertyRepository::class);
-		$this->mockPropFetcher = $this->createMock(PropertyFetcher::class);
+		$this->mockPropFetcher = $this->createStub(PropertyFetcher::class);
 	}
 
 	public function testFetchFileRetrievesFileFromRoot(): void
@@ -167,7 +168,7 @@ class DepotFileFetcherTest extends TestCase
 
 	public function testFileExistsDelegatesToStorage(): void
 	{
-		$this->mockStorage->method('fileExists')
+		$this->mockStorage->expects($this->atLeastOnce())->method('fileExists')
 			->with('blog', 'post-1', 'files', 'document.pdf', null)
 			->willReturn(true);
 
@@ -179,7 +180,7 @@ class DepotFileFetcherTest extends TestCase
 
 	public function testFileExistsWithSubpath(): void
 	{
-		$this->mockStorage->method('fileExists')
+		$this->mockStorage->expects($this->atLeastOnce())->method('fileExists')
 			->with('blog', 'post-1', 'files', 'nested.txt', 'subfolder')
 			->willReturn(true);
 

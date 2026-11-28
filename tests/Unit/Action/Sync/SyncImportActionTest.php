@@ -3,6 +3,8 @@
 namespace Tests\Unit\Action\Sync;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,16 +20,16 @@ use TotalCMS\Support\OperationResult;
 final class SyncImportActionTest extends TestCase
 {
 	private MockObject $jumpStartImporter;
-	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $renderer;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->jumpStartImporter = $this->createMock(JumpStartImporter::class);
-		$this->renderer          = $this->createMock(JsonRenderer::class);
-		$this->request           = $this->createMock(ServerRequestInterface::class);
-		$this->response          = $this->createMock(ResponseInterface::class);
+		$this->renderer          = $this->createStub(JsonRenderer::class);
+		$this->request           = $this->createStub(ServerRequestInterface::class);
+		$this->response          = $this->createStub(ResponseInterface::class);
 	}
 
 	private function actionWithAccess(AccessManager $access): SyncImportAction
@@ -37,7 +39,7 @@ final class SyncImportActionTest extends TestCase
 
 	private function stubBody(string $json): void
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn($json);
 		$this->request->method('getBody')->willReturn($stream);
 	}
@@ -48,7 +50,7 @@ final class SyncImportActionTest extends TestCase
 		$this->stubBody((string)json_encode($definition));
 
 		// Anonymous caller: no AUTH_USER in session and no API key.
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 		$access->method('sessionIsSuperAdmin')->willReturn(false);
 
 		// upsert = true (sync semantics), allowSystemCollections = false.
@@ -69,7 +71,7 @@ final class SyncImportActionTest extends TestCase
 
 		// A real, logged-in user who is NOT a super-admin — the likeliest
 		// real-world bypass attempt.
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 		$access->method('sessionIsSuperAdmin')->willReturn(false);
 
 		$this->jumpStartImporter->expects($this->once())
@@ -87,7 +89,7 @@ final class SyncImportActionTest extends TestCase
 		$definition = ['name' => 'Mirror', 'objects' => []];
 		$this->stubBody((string)json_encode($definition));
 
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 		$access->method('sessionIsSuperAdmin')->willReturn(true);
 
 		$this->jumpStartImporter->expects($this->once())
@@ -118,9 +120,8 @@ final class SyncImportActionTest extends TestCase
 
 	/**
 	 * @param list<string> $paths
-	 *
-	 * @dataProvider syncKeys
 	 */
+	#[DataProvider('syncKeys')]
 	public function testApiKeyWithSyncPermissionAuthorizesSystemCollections(array $paths, bool $allowed): void
 	{
 		$definition = ['name' => 'Mirror', 'objects' => []];
@@ -133,7 +134,7 @@ final class SyncImportActionTest extends TestCase
 			default      => null,
 		});
 
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 		$access->method('sessionIsSuperAdmin')->willReturn(false);
 
 		$this->jumpStartImporter->expects($this->once())
@@ -149,7 +150,7 @@ final class SyncImportActionTest extends TestCase
 	public function testThrowsOnEmptyBody(): void
 	{
 		$this->stubBody('');
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 
 		$this->expectException(HttpBadRequestException::class);
 
@@ -159,7 +160,7 @@ final class SyncImportActionTest extends TestCase
 	public function testThrowsOnInvalidJson(): void
 	{
 		$this->stubBody('not json');
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 
 		$this->expectException(HttpBadRequestException::class);
 
@@ -169,7 +170,7 @@ final class SyncImportActionTest extends TestCase
 	public function testThrowsWhenJsonRootIsNotAnObject(): void
 	{
 		$this->stubBody('"a string"');
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 
 		$this->expectException(HttpBadRequestException::class);
 

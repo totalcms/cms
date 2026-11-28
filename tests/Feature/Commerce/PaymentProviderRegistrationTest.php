@@ -27,13 +27,13 @@ use TotalCMS\Support\Config;
 
 function paymentProviderContext(): ExtensionContext
 {
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 
 	return new ExtensionContext(
 		ExtensionManifest::fromArray(['id' => 'test-vendor/pay', 'name' => 'Pay', 'version' => '1.0.0']),
 		'/path/to/extension',
-		test()->createMock(ContainerInterface::class),
+		test()->createStub(ContainerInterface::class),
 		new ExtensionSettingsManager($storage),
 		new NullLogger(),
 	);

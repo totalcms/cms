@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Update;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\License\Data\LicenseData;
@@ -19,13 +20,13 @@ final class UpdateCheckerTest extends TestCase
 	private UpdateChecker $checker;
 	private MockObject $httpClient;
 	private MockObject $cacheManager;
-	private MockObject $licenseValidator;
+	private Stub $licenseValidator;
 
 	protected function setUp(): void
 	{
 		$this->httpClient       = $this->createMock(HttpClientInterface::class);
 		$this->cacheManager     = $this->createMock(CacheManager::class);
-		$this->licenseValidator = $this->createMock(LicenseValidator::class);
+		$this->licenseValidator = $this->createStub(LicenseValidator::class);
 
 		$license = new LicenseData(
 			valid: true,
@@ -127,7 +128,7 @@ final class UpdateCheckerTest extends TestCase
 			updatesValid: false,
 			updatesExpireDate: '2025-01-01',
 		);
-		$licenseValidator = $this->createMock(LicenseValidator::class);
+		$licenseValidator = $this->createStub(LicenseValidator::class);
 		$licenseValidator->method('validateLicense')->willReturn($expiredLicense);
 
 		$checker = new UpdateChecker($this->httpClient, $this->cacheManager, $licenseValidator);
@@ -157,7 +158,7 @@ final class UpdateCheckerTest extends TestCase
 			updatesValid: false,
 			updatesExpireDate: '2025-01-01',
 		);
-		$licenseValidator = $this->createMock(LicenseValidator::class);
+		$licenseValidator = $this->createStub(LicenseValidator::class);
 		$licenseValidator->method('validateLicense')->willReturn($expiredLicense);
 
 		$checker = new UpdateChecker($this->httpClient, $this->cacheManager, $licenseValidator);

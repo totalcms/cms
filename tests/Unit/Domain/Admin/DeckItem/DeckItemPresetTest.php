@@ -16,10 +16,10 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 describe('DeckItem preset resolution', function (): void {
 	beforeEach(function (): void {
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$this->metaResolver  = $this->createMock(PropertyMetaResolver::class);
 
-		$this->form = $this->createMock(TotalForm::class);
+		$this->form = $this->createStub(TotalForm::class);
 		$this->form->method('getSchemaFetcher')->willReturn($this->schemaFetcher);
 		$this->form->method('getMetaResolver')->willReturn($this->metaResolver);
 	});
@@ -81,7 +81,7 @@ describe('DeckItem preset resolution', function (): void {
 		$deckItem = new DeckItem($this->form, 'item-1');
 
 		$this->metaResolver
-			->method('resolvePreset')
+			->expects($this->atLeastOnce())->method('resolvePreset')
 			->with(['height' => 500, 'buttons' => ['bold']])
 			->willReturn(['height' => 500, 'buttons' => ['bold']]);
 
@@ -99,7 +99,7 @@ describe('DeckItem preset resolution', function (): void {
 		$deckItem = new DeckItem($this->form, 'item-1');
 
 		$this->metaResolver
-			->method('resolvePreset')
+			->expects($this->atLeastOnce())->method('resolvePreset')
 			->with([])
 			->willReturn([]);
 

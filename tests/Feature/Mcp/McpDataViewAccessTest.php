@@ -130,7 +130,7 @@ test('without the Data Views edition no view tool or resource is offered, public
 	dataViewAccessGrantViews('editor');
 	$viewId = dataViewAccessSeedView($this->app, 'public-totals', 'public');
 
-	$editions = test()->createMock(EditionFeatureService::class);
+	$editions = test()->createStub(EditionFeatureService::class);
 	$editions->method('can')->willReturnCallback(static fn (EditionFeature $feature): bool => $feature !== EditionFeature::DATA_VIEWS);
 	$this->app->getContainer()->set(EditionFeatureService::class, $editions);
 

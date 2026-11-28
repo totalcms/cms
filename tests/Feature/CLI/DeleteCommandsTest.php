@@ -40,7 +40,7 @@ beforeEach(function (): void {
 		'properties' => ['id' => ['type' => 'string', 'field' => 'id']],
 	]);
 
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('collectionFetcher')->willReturn($this->collections);
 	$totalcms->method('collectionRemover')->willReturn($container->get(CollectionRemover::class));
 	$totalcms->method('collectionReferences')->willReturn($container->get(CollectionReferences::class));

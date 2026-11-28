@@ -13,9 +13,9 @@ use TotalCMS\Domain\Property\Service\PropertyFactory;
 
 describe('DeckItemSaver', function (): void {
 	beforeEach(function (): void {
-		$this->objectFetcher   = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher   = $this->createStub(ObjectFetcher::class);
 		$this->objectUpdater   = $this->createMock(ObjectUpdater::class);
-		$this->propertyFactory = $this->createMock(PropertyFactory::class);
+		$this->propertyFactory = $this->createStub(PropertyFactory::class);
 		$this->validator       = $this->createMock(DeckItemValidator::class);
 
 		$this->saver = new DeckItemSaver(
@@ -44,7 +44,7 @@ describe('DeckItemSaver', function (): void {
 			->method('validate')
 			->with('blog', 'comments', $this->callback(fn (array $d): bool => $d['id'] === 'new' && $d['body'] === 'fresh'));
 
-		$updated = $this->createMock(ObjectData::class);
+		$updated = $this->createStub(ObjectData::class);
 		$this->objectUpdater
 			->expects($this->once())
 			->method('updateObject')
@@ -73,7 +73,7 @@ describe('DeckItemSaver', function (): void {
 
 		$this->objectUpdater
 			->method('updateObject')
-			->willReturn($this->createMock(ObjectData::class));
+			->willReturn($this->createStub(ObjectData::class));
 
 		$this->saver->saveDeckItem('blog', 'post-1', 'comments', 'url_id', ['id' => 'different', 'body' => 'x']);
 	});

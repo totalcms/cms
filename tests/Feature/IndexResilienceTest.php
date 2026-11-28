@@ -54,7 +54,7 @@ beforeEach(function (): void {
 	$this->c = $this->app->getContainer();
 
 	$this->queued = [];
-	$queuer       = $this->createMock(JobQueuer::class);
+	$queuer       = $this->createStub(JobQueuer::class);
 	$queuer->method('queueBuildIndex')->willReturnCallback(function (string $collection): void {
 		$this->queued[] = $collection;
 	});

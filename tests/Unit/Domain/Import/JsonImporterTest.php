@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Domain\Import;
 
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
@@ -21,12 +21,12 @@ use TotalCMS\Factory\LoggerFactory;
 final class JsonImporterTest extends TestCase
 {
 	private JsonImporter $importer;
-	private MockObject $collectionFetcher;
-	private MockObject $objectFetcher;
-	private MockObject $objectImporter;
+	private Stub $collectionFetcher;
+	private Stub $objectFetcher;
+	private Stub $objectImporter;
 	private EventDispatcher $eventDispatcher;
-	private MockObject $jobQueuer;
-	private MockObject $logger;
+	private Stub $jobQueuer;
+	private Stub $logger;
 
 	protected function setUp(): void
 	{
@@ -35,9 +35,9 @@ final class JsonImporterTest extends TestCase
 		$this->objectImporter    = $this->createMock(ObjectImporter::class);
 		$this->eventDispatcher   = new EventDispatcher(new NullLogger());
 		$this->jobQueuer         = $this->createMock(JobQueuer::class);
-		$this->logger            = $this->createMock(LoggerInterface::class);
+		$this->logger            = $this->createStub(LoggerInterface::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 
@@ -246,11 +246,11 @@ final class JsonImporterTest extends TestCase
 		$this->collectionFetcher->method('collectionExists')->willReturn(true);
 		$this->objectFetcher->method('existsObject')->willReturn(false);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectImporter->expects($this->exactly(2))
 			->method('importObject')
-			->willReturnCallback(function ($collection, array $record) use ($objectData): MockObject {
+			->willReturnCallback(function ($collection, array $record) use ($objectData): Stub {
 				if ($record['id'] === 'error') {
 					throw new \Exception('Import failed');
 				}
@@ -301,7 +301,7 @@ final class JsonImporterTest extends TestCase
 		$this->collectionFetcher->method('collectionExists')->willReturn(true);
 		$this->objectFetcher->method('existsObject')->willReturn(false);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 		$this->objectImporter->method('importObject')
 			->willReturnCallback(function ($collection, array $record) use ($objectData) {
 				if ($record['id'] === 'error') {
@@ -433,10 +433,10 @@ final class JsonImporterTest extends TestCase
 
 	private function createUploadedFile(string $content): UploadedFileInterface
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn($content);
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getStream')->willReturn($stream);
 
 		return $file;

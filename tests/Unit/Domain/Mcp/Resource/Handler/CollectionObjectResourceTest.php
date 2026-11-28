@@ -6,18 +6,19 @@ namespace Tests\Unit\Domain\Mcp\Resource\Handler;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Mcp\Resource\Handler\CollectionObjectResource;
 use TotalCMS\Domain\Mcp\Tool\Content\GetObjectTool;
 
 final class CollectionObjectResourceTest extends TestCase
 {
-	private MockObject $getObjectTool;
+	private Stub $getObjectTool;
 	private CollectionObjectResource $resource;
 
 	protected function setUp(): void
 	{
-		$this->getObjectTool = $this->createMock(GetObjectTool::class);
+		$this->getObjectTool = $this->createStub(GetObjectTool::class);
 
 		$this->resource = new CollectionObjectResource(
 			$this->getObjectTool,

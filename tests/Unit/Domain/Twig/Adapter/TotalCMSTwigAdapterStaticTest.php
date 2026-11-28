@@ -356,17 +356,17 @@ final class TotalCMSTwigAdapterStaticTest extends TestCase
 			],
 		];
 
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$fullAdapter = new MediaTwigAdapter(
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(ObjectFetcher::class),
 			$config,
-			$this->createMock(ImageGenerator::class),
+			$this->createStub(ImageGenerator::class),
 			$loggerFactory,
 		);
 
@@ -405,7 +405,7 @@ final class TotalCMSTwigAdapterStaticTest extends TestCase
 
 		$reflection     = new \ReflectionClass(CollectionTwigAdapter::class);
 		$configProp     = $reflection->getProperty('config');
-		$config         = $this->createMock(Config::class);
+		$config         = $this->createStub(Config::class);
 		$config->domain = 'example.com';
 		$configProp->setValue($adapter, $config);
 
@@ -428,7 +428,7 @@ final class TotalCMSTwigAdapterStaticTest extends TestCase
 
 		$reflection  = new \ReflectionClass(MediaTwigAdapter::class);
 		$configProp  = $reflection->getProperty('config');
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 		$configProp->setValue($adapter, $config);
 
@@ -454,7 +454,7 @@ final class TotalCMSTwigAdapterStaticTest extends TestCase
 
 		$reflection  = new \ReflectionClass(MediaTwigAdapter::class);
 		$configProp  = $reflection->getProperty('config');
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 		$configProp->setValue($adapter, $config);
 
@@ -475,7 +475,7 @@ final class TotalCMSTwigAdapterStaticTest extends TestCase
 
 		$reflection  = new \ReflectionClass(MediaTwigAdapter::class);
 		$configProp  = $reflection->getProperty('config');
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 		$configProp->setValue($adapter, $config);
 
@@ -499,7 +499,7 @@ final class TotalCMSTwigAdapterStaticTest extends TestCase
 
 		$reflection  = new \ReflectionClass(AuthTwigAdapter::class);
 		$configProp  = $reflection->getProperty('config');
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 		$configProp->setValue($adapter, $config);
 
@@ -525,32 +525,32 @@ final class TotalCMSTwigAdapterStaticTest extends TestCase
 
 	public function testProcessJobQueueCommandGeneration(): void
 	{
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->env = 'prod';
 
 		$adapter = buildAdminTwigAdapter(
 			$config,
-			$this->createMock(AuthTwigAdapter::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaLister::class),
-			$this->createMock(TemplateLister::class),
-			$this->createMock(JobManager::class),
-			$this->createMock(DevModeManager::class),
-			$this->createMock(CollectionEditionService::class),
-			$this->createMock(CacheReporter::class),
-			$this->createMock(LicenseStatus::class),
-			$this->createMock(IndexReader::class),
-			$this->createMock(ServerChecker::class),
-			$this->createMock(LogAnalyzer::class),
-			$this->createMock(ImageCacheService::class),
-			$this->createMock(CacheSizingAdvisor::class),
-			$this->createMock(UpdateChecker::class),
-			$this->createMock(BuilderConfigService::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(BuilderTemplatePaths::class),
-			$this->createMock(JobQueueHealth::class),
-			$this->createMock(TranslationService::class),
-			$this->createMock(EditionFeatureService::class),
+			$this->createStub(AuthTwigAdapter::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaLister::class),
+			$this->createStub(TemplateLister::class),
+			$this->createStub(JobManager::class),
+			$this->createStub(DevModeManager::class),
+			$this->createStub(CollectionEditionService::class),
+			$this->createStub(CacheReporter::class),
+			$this->createStub(LicenseStatus::class),
+			$this->createStub(IndexReader::class),
+			$this->createStub(ServerChecker::class),
+			$this->createStub(LogAnalyzer::class),
+			$this->createStub(ImageCacheService::class),
+			$this->createStub(CacheSizingAdvisor::class),
+			$this->createStub(UpdateChecker::class),
+			$this->createStub(BuilderConfigService::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(BuilderTemplatePaths::class),
+			$this->createStub(JobQueueHealth::class),
+			$this->createStub(TranslationService::class),
+			$this->createStub(EditionFeatureService::class),
 			(new \ReflectionClass(AutomationLoader::class))->newInstanceWithoutConstructor(),
 			(new \ReflectionClass(AutomationRunReader::class))->newInstanceWithoutConstructor(),
 			(new \ReflectionClass(ExtensionStateRepository::class))->newInstanceWithoutConstructor(),

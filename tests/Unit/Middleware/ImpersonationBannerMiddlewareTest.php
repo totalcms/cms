@@ -7,6 +7,7 @@ namespace Tests\Unit\Middleware;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,19 +21,19 @@ use TotalCMS\Middleware\ImpersonationBannerMiddleware;
 
 final class ImpersonationBannerMiddlewareTest extends TestCase
 {
-	private MockObject $impersonation;
+	private Stub $impersonation;
 	private MockObject $session;
-	private MockObject $csrf;
-	private MockObject $app;
-	private MockObject $accessManager;
+	private Stub $csrf;
+	private Stub $app;
+	private Stub $accessManager;
 
 	protected function setUp(): void
 	{
-		$this->impersonation = $this->createMock(ImpersonationServiceInterface::class);
+		$this->impersonation = $this->createStub(ImpersonationServiceInterface::class);
 		$this->session       = $this->createMock(SessionInterface::class);
-		$this->csrf          = $this->createMock(CSRFTokenManager::class);
-		$this->app           = $this->createMock(App::class);
-		$this->accessManager = $this->createMock(AccessManager::class);
+		$this->csrf          = $this->createStub(CSRFTokenManager::class);
+		$this->app           = $this->createStub(App::class);
+		$this->accessManager = $this->createStub(AccessManager::class);
 
 		$this->csrf->method('getTokenField')
 			->willReturn('<input type="hidden" name="csrf_token" value="testtoken" />');
@@ -62,7 +63,7 @@ final class ImpersonationBannerMiddlewareTest extends TestCase
 			->withHeader('Content-Type', $contentType)
 			->withBody($stream);
 
-		$handler = $this->createMock(RequestHandlerInterface::class);
+		$handler = $this->createStub(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturn($response);
 
 		return $handler;
@@ -76,7 +77,7 @@ final class ImpersonationBannerMiddlewareTest extends TestCase
 	public function testInjectsBannerWhenImpersonatingHtmlResponse(): void
 	{
 		$this->impersonation->method('isImpersonating')->willReturn(true);
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with(SessionKeys::AUTH_USER)
 			->willReturn('alice');
 

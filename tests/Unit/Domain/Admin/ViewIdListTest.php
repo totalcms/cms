@@ -12,7 +12,7 @@ final class ViewIdListTest extends TestCase
 {
 	public function testViewIdListReturnsIdsFromLister(): void
 	{
-		$lister = $this->createMock(DataViewLister::class);
+		$lister = $this->createStub(DataViewLister::class);
 		$lister->method('listViews')->willReturn([
 			['id' => 'sales-summary', 'name' => 'Sales Summary'],
 			['id' => 'top-products', 'name' => 'Top Products'],

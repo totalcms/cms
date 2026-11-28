@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Cache;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,14 +16,14 @@ final class CacheDeleteActionTest extends TestCase
 	private CacheDeleteAction $action;
 	private MockObject $cacheManager;
 	private MockObject $renderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->cacheManager = $this->createMock(CacheManager::class);
 		$this->renderer     = $this->createMock(JsonRenderer::class);
-		$this->request      = $this->createMock(ServerRequestInterface::class);
+		$this->request      = $this->createStub(ServerRequestInterface::class);
 		$this->response     = $this->createMock(ResponseInterface::class);
 
 		$this->action = new CacheDeleteAction(
@@ -42,7 +43,7 @@ final class CacheDeleteActionTest extends TestCase
 			->method('clearAllCaches')
 			->willReturn($result);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with($this->response, ['deleted' => $result])
@@ -64,13 +65,13 @@ final class CacheDeleteActionTest extends TestCase
 			->method('clearAllCaches')
 			->willReturn($result);
 
-		$errorResponse = $this->createMock(ResponseInterface::class);
+		$errorResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(500)
 			->willReturn($errorResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with($errorResponse, ['deleted' => $result])
@@ -91,13 +92,13 @@ final class CacheDeleteActionTest extends TestCase
 			->method('clearAllCaches')
 			->willReturn($result);
 
-		$errorResponse = $this->createMock(ResponseInterface::class);
+		$errorResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(500)
 			->willReturn($errorResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with($errorResponse, ['deleted' => $result])
@@ -120,7 +121,7 @@ final class CacheDeleteActionTest extends TestCase
 			->method('clearAllCaches')
 			->willReturn($result);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with($this->response, ['deleted' => $result])

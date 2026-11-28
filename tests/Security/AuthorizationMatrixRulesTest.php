@@ -147,7 +147,7 @@ describe('the public mailer', function (): void {
 	// template fixes the recipients (notifications/mailer.md).
 	beforeEach(function (): void {
 		$this->sent = [];
-		$sender     = $this->createMock(EmailSender::class);
+		$sender     = $this->createStub(EmailSender::class);
 		$sender->method('send')->willReturnCallback(function (array $email): OperationResult {
 			$this->sent[] = $email;
 

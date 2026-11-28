@@ -53,7 +53,7 @@ function makeCollectionData(string $id): CollectionData
 // ---------------------------------------------------------------------------
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 });
 
 // ---------------------------------------------------------------------------
@@ -61,11 +61,11 @@ beforeEach(function (): void {
 // ---------------------------------------------------------------------------
 
 it('exits 0 with "nothing to reindex" message when active provider is "text"', function (): void {
-	$config         = $this->createMock(Config::class);
+	$config         = $this->createStub(Config::class);
 	$config->search = ['activeProvider' => 'text'];
 
 	$container = $this->createMock(Container::class);
-	$container->method('get')
+	$container->expects($this->atLeastOnce())->method('get')
 		->with(Config::class)
 		->willReturn($config);
 
@@ -83,7 +83,7 @@ it('exits 0 with "nothing to reindex" message when active provider is "text"', f
 // ---------------------------------------------------------------------------
 
 it('exits 1 with error when active provider is not registered', function (): void {
-	$config         = $this->createMock(Config::class);
+	$config         = $this->createStub(Config::class);
 	$config->search = ['activeProvider' => 'algolia'];
 
 	// Empty registry — 'algolia' is not in it
@@ -112,10 +112,10 @@ it('exits 1 with error when active provider is not registered', function (): voi
 // ---------------------------------------------------------------------------
 
 it('exits 1 with error when no collection and no --all given', function (): void {
-	$config         = $this->createMock(Config::class);
+	$config         = $this->createStub(Config::class);
 	$config->search = ['activeProvider' => 'algolia'];
 
-	$provider = $this->createMock(SearchProvider::class);
+	$provider = $this->createStub(SearchProvider::class);
 	$provider->method('id')->willReturn('algolia');
 
 	$registry = new SearchProviderRegistry();
@@ -144,10 +144,10 @@ it('exits 1 with error when no collection and no --all given', function (): void
 // ---------------------------------------------------------------------------
 
 it('queues one ReindexJob per object for a single collection argument', function (): void {
-	$config         = $this->createMock(Config::class);
+	$config         = $this->createStub(Config::class);
 	$config->search = ['activeProvider' => 'algolia'];
 
-	$provider = $this->createMock(SearchProvider::class);
+	$provider = $this->createStub(SearchProvider::class);
 	$provider->method('id')->willReturn('algolia');
 
 	$registry = new SearchProviderRegistry();
@@ -160,10 +160,10 @@ it('queues one ReindexJob per object for a single collection argument', function
 	]);
 
 	$reader = $this->createMock(IndexReader::class);
-	$reader->method('fetchIndex')->with('blog')->willReturn($indexData);
+	$reader->expects($this->atLeastOnce())->method('fetchIndex')->with('blog')->willReturn($indexData);
 
 	$queued    = [];
-	$jobQueuer = $this->createMock(JobQueuer::class);
+	$jobQueuer = $this->createStub(JobQueuer::class);
 	$jobQueuer->method('queueJob')
 		->willReturnCallback(function (string $type, string $collection, array $data) use (&$queued): JobData {
 			$queued[] = ['type' => $type, 'collection' => $collection, 'data' => $data];
@@ -208,10 +208,10 @@ it('queues one ReindexJob per object for a single collection argument', function
 // ---------------------------------------------------------------------------
 
 it('queues jobs for every collection when --all is passed', function (): void {
-	$config         = $this->createMock(Config::class);
+	$config         = $this->createStub(Config::class);
 	$config->search = ['activeProvider' => 'algolia'];
 
-	$provider = $this->createMock(SearchProvider::class);
+	$provider = $this->createStub(SearchProvider::class);
 	$provider->method('id')->willReturn('algolia');
 
 	$registry = new SearchProviderRegistry();
@@ -220,7 +220,7 @@ it('queues jobs for every collection when --all is passed', function (): void {
 	$cd1 = makeCollectionData('blog');
 	$cd2 = makeCollectionData('portfolio');
 
-	$collectionRepo = $this->createMock(CollectionRepository::class);
+	$collectionRepo = $this->createStub(CollectionRepository::class);
 	$collectionRepo->method('listAllCollections')->willReturn([$cd1, $cd2]);
 
 	$reader = $this->createMock(IndexReader::class);
@@ -233,7 +233,7 @@ it('queues jobs for every collection when --all is passed', function (): void {
 	);
 
 	$queued    = [];
-	$jobQueuer = $this->createMock(JobQueuer::class);
+	$jobQueuer = $this->createStub(JobQueuer::class);
 	$jobQueuer->method('queueJob')
 		->willReturnCallback(function (string $type, string $collection, array $data) use (&$queued): JobData {
 			$queued[] = ['type' => $type, 'collection' => $collection, 'data' => $data];

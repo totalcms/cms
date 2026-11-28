@@ -16,7 +16,7 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
 
 function sourceResolverFor(mixed $property): ImageSourceResolver
 {
-	$fetcher = test()->createMock(PropertyFetcher::class);
+	$fetcher = test()->createStub(PropertyFetcher::class);
 	$fetcher->method('fetchProperty')->willReturn($property);
 
 	return new ImageSourceResolver($fetcher);

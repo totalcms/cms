@@ -37,17 +37,17 @@ beforeEach(function (): void {
 		'draft'    => ['protected' => ['value' => true]],
 		'total'    => ['serverOnly' => true],
 	];
-	$schemaFetcher = $this->createMock(SchemaFetcher::class);
+	$schemaFetcher = $this->createStub(SchemaFetcher::class);
 	$schemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
 	$stored = ['id' => 'site-1', 'title' => 'Old', 'owner' => 'alex', 'featured' => true, 'draft' => false, 'total' => 10];
-	$object = $this->createMock(ObjectData::class);
+	$object = $this->createStub(ObjectData::class);
 	$object->method('toArray')->willReturn($stored);
-	$objectFetcher = $this->createMock(ObjectFetcher::class);
+	$objectFetcher = $this->createStub(ObjectFetcher::class);
 	$objectFetcher->method('existsObject')->willReturnCallback(static fn (string $c, string $id): bool => $id === 'site-1');
 	$objectFetcher->method('fetchObject')->willReturn($object);
 
-	$owners = $this->createMock(OwnerPropertyResolver::class);
+	$owners = $this->createStub(OwnerPropertyResolver::class);
 	$owners->method('resolve')->willReturn('owner');
 	$owners->method('isOutsider')->willReturn(false);
 
@@ -56,7 +56,7 @@ beforeEach(function (): void {
 
 	$this->actors = new ActorContext();
 	$this->events = new EventDispatcher(new NullLogger(), $this->actors);
-	$this->gate   = new ObjectWriteGate($this->actors, $this->events, new AccessGuard($schemaFetcher, $objectFetcher, $owners, $config, $this->createMock(LoggerFactory::class)), new AccessDenials($this->createMock(LoggerFactory::class), new OAuthActivityLogger(new NullLogger()), $this->events));
+	$this->gate   = new ObjectWriteGate($this->actors, $this->events, new AccessGuard($schemaFetcher, $objectFetcher, $owners, $config, $this->createStub(LoggerFactory::class)), new AccessDenials($this->createStub(LoggerFactory::class), new OAuthActivityLogger(new NullLogger()), $this->events));
 });
 
 test('a member creating is stamped as the owner, protected fields stripped, forced fields set', function (): void {

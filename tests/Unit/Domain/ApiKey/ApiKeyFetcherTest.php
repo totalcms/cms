@@ -15,7 +15,7 @@ final class ApiKeyFetcherTest extends TestCase
 	private function fetcherFor(ApiKeyData $apiKey): ApiKeyFetcher
 	{
 		$repository = $this->createMock(ApiKeyRepository::class);
-		$repository->method('findByKey')->with($apiKey->key)->willReturn($apiKey);
+		$repository->expects($this->atLeastOnce())->method('findByKey')->with($apiKey->key)->willReturn($apiKey);
 		$repository->expects($this->once())->method('updateLastUsed')->with($apiKey->key);
 
 		return new ApiKeyFetcher($repository, new ApiKeyPermissionChecker());
@@ -51,7 +51,7 @@ final class ApiKeyFetcherTest extends TestCase
 		]);
 
 		$repository = $this->createMock(ApiKeyRepository::class);
-		$repository->method('findByKey')->with($apiKey->key)->willReturn($apiKey);
+		$repository->expects($this->atLeastOnce())->method('findByKey')->with($apiKey->key)->willReturn($apiKey);
 		$repository->expects($this->never())->method('updateLastUsed');
 
 		$fetcher = new ApiKeyFetcher($repository, new ApiKeyPermissionChecker());

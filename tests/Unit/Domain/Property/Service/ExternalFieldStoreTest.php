@@ -19,8 +19,8 @@ final class ExternalFieldStoreTest extends TestCase
 	{
 		// SchemaFetcher + filesystem are only used by persist()/hydrate().
 		return new ExternalFieldStore(
-			$this->createMock(StorageAdapterInterface::class),
-			$this->createMock(SchemaFetcher::class),
+			$this->createStub(StorageAdapterInterface::class),
+			$this->createStub(SchemaFetcher::class),
 			new DangerousCodeScanner(),
 		);
 	}
@@ -39,10 +39,10 @@ final class ExternalFieldStoreTest extends TestCase
 			'handler' => ['type' => 'string', 'field' => 'code', 'settings' => ['mode' => 'php', 'external' => true]],
 		];
 
-		$fetcher = $this->createMock(SchemaFetcher::class);
+		$fetcher = $this->createStub(SchemaFetcher::class);
 		$fetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
-		$fs = $this->createMock(StorageAdapterInterface::class);
+		$fs = $this->createStub(StorageAdapterInterface::class);
 		$fs->method('write')->willReturnCallback(function (string $path, string $contents) use (&$files): bool {
 			$files[$path] = $contents;
 

@@ -23,7 +23,7 @@ final class DataViewFilterTest extends TestCase
 
 	public function testFetchFilteredViewDataLoadsAndFilters(): void
 	{
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('my-view')
 			->willReturn([
 				['id' => '1', 'published' => true, 'draft' => false],
@@ -47,7 +47,7 @@ final class DataViewFilterTest extends TestCase
 			['id' => '2', 'title' => 'Second'],
 		];
 
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('my-view')
 			->willReturn($data);
 
@@ -59,7 +59,7 @@ final class DataViewFilterTest extends TestCase
 
 	public function testFetchFilteredViewDataWithEmptyDataReturnsEmpty(): void
 	{
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('empty-view')
 			->willReturn([]);
 
@@ -76,7 +76,7 @@ final class DataViewFilterTest extends TestCase
 	{
 		$data = ['apple', 'banana', 'cherry'];
 
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('flat-view')
 			->willReturn($data);
 
@@ -92,7 +92,7 @@ final class DataViewFilterTest extends TestCase
 	{
 		$data = [1, 2, 3, 4, 5];
 
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('numbers-view')
 			->willReturn($data);
 
@@ -107,7 +107,7 @@ final class DataViewFilterTest extends TestCase
 	{
 		$data = [['a', 'b'], ['c', 'd']];
 
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('list-view')
 			->willReturn($data);
 
@@ -121,7 +121,7 @@ final class DataViewFilterTest extends TestCase
 
 	public function testFiltersAssociativeArrayData(): void
 	{
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('object-view')
 			->willReturn([
 				['id' => '1', 'status' => 'active'],
@@ -140,7 +140,7 @@ final class DataViewFilterTest extends TestCase
 
 	public function testExcludeFilterOnViewData(): void
 	{
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('blog-view')
 			->willReturn([
 				['id' => '1', 'draft' => false, 'archived' => false],
@@ -162,7 +162,7 @@ final class DataViewFilterTest extends TestCase
 
 	public function testSortViewDataAscending(): void
 	{
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('my-view')
 			->willReturn([
 				['id' => '2', 'title' => 'Banana'],
@@ -179,7 +179,7 @@ final class DataViewFilterTest extends TestCase
 
 	public function testSortViewDataDescending(): void
 	{
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('my-view')
 			->willReturn([
 				['id' => '2', 'title' => 'Banana'],
@@ -196,7 +196,7 @@ final class DataViewFilterTest extends TestCase
 
 	public function testFilterAndSortViewData(): void
 	{
-		$this->fetcher->method('getViewData')
+		$this->fetcher->expects($this->atLeastOnce())->method('getViewData')
 			->with('my-view')
 			->willReturn([
 				['id' => '1', 'title' => 'Cherry', 'status' => 'active'],

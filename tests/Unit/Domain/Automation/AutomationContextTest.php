@@ -39,36 +39,36 @@ final class AutomationContextTest extends TestCase
 	public function testExposesServicesAndPerTriggerPayloadSlots(): void
 	{
 		$config         = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
-		$deckItemSaver  = $this->createMock(DeckItemSaver::class);
-		$indexBuilder   = $this->createMock(IndexBuilder::class);
-		$incrementer    = $this->createMock(ObjectPropertyIncrementer::class);
-		$http           = $this->createMock(HttpClientInterface::class);
+		$deckItemSaver  = $this->createStub(DeckItemSaver::class);
+		$indexBuilder   = $this->createStub(IndexBuilder::class);
+		$incrementer    = $this->createStub(ObjectPropertyIncrementer::class);
+		$http           = $this->createStub(HttpClientInterface::class);
 		$publicHttp     = new PublicHttpClient();
 
 		$ctx = new AutomationContext(
-			indexReader: $this->createMock(IndexReader::class),
-			objectFetcher: $this->createMock(ObjectFetcher::class),
-			objectSaver: $this->createMock(ObjectSaver::class),
-			objectUpdater: $this->createMock(ObjectUpdater::class),
-			objectRemover: $this->createMock(ObjectRemover::class),
+			indexReader: $this->createStub(IndexReader::class),
+			objectFetcher: $this->createStub(ObjectFetcher::class),
+			objectSaver: $this->createStub(ObjectSaver::class),
+			objectUpdater: $this->createStub(ObjectUpdater::class),
+			objectRemover: $this->createStub(ObjectRemover::class),
 			propertyIncrementer: $incrementer,
-			objectCloner: $this->createMock(ObjectCloner::class),
+			objectCloner: $this->createStub(ObjectCloner::class),
 			deckItemSaver: $deckItemSaver,
-			deckItemUpdater: $this->createMock(DeckItemUpdater::class),
-			deckItemRemover: $this->createMock(DeckItemRemover::class),
-			deckItemFetcher: $this->createMock(DeckItemFetcher::class),
+			deckItemUpdater: $this->createStub(DeckItemUpdater::class),
+			deckItemRemover: $this->createStub(DeckItemRemover::class),
+			deckItemFetcher: $this->createStub(DeckItemFetcher::class),
 			indexBuilder: $indexBuilder,
-			indexSearcher: $this->createMock(IndexSearcher::class),
-			indexQueryService: $this->createMock(IndexQueryService::class),
-			collectionFetcher: $this->createMock(CollectionFetcher::class),
-			schemaFetcher: $this->createMock(SchemaFetcher::class),
-			fileSaver: $this->createMock(FileSaver::class),
-			imageSaver: $this->createMock(ImageSaver::class),
-			csvImporter: $this->createMock(CsvImporter::class),
-			jsonImporter: $this->createMock(JsonImporter::class),
-			rssImporter: $this->createMock(RssImporter::class),
-			syncService: $this->createMock(SyncService::class),
-			mailer: $this->createMock(EmailService::class),
+			indexSearcher: $this->createStub(IndexSearcher::class),
+			indexQueryService: $this->createStub(IndexQueryService::class),
+			collectionFetcher: $this->createStub(CollectionFetcher::class),
+			schemaFetcher: $this->createStub(SchemaFetcher::class),
+			fileSaver: $this->createStub(FileSaver::class),
+			imageSaver: $this->createStub(ImageSaver::class),
+			csvImporter: $this->createStub(CsvImporter::class),
+			jsonImporter: $this->createStub(JsonImporter::class),
+			rssImporter: $this->createStub(RssImporter::class),
+			syncService: $this->createStub(SyncService::class),
+			mailer: $this->createStub(EmailService::class),
 			http: $http,
 			publicHttp: $publicHttp,
 			config: $config,

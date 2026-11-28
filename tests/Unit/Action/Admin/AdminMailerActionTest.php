@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -16,31 +17,31 @@ final class AdminMailerActionTest extends TestCase
 {
 	private AdminMailerAction $action;
 	private MockObject $renderer;
-	private MockObject $collectionFetcher;
-	private MockObject $objectFetcher;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $collectionFetcher;
+	private Stub $objectFetcher;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer          = $this->createMock(TwigRenderer::class);
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->objectFetcher     = $this->createMock(ObjectFetcher::class);
-		$this->request           = $this->createMock(ServerRequestInterface::class);
-		$this->response          = $this->createMock(ResponseInterface::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->objectFetcher     = $this->createStub(ObjectFetcher::class);
+		$this->request           = $this->createStub(ServerRequestInterface::class);
+		$this->response          = $this->createStub(ResponseInterface::class);
 
 		$this->action = new AdminMailerAction($this->renderer, $this->collectionFetcher, $this->objectFetcher);
 	}
 
 	public function testRendersMailerTemplate(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -58,13 +59,13 @@ final class AdminMailerActionTest extends TestCase
 
 	public function testIncludesUrlPath(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer/send');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -82,13 +83,13 @@ final class AdminMailerActionTest extends TestCase
 
 	public function testIncludesQueryString(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer');
 		$uri->method('getQuery')->willReturn('test=true');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -106,13 +107,13 @@ final class AdminMailerActionTest extends TestCase
 
 	public function testSetsPageIdentifier(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -130,13 +131,13 @@ final class AdminMailerActionTest extends TestCase
 
 	public function testSetsCollectionIdentifier(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -154,7 +155,7 @@ final class AdminMailerActionTest extends TestCase
 
 	public function testHandlesIdParameter(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer/template-123');
 		$uri->method('getQuery')->willReturn('');
 
@@ -162,7 +163,7 @@ final class AdminMailerActionTest extends TestCase
 
 		$args = ['id' => 'template-123'];
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -180,13 +181,13 @@ final class AdminMailerActionTest extends TestCase
 
 	public function testHandlesMissingIdParameter(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -204,13 +205,13 @@ final class AdminMailerActionTest extends TestCase
 
 	public function testHandlesEmptyQueryString(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -228,7 +229,7 @@ final class AdminMailerActionTest extends TestCase
 
 	public function testIncludesAllUrlData(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/mailer/template-456');
 		$uri->method('getQuery')->willReturn('mode=edit');
 
@@ -236,7 +237,7 @@ final class AdminMailerActionTest extends TestCase
 
 		$args = ['id' => 'template-456'];
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(

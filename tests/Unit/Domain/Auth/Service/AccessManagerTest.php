@@ -51,8 +51,8 @@ final class AccessManagerTest extends TestCase
 		$this->loggerFactory = $this->createMock(LoggerFactory::class);
 
 		// Mock logger factory chain
-		$logger = $this->createMock(LoggerInterface::class);
-		$this->loggerFactory->method('channelLogger')
+		$logger = $this->createStub(LoggerInterface::class);
+		$this->loggerFactory->expects($this->atLeastOnce())->method('channelLogger')
 			->with(LogChannel::Access)
 			->willReturn($logger);
 
@@ -93,7 +93,7 @@ final class AccessManagerTest extends TestCase
 				[SessionKeys::AUTH_USER, null, 'user-1'],
 				[SessionKeys::AUTH_COLLECTION, null, ''],
 			]);
-		$this->userValidator->method('isSuperAdmin')
+		$this->userValidator->expects($this->atLeastOnce())->method('isSuperAdmin')
 			->with('user-1', 'auth')
 			->willReturn(true);
 
@@ -285,7 +285,7 @@ final class AccessManagerTest extends TestCase
 			'email'    => 'test@example.com',
 		];
 
-		$this->userValidator->method('validateUserById')
+		$this->userValidator->expects($this->atLeastOnce())->method('validateUserById')
 			->with('user-123', 'auth')
 			->willReturn($expectedUserData);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
@@ -22,22 +23,22 @@ use TotalCMS\Factory\LoggerFactory;
 final class CsvImporterTest extends TestCase
 {
 	private CsvImporter $csvImporter;
-	private MockObject $collectionFetcher;
-	private MockObject $objectFetcher;
-	private MockObject $objectImporter;
-	private MockObject $jobQueuer;
-	private MockObject $logger;
-	private MockObject $loggerFactory;
+	private Stub $collectionFetcher;
+	private Stub $objectFetcher;
+	private Stub $objectImporter;
+	private Stub $jobQueuer;
+	private Stub $logger;
+	private Stub $loggerFactory;
 
 	protected function setUp(): void
 	{
 		// Create mocks for all dependencies
-		$this->collectionFetcher  = $this->createMock(CollectionFetcher::class);
-		$this->objectFetcher      = $this->createMock(ObjectFetcher::class);
-		$this->objectImporter     = $this->createMock(ObjectImporter::class);
-		$this->jobQueuer          = $this->createMock(JobQueuer::class);
-		$this->logger             = $this->createMock(LoggerInterface::class);
-		$this->loggerFactory      = $this->createMock(LoggerFactory::class);
+		$this->collectionFetcher  = $this->createStub(CollectionFetcher::class);
+		$this->objectFetcher      = $this->createStub(ObjectFetcher::class);
+		$this->objectImporter     = $this->createStub(ObjectImporter::class);
+		$this->jobQueuer          = $this->createStub(JobQueuer::class);
+		$this->logger             = $this->createStub(LoggerInterface::class);
+		$this->loggerFactory      = $this->createStub(LoggerFactory::class);
 
 		// Setup logger factory chain
 		$this->loggerFactory->method('addFileHandler')->willReturnSelf();
@@ -87,10 +88,10 @@ final class CsvImporterTest extends TestCase
 
 	private function createMockUploadedFile(string $content): UploadedFileInterface
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn($content);
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getStream')->willReturn($stream);
 
 		return $file;

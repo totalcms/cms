@@ -33,11 +33,11 @@ class PropertyFetcherTest extends TestCase
 		$property   = 'title';
 
 		// Create mock PropertyData object
-		$mockPropertyDataObject = $this->createMock(PropertyData::class);
+		$mockPropertyDataObject = $this->createStub(PropertyData::class);
 
 		// Create mock object with properties collection
 		$propertiesCollection   = new Collection([$property => $mockPropertyDataObject]);
-		$mockObject             = $this->createMock(ObjectData::class);
+		$mockObject             = $this->createStub(ObjectData::class);
 		$mockObject->properties = $propertiesCollection;
 
 		// Mock ObjectFetcher to return the mock object
@@ -60,7 +60,7 @@ class PropertyFetcherTest extends TestCase
 
 		// Create mock object with empty properties collection
 		$propertiesCollection   = new Collection([]); // No properties
-		$mockObject             = $this->createMock(ObjectData::class);
+		$mockObject             = $this->createStub(ObjectData::class);
 		$mockObject->properties = $propertiesCollection;
 
 		$this->mockObjectFetcher->expects($this->once())
@@ -98,7 +98,7 @@ class PropertyFetcherTest extends TestCase
 
 		// Create mock object with properties collection containing non-PropertyData
 		$propertiesCollection   = new Collection([$property => 'not-a-property-data-object']);
-		$mockObject             = $this->createMock(ObjectData::class);
+		$mockObject             = $this->createStub(ObjectData::class);
 		$mockObject->properties = $propertiesCollection;
 
 		$this->mockObjectFetcher->expects($this->once())
@@ -118,14 +118,14 @@ class PropertyFetcherTest extends TestCase
 		$property   = 'metadata';
 
 		// Create mock PropertyData object
-		$mockPropertyDataObject = $this->createMock(PropertyData::class);
+		$mockPropertyDataObject = $this->createStub(PropertyData::class);
 
 		// Create mock object with properties collection
 		$propertiesCollection = new Collection([
 			$property        => $mockPropertyDataObject,
 			'other-property' => $this->createMock(PropertyData::class),
 		]);
-		$mockObject             = $this->createMock(ObjectData::class);
+		$mockObject             = $this->createStub(ObjectData::class);
 		$mockObject->properties = $propertiesCollection;
 
 		$this->mockObjectFetcher->expects($this->once())

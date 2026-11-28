@@ -22,7 +22,7 @@ final class JobQueueDrainerTest extends TestCase
 		$remaining = $outcomes;
 		$pulled    = 0;
 
-		$runner = $this->createMock(JobRunner::class);
+		$runner = $this->createStub(JobRunner::class);
 		$runner->method('hasPendingJobs')->willReturnCallback(
 			static fn (): bool => $remaining !== []
 		);
@@ -51,7 +51,7 @@ final class JobQueueDrainerTest extends TestCase
 		// the runner and reported as deferred. Pulling the next job would just
 		// hit the same limit, so the drain ends there — the remaining jobs wait
 		// for the next cron tick — and the deferred job is not a failure.
-		$runner = $this->createMock(JobRunner::class);
+		$runner = $this->createStub(JobRunner::class);
 		$runner->method('hasPendingJobs')->willReturn(true);
 		$runner->method('processNextJobWithDetails')->willReturn([
 			'success'  => false,

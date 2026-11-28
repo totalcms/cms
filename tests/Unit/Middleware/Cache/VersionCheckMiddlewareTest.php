@@ -3,6 +3,7 @@
 namespace Tests\Unit\Middleware\Cache;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -14,13 +15,13 @@ final class VersionCheckMiddlewareTest extends TestCase
 {
 	private VersionCheckMiddleware $middleware;
 	private MockObject $cacheManager;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $handler;
 
 	protected function setUp(): void
 	{
 		$this->cacheManager = $this->createMock(CacheManager::class);
-		$this->request      = $this->createMock(ServerRequestInterface::class);
+		$this->request      = $this->createStub(ServerRequestInterface::class);
 		$this->handler      = $this->createMock(RequestHandlerInterface::class);
 
 		$this->middleware = new VersionCheckMiddleware($this->cacheManager);
@@ -31,7 +32,7 @@ final class VersionCheckMiddlewareTest extends TestCase
 		$this->cacheManager->expects($this->once())
 			->method('clearIfVersionChanged');
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())
 			->method('handle')
 			->with($this->request)
@@ -46,7 +47,7 @@ final class VersionCheckMiddlewareTest extends TestCase
 	{
 		$this->cacheManager->method('clearIfVersionChanged')->willReturn(false);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())
 			->method('handle')
 			->with($this->request)
@@ -61,7 +62,7 @@ final class VersionCheckMiddlewareTest extends TestCase
 	{
 		$this->cacheManager->method('clearIfVersionChanged')->willReturn(true);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())
 			->method('handle')
 			->with($this->request)

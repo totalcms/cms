@@ -72,8 +72,8 @@ final class McpExtensionRegistrarTest extends TestCase
 			'version' => '1.0.0',
 		]);
 
-		$container = $this->createMock(ContainerInterface::class);
-		$storage   = $this->createMock(StorageFilesystemAdapter::class);
+		$container = $this->createStub(ContainerInterface::class);
+		$storage   = $this->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$settings = new ExtensionSettingsManager($storage);
 

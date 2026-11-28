@@ -26,12 +26,12 @@ beforeEach(function (): void {
 	$this->config     = $config;
 
 	$this->checker = new ServerChecker(
-		$this->createMock(BundleChecker::class),
+		$this->createStub(BundleChecker::class),
 		$config,
-		$this->createMock(LicenseValidator::class),
-		$this->createMock(OPcacheService::class),
-		$this->createMock(McpConnectionChecker::class),
-		$this->createMock(ClientIpResolver::class),
+		$this->createStub(LicenseValidator::class),
+		$this->createStub(OPcacheService::class),
+		$this->createStub(McpConnectionChecker::class),
+		$this->createStub(ClientIpResolver::class),
 	);
 });
 

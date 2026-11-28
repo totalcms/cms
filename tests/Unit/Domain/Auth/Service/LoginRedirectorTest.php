@@ -21,12 +21,12 @@ final class LoginRedirectorTest extends TestCase
 	{
 		$factory = new Psr17Factory();
 		$parser  = $this->createMock(RouteParserInterface::class);
-		$parser->method('urlFor')->with('login')->willReturn('/admin/login');
+		$parser->expects($this->atLeastOnce())->method('urlFor')->with('login')->willReturn('/admin/login');
 
 		$request = $factory->createServerRequest('GET', 'https://example.test/admin/collections?x=1')
 			->withHeader('Referer', 'https://example.test/admin/')
 			->withAttribute(RouteContext::ROUTE_PARSER, $parser)
-			->withAttribute(RouteContext::ROUTING_RESULTS, $this->createMock(RoutingResults::class));
+			->withAttribute(RouteContext::ROUTING_RESULTS, $this->createStub(RoutingResults::class));
 
 		$session = new InMemorySession();
 

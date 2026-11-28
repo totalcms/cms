@@ -24,7 +24,7 @@ final class MailerFetcherTest extends TestCase
 
 	public function testFetchMailerReturnsMailerData(): void
 	{
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 		$objectData->method('toArray')->willReturn($this->getDefaultMailerProperties());
 
 		$this->objectRepository->expects($this->once())
@@ -39,7 +39,7 @@ final class MailerFetcherTest extends TestCase
 
 	public function testFetchMailerUsesMailerCollection(): void
 	{
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 		$objectData->method('toArray')->willReturn($this->getDefaultMailerProperties());
 
 		$this->objectRepository->expects($this->once())
@@ -118,10 +118,10 @@ final class MailerFetcherTest extends TestCase
 
 	public function testMultipleFetchMailerCalls(): void
 	{
-		$mailer1 = $this->createMock(ObjectData::class);
+		$mailer1 = $this->createStub(ObjectData::class);
 		$mailer1->method('toArray')->willReturn($this->getDefaultMailerProperties());
 
-		$mailer2 = $this->createMock(ObjectData::class);
+		$mailer2 = $this->createStub(ObjectData::class);
 		$mailer2->method('toArray')->willReturn($this->getDefaultMailerProperties());
 
 		$this->objectRepository->expects($this->exactly(2))

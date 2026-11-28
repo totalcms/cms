@@ -39,11 +39,11 @@ final class JobQueueHealthTest extends TestCase
 	 */
 	private function makeService(array $pending, array $inProgress, bool $running, array $dashboard = []): JobQueueHealth
 	{
-		$repo = $this->createMock(JobRepository::class);
+		$repo = $this->createStub(JobRepository::class);
 		$repo->method('fetchPendingJobs')->willReturn($pending);
 		$repo->method('fetchInProgressJobs')->willReturn($inProgress);
 
-		$lock = $this->createMock(JobProcessorLock::class);
+		$lock = $this->createStub(JobProcessorLock::class);
 		$lock->method('isRunning')->willReturn($running);
 
 		return new JobQueueHealth($repo, $lock, $this->makeConfig($dashboard));

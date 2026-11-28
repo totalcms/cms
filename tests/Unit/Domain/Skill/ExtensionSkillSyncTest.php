@@ -42,13 +42,13 @@ final class ExtensionSkillSyncTest extends TestCase
 		$config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->datadir = $this->tmp . '/tcms-data';
 
-		$storage = $this->createMock(StorageFilesystemAdapter::class);
+		$storage = $this->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$this->states = new ExtensionStateRepository($storage);
 
 		$discovery = new ExtensionDiscovery(
 			$config,
-			new ManifestValidator($this->createMock(EditionFeatureService::class)),
+			new ManifestValidator($this->createStub(EditionFeatureService::class)),
 			new NullLogger(),
 			$this->tmp . '/none/project',
 			$this->tmp . '/none/bundled',

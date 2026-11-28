@@ -9,7 +9,7 @@ use TotalCMS\Support\Config;
 describe('CMS Login Twig Function', function (): void {
 	beforeEach(function (): void {
 		// Mock config
-		$this->config      = $this->createMock(Config::class);
+		$this->config      = $this->createStub(Config::class);
 		$this->config->api = '/api';
 
 		// Create minimal TotalCMSTwigAdapter with just the dependencies we need for login()

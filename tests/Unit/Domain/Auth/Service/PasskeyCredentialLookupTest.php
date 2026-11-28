@@ -36,21 +36,21 @@ final class PasskeyCredentialLookupTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher = $this->createStub(ObjectFetcher::class);
 		$this->objectPatcher = $this->createMock(ObjectPatcher::class);
-		$this->indexReader   = $this->createMock(IndexReader::class);
+		$this->indexReader   = $this->createStub(IndexReader::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
-		$loggerFactory->method('createLogger')->willReturn($this->createMock(LoggerInterface::class));
+		$loggerFactory->method('createLogger')->willReturn($this->createStub(LoggerInterface::class));
 
-		$config            = $this->createMock(Config::class);
+		$config            = $this->createStub(Config::class);
 		$config->domain    = 'localhost';
 		$config->auth      = ['collection' => 'auth'];
 		$config->dashboard = ['title' => 'Test CMS'];
 
 		$this->service = new PasskeyService(
-			$this->createMock(SessionInterface::class),
+			$this->createStub(SessionInterface::class),
 			$config,
 			$this->objectFetcher,
 			$this->objectPatcher,
@@ -63,7 +63,7 @@ final class PasskeyCredentialLookupTest extends TestCase
 	/** @param array<string,mixed> $user */
 	private function objectData(array $user): ObjectData
 	{
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArray')->willReturn($user);
 
 		return $object;

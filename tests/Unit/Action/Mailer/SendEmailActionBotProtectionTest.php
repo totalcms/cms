@@ -149,8 +149,8 @@ final class SendEmailActionBotProtectionTest extends TestCase
 
 	private function withTemplate(bool $required): void
 	{
-		$this->mailers->method('exists')->with('contact')->willReturn(true);
-		$this->mailers->method('fetchMailer')->with('contact')->willReturn(MailerData::fromArray(['id' => 'contact', 'requireBotProtection' => $required]));
+		$this->mailers->expects($this->atLeastOnce())->method('exists')->with('contact')->willReturn(true);
+		$this->mailers->expects($this->atLeastOnce())->method('fetchMailer')->with('contact')->willReturn(MailerData::fromArray(['id' => 'contact', 'requireBotProtection' => $required]));
 	}
 
 	/** @return array<string,mixed> */
@@ -166,11 +166,11 @@ final class SendEmailActionBotProtectionTest extends TestCase
 	/** @param array<string,mixed> $body */
 	private function send(array $body, ?string $authMethod = null): Response
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
-		$apiKeys = $this->createMock(ApiKeyAuthenticator::class);
+		$apiKeys = $this->createStub(ApiKeyAuthenticator::class);
 		$apiKeys->method('hasApiKeyHeader')->willReturn(false);
-		$accessManager = $this->createMock(AccessManager::class);
+		$accessManager = $this->createStub(AccessManager::class);
 		$accessManager->method('userData')->willReturn([]);
 
 		$action = new SendEmailAction(
@@ -179,9 +179,9 @@ final class SendEmailActionBotProtectionTest extends TestCase
 			$accessManager,
 			new BotSubmissionGate(
 				new BotProtection('test-key'),
-				$this->createMock(CollectionFetcher::class),
-				$this->createMock(ObjectFactory::class),
-				$this->createMock(ObjectFetcher::class),
+				$this->createStub(CollectionFetcher::class),
+				$this->createStub(ObjectFactory::class),
+				$this->createStub(ObjectFetcher::class),
 				$apiKeys,
 				null,
 				$loggerFactory,

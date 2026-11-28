@@ -41,7 +41,7 @@ final class TemplateRepositoryTest extends TestCase
 	 */
 	private function makeRepo(): TemplateRepository
 	{
-		$config          = $this->createMock(Config::class);
+		$config          = $this->createStub(Config::class);
 		$config->root    = $this->tmpRoot . '/project';
 		$config->datadir = $this->tmpRoot;
 		$config->builder = [];

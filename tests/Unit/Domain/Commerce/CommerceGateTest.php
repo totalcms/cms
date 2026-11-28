@@ -24,7 +24,7 @@ function commerceSwitch(bool $on = true): CommerceSettings
 
 it('allows commerce only with Pro and the entitlement', function (bool $pro, bool $entitled, CommerceGateStatus $expected): void {
 	$editions = $this->createMock(EditionFeatureService::class);
-	$editions->method('can')->with(EditionFeature::COMMERCE)->willReturn($pro);
+	$editions->expects($this->atLeastOnce())->method('can')->with(EditionFeature::COMMERCE)->willReturn($pro);
 
 	$gate = new LicenseCommerceGate($editions, entitlements($entitled ? ['totalcms/commerce'] : []), commerceSwitch());
 

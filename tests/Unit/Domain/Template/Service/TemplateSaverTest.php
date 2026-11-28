@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Template\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
@@ -18,13 +19,13 @@ use TotalCMS\Domain\Template\Service\TemplateSnapshotService;
 final class TemplateSaverTest extends TestCase
 {
 	private MockObject $storage;
-	private MockObject $snapshots;
+	private Stub $snapshots;
 	private EventDispatcher $events;
 
 	protected function setUp(): void
 	{
 		$this->storage   = $this->createMock(TemplateRepository::class);
-		$this->snapshots = $this->createMock(TemplateSnapshotService::class);
+		$this->snapshots = $this->createStub(TemplateSnapshotService::class);
 		// EventDispatcher is final; a real one with a NullLogger is a harmless
 		// no-op (no listeners registered).
 		$this->events    = new EventDispatcher(new NullLogger());
@@ -32,7 +33,7 @@ final class TemplateSaverTest extends TestCase
 
 	private function makeSaver(bool $locked): TemplateSaver
 	{
-		$paths = $this->createMock(BuilderTemplatePaths::class);
+		$paths = $this->createStub(BuilderTemplatePaths::class);
 		$paths->method('locked')->willReturn($locked);
 
 		return new TemplateSaver($this->storage, $this->snapshots, $this->events, $paths);

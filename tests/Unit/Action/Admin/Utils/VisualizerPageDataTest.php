@@ -6,6 +6,7 @@ namespace Tests\Unit\Action\Admin\Utils;
 
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Utils\VisualizerPageData;
@@ -16,17 +17,17 @@ use TotalCMS\Domain\Visualizer\Service\VisualizerService;
 final class VisualizerPageDataTest extends TestCase
 {
 	private MockObject $visualizer;
-	private MockObject $collectionLister;
+	private Stub $collectionLister;
 	private MockObject $session;
-	private MockObject $request;
+	private Stub $request;
 	private VisualizerPageData $builder;
 
 	protected function setUp(): void
 	{
 		$this->visualizer       = $this->createMock(VisualizerService::class);
-		$this->collectionLister = $this->createMock(CollectionLister::class);
+		$this->collectionLister = $this->createStub(CollectionLister::class);
 		$this->session          = $this->createMock(SessionInterface::class);
-		$this->request          = $this->createMock(ServerRequestInterface::class);
+		$this->request          = $this->createStub(ServerRequestInterface::class);
 		$this->collectionLister->method('listAllCollections')->willReturn(['c']);
 		$this->builder = new VisualizerPageData($this->visualizer, $this->collectionLister, $this->session);
 	}
@@ -34,7 +35,7 @@ final class VisualizerPageDataTest extends TestCase
 	public function testCollectionVisualizerPassesCollectionsQueryAndCurrentUser(): void
 	{
 		$this->request->method('getQueryParams')->willReturn(['focus' => 'blog']);
-		$this->session->method('get')->with(SessionKeys::AUTH_USER)->willReturn('joe');
+		$this->session->expects($this->atLeastOnce())->method('get')->with(SessionKeys::AUTH_USER)->willReturn('joe');
 		$this->visualizer->expects($this->once())->method('collectionGraph')
 			->with(['c'], ['focus' => 'blog'], 'joe')->willReturn(['graph' => 1]);
 

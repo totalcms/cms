@@ -30,14 +30,14 @@ function makeReviewPageManager(): ExtensionManager
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = dirname(__DIR__, 3) . '/fixtures';
 
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
 
-	$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
-	$container         = test()->createMock(ContainerInterface::class);
+	$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
+	$container         = test()->createStub(ContainerInterface::class);
 	$container->method('has')->willReturn(false);
 
 	$manager = new ExtensionManager(
@@ -61,14 +61,14 @@ function makeReviewPageManager(): ExtensionManager
  */
 function makeReviewPageAction(ExtensionManager $manager, ?array &$rendered = null): AdminExtensionReviewAction
 {
-	$routeParser = test()->createMock(RouteParserInterface::class);
+	$routeParser = test()->createStub(RouteParserInterface::class);
 	$routeParser->method('urlFor')->willReturnCallback(
 		static fn (string $name, array $data = [], array $query = []): string => ($name === 'admin-extension-review'
 			? '/admin/extensions/' . ($data['extension'] ?? '') . '/review'
 			: '/admin/extensions') . ($query !== [] ? '?' . http_build_query($query) : ''),
 	);
 
-	$twig = test()->createMock(TwigRenderer::class);
+	$twig = test()->createStub(TwigRenderer::class);
 	$twig->method('template')->willReturnCallback(
 		static function (ResponseInterface $response, string $template, array $data = []) use (&$rendered): ResponseInterface {
 			$rendered = $data;

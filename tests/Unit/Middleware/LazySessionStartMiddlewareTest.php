@@ -35,7 +35,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 
 	public function testSkipsSessionForImageworksPath(): void
 	{
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())->method('handle')->willReturn($response);
 
 		// The whole point of the perf fix: no session lifecycle on the image path.
@@ -51,7 +51,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 	{
 		// This middleware runs outside BasePathMiddleware, so the path can carry
 		// a sub-path prefix when T3 is installed in a sub-directory.
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())->method('handle')->willReturn($response);
 
 		$this->session->expects($this->never())->method('start');
@@ -66,7 +66,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 		// The rules match from the start of the route, not anywhere in the URL:
 		// an object whose id is `imageworks` lost its session on upload, and the
 		// remember-me restore then failed with a 500.
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($response);
 
 		$this->session->method('isStarted')->willReturn(false);
@@ -93,7 +93,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 		// A started session sets PHPSESSID on the response, and a CDN will not
 		// cache a response carrying Set-Cookie — so the immutable assets were
 		// hitting the origin on every first visit.
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())->method('handle')->willReturn($response);
 
 		$this->session->expects($this->never())->method('start');
@@ -126,7 +126,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 	#[DataProvider('commercePathsWithoutASession')]
 	public function testSkipsSessionForTheStoresMachineRoutes(string $path, string $scriptName): void
 	{
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())->method('handle')->willReturn($response);
 
 		$this->session->expects($this->never())->method('start');
@@ -148,7 +148,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 	public function testTheRestOfTheStoreKeepsItsSession(): void
 	{
 		// The cart lives in the session, and so does the CSRF token checkout needs.
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())->method('handle')->willReturn($response);
 
 		$this->session->method('isStarted')->willReturn(false);
@@ -161,7 +161,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 	{
 		// Only the asset routes are sessionless; the rest of the API keeps its
 		// session (CSRF tokens, login state).
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())->method('handle')->willReturn($response);
 
 		$this->session->method('isStarted')->willReturn(false);
@@ -173,7 +173,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 
 	public function testStartsAndSavesSessionForNormalPath(): void
 	{
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())->method('handle')->willReturn($response);
 
 		$this->session->method('isStarted')->willReturn(false);
@@ -187,7 +187,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 
 	public function testDoesNotRestartAnAlreadyStartedSession(): void
 	{
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())->method('handle')->willReturn($response);
 
 		$this->session->method('isStarted')->willReturn(true);
@@ -202,7 +202,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 	{
 		// Guard against an over-broad regex: a path that merely contains the
 		// substring elsewhere must still get a session.
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($response);
 
 		$this->session->method('isStarted')->willReturn(false);
@@ -217,7 +217,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 	{
 		// The image-extension rule is for front-end pages only: the admin and
 		// the API check login state on every request, whatever the URL ends in.
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($response);
 
 		$this->session->method('isStarted')->willReturn(false);
@@ -257,7 +257,7 @@ final class LazySessionStartMiddlewareTest extends TestCase
 				throw new SessionException('Failed to start the session.');
 			}
 		});
-		$this->handler->method('handle')->willReturn($this->createMock(ResponseInterface::class));
+		$this->handler->method('handle')->willReturn($this->createStub(ResponseInterface::class));
 
 		try {
 			$this->middleware->process($this->createRequest('/admin'), $this->handler);
@@ -283,10 +283,10 @@ final class LazySessionStartMiddlewareTest extends TestCase
 
 	private function createRequest(string $path, string $scriptName = '/index.php'): ServerRequestInterface
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn($path);
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getUri')->willReturn($uri);
 		$request->method('getServerParams')->willReturn(['SCRIPT_NAME' => $scriptName]);
 

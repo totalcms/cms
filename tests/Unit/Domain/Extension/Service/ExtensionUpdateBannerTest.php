@@ -36,7 +36,7 @@ function updateBannerStateRepo(array $seed = []): ExtensionStateRepository
 		$files['.system/extensions.json'] = (string)json_encode($payload);
 	}
 
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturnCallback(
 		fn (string $location): bool => isset($files[$location]),
 	);
@@ -67,13 +67,13 @@ function updateBannerManager(ExtensionStateRepository $stateRepo): ExtensionMana
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = dirname(__DIR__, 4) . '/fixtures';
 
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
 	$settingsManager = new ExtensionSettingsManager($settingsStorage);
 
-	$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 	$discovery         = new ExtensionDiscovery($config, $manifestValidator, new NullLogger());
-	$container         = test()->createMock(ContainerInterface::class);
+	$container         = test()->createStub(ContainerInterface::class);
 	$container->method('has')->willReturn(false);
 
 	return new ExtensionManager(

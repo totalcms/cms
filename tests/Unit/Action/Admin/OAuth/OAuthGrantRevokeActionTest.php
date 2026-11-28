@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\OAuth;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,7 +20,7 @@ final class OAuthGrantRevokeActionTest extends TestCase
 	private OAuthGrantRevokeAction $action;
 	private OAuthGrantRepository $grants;
 	private JsonRenderer $jsonRenderer;
-	private MockObject $request;
+	private Stub $request;
 	private string $grantsTmpFile;
 
 	protected function setUp(): void
@@ -27,7 +28,7 @@ final class OAuthGrantRevokeActionTest extends TestCase
 		$this->grantsTmpFile = sys_get_temp_dir() . '/oauth-grants-revoke-test-' . uniqid() . '.json';
 		$this->grants        = new OAuthGrantRepository(...jsonStoreArgs($this->grantsTmpFile));
 		$this->jsonRenderer  = new JsonRenderer();
-		$this->request       = $this->createMock(ServerRequestInterface::class);
+		$this->request       = $this->createStub(ServerRequestInterface::class);
 
 		$this->action = new OAuthGrantRevokeAction(
 			$this->grants,

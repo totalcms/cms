@@ -4,6 +4,7 @@ namespace Tests\Security;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,17 +21,17 @@ use TotalCMS\Renderer\TwigRenderer;
 #[CoversClass(StaticPublicAssetsAction::class)]
 final class PathTraversalProtectionTest extends TestCase
 {
-	private MockObject $request;
-	private MockObject $response;
-	private MockObject $uri;
+	private Stub $request;
+	private Stub $response;
+	private Stub $uri;
 
 	protected function setUp(): void
 	{
 		parent::setUp();
 
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
-		$this->uri      = $this->createMock(UriInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
+		$this->uri      = $this->createStub(UriInterface::class);
 
 		$this->request->method('getUri')->willReturn($this->uri);
 		$this->uri->method('getPath')->willReturn('/test');

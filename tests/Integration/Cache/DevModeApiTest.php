@@ -76,9 +76,9 @@ final class DevModeApiTest extends TestCase
 		$redisService              = new RedisService($config);
 		$memcachedService          = new MemcachedService($config);
 		$apcuService               = new APCuService($config);
-		$watermarkCleanupService   = $this->createMock(WatermarkCleanupService::class);
+		$watermarkCleanupService   = $this->createStub(WatermarkCleanupService::class);
 
-		$mockLoggerFactoryForCache = $this->createMock(LoggerFactory::class);
+		$mockLoggerFactoryForCache = $this->createStub(LoggerFactory::class);
 		$invalidationSignal        = new CacheInvalidationSignal($config);
 		$this->cacheManager        = new CacheManager(
 			$filesystemService,

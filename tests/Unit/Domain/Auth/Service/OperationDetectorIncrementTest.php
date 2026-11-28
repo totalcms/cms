@@ -17,13 +17,13 @@ use TotalCMS\Domain\Auth\Service\OperationDetector;
  */
 function routedRequest(string $routeName): ServerRequestInterface
 {
-	$route = test()->createMock(RouteInterface::class);
+	$route = test()->createStub(RouteInterface::class);
 	$route->method('getName')->willReturn($routeName);
 
 	return (new ServerRequestFactory())->createServerRequest('POST', '/api/collections/posts/x/likes/increment')
 		->withAttribute(RouteContext::ROUTE, $route)
-		->withAttribute(RouteContext::ROUTE_PARSER, test()->createMock(RouteParserInterface::class))
-		->withAttribute(RouteContext::ROUTING_RESULTS, test()->createMock(RoutingResults::class));
+		->withAttribute(RouteContext::ROUTE_PARSER, test()->createStub(RouteParserInterface::class))
+		->withAttribute(RouteContext::ROUTING_RESULTS, test()->createStub(RoutingResults::class));
 }
 
 describe('OperationDetector increment', function (): void {

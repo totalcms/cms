@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -14,27 +15,27 @@ final class AdminIndexActionTest extends TestCase
 {
 	private AdminIndexAction $action;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer = $this->createMock(TwigRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		$this->action = new AdminIndexAction($this->renderer);
 	}
 
 	public function testRendersIndexTemplate(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -51,13 +52,13 @@ final class AdminIndexActionTest extends TestCase
 
 	public function testIncludesUrlData(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/index');
 		$uri->method('getQuery')->willReturn('view=dashboard');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -77,13 +78,13 @@ final class AdminIndexActionTest extends TestCase
 
 	public function testSetsPageIdentifier(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -100,7 +101,7 @@ final class AdminIndexActionTest extends TestCase
 
 	public function testIncludesRoutingParams(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin');
 		$uri->method('getQuery')->willReturn('');
 
@@ -108,7 +109,7 @@ final class AdminIndexActionTest extends TestCase
 
 		$args = ['id' => '123', 'action' => 'view'];
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(

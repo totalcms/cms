@@ -29,18 +29,18 @@ beforeEach(function (): void {
 	$this->config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$this->config->auth = ['collection' => 'auth'];
 
-	$parser = $this->createMock(RouteParserInterface::class);
+	$parser = $this->createStub(RouteParserInterface::class);
 	$parser->method('urlFor')->willReturnCallback(static fn (string $name): string => '/admin/' . $name);
 	$this->parser  = $parser;
-	$this->routing = $this->createMock(RoutingResults::class);
+	$this->routing = $this->createStub(RoutingResults::class);
 
 	$this->throttle = testAuthThrottle(['maxAttempts' => 2, 'deniedTimeout' => 7]);
 	$this->login    = $this->createMock(LoginService::class);
 
-	$this->translator = $this->createMock(TranslationService::class);
+	$this->translator = $this->createStub(TranslationService::class);
 	$this->translator->method('trans')->willReturnArgument(0);
-	$this->sessionLogin = $this->createMock(SessionLogin::class);
-	$this->persistent   = $this->createMock(PersistentLoginService::class);
+	$this->sessionLogin = $this->createStub(SessionLogin::class);
+	$this->persistent   = $this->createStub(PersistentLoginService::class);
 });
 
 /** One login POST with a fresh session, from the given address. */

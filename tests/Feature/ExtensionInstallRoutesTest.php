@@ -111,7 +111,7 @@ test('an OAuth bearer request is refused even alongside an admin session', funct
 	// header and stamps the attributes OAuthBearerMiddleware passes on.
 	// Minting a real token takes the full authorization-code flow; what this
 	// pins is the route group's refusal once a token has been accepted.
-	$resource = $this->createMock(ResourceServer::class);
+	$resource = $this->createStub(ResourceServer::class);
 	$resource->method('validateAuthenticatedRequest')->willReturnCallback(
 		static fn (ServerRequestInterface $request): ServerRequestInterface => $request
 			->withAttribute('oauth_access_token_id', 'probe-jti')
@@ -119,7 +119,7 @@ test('an OAuth bearer request is refused even alongside an admin session', funct
 			->withAttribute('oauth_user_id', 'admin-user-test-com')
 			->withAttribute('oauth_scopes', ['cms:admin']),
 	);
-	$factory = $this->createMock(OAuthServerFactory::class);
+	$factory = $this->createStub(OAuthServerFactory::class);
 	$factory->method('buildResourceServer')->willReturn($resource);
 	$this->app->getContainer()->set(OAuthServerFactory::class, $factory);
 

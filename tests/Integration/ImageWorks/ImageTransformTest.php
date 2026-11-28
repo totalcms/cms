@@ -47,7 +47,7 @@ function imageTransformGenerator(string $root, array $imageworks = []): ImageGen
 	$config->imageworks = $imageworks + ['presets' => [], 'defaults' => []];
 	$config->presets    = [];
 
-	$fetcher = test()->createMock(PropertyFetcher::class);
+	$fetcher = test()->createStub(PropertyFetcher::class);
 	$fetcher->method('fetchProperty')->willReturn(new ImageData([
 		'name'   => 'photo.jpg',
 		'width'  => IMAGEWORKS_SOURCE_W,
@@ -55,16 +55,16 @@ function imageTransformGenerator(string $root, array $imageworks = []): ImageGen
 		'mime'   => 'image/jpeg',
 	]));
 
-	$meta = test()->createMock(PropertyMetaResolver::class);
+	$meta = test()->createStub(PropertyMetaResolver::class);
 	$meta->method('resolveSettings')->willReturn([]);
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	// Watermarking is its own pipeline with its own edition gate; these
 	// tests are about the transform. Null from both factories is the
 	// "no watermark configured" path.
-	$watermarks = test()->createMock(WatermarkFactory::class);
+	$watermarks = test()->createStub(WatermarkFactory::class);
 	$watermarks->method('prepare')->willReturn([]);
 
 	$glide = new GlideFactory($storage, $config, imageFilterRegistry($config), $loggerFactory);

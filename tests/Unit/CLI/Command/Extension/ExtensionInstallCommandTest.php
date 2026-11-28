@@ -31,12 +31,12 @@ function installCommandHarness(): array
 	$config->datadir = $datadir;
 	$config->tmpdir  = $datadir . '/tmp';
 
-	$validator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$validator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 	$discovery = new ExtensionDiscovery($config, $validator, new NullLogger(), $datadir . '/no-project', $datadir . '/no-bundled', static fn (): array => []);
 	$states    = new ExtensionStateRepository(new StorageFilesystemAdapter(new Filesystem(new LocalFilesystemAdapter($datadir))));
 	$installer = new ExtensionInstaller(new ExtensionArchive($validator), $discovery, $states, $config, new NullLogger());
 
-	$totalcms = test()->createMock(TotalCMS::class);
+	$totalcms = test()->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn(new Container([ExtensionInstaller::class => $installer]));
 
 	$command = new ExtensionInstallCommand($totalcms);

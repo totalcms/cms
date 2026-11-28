@@ -16,7 +16,7 @@ function oidAllocatorWith(int $count, array $claims = []): OidAllocator
 	$collection->id    = 'posts';
 	$collection->count = $count;
 
-	$fetcher = test()->createMock(CollectionFetcher::class);
+	$fetcher = test()->createStub(CollectionFetcher::class);
 	$fetcher->method('fetchCollection')->willReturn($collection);
 
 	$saver = test()->createMock(CollectionSaver::class);

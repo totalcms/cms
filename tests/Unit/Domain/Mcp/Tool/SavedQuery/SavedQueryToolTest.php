@@ -89,11 +89,11 @@ final class SavedQueryToolTest extends TestCase
 
 		$tool = new SavedQueryTool(
 			definition: $def,
-			indexQueryService: $this->createMock(IndexQueryService::class),
+			indexQueryService: $this->createStub(IndexQueryService::class),
 			filterValueResolver: new FilterValueResolver(),
 			personaContext: $personaCtx,
-			shaper: new McpObjectShaper($this->createMock(McpSchemaResolver::class), $this->createMock(ContentRenderer::class), $this->createMock(ObjectUrlBuilder::class)),
-			collectionRepository: $this->createMock(CollectionRepository::class),
+			shaper: new McpObjectShaper($this->createStub(McpSchemaResolver::class), $this->createStub(ContentRenderer::class), $this->createStub(ObjectUrlBuilder::class)),
+			collectionRepository: $this->createStub(CollectionRepository::class),
 			resultFormatter: new CollectionQueryResultFormatter(),
 			schemaResolver: $this->accessResolver(),
 		);
@@ -119,10 +119,10 @@ final class SavedQueryToolTest extends TestCase
 			],
 		]);
 
-		$collection = $this->createMock(CollectionData::class);
+		$collection = $this->createStub(CollectionData::class);
 
 		$capturedParams = null;
-		$indexQuery     = $this->createMock(IndexQueryService::class);
+		$indexQuery     = $this->createStub(IndexQueryService::class);
 		$indexQuery->method('query')->willReturnCallback(
 			function (string $coll, array $params) use (&$capturedParams): QueryResult {
 				$capturedParams = $params;
@@ -131,10 +131,10 @@ final class SavedQueryToolTest extends TestCase
 			},
 		);
 
-		$collectionRepo = $this->createMock(CollectionRepository::class);
+		$collectionRepo = $this->createStub(CollectionRepository::class);
 		$collectionRepo->method('fetchCollection')->willReturn($collection);
 
-		$schemaResolver = $this->createMock(McpSchemaResolver::class);
+		$schemaResolver = $this->createStub(McpSchemaResolver::class);
 		$schemaResolver->method('nonExposedProperties')->willReturn([]);
 		$schemaResolver->method('renderableProperties')->willReturn([]);
 
@@ -145,7 +145,7 @@ final class SavedQueryToolTest extends TestCase
 			indexQueryService: $indexQuery,
 			filterValueResolver: new FilterValueResolver(),
 			personaContext: $personaCtx,
-			shaper: new McpObjectShaper($schemaResolver, $this->createMock(ContentRenderer::class), $this->createMock(ObjectUrlBuilder::class)),
+			shaper: new McpObjectShaper($schemaResolver, $this->createStub(ContentRenderer::class), $this->createStub(ObjectUrlBuilder::class)),
 			collectionRepository: $collectionRepo,
 			resultFormatter: new CollectionQueryResultFormatter(),
 			schemaResolver: $this->accessResolver(),
@@ -180,11 +180,11 @@ final class SavedQueryToolTest extends TestCase
 
 		$tool = new SavedQueryTool(
 			definition: $def,
-			indexQueryService: $this->createMock(IndexQueryService::class),
+			indexQueryService: $this->createStub(IndexQueryService::class),
 			filterValueResolver: new FilterValueResolver(),
 			personaContext: $this->makePersonaContext(McpPersona::ADMIN),
-			shaper: new McpObjectShaper($this->createMock(McpSchemaResolver::class), $this->createMock(ContentRenderer::class), $this->createMock(ObjectUrlBuilder::class)),
-			collectionRepository: $this->createMock(CollectionRepository::class),
+			shaper: new McpObjectShaper($this->createStub(McpSchemaResolver::class), $this->createStub(ContentRenderer::class), $this->createStub(ObjectUrlBuilder::class)),
+			collectionRepository: $this->createStub(CollectionRepository::class),
 			resultFormatter: new CollectionQueryResultFormatter(),
 			schemaResolver: $this->accessResolver(),
 		);
@@ -209,11 +209,11 @@ final class SavedQueryToolTest extends TestCase
 
 		$tool = new SavedQueryTool(
 			definition: $def,
-			indexQueryService: $this->createMock(IndexQueryService::class),
+			indexQueryService: $this->createStub(IndexQueryService::class),
 			filterValueResolver: new FilterValueResolver(),
 			personaContext: $personaCtx,
-			shaper: new McpObjectShaper($this->createMock(McpSchemaResolver::class), $this->createMock(ContentRenderer::class), $this->createMock(ObjectUrlBuilder::class)),
-			collectionRepository: $this->createMock(CollectionRepository::class),
+			shaper: new McpObjectShaper($this->createStub(McpSchemaResolver::class), $this->createStub(ContentRenderer::class), $this->createStub(ObjectUrlBuilder::class)),
+			collectionRepository: $this->createStub(CollectionRepository::class),
 			resultFormatter: new CollectionQueryResultFormatter(),
 			schemaResolver: $this->accessResolver(),
 		);
@@ -269,17 +269,17 @@ final class SavedQueryToolTest extends TestCase
 			'description' => 'Find listings.',
 		]);
 
-		$collection = $this->createMock(CollectionData::class);
+		$collection = $this->createStub(CollectionData::class);
 
-		$indexQuery = $this->createMock(IndexQueryService::class);
+		$indexQuery = $this->createStub(IndexQueryService::class);
 		$indexQuery->method('query')->willReturn(
 			new QueryResult(items: [['id' => 'austin-1', 'city' => 'Austin']], total: 1, limit: 20, offset: 0),
 		);
 
-		$collectionRepo = $this->createMock(CollectionRepository::class);
+		$collectionRepo = $this->createStub(CollectionRepository::class);
 		$collectionRepo->method('fetchCollection')->willReturn($collection);
 
-		$schemaResolver = $this->createMock(McpSchemaResolver::class);
+		$schemaResolver = $this->createStub(McpSchemaResolver::class);
 		$schemaResolver->method('nonExposedProperties')->willReturn([]);
 		$schemaResolver->method('renderableProperties')->willReturn([]);
 
@@ -290,7 +290,7 @@ final class SavedQueryToolTest extends TestCase
 			indexQueryService: $indexQuery,
 			filterValueResolver: new FilterValueResolver(),
 			personaContext: $personaCtx,
-			shaper: new McpObjectShaper($schemaResolver, $this->createMock(ContentRenderer::class), $this->createMock(ObjectUrlBuilder::class)),
+			shaper: new McpObjectShaper($schemaResolver, $this->createStub(ContentRenderer::class), $this->createStub(ObjectUrlBuilder::class)),
 			collectionRepository: $collectionRepo,
 			resultFormatter: new CollectionQueryResultFormatter(),
 			schemaResolver: $this->accessResolver(),
@@ -342,9 +342,9 @@ final class SavedQueryToolTest extends TestCase
 			'limit'       => 2,
 		]);
 
-		$collection = $this->createMock(CollectionData::class);
+		$collection = $this->createStub(CollectionData::class);
 
-		$indexQuery = $this->createMock(IndexQueryService::class);
+		$indexQuery = $this->createStub(IndexQueryService::class);
 		$indexQuery->method('query')->willReturn(
 			new QueryResult(
 				items: [
@@ -357,10 +357,10 @@ final class SavedQueryToolTest extends TestCase
 			),
 		);
 
-		$collectionRepo = $this->createMock(CollectionRepository::class);
+		$collectionRepo = $this->createStub(CollectionRepository::class);
 		$collectionRepo->method('fetchCollection')->willReturn($collection);
 
-		$schemaResolver = $this->createMock(McpSchemaResolver::class);
+		$schemaResolver = $this->createStub(McpSchemaResolver::class);
 		$schemaResolver->method('nonExposedProperties')->willReturn([]);
 		$schemaResolver->method('renderableProperties')->willReturn([]);
 
@@ -371,7 +371,7 @@ final class SavedQueryToolTest extends TestCase
 			indexQueryService: $indexQuery,
 			filterValueResolver: new FilterValueResolver(),
 			personaContext: $personaCtx,
-			shaper: new McpObjectShaper($schemaResolver, $this->createMock(ContentRenderer::class), $this->createMock(ObjectUrlBuilder::class)),
+			shaper: new McpObjectShaper($schemaResolver, $this->createStub(ContentRenderer::class), $this->createStub(ObjectUrlBuilder::class)),
 			collectionRepository: $collectionRepo,
 			resultFormatter: new CollectionQueryResultFormatter(),
 			schemaResolver: $this->accessResolver(),
@@ -411,11 +411,11 @@ final class SavedQueryToolTest extends TestCase
 
 		$tool = new SavedQueryTool(
 			definition: $def,
-			indexQueryService: $this->createMock(IndexQueryService::class),
+			indexQueryService: $this->createStub(IndexQueryService::class),
 			filterValueResolver: new FilterValueResolver(),
 			personaContext: $personaCtx,
-			shaper: new McpObjectShaper($this->createMock(McpSchemaResolver::class), $this->createMock(ContentRenderer::class), $this->createMock(ObjectUrlBuilder::class)),
-			collectionRepository: $this->createMock(CollectionRepository::class),
+			shaper: new McpObjectShaper($this->createStub(McpSchemaResolver::class), $this->createStub(ContentRenderer::class), $this->createStub(ObjectUrlBuilder::class)),
+			collectionRepository: $this->createStub(CollectionRepository::class),
 			resultFormatter: new CollectionQueryResultFormatter(),
 			schemaResolver: $this->accessResolver(),
 		);

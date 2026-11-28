@@ -50,7 +50,7 @@ final class ExtensionDiscoveryTest extends TestCase
 		$config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->datadir = $this->tmpRoot . '/tcms-data';
 
-		$validator       = new ManifestValidator($this->createMock(EditionFeatureService::class));
+		$validator       = new ManifestValidator($this->createStub(EditionFeatureService::class));
 		// The project dir is injected explicitly (rather than derived from
 		// PathResolver::projectRoot()) so the test stays hermetic.
 		// The Composer source is injected as a closure standing in for

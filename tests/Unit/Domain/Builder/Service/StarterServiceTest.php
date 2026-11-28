@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Builder\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Builder\Data\StarterManifest;
@@ -25,9 +26,9 @@ final class StarterServiceTest extends TestCase
 	private string $tmpRoot;
 	private ?string $originalPackageRoot;
 
-	private BuilderConfigService&MockObject $config;
+	private BuilderConfigService&Stub $config;
 	private BuilderInstaller&MockObject $installer;
-	private TemplateLister&MockObject $templateLister;
+	private TemplateLister&Stub $templateLister;
 	private TemplateMigrationService&MockObject $templateMigration;
 	private JumpStartImporter&MockObject $jumpStart;
 	private BuilderOrderService&MockObject $pageOrder;
@@ -44,14 +45,14 @@ final class StarterServiceTest extends TestCase
 		$this->originalPackageRoot  = $prop->getValue();
 		$prop->setValue(null, $this->tmpRoot);
 
-		$this->config            = $this->createMock(BuilderConfigService::class);
+		$this->config            = $this->createStub(BuilderConfigService::class);
 		$this->installer         = $this->createMock(BuilderInstaller::class);
-		$this->templateLister    = $this->createMock(TemplateLister::class);
+		$this->templateLister    = $this->createStub(TemplateLister::class);
 		$this->templateMigration = $this->createMock(TemplateMigrationService::class);
 		$this->jumpStart         = $this->createMock(JumpStartImporter::class);
 		$this->pageOrder         = $this->createMock(BuilderOrderService::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		// docroot points inside the tmp dir so asset copies land where we can
@@ -172,11 +173,11 @@ final class StarterServiceTest extends TestCase
 		// guard would scaffold a starter over an existing site. PHPUnit ignores
 		// arguments beyond the constraints given, so listing only 'pages' here
 		// matched either way and let that regress silently.
-		$lister->method('listBuilderTemplates')
+		$lister->expects($this->atLeastOnce())->method('listBuilderTemplates')
 			->with('pages', true)
 			->willReturn(['blog/index']);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$service = new StarterService(
@@ -256,7 +257,7 @@ final class StarterServiceTest extends TestCase
 		$this->templateMigration->method('importDirectory')->willReturn(0);
 
 		// The index came back scrambled, and the site already had a page of its own.
-		$this->pageOrder->method('read')->with('builder-pages')->willReturn([
+		$this->pageOrder->expects($this->atLeastOnce())->method('read')->with('builder-pages')->willReturn([
 			['id' => 'contact', 'children' => []],
 			['id' => 'mine', 'children' => [['id' => 'mine-child', 'children' => []]]],
 			['id' => 'about', 'children' => []],
@@ -427,11 +428,11 @@ final class StarterServiceTest extends TestCase
 
 	public function testAssetCopySkippedWhenDocrootIsBlank(): void
 	{
-		$config = $this->createMock(BuilderConfigService::class);
+		$config = $this->createStub(BuilderConfigService::class);
 		$config->method('getDocroot')->willReturn('');
 		$config->method('getAssetsPath')->willReturn('assets');
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$service = new StarterService(

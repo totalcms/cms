@@ -19,7 +19,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 /** @param list<string> $schemaProps */
 function ownerResolver(?string $ownerProperty, array $schemaProps = ['id', 'title', 'owner'], bool $schemaThrows = false): OwnerPropertyResolver
 {
-	$collections = test()->createMock(CollectionFetcher::class);
+	$collections = test()->createStub(CollectionFetcher::class);
 	if ($ownerProperty === null) {
 		$collections->method('fetchCollection')->willReturn(null);
 	} else {
@@ -70,7 +70,7 @@ describe('OwnerPropertyResolver', function (): void {
 	it('returns the UNRESOLVED sentinel when the collection record cannot be read', function (): void {
 		// The configured name is unknowable, and '' would widen members'
 		// lists to the whole collection. The sentinel matches no property.
-		$collections = test()->createMock(CollectionFetcher::class);
+		$collections = test()->createStub(CollectionFetcher::class);
 		$collections->method('fetchCollection')->willThrowException(new RuntimeException('collection.json is corrupt'));
 		$schemas = test()->createMock(SchemaFetcher::class);
 		$schemas->expects(test()->never())->method('fetchSchema');
@@ -82,14 +82,14 @@ describe('OwnerPropertyResolver', function (): void {
 describe('OwnerPropertyResolver::ownerCollection', function (): void {
 	/** @param CollectionData|Throwable|null $meta */
 	$resolverFor = static function (CollectionData|Throwable|null $meta): OwnerPropertyResolver {
-		$collections = test()->createMock(CollectionFetcher::class);
+		$collections = test()->createStub(CollectionFetcher::class);
 		if ($meta instanceof Throwable) {
 			$collections->method('fetchCollection')->willThrowException($meta);
 		} else {
 			$collections->method('fetchCollection')->willReturn($meta);
 		}
 
-		return new OwnerPropertyResolver($collections, test()->createMock(SchemaFetcher::class));
+		return new OwnerPropertyResolver($collections, test()->createStub(SchemaFetcher::class));
 	};
 
 	it('returns the configured owner collection', function () use ($resolverFor): void {

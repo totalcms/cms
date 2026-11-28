@@ -14,9 +14,9 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
-	$objectFetcher = $this->createMock(ObjectFetcher::class);
+	$objectFetcher = $this->createStub(ObjectFetcher::class);
 	$objectFetcher->method('existsObject')->willReturnCallback(
 		fn (string $col, string $id): bool => $col === 'invoices' && $id === 'inv-001'
 	);

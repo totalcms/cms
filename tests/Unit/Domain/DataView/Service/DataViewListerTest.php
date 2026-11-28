@@ -34,7 +34,7 @@ final class DataViewListerTest extends TestCase
 			['id' => 'view-2', 'title' => 'View Two'],
 		];
 
-		$this->collectionFetcher->method('fetchOrCreateReserved')
+		$this->collectionFetcher->expects($this->atLeastOnce())->method('fetchOrCreateReserved')
 			->with(DataViewData::COLLECTION_ID)
 			->willReturn(null);
 

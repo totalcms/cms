@@ -19,7 +19,7 @@ final class ChunkedUploadAssemblerTest extends TestCase
 	protected function setUp(): void
 	{
 		$this->tmp      = sys_get_temp_dir() . '/tcms-chunks-' . uniqid();
-		$config         = $this->createMock(Config::class);
+		$config         = $this->createStub(Config::class);
 		$config->tmpdir = $this->tmp;
 
 		$this->assembler = new ChunkedUploadAssembler($config);
@@ -32,7 +32,7 @@ final class ChunkedUploadAssemblerTest extends TestCase
 
 	private function part(string $name, string $content, int $error = UPLOAD_ERR_OK): UploadedFileInterface
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn($error);
 		$file->method('getClientFilename')->willReturn($name);
 		$file->method('moveTo')->willReturnCallback(static function (string $target) use ($content): void {

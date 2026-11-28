@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,23 +19,23 @@ final class ImportFactoryActionTest extends TestCase
 	private MockObject $importer;
 	private MockObject $jobQueuer;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->importer  = $this->createMock(FactoryImporter::class);
 		$this->jobQueuer = $this->createMock(JobQueuer::class);
 		$this->renderer  = $this->createMock(JsonRenderer::class);
-		$this->request   = $this->createMock(ServerRequestInterface::class);
-		$this->response  = $this->createMock(ResponseInterface::class);
+		$this->request   = $this->createStub(ServerRequestInterface::class);
+		$this->response  = $this->createStub(ResponseInterface::class);
 
 		$this->action = new ImportFactoryAction($this->renderer, $this->importer, $this->jobQueuer);
 	}
 
 	public function testGeneratesFactoryDataDirectly(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{"field1": "value1"}');
 
 		$this->request->method('getQueryParams')->willReturn([]);
@@ -57,7 +58,7 @@ final class ImportFactoryActionTest extends TestCase
 
 	public function testSupportsQuantityFromQueryParams(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{}');
 
 		$this->request->method('getQueryParams')->willReturn(['fqty' => '10']);
@@ -75,7 +76,7 @@ final class ImportFactoryActionTest extends TestCase
 
 	public function testSupportsQuantityFromBody(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{"fqty": 5, "field1": "value"}');
 
 		$this->request->method('getQueryParams')->willReturn([]);
@@ -93,7 +94,7 @@ final class ImportFactoryActionTest extends TestCase
 
 	public function testQueuesJobForLargeQuantity(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{"fqty": 100}');
 
 		$this->request->method('getQueryParams')->willReturn([]);
@@ -119,7 +120,7 @@ final class ImportFactoryActionTest extends TestCase
 
 	public function testQueuesJobWhenExplicitlyRequested(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{"fqty": 10, "queue": true}');
 
 		$this->request->method('getQueryParams')->willReturn([]);
@@ -140,7 +141,7 @@ final class ImportFactoryActionTest extends TestCase
 
 	public function testRemovesFqtyFromRules(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{"fqty": 3, "field1": "value", "field2": "test"}');
 
 		$this->request->method('getQueryParams')->willReturn([]);
@@ -160,7 +161,7 @@ final class ImportFactoryActionTest extends TestCase
 
 	public function testRemovesQueueFromRules(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{"queue": false, "field1": "value"}');
 
 		$this->request->method('getQueryParams')->willReturn([]);
@@ -178,7 +179,7 @@ final class ImportFactoryActionTest extends TestCase
 
 	public function testDefaultsToQuantityOne(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{"field": "value"}');
 
 		$this->request->method('getQueryParams')->willReturn([]);
@@ -196,7 +197,7 @@ final class ImportFactoryActionTest extends TestCase
 
 	public function testReturnsJobQueuedResponse(): void
 	{
-		$body = $this->createMock(StreamInterface::class);
+		$body = $this->createStub(StreamInterface::class);
 		$body->method('__toString')->willReturn('{"fqty": 200}');
 
 		$this->request->method('getQueryParams')->willReturn([]);

@@ -39,7 +39,7 @@ describe('BaseAccessMiddleware', function (): void {
 		$this->session            = $this->createMock(SessionInterface::class);
 		$this->jsonRenderer       = $this->createMock(JsonRenderer::class);
 		$this->twigRenderer       = $this->createMock(TwigRenderer::class);
-		$this->responseFactory    = $this->createMock(ResponseFactoryInterface::class);
+		$this->responseFactory    = $this->createStub(ResponseFactoryInterface::class);
 		$this->config             = Config::init();
 		$this->operationDetector  = $this->createMock(OperationDetector::class);
 		$this->loggerFactory      = $this->createMock(LoggerFactory::class);
@@ -51,7 +51,7 @@ describe('BaseAccessMiddleware', function (): void {
 
 		$this->handler = $this->createMock(RequestHandlerInterface::class);
 
-		$this->passthroughResponse = $this->createMock(ResponseInterface::class);
+		$this->passthroughResponse = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($this->passthroughResponse);
 
 		// Config fields the middleware reads
@@ -73,10 +73,10 @@ describe('BaseAccessMiddleware', function (): void {
 		));
 
 		$this->requestFor = function (string $path = '/api/collections/blog'): ServerRequestInterface {
-			$uri = $this->createMock(UriInterface::class);
+			$uri = $this->createStub(UriInterface::class);
 			$uri->method('getPath')->willReturn($path);
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('withAttribute')->willReturnSelf();
 			$request->method('getUri')->willReturn($uri);
 			$request->method('getMethod')->willReturn('GET');
@@ -108,7 +108,7 @@ describe('BaseAccessMiddleware', function (): void {
 	});
 
 	test('publicSubmission attribute bypasses access control', function (): void {
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('withAttribute')->willReturnSelf();
 		$request->method('getAttribute')->willReturnMap([
 			['publicSubmission', null, true],
@@ -124,7 +124,7 @@ describe('BaseAccessMiddleware', function (): void {
 	});
 
 	test('an anonymous public submission sets the anonymous actor', function (): void {
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getAttribute')->willReturnMap([
 			['publicSubmission', null, true],
 			['authMethod', null, null],
@@ -138,7 +138,7 @@ describe('BaseAccessMiddleware', function (): void {
 
 	test('a public submission by a signed-in session user makes that user the actor', function (): void {
 		// The storage layer reads the actor to stamp the owner on create.
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getAttribute')->willReturnMap([
 			['publicSubmission', null, true],
 			['authMethod', null, null],
@@ -150,7 +150,7 @@ describe('BaseAccessMiddleware', function (): void {
 				default                      => null,
 			},
 		);
-		$this->accessControl->method('authorityOf')->with('alex', 'members')->willReturn(new UserAuthority(isAdmin: false, groups: []));
+		$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('alex', 'members')->willReturn(new UserAuthority(isAdmin: false, groups: []));
 		$this->operationDetector->expects($this->never())->method('detectOperation');
 
 		($this->make)()->process($request, $this->handler);
@@ -162,9 +162,9 @@ describe('BaseAccessMiddleware', function (): void {
 	});
 
 	test('API key auth bypasses group checks', function (): void {
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('withAttribute')->willReturnSelf();
-		$request->method('getUri')->willReturn($this->createMock(UriInterface::class));
+		$request->method('getUri')->willReturn($this->createStub(UriInterface::class));
 		$request->method('getAttribute')->willReturnMap([
 			['publicSubmission', null, null],
 			['authMethod', null, 'apikey'],
@@ -183,9 +183,9 @@ describe('BaseAccessMiddleware', function (): void {
 	// ────────────────────────────────────────────────────────────────────
 
 	test('bearer request resolving to an admin authority bypasses the group check entirely', function (): void {
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('withAttribute')->willReturnSelf();
-		$request->method('getUri')->willReturn($this->createMock(UriInterface::class));
+		$request->method('getUri')->willReturn($this->createStub(UriInterface::class));
 		$request->method('getAttribute')->willReturnMap([
 			['publicSubmission', null, null],
 			['authMethod', null, 'oauth_bearer'],
@@ -218,8 +218,8 @@ describe('BaseAccessMiddleware', function (): void {
 	});
 
 	test('bearer request with missing/empty oauth_user_id is anonymous and fails closed', function (): void {
-		$request = $this->createMock(ServerRequestInterface::class);
-		$request->method('getUri')->willReturn($this->createMock(UriInterface::class));
+		$request = $this->createStub(ServerRequestInterface::class);
+		$request->method('getUri')->willReturn($this->createStub(UriInterface::class));
 		$request->method('getAttribute')->willReturnMap([
 			['publicSubmission', null, null],
 			['authMethod', null, 'oauth_bearer'],
@@ -240,7 +240,7 @@ describe('BaseAccessMiddleware', function (): void {
 	});
 
 	test('missing session user returns 403 with "Authentication required"', function (): void {
-		$this->session->method('get')->with(SessionKeys::AUTH_USER)->willReturn(null);
+		$this->session->expects($this->atLeastOnce())->method('get')->with(SessionKeys::AUTH_USER)->willReturn(null);
 
 		$this->forbiddenResponse->expects($this->once())->method('withStatus')->with(403);
 		$this->jsonRenderer
@@ -257,7 +257,7 @@ describe('BaseAccessMiddleware', function (): void {
 		$this->session->method('get')->willReturnCallback(
 			static fn (string $key): mixed => $key === SessionKeys::AUTH_USER ? 'admin-id' : null,
 		);
-		$this->accessControl->method('authorityOf')->with('admin-id')->willReturn(new UserAuthority(isAdmin: true, groups: []));
+		$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('admin-id')->willReturn(new UserAuthority(isAdmin: true, groups: []));
 
 		$wasCalled = false;
 		$check     = function () use (&$wasCalled): bool {
@@ -293,13 +293,13 @@ describe('BaseAccessMiddleware', function (): void {
 		$this->operationDetector->method('detectOperation')->willReturn(null);
 
 		// The dev-mode logger path reads the request's route context
-		$route = $this->createMock(RouteInterface::class);
+		$route = $this->createStub(RouteInterface::class);
 		$route->method('getName')->willReturn('some-route');
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/api/collections/blog');
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('withAttribute')->willReturnSelf();
 		$request->method('getUri')->willReturn($uri);
 		$request->method('getMethod')->willReturn('GET');

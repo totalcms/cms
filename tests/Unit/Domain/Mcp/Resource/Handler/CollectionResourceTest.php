@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Resource\Handler;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\Auth\Data\Actor;
@@ -29,9 +30,9 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
 final class CollectionResourceTest extends TestCase
 {
-	private MockObject $collectionFetcher;
-	private MockObject $indexReader;
-	private MockObject $schemaResolver;
+	private Stub $collectionFetcher;
+	private Stub $indexReader;
+	private Stub $schemaResolver;
 	private MockObject $urlBuilder;
 	private PersonaContext $personaContext;
 
@@ -40,9 +41,9 @@ final class CollectionResourceTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->indexReader       = $this->createMock(IndexReader::class);
-		$this->schemaResolver    = $this->createMock(McpSchemaResolver::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->indexReader       = $this->createStub(IndexReader::class);
+		$this->schemaResolver    = $this->createStub(McpSchemaResolver::class);
 		$this->urlBuilder        = $this->createMock(ObjectUrlBuilder::class);
 		// PersonaContext (Task 10b) needs its own CollectionFetcher +
 		// McpSchemaResolver to resolve the mcp.access:'public' carve-out via

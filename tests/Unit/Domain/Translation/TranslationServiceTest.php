@@ -18,7 +18,7 @@ final class TranslationServiceTest extends TestCase
 
 	private function createService(string $locale = ''): TranslationService
 	{
-		$config         = $this->createMock(Config::class);
+		$config         = $this->createStub(Config::class);
 		$config->locale = $locale;
 
 		return new TranslationService($config, $this->translationsPath);

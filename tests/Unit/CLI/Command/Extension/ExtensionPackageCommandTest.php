@@ -14,9 +14,9 @@ use TotalCMS\TotalCMS;
 function packageCommandTester(): CommandTester
 {
 	$container = new Container([
-		ExtensionPackager::class => new ExtensionPackager(new ManifestValidator(test()->createMock(EditionFeatureService::class))),
+		ExtensionPackager::class => new ExtensionPackager(new ManifestValidator(test()->createStub(EditionFeatureService::class))),
 	]);
-	$totalcms = test()->createMock(TotalCMS::class);
+	$totalcms = test()->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 
 	$command = new ExtensionPackageCommand($totalcms);

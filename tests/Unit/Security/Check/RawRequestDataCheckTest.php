@@ -10,7 +10,7 @@ use TotalCMS\Domain\Security\Data\Severity;
 
 function rawCheckRun(array $layers): array
 {
-	$paths = test()->createMock(BuilderTemplatePaths::class);
+	$paths = test()->createStub(BuilderTemplatePaths::class);
 	$paths->method('readLayersLabeled')->willReturn($layers);
 
 	return (new RawRequestDataCheck($paths))->run(new SecurityContext('https://mysite.com', 'mysite.com', true, true, 'Apache/2.4'));

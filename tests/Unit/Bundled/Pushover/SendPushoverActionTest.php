@@ -6,6 +6,7 @@ namespace Tests\Unit\Bundled\Pushover;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -23,22 +24,22 @@ require_once dirname(__DIR__, 4) . '/resources/extensions/totalcms/pushover/Send
 final class SendPushoverActionTest extends TestCase
 {
 	private PushoverService&MockObject $pushoverService;
-	private JsonRenderer&MockObject $renderer;
-	private AccessManager&MockObject $accessManager;
+	private JsonRenderer&Stub $renderer;
+	private AccessManager&Stub $accessManager;
 	private CacheManager&MockObject $cache;
-	private LoggerFactory&MockObject $loggerFactory;
+	private LoggerFactory&Stub $loggerFactory;
 	private Psr17Factory $psr17;
 
 	protected function setUp(): void
 	{
 		$this->pushoverService = $this->createMock(PushoverService::class);
-		$this->renderer        = $this->createMock(JsonRenderer::class);
-		$this->accessManager   = $this->createMock(AccessManager::class);
+		$this->renderer        = $this->createStub(JsonRenderer::class);
+		$this->accessManager   = $this->createStub(AccessManager::class);
 		$this->cache           = $this->createMock(CacheManager::class);
 		$this->psr17           = new Psr17Factory();
 
 		$logger              = $this->createMock(LoggerInterface::class);
-		$this->loggerFactory = $this->createMock(LoggerFactory::class);
+		$this->loggerFactory = $this->createStub(LoggerFactory::class);
 		$this->loggerFactory->method('addFileHandler')->willReturnSelf();
 		$this->loggerFactory->method('createLogger')->willReturn($logger);
 	}
@@ -153,7 +154,7 @@ final class SendPushoverActionTest extends TestCase
 				$this->callback(fn ($ctx): bool => isset($ctx['ip']) && isset($ctx['limit']) && $ctx['limit'] === 10)
 			);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($logger);
 

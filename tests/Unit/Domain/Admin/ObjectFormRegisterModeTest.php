@@ -43,7 +43,7 @@ final class ObjectFormRegisterModeTest extends TestCase
 		$config->api       = '/api';
 		$config->dashboard = [];
 
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('existsObject')->willReturn(true);
 		$objectFetcher->method('fetchObject')
 			->willThrowException(new \RuntimeException('an existing object must not be loaded here'));
@@ -53,10 +53,10 @@ final class ObjectFormRegisterModeTest extends TestCase
 		$collection->name       = 'Members';
 		$collection->schema     = 'members';
 
-		$collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$collectionFetcher->method('fetchCollection')->willReturn($collection);
 
-		$schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$schemaFetcher->method('fetchSchema')->willReturn(new SchemaData());
 
 		$defaults = [

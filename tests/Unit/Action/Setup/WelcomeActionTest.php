@@ -38,7 +38,7 @@ final class WelcomeActionTest extends TestCase
 	{
 		$this->session->method('get')->willReturn('en_US');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -55,7 +55,7 @@ final class WelcomeActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		$result = ($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		$result = ($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 		$this->assertSame($expected, $result);
 	}
 
@@ -69,11 +69,11 @@ final class WelcomeActionTest extends TestCase
 			->method('setLocale')
 			->with('de_DE');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->method('template')->willReturn($expected);
 
 		$request = $this->createRequest(['lang' => 'de_DE']);
-		($this->action)($request, $this->createMock(ResponseInterface::class));
+		($this->action)($request, $this->createStub(ResponseInterface::class));
 	}
 
 	public function testIgnoresInvalidLocale(): void
@@ -82,11 +82,11 @@ final class WelcomeActionTest extends TestCase
 		$this->session->expects($this->never())->method('set');
 		$this->translationService->expects($this->never())->method('setLocale');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->method('template')->willReturn($expected);
 
 		$request = $this->createRequest(['lang' => 'xx_XX']);
-		($this->action)($request, $this->createMock(ResponseInterface::class));
+		($this->action)($request, $this->createStub(ResponseInterface::class));
 	}
 
 	/**
@@ -94,10 +94,10 @@ final class WelcomeActionTest extends TestCase
 	 */
 	private function createRequest(array $queryParams = []): ServerRequestInterface
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/setup');
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getQueryParams')->willReturn($queryParams);
 		$request->method('getUri')->willReturn($uri);
 

@@ -5,7 +5,7 @@ use TotalCMS\Domain\Admin\TotalForm;
 
 describe('ChecklistField', function (): void {
 	beforeEach(function (): void {
-		$this->form     = $this->createMock(TotalForm::class);
+		$this->form     = $this->createStub(TotalForm::class);
 		$this->form->id = 123;
 	});
 

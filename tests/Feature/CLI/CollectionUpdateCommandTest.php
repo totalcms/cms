@@ -25,7 +25,7 @@ beforeEach(function (): void {
 	$this->collections->fetchOrCreateReserved('blog');
 	$container->get(CollectionSaver::class)->patchCollection('blog', ['sortBy' => 'title', 'mcp' => ['access' => 'admin', 'description' => 'Posts']]);
 
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 	$totalcms->method('collectionFetcher')->willReturn($this->collections);
 

@@ -7,6 +7,7 @@ namespace Tests\Unit\Action\Setup;
 use Odan\Session\FlashInterface;
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -26,9 +27,9 @@ final class AccountSetupSubmitActionTest extends TestCase
 	private MockObject $loginService;
 	private MockObject $sessionLogin;
 	private MockObject $setupState;
-	private MockObject $session;
+	private Stub $session;
 	private MockObject $redirectRenderer;
-	private MockObject $translator;
+	private Stub $translator;
 	private MockObject $flash;
 	private Config $config;
 
@@ -38,9 +39,9 @@ final class AccountSetupSubmitActionTest extends TestCase
 		$this->loginService      = $this->createMock(LoginService::class);
 		$this->sessionLogin      = $this->createMock(SessionLogin::class);
 		$this->setupState        = $this->createMock(SetupStateManager::class);
-		$this->session           = $this->createMock(SessionInterface::class);
+		$this->session           = $this->createStub(SessionInterface::class);
 		$this->redirectRenderer  = $this->createMock(RedirectRenderer::class);
-		$this->translator        = $this->createMock(TranslationService::class);
+		$this->translator        = $this->createStub(TranslationService::class);
 		$this->flash             = $this->createMock(FlashInterface::class);
 
 		// Config is a plain data class; instantiate without ctor and set the
@@ -51,7 +52,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 		$this->session->method('getFlash')->willReturn($this->flash);
 		$this->translator->method('trans')->willReturnArgument(0);
 
-		$redirectResponse = $this->createMock(ResponseInterface::class);
+		$redirectResponse = $this->createStub(ResponseInterface::class);
 		$this->redirectRenderer->method('redirectFor')->willReturn($redirectResponse);
 
 		$this->action = new AccountSetupSubmitAction(
@@ -75,7 +76,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 
 		$this->firstLoginChecker->expects($this->never())->method('createFirstUser');
 
-		($this->action)($this->createRequest(['name' => '', 'email' => 'admin@example.com', 'password' => 'test1234', 'password-confirm' => 'test1234']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => '', 'email' => 'admin@example.com', 'password' => 'test1234', 'password-confirm' => 'test1234']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testRedirectsOnEmptyEmail(): void
@@ -87,7 +88,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 
 		$this->firstLoginChecker->expects($this->never())->method('createFirstUser');
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => '', 'password' => 'test1234', 'password-confirm' => 'test1234']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => '', 'password' => 'test1234', 'password-confirm' => 'test1234']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testRedirectsOnInvalidEmail(): void
@@ -96,7 +97,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 
 		$this->firstLoginChecker->expects($this->never())->method('createFirstUser');
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'not-an-email', 'password' => 'test1234', 'password-confirm' => 'test1234']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'not-an-email', 'password' => 'test1234', 'password-confirm' => 'test1234']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testRedirectsOnEmptyPassword(): void
@@ -105,7 +106,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 
 		$this->firstLoginChecker->expects($this->never())->method('createFirstUser');
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => '', 'password-confirm' => '']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => '', 'password-confirm' => '']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testRedirectsOnShortPassword(): void
@@ -114,7 +115,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 
 		$this->firstLoginChecker->expects($this->never())->method('createFirstUser');
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'short', 'password-confirm' => 'short']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'short', 'password-confirm' => 'short']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testNameAndEmailAreStashedEvenWhenValidationFails(): void
@@ -130,7 +131,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 				$captured[$key] = $value;
 			});
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'short', 'password-confirm' => 'short']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'short', 'password-confirm' => 'short']), $this->createStub(ResponseInterface::class));
 
 		$this->assertSame('Joe Workman', $captured['setup_admin_name'] ?? null);
 		$this->assertSame('admin@example.com', $captured['setup_admin_email'] ?? null);
@@ -142,7 +143,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 
 		$this->firstLoginChecker->expects($this->never())->method('createFirstUser');
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'password123', 'password-confirm' => 'different']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'password123', 'password-confirm' => 'different']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testCreatesUserAutoLoginsAndRedirectsToLicense(): void
@@ -181,7 +182,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 			->method('redirectFor')
 			->with($this->anything(), 'setup-license');
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'password123', 'password-confirm' => 'password123']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'password123', 'password-confirm' => 'password123']), $this->createStub(ResponseInterface::class));
 
 		$this->assertSame(['setup_admin_name' => 'Joe Workman', 'setup_admin_email' => 'admin@example.com'], $captured);
 	}
@@ -195,7 +196,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 		$this->setupState->expects($this->never())->method('completeStep');
 		$this->loginService->expects($this->never())->method('authenticate');
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'password123', 'password-confirm' => 'password123']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'password123', 'password-confirm' => 'password123']), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testAutoLoginFailureIsNonFatal(): void
@@ -219,7 +220,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 			->method('redirectFor')
 			->with($this->anything(), 'setup-license');
 
-		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'password123', 'password-confirm' => 'password123']), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(['name' => 'Joe Workman', 'email' => 'admin@example.com', 'password' => 'password123', 'password-confirm' => 'password123']), $this->createStub(ResponseInterface::class));
 	}
 
 	/**
@@ -227,7 +228,7 @@ final class AccountSetupSubmitActionTest extends TestCase
 	 */
 	private function createRequest(array $body): ServerRequestInterface
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn($body);
 
 		return $request;

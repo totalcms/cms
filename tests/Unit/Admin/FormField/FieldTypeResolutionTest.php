@@ -25,7 +25,7 @@ describe('Field type resolution contract', function (): void {
 		$class = TotalForm::resolveFieldClass('multicheckbox');
 		expect(is_subclass_of($class, ChoiceField::class))->toBeTrue();
 
-		$form     = $this->createMock(TotalForm::class);
+		$form     = $this->createStub(TotalForm::class);
 		$form->id = 1;
 		$field    = new $class($form, 'tags', options: [
 			['value' => 'a', 'label' => 'A'],

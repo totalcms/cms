@@ -15,8 +15,8 @@ use TotalCMS\TotalCMS;
 beforeEach(function (): void {
 	$this->converter = $this->createMock(CollectionFormatConverter::class);
 	$container       = $this->createMock(Container::class);
-	$container->method('get')->with(CollectionFormatConverter::class)->willReturn($this->converter);
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$container->expects($this->atLeastOnce())->method('get')->with(CollectionFormatConverter::class)->willReturn($this->converter);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 	$this->totalcms->method('container')->willReturn($container);
 
 	$app = new Application();
@@ -48,7 +48,7 @@ test('a failed object fails the command and says whether it could not be read or
 });
 
 test('dry run passes the flag and says so', function (): void {
-	$this->converter->method('convert')->with('docs', 'json', true)
+	$this->converter->expects($this->atLeastOnce())->method('convert')->with('docs', 'json', true)
 		->willReturn(new ConversionReport('docs', 'markdown', 'json', 3, 0, [], true));
 
 	$this->tester->execute(['collection' => 'docs', '--to' => 'json', '--dry-run' => true]);

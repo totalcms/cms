@@ -170,24 +170,24 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 
 	public function testAltMethodWithValidImageData(): void
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$data = $this->createPartialMock(DataTwigAdapter::class, ['raw']);
-		$data->method('raw')
+		$data->expects($this->atLeastOnce())->method('raw')
 			->with('image', 'test-id', 'image')
 			->willReturn(['alt' => 'Test alt text', 'filename' => 'test.jpg']);
 
 		$adapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
-			$this->createMock(Config::class),
+			$this->createStub(HtmxRenderer::class),
+			$this->createStub(Config::class),
 			$data,
-			$this->createMock(MediaTwigAdapter::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(MediaTwigAdapter::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 
@@ -198,24 +198,24 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 
 	public function testAltMethodWithMissingAlt(): void
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$data = $this->createPartialMock(DataTwigAdapter::class, ['raw']);
-		$data->method('raw')
+		$data->expects($this->atLeastOnce())->method('raw')
 			->with('image', 'test-id', 'image')
 			->willReturn(['filename' => 'test.jpg']); // No alt field
 
 		$adapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
-			$this->createMock(Config::class),
+			$this->createStub(HtmxRenderer::class),
+			$this->createStub(Config::class),
 			$data,
-			$this->createMock(MediaTwigAdapter::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(MediaTwigAdapter::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 
@@ -226,24 +226,24 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 
 	public function testAltMethodWithNonArrayData(): void
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$data = $this->createPartialMock(DataTwigAdapter::class, ['raw']);
-		$data->method('raw')
+		$data->expects($this->atLeastOnce())->method('raw')
 			->with('image', 'test-id', 'image')
 			->willReturn('not an array');
 
 		$adapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
-			$this->createMock(Config::class),
+			$this->createStub(HtmxRenderer::class),
+			$this->createStub(Config::class),
 			$data,
-			$this->createMock(MediaTwigAdapter::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(MediaTwigAdapter::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 
@@ -369,23 +369,23 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 	{
 		$adapter = $this->createPartialMock(MediaTwigAdapter::class, ['galleryImageData']);
 
-		$adapter->method('galleryImageData')
+		$adapter->expects($this->atLeastOnce())->method('galleryImageData')
 			->with('gallery-id', 2, ['collection' => 'gallery', 'property' => 'gallery'])
 			->willReturn(['name' => 'image2.jpg', 'alt' => 'Second image alt']);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$renderAdapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
-			$this->createMock(Config::class),
-			$this->createMock(DataTwigAdapter::class),
+			$this->createStub(HtmxRenderer::class),
+			$this->createStub(Config::class),
+			$this->createStub(DataTwigAdapter::class),
 			$adapter,
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 
@@ -415,23 +415,23 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 	{
 		$adapter = $this->createPartialMock(MediaTwigAdapter::class, ['galleryImageData']);
 
-		$adapter->method('galleryImageData')
+		$adapter->expects($this->atLeastOnce())->method('galleryImageData')
 			->with('gallery-id', 'image.jpg', ['collection' => 'gallery', 'property' => 'gallery'])
 			->willReturn(['name' => 'image.jpg', 'alt' => 'Gallery image alt']);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$renderAdapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
-			$this->createMock(Config::class),
-			$this->createMock(DataTwigAdapter::class),
+			$this->createStub(HtmxRenderer::class),
+			$this->createStub(Config::class),
+			$this->createStub(DataTwigAdapter::class),
 			$adapter,
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 
@@ -444,23 +444,23 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 	{
 		$adapter = $this->createPartialMock(MediaTwigAdapter::class, ['galleryImageData']);
 
-		$adapter->method('galleryImageData')
+		$adapter->expects($this->atLeastOnce())->method('galleryImageData')
 			->with('gallery-id', 'image.jpg', ['collection' => 'gallery', 'property' => 'gallery'])
 			->willReturn(['name' => 'image.jpg']); // No alt
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$renderAdapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
-			$this->createMock(Config::class),
-			$this->createMock(DataTwigAdapter::class),
+			$this->createStub(HtmxRenderer::class),
+			$this->createStub(Config::class),
+			$this->createStub(DataTwigAdapter::class),
 			$adapter,
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 
@@ -474,23 +474,23 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 	{
 		$adapter = $this->createPartialMock(MediaTwigAdapter::class, ['galleryImageData']);
 
-		$adapter->method('galleryImageData')
+		$adapter->expects($this->atLeastOnce())->method('galleryImageData')
 			->with('gallery-id', 'image.jpg', ['collection' => 'gallery', 'property' => 'gallery'])
 			->willReturn(null);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$renderAdapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
-			$this->createMock(Config::class),
-			$this->createMock(DataTwigAdapter::class),
+			$this->createStub(HtmxRenderer::class),
+			$this->createStub(Config::class),
+			$this->createStub(DataTwigAdapter::class),
 			$adapter,
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 
@@ -519,7 +519,7 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 	{
 		$adapter = $this->createPartialMock(DataTwigAdapter::class, ['raw']);
 
-		$adapter->method('raw')
+		$adapter->expects($this->atLeastOnce())->method('raw')
 			->with('email', 'test-id', 'email')
 			->willReturn('test@example.com');
 
@@ -537,7 +537,7 @@ final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 	{
 		$adapter = $this->createPartialMock(DataTwigAdapter::class, ['raw']);
 
-		$adapter->method('raw')
+		$adapter->expects($this->atLeastOnce())->method('raw')
 			->with('svg', 'test-id', 'svg')
 			->willReturn('<svg>test</svg>');
 

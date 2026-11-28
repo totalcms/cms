@@ -50,10 +50,10 @@ final class ObjectFormOwnerCheckTest extends TestCase
 		$config->dashboard = [];
 		$config->auth      = $authOn ? ['enable' => true, 'collection' => 'auth'] : ['enable' => false];
 
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArray')->willReturn(['id' => 'doc-1', 'owner' => 'sam', 'team' => ['sam', 'alex'], 'title' => 'Sam secret']);
 
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('existsObject')->willReturn(true);
 		$objectFetcher->method('fetchObject')->willReturn($object);
 
@@ -62,16 +62,16 @@ final class ObjectFormOwnerCheckTest extends TestCase
 		$collection->name   = 'Docs';
 		$collection->schema = 'docs';
 
-		$collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$collectionFetcher->method('fetchCollection')->willReturn($collection);
 
 		$schema             = new SchemaData();
 		$schema->id         = 'docs';
 		$schema->properties = ['title' => ['field' => 'text', 'label' => 'Title']];
-		$schemaFetcher      = $this->createMock(SchemaFetcher::class);
+		$schemaFetcher      = $this->createStub(SchemaFetcher::class);
 		$schemaFetcher->method('fetchSchema')->willReturn($schema);
 
-		$csrf = $this->createMock(CSRFTokenManager::class);
+		$csrf = $this->createStub(CSRFTokenManager::class);
 		$csrf->method('getTokenField')->willReturn('');
 
 		$overrides = [
@@ -84,12 +84,12 @@ final class ObjectFormOwnerCheckTest extends TestCase
 		];
 
 		if ($withChecks) {
-			$resolver = $this->createMock(OwnerPropertyResolver::class);
+			$resolver = $this->createStub(OwnerPropertyResolver::class);
 			$resolver->method('resolve')->willReturn($ownerProp);
 			$resolver->method('ownerCollection')->willReturn($ownerCollection);
 			$resolver->method('isOutsider')->willReturnCallback(static fn (string $collection, string $actorCollection, string $default): bool => $ownerCollection !== '' && ($actorCollection !== '' ? $actorCollection : $default) !== $ownerCollection);
 
-			$overrides += formOwnerServices($actor, $superAdmin, $actorCollection, $resolver, $objectFetcher, $config, $this->createMock(LoggerFactory::class));
+			$overrides += formOwnerServices($actor, $superAdmin, $actorCollection, $resolver, $objectFetcher, $config, $this->createStub(LoggerFactory::class));
 		}
 
 		return formServices($overrides);

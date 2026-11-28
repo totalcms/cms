@@ -19,7 +19,7 @@ const OFFLINE_SYSTEM_PATH = '.system/example.test-offline-license.key';
  */
 function offlineLicenseRepo(array $files, array &$moves = [], array &$deleted = []): OfflineLicenseRepository
 {
-	$storage = test()->createMock(StorageAdapterInterface::class);
+	$storage = test()->createStub(StorageAdapterInterface::class);
 	// By reference: move() relocates the file mid-call, and fileExists()/read()
 	// must see that. An arrow fn captures by value and would not.
 	$storage->method('fileExists')->willReturnCallback(

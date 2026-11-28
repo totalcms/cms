@@ -47,7 +47,7 @@ final class ObjectRemoverTest extends TestCase
 			$this->objectUpdater,
 			$this->eventDispatcher,
 			systemWriteGate(),
-			$this->createMock(FileBackupStore::class),
+			$this->createStub(FileBackupStore::class),
 		);
 	}
 
@@ -98,7 +98,7 @@ final class ObjectRemoverTest extends TestCase
 	{
 		$record = new ObjectData('test-id', []);
 
-		$this->storage->method('fetchObject')->with('posts', 'test-id')->willReturn($record);
+		$this->storage->expects($this->atLeastOnce())->method('fetchObject')->with('posts', 'test-id')->willReturn($record);
 		$this->storage->method('deleteObject')->willReturn(true);
 
 		$this->remover->deleteObject('posts', 'test-id');
@@ -129,14 +129,14 @@ final class ObjectRemoverTest extends TestCase
 	public function testDeleteObjectPropertySetsPropertyToNull(): void
 	{
 		// Create mock object
-		$mockObject = $this->createMock(ObjectData::class);
+		$mockObject = $this->createStub(ObjectData::class);
 		$mockObject->method('toArray')->willReturn([
 			'id'    => 'test-id',
 			'title' => 'Test Title',
 			'files' => ['file1.jpg', 'file2.jpg'],
 		]);
 
-		$updatedObject = $this->createMock(ObjectData::class);
+		$updatedObject = $this->createStub(ObjectData::class);
 
 		// Set up object fetcher expectation
 		$this->objectFetcher
@@ -174,13 +174,13 @@ final class ObjectRemoverTest extends TestCase
 	public function testDeleteObjectPropertyCleansUpStorageDirectory(): void
 	{
 		// Create mock object
-		$mockObject = $this->createMock(ObjectData::class);
+		$mockObject = $this->createStub(ObjectData::class);
 		$mockObject->method('toArray')->willReturn([
 			'id'      => 'test-id',
 			'gallery' => ['image1.jpg', 'image2.jpg'],
 		]);
 
-		$updatedObject = $this->createMock(ObjectData::class);
+		$updatedObject = $this->createStub(ObjectData::class);
 
 		// Set up object fetcher expectation
 		$this->objectFetcher
@@ -211,7 +211,7 @@ final class ObjectRemoverTest extends TestCase
 	public function testDeleteObjectPropertyMaintainsOtherProperties(): void
 	{
 		// Create mock object with multiple properties
-		$mockObject   = $this->createMock(ObjectData::class);
+		$mockObject   = $this->createStub(ObjectData::class);
 		$originalData = [
 			'id'          => 'test-id',
 			'title'       => 'Keep This Title',
@@ -221,7 +221,7 @@ final class ObjectRemoverTest extends TestCase
 		];
 		$mockObject->method('toArray')->willReturn($originalData);
 
-		$updatedObject = $this->createMock(ObjectData::class);
+		$updatedObject = $this->createStub(ObjectData::class);
 
 		// Set up object fetcher expectation
 		$this->objectFetcher
@@ -472,7 +472,7 @@ final class ObjectRemoverTest extends TestCase
 	 */
 	public function testDeleteObjectPropertyLeavesTheDirectoryWhenTheSaveIsRejected(): void
 	{
-		$mockObject = $this->createMock(ObjectData::class);
+		$mockObject = $this->createStub(ObjectData::class);
 		$mockObject->method('toArray')->willReturn(['id' => 'test-id', 'photo' => ['name' => 'hero.png']]);
 		$this->objectFetcher->method('fetchObject')->willReturn($mockObject);
 
@@ -491,7 +491,7 @@ final class ObjectRemoverTest extends TestCase
 
 	public function testDeleteNestedPropertyLeavesTheDirectoryWhenTheSaveIsRejected(): void
 	{
-		$mockObject = $this->createMock(ObjectData::class);
+		$mockObject = $this->createStub(ObjectData::class);
 		$mockObject->method('toArray')->willReturn(['id' => 'test-id', 'mycard' => ['id' => 'mycard', 'image' => ['name' => 'hero.png']]]);
 		$this->objectFetcher->method('fetchObject')->willReturn($mockObject);
 

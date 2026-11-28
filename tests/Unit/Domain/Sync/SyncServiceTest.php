@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Sync;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
@@ -22,7 +23,7 @@ final class SyncServiceTest extends TestCase
 	private MockObject $exporter;
 	private MockObject $importer;
 	private MockObject $httpClient;
-	private MockObject $paths;
+	private Stub $paths;
 
 	protected function setUp(): void
 	{
@@ -30,7 +31,7 @@ final class SyncServiceTest extends TestCase
 		$this->importer   = $this->createMock(JumpStartImporter::class);
 		$this->httpClient = $this->createMock(HttpClientInterface::class);
 		// Admin-first by default — template sync behaves as before.
-		$this->paths = $this->createMock(BuilderTemplatePaths::class);
+		$this->paths = $this->createStub(BuilderTemplatePaths::class);
 		$this->paths->method('isProjectManaged')->willReturn(false);
 
 		$this->service = new SyncService(
@@ -141,7 +142,7 @@ final class SyncServiceTest extends TestCase
 	{
 		// Git-managed project: templates travel by git, so push must force the
 		// template filter to [] ("none") regardless of what was requested.
-		$paths = $this->createMock(BuilderTemplatePaths::class);
+		$paths = $this->createStub(BuilderTemplatePaths::class);
 		$paths->method('isProjectManaged')->willReturn(true);
 
 		$exporter = $this->createMock(JumpStartExporter::class);

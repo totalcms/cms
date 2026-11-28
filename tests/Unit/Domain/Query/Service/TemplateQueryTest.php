@@ -23,7 +23,7 @@ beforeEach(function (): void {
 	$this->endpoints  = [];
 	$this->stored     = [];
 
-	$reader = $this->createMock(IndexReader::class);
+	$reader = $this->createStub(IndexReader::class);
 	$reader->method('fetchIndex')->willReturnCallback(function (): IndexData {
 		$this->indexReads++;
 
@@ -35,7 +35,7 @@ beforeEach(function (): void {
 		]);
 	});
 
-	$cache = $this->createMock(CacheManager::class);
+	$cache = $this->createStub(CacheManager::class);
 	$cache->method('queryVersion')->willReturnCallback(static fn (string $scope): string => $scope === 'dataviews' ? 'dv1' : 'v1');
 	$cache->method('getApiResponse')->willReturnCallback(function (string $endpoint, array $params): mixed {
 		$this->endpoints[] = $endpoint;
@@ -49,7 +49,7 @@ beforeEach(function (): void {
 	});
 
 	$this->viewLoads = 0;
-	$views           = $this->createMock(DataViewFetcher::class);
+	$views           = $this->createStub(DataViewFetcher::class);
 	$views->method('getViewData')->willReturnCallback(function (string $viewId): array {
 		$this->viewLoads++;
 
@@ -65,7 +65,7 @@ beforeEach(function (): void {
 		};
 	});
 
-	$this->query = new TemplateQuery($reader, new IndexSearcher($reader, new ObjectSearcher()), $views, $cache, $this->createMock(CollectionTables::class));
+	$this->query = new TemplateQuery($reader, new IndexSearcher($reader, new ObjectSearcher()), $views, $cache, $this->createStub(CollectionTables::class));
 });
 
 test('it filters with filterCollection rules, sorts and returns one page with the total', function (): void {
@@ -205,14 +205,14 @@ test('search text is capped before it becomes part of the cache key', function (
 });
 
 test('searchPriority ranks a match in an earlier field first when there is no sort', function (): void {
-	$reader = $this->createMock(IndexReader::class);
+	$reader = $this->createStub(IndexReader::class);
 	$reader->method('fetchIndex')->willReturn(new IndexData([
 		['id' => 'body', 'title' => 'Other', 'body' => 'pasta night'],
 		['id' => 'title', 'title' => 'Pasta', 'body' => 'dinner'],
 	]));
-	$cache = $this->createMock(CacheManager::class);
+	$cache = $this->createStub(CacheManager::class);
 	$cache->method('queryVersion')->willReturn('v1');
-	$query = new TemplateQuery($reader, new IndexSearcher($reader, new ObjectSearcher()), $this->createMock(DataViewFetcher::class), $cache, $this->createMock(CollectionTables::class));
+	$query = new TemplateQuery($reader, new IndexSearcher($reader, new ObjectSearcher()), $this->createStub(DataViewFetcher::class), $cache, $this->createStub(CollectionTables::class));
 
 	expect(array_column($query->collection('dinners', ['search' => 'pasta', 'searchPriority' => 'title, body'])->items, 'id'))->toBe(['title', 'body']);
 });

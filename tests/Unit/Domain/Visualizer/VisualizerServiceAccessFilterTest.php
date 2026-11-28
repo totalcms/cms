@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Visualizer;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\AccessControlService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -22,11 +23,11 @@ use TotalCMS\Domain\Visualizer\Service\VisualizerService;
  */
 final class VisualizerServiceAccessFilterTest extends TestCase
 {
-	private RelationshipAnalyzer&MockObject $analyzer;
+	private RelationshipAnalyzer&Stub $analyzer;
 	private MermaidErdRenderer $erdRenderer;
 	private ObjectRelationshipResolver&MockObject $objectResolver;
 	private MermaidFlowchartRenderer $flowchartRenderer;
-	private AccessGroupAnalyzer&MockObject $accessGroupAnalyzer;
+	private AccessGroupAnalyzer&Stub $accessGroupAnalyzer;
 	private AccessGroupMatrixPresenter $matrixPresenter;
 	private AccessControlService&MockObject $accessControl;
 
@@ -35,11 +36,11 @@ final class VisualizerServiceAccessFilterTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$this->analyzer            = $this->createMock(RelationshipAnalyzer::class);
+		$this->analyzer            = $this->createStub(RelationshipAnalyzer::class);
 		$this->erdRenderer         = new MermaidErdRenderer();
 		$this->objectResolver      = $this->createMock(ObjectRelationshipResolver::class);
 		$this->flowchartRenderer   = new MermaidFlowchartRenderer();
-		$this->accessGroupAnalyzer = $this->createMock(AccessGroupAnalyzer::class);
+		$this->accessGroupAnalyzer = $this->createStub(AccessGroupAnalyzer::class);
 		$this->matrixPresenter     = new AccessGroupMatrixPresenter();
 		$this->accessControl       = $this->createMock(AccessControlService::class);
 
@@ -107,7 +108,7 @@ final class VisualizerServiceAccessFilterTest extends TestCase
 
 	public function testCollectionGraphSuperAdminSeesAll(): void
 	{
-		$this->accessControl->method('isAdmin')->with('admin')->willReturn(true);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('admin')->willReturn(true);
 		$this->analyzer->method('analyze')->willReturn($this->fullGraph());
 		$this->analyzer->method('pruneIsolated')->willReturnArgument(0);
 
@@ -141,7 +142,7 @@ final class VisualizerServiceAccessFilterTest extends TestCase
 	public function testCollectionGraphRestrictedUserSeesOnlyPermittedCollections(): void
 	{
 		// restricted user can read posts + authors, not secret
-		$this->accessControl->method('isAdmin')->with('editor')->willReturn(false);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('editor')->willReturn(false);
 		$this->accessControl->method('canAccessCollection')
 			->willReturnMap([
 				['editor', 'posts',   'read', true],
@@ -196,8 +197,8 @@ final class VisualizerServiceAccessFilterTest extends TestCase
 
 	public function testObjectGraphSuperAdminSeesAll(): void
 	{
-		$this->accessControl->method('isAdmin')->with('admin')->willReturn(true);
-		$this->objectResolver->method('resolve')
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('admin')->willReturn(true);
+		$this->objectResolver->expects($this->atLeastOnce())->method('resolve')
 			->with('authors', 'jane')
 			->willReturn($this->objectGraph());
 
@@ -216,7 +217,7 @@ final class VisualizerServiceAccessFilterTest extends TestCase
 	public function testObjectGraphRestrictedUserNeighbourInHiddenCollectionDropped(): void
 	{
 		// editor can read 'authors' but NOT 'secret'
-		$this->accessControl->method('isAdmin')->with('editor')->willReturn(false);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('editor')->willReturn(false);
 		$this->accessControl->method('canAccessCollection')
 			->willReturnMap([
 				['editor', 'posts',   'read', true],
@@ -224,7 +225,7 @@ final class VisualizerServiceAccessFilterTest extends TestCase
 				['editor', 'secret',  'read', false],
 			]);
 
-		$this->objectResolver->method('resolve')
+		$this->objectResolver->expects($this->atLeastOnce())->method('resolve')
 			->with('authors', 'jane')
 			->willReturn($this->objectGraph());
 
@@ -245,7 +246,7 @@ final class VisualizerServiceAccessFilterTest extends TestCase
 	public function testObjectGraphRestrictedUserCannotAccessFocalCollection(): void
 	{
 		// editor cannot read 'secret' at all — requesting secret collection returns empty
-		$this->accessControl->method('isAdmin')->with('editor')->willReturn(false);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('editor')->willReturn(false);
 		$this->accessControl->method('canAccessCollection')
 			->willReturnMap([
 				['editor', 'posts',   'read', true],

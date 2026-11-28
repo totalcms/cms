@@ -31,7 +31,7 @@ final class RssImporterUserAgentTest extends TestCase
 
 	private function importer(): RssImporter
 	{
-		$httpClient = $this->createMock(HttpClientInterface::class);
+		$httpClient = $this->createStub(HttpClientInterface::class);
 		$httpClient->method('request')
 			->willReturnCallback(function (string $method, string $url, array $options): HttpResponse {
 				$this->captured = $options;
@@ -39,16 +39,16 @@ final class RssImporterUserAgentTest extends TestCase
 				return new HttpResponse(200, self::FEED);
 			});
 
-		$collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$collectionFetcher->method('collectionExists')->willReturn(true);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		return new RssImporter(
 			$collectionFetcher,
-			$this->createMock(ObjectFetcher::class),
-			$this->createMock(JobQueuer::class),
+			$this->createStub(ObjectFetcher::class),
+			$this->createStub(JobQueuer::class),
 			stubPublicHttp($httpClient),
 			rssTestDownloader($httpClient),
 			new FeedReader(),

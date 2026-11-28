@@ -9,7 +9,7 @@ use TotalCMS\Domain\Schema\Service\SchemaValidator;
 
 describe('DeckItemValidator', function (): void {
 	beforeEach(function (): void {
-		$this->schemaFetcher   = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher   = $this->createStub(SchemaFetcher::class);
 		$this->schemaValidator = $this->createMock(SchemaValidator::class);
 
 		$this->validator = new DeckItemValidator(

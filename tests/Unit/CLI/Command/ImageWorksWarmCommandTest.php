@@ -42,7 +42,7 @@ beforeEach(function (): void {
 	expect(postUpload('/api/collections/snaps/s1/photo', testData('test-image.jpg'), 'image/jpeg', 'photo')->getStatusCode())->toBe(200)
 		->and(postUpload('/api/collections/snaps/s2/photo', testData('test-image.jpg'), 'image/jpeg', 'photo')->getStatusCode())->toBe(200);
 
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($c);
 	$totalcms->config = $c->get(Config::class);
 

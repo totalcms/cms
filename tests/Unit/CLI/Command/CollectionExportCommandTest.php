@@ -31,12 +31,12 @@ it('exports CSV through ObjectExporter so cards flatten into dot-notation column
 		]);
 
 	$container = $this->createMock(Container::class);
-	$container->method('get')->with(ObjectExporter::class)->willReturn($exporter);
+	$container->expects($this->atLeastOnce())->method('get')->with(ObjectExporter::class)->willReturn($exporter);
 
 	$fetcher = $this->createMock(CollectionFetcher::class);
-	$fetcher->method('collectionExists')->with('widgets')->willReturn(true);
+	$fetcher->expects($this->atLeastOnce())->method('collectionExists')->with('widgets')->willReturn(true);
 
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 	$totalcms->method('collectionFetcher')->willReturn($fetcher);
 

@@ -30,7 +30,7 @@ final class DeckItemImporterTest extends TestCase
 
 	public function testResolvesAnItemIdFromTheItemThenTheAutogenPatternThenAUid(): void
 	{
-		$importer = new DeckItemImporter($this->createMock(ObjectFetcher::class), $this->createMock(ObjectUpdater::class), $this->createMock(SchemaFetcher::class), new EventDispatcher(new NullLogger()));
+		$importer = new DeckItemImporter($this->createStub(ObjectFetcher::class), $this->createStub(ObjectUpdater::class), $this->createStub(SchemaFetcher::class), new EventDispatcher(new NullLogger()));
 
 		$this->assertSame('my_item', $importer->resolveItemId(['id' => 'My Item', 'title' => 'T'], '${title}'));
 		$this->assertSame('from_title', $importer->resolveItemId(['id' => '  ', 'title' => 'From Title'], '${title}'));
@@ -41,7 +41,7 @@ final class DeckItemImporterTest extends TestCase
 	{
 		$deck       = new DeckData(['one' => ['id' => 'one', 'label' => 'Old', 'keep' => 'yes']]);
 		$parent     = new ObjectData('w1', ['mydeck' => $deck]);
-		$fetcher    = $this->createMock(ObjectFetcher::class);
+		$fetcher    = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('fetchObject')->willReturn($parent);
 		$updater    = $this->createMock(ObjectUpdater::class);
 		$updater->expects($this->once())->method('updateObject')
@@ -58,7 +58,7 @@ final class DeckItemImporterTest extends TestCase
 			$fired++;
 		});
 
-		$importer = new DeckItemImporter($fetcher, $updater, $this->createMock(SchemaFetcher::class), $dispatcher);
+		$importer = new DeckItemImporter($fetcher, $updater, $this->createStub(SchemaFetcher::class), $dispatcher);
 		$count    = $importer->importItems('widgets', 'w1', 'mydeck', ['one' => ['label' => 'New'], 'two' => ['label' => 'Two']], update: true, logger: new NullLogger());
 
 		$this->assertSame(2, $count);
@@ -68,21 +68,21 @@ final class DeckItemImporterTest extends TestCase
 	public function testExistingItemsAreSkippedUnlessUpdating(): void
 	{
 		$deck    = new DeckData(['one' => ['id' => 'one', 'label' => 'Old']]);
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('fetchObject')->willReturn(new ObjectData('w1', ['mydeck' => $deck]));
 		$updater = $this->createMock(ObjectUpdater::class);
 		$updater->expects($this->never())->method('updateObject');
 
-		$importer = new DeckItemImporter($fetcher, $updater, $this->createMock(SchemaFetcher::class), new EventDispatcher(new NullLogger()));
+		$importer = new DeckItemImporter($fetcher, $updater, $this->createStub(SchemaFetcher::class), new EventDispatcher(new NullLogger()));
 
 		$this->assertSame(0, $importer->importItems('widgets', 'w1', 'mydeck', ['one' => ['label' => 'New']], update: false, logger: new NullLogger()));
 	}
 
 	public function testANonDeckPropertyIsRefused(): void
 	{
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('fetchObject')->willReturn(new ObjectData('w1', ['title' => new StringData('plain')]));
-		$importer = new DeckItemImporter($fetcher, $this->createMock(ObjectUpdater::class), $this->createMock(SchemaFetcher::class), new EventDispatcher(new NullLogger()));
+		$importer = new DeckItemImporter($fetcher, $this->createStub(ObjectUpdater::class), $this->createStub(SchemaFetcher::class), new EventDispatcher(new NullLogger()));
 
 		$this->expectException(\InvalidArgumentException::class);
 		$importer->importItems('widgets', 'w1', 'title', ['x' => []], update: false, logger: new NullLogger());

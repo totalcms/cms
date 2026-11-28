@@ -27,7 +27,7 @@ use TotalCMS\Factory\LoggerFactory;
  */
 function orphanCleanerFor(array $stored, array &$writes, bool $failWrites = false): OrphanCleaner
 {
-	$fetcher = test()->createMock(ObjectFetcher::class);
+	$fetcher = test()->createStub(ObjectFetcher::class);
 	$fetcher->method('fetchObject')->willReturnCallback(
 		function (string $collection, string $id) use ($stored): ObjectData {
 			$key = "$collection/$id";
@@ -35,14 +35,14 @@ function orphanCleanerFor(array $stored, array &$writes, bool $failWrites = fals
 				throw new RuntimeException("Object not found: $key");
 			}
 
-			$object = test()->createMock(ObjectData::class);
+			$object = test()->createStub(ObjectData::class);
 			$object->method('toArray')->willReturn($stored[$key]);
 
 			return $object;
 		}
 	);
 
-	$updater = test()->createMock(ObjectUpdater::class);
+	$updater = test()->createStub(ObjectUpdater::class);
 	$updater->method('updateObject')->willReturnCallback(
 		function (string $collection, string $id, mixed $data) use (&$writes, $failWrites): ObjectData {
 			if ($failWrites) {
@@ -54,7 +54,7 @@ function orphanCleanerFor(array $stored, array &$writes, bool $failWrites = fals
 		}
 	);
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return new OrphanCleaner($fetcher, $updater, $loggerFactory);

@@ -9,7 +9,7 @@ use TotalCMS\Domain\License\Service\EditionFeatureService;
 
 function archive(): ExtensionArchive
 {
-	return new ExtensionArchive(new ManifestValidator(test()->createMock(EditionFeatureService::class)));
+	return new ExtensionArchive(new ManifestValidator(test()->createStub(EditionFeatureService::class)));
 }
 
 describe('ExtensionArchive::inspect', function (): void {

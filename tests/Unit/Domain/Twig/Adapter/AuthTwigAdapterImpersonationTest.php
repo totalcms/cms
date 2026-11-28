@@ -25,14 +25,14 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 	beforeEach(function (): void {
 		$this->config           = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->session          = $this->createMock(SessionInterface::class);
-		$this->accessManager    = $this->createMock(AccessManager::class);
-		$this->fileAccess       = $this->createMock(FileAccessManager::class);
-		$this->accessControl    = $this->createMock(AccessControlService::class);
-		$this->collectionLister = $this->createMock(CollectionLister::class);
-		$this->translator       = $this->createMock(TranslationService::class);
-		$this->editionFeatures  = $this->createMock(EditionFeatureService::class);
+		$this->accessManager    = $this->createStub(AccessManager::class);
+		$this->fileAccess       = $this->createStub(FileAccessManager::class);
+		$this->accessControl    = $this->createStub(AccessControlService::class);
+		$this->collectionLister = $this->createStub(CollectionLister::class);
+		$this->translator       = $this->createStub(TranslationService::class);
+		$this->editionFeatures  = $this->createStub(EditionFeatureService::class);
 		$this->userValidation   = $this->createMock(UserValidationService::class);
-		$this->impersonation    = $this->createMock(ImpersonationServiceInterface::class);
+		$this->impersonation    = $this->createStub(ImpersonationServiceInterface::class);
 
 		$this->adapter = new AuthTwigAdapter(
 			$this->config,
@@ -63,7 +63,7 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 				});
 
 			$this->userValidation
-				->method('isSuperAdmin')
+				->expects($this->atLeastOnce())->method('isSuperAdmin')
 				->with('admin-joe', 'auth')
 				->willReturn(true);
 
@@ -80,7 +80,7 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 				});
 
 			$this->userValidation
-				->method('isSuperAdmin')
+				->expects($this->atLeastOnce())->method('isSuperAdmin')
 				->with('regular-user', 'auth')
 				->willReturn(false);
 
@@ -129,7 +129,7 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 			// An explicitly supplied id carries no collection, so the adapter
 			// passes '' — the historical assume-the-default behavior.
 			$this->userValidation
-				->method('isSuperAdmin')
+				->expects($this->atLeastOnce())->method('isSuperAdmin')
 				->with('target-user', '')
 				->willReturn(false);
 
@@ -142,7 +142,7 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 				->method('get');
 
 			$this->userValidation
-				->method('isSuperAdmin')
+				->expects($this->atLeastOnce())->method('isSuperAdmin')
 				->with('other-admin', '')
 				->willReturn(true);
 
@@ -183,7 +183,7 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 				->willReturn(true);
 
 			$this->session
-				->method('get')
+				->expects($this->atLeastOnce())->method('get')
 				->with(SessionKeys::AUTH_USER)
 				->willReturn('target-member');
 
@@ -208,7 +208,7 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 				->willReturn(true);
 
 			$this->session
-				->method('get')
+				->expects($this->atLeastOnce())->method('get')
 				->with(SessionKeys::AUTH_USER)
 				->willReturn(null);
 

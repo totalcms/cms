@@ -35,7 +35,7 @@ final class SchemaRepositoryResolveTest extends TestCase
 		file_put_contents($this->root . '/ext-schemas/gadget.json', json_encode($text));
 		file_put_contents($this->root . '/.schemas/broken.json', '{not json');
 
-		$cache = $this->createMock(CacheManager::class);
+		$cache = $this->createStub(CacheManager::class);
 		$cache->method('getComputedData')->willReturn(null);
 		$cache->method('storeComputedData')->willReturn(true);
 

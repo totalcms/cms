@@ -6,6 +6,7 @@ namespace Tests\Unit\Action\Admin\OAuth;
 
 use Odan\Session\PhpSession;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -25,7 +26,7 @@ final class OAuthClientDeleteActionTest extends TestCase
 	private OAuthClientRepository $clients;
 	private OAuthGrantRepository $grants;
 	private JsonRenderer $jsonRenderer;
-	private MockObject $request;
+	private Stub $request;
 	private string $clientsTmpFile;
 	private string $grantsTmpFile;
 
@@ -36,7 +37,7 @@ final class OAuthClientDeleteActionTest extends TestCase
 		$this->clients        = new OAuthClientRepository(...jsonStoreArgs($this->clientsTmpFile));
 		$this->grants         = new OAuthGrantRepository(...jsonStoreArgs($this->grantsTmpFile));
 		$this->jsonRenderer   = new JsonRenderer();
-		$this->request        = $this->createMock(ServerRequestInterface::class);
+		$this->request        = $this->createStub(ServerRequestInterface::class);
 
 		$session = new PhpSession();
 		if (!$session->isStarted()) {

@@ -817,14 +817,14 @@ describe('the extension', function (): void {
 		 * @param array<string,mixed> $settings the extension's own settings
 		 */
 		$this->context = function (array $settings): ExtensionContext {
-			$storage = $this->createMock(StorageFilesystemAdapter::class);
+			$storage = $this->createStub(StorageFilesystemAdapter::class);
 			$storage->method('fileExists')->willReturn($settings !== []);
 			$storage->method('read')->willReturn((string)json_encode($settings));
 
 			// What the provider asks the site for, once a checkout needs it.
 			$config      = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 			$config->api = '/shop';
-			$container   = $this->createMock(ContainerInterface::class);
+			$container   = $this->createStub(ContainerInterface::class);
 			$container->method('get')->willReturn($config);
 
 			return new ExtensionContext(

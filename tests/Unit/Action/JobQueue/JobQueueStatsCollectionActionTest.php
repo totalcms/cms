@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\JobQueue;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,15 +16,15 @@ final class JobQueueStatsCollectionActionTest extends TestCase
 	private JobQueueStatsCollectionAction $action;
 	private MockObject $manager;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->manager  = $this->createMock(JobManager::class);
 		$this->renderer = $this->createMock(JsonRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		$this->action = new JobQueueStatsCollectionAction($this->renderer, $this->manager);
 	}

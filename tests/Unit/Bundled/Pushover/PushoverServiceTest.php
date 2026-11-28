@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Bundled\Pushover;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
@@ -28,7 +29,7 @@ final class PushoverServiceTest extends TestCase
 		$this->twigEngine = $this->createMock(TwigEngine::class);
 		$this->logger     = $this->createMock(LoggerInterface::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 
@@ -141,10 +142,10 @@ final class PushoverServiceTest extends TestCase
 	{
 		$imageBytes = str_repeat('x', 1024); // fake JPEG bytes
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn($imageBytes);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 		$imageResponse->method('getBody')->willReturn($stream);
 
 		$imageGenerator = $this->createMock(ImageGenerator::class);
@@ -169,10 +170,10 @@ final class PushoverServiceTest extends TestCase
 	{
 		$imageBytes = str_repeat('x', 1024);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn($imageBytes);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 		$imageResponse->method('getBody')->willReturn($stream);
 
 		$imageGenerator = $this->createMock(ImageGenerator::class);
@@ -241,10 +242,10 @@ final class PushoverServiceTest extends TestCase
 	{
 		$oversizedBytes = str_repeat('x', 5242881); // 1 byte over 5MB
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn($oversizedBytes);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 		$imageResponse->method('getBody')->willReturn($stream);
 
 		$imageGenerator = $this->createMock(ImageGenerator::class);
@@ -273,10 +274,10 @@ final class PushoverServiceTest extends TestCase
 	{
 		$imageBytes = str_repeat('x', 1024);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn($imageBytes);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 		$imageResponse->method('getBody')->willReturn($stream);
 
 		$imageGenerator = $this->createMock(ImageGenerator::class);
@@ -305,9 +306,9 @@ final class PushoverServiceTest extends TestCase
 		$this->assertIsBool($result->success);
 	}
 
-	private function buildServiceWith(MockObject $imageGenerator): PushoverService
+	private function buildServiceWith(Stub $imageGenerator): PushoverService
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 
@@ -324,7 +325,7 @@ final class PushoverServiceTest extends TestCase
 
 	private function buildServiceWithCredentials(string $appToken, string $userKey, string $groupKey = ''): PushoverService
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 

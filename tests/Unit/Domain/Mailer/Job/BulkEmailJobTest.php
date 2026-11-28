@@ -24,18 +24,18 @@ use TotalCMS\Support\OperationResult;
 beforeEach(function (): void {
 	$this->email       = $this->createMock(EmailService::class);
 	$this->repo        = $this->createMock(BulkMailerRepository::class);
-	$this->fetcher     = $this->createMock(ObjectFetcher::class);
+	$this->fetcher     = $this->createStub(ObjectFetcher::class);
 	$this->unsubscribe = $this->createMock(BulkUnsubscribe::class);
 	$this->hooks       = $this->createMock(RenderedBulkHooks::class);
 	$this->stored      = ['id' => 'obj-1', 'email' => 'ann@example.com'];
 
-	$object = $this->createMock(ObjectData::class);
+	$object = $this->createStub(ObjectData::class);
 	$object->method('toArray')->willReturnCallback(fn (): array => $this->stored);
 	$this->fetcher->method('fetchObject')->willReturnCallback(fn (): ObjectData => $this->stored === null ? throw new RuntimeException('Object not found') : $object);
 
 	$config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->smtp = [];
-	$loggers      = $this->createMock(LoggerFactory::class);
+	$loggers      = $this->createStub(LoggerFactory::class);
 	$loggers->method('channelLogger')->willReturn(new NullLogger());
 
 	$this->run = function (array $payload): void {
@@ -88,7 +88,7 @@ it('skips a recipient who unsubscribed after the send was queued', function (): 
 
 it('sends the unsubscribe headers and link with a real send', function (): void {
 	$headers = ['List-Unsubscribe' => '<https://example.com/admin/unsubscribe/t>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'];
-	$this->unsubscribe->method('headers')->with('members', 'obj-1')->willReturn($headers);
+	$this->unsubscribe->expects($this->atLeastOnce())->method('headers')->with('members', 'obj-1')->willReturn($headers);
 	$this->unsubscribe->method('url')->willReturn('https://example.com/admin/unsubscribe/t');
 	$this->email->expects($this->once())->method('sendEmail')
 		->with('news', $this->anything(), null, [], false, ['unsubscribeUrl' => 'https://example.com/admin/unsubscribe/t'], $headers)
@@ -118,13 +118,13 @@ it('sends an unsubscribed recipient a test copy, since it goes to the tester', f
 describe('a rendered send', function (): void {
 	beforeEach(function (): void {
 		$this->message = new RenderedBulkMessage('kit:campaign:c1', '{{ contact.email }}', '{{ contact.name }}', 'Hi', '<p>Hi {{ contact.name }}</p>', '', recipientFilter: 'Kit\\Filter', variables: 'Kit\\Vars');
-		$this->repo->method('fetchMessage')->with('b1')->willReturnCallback(fn (): ?array => $this->message?->toArray());
+		$this->repo->expects($this->atLeastOnce())->method('fetchMessage')->with('b1')->willReturnCallback(fn (): ?array => $this->message?->toArray());
 		$this->rendered = fn (array $payload = []) => ($this->run)($payload + ['kind' => 'rendered', 'mailerId' => 'kit:campaign:c1']);
 	});
 
 	it('renders the stored message with the recipient as contact and the provider variables', function (): void {
 		$this->hooks->method('accepts')->willReturn(true);
-		$this->hooks->method('variables')->with($this->anything(), $this->stored)->willReturn(['vars' => ['unsubscribeUrl' => 'https://kit/u/1', 'business' => ['name' => 'Acme']], 'headers' => []]);
+		$this->hooks->expects($this->atLeastOnce())->method('variables')->with($this->anything(), $this->stored)->willReturn(['vars' => ['unsubscribeUrl' => 'https://kit/u/1', 'business' => ['name' => 'Acme']], 'headers' => []]);
 		$this->email->expects($this->never())->method('sendEmail');
 		$this->email->expects($this->once())->method('sendRendered')
 			->with(

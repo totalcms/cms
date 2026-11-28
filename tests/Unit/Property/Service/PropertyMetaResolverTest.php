@@ -9,8 +9,8 @@ use TotalCMS\Support\Config;
 
 describe('PropertyMetaResolver', function (): void {
 	beforeEach(function (): void {
-		$this->schemaFetcher     = $this->createMock(SchemaFetcher::class);
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$this->schemaFetcher     = $this->createStub(SchemaFetcher::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$this->config            = Config::init();
 
 		$this->schemaData             = new SchemaData();
@@ -157,7 +157,7 @@ describe('PropertyMetaResolver', function (): void {
 		$this->schemaData->properties = [
 			'title' => ['field' => 'text', 'label' => 'Title'],
 		];
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$this->collectionFetcher->method('fetchCollection')->willReturn(null);
 
 		$resolver = new PropertyMetaResolver($this->schemaFetcher, $this->collectionFetcher, $this->config);

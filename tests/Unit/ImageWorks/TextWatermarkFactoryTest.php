@@ -3,6 +3,7 @@
 namespace Tests\Unit\ImageWorks;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\ImageWorks\Service\TextWatermarkFactory;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
@@ -17,13 +18,13 @@ class TextWatermarkFactoryTest extends TestCase
 	private TextWatermarkFactory $textWatermarkFactory;
 	private MockObject $mockFilesystem;
 	private Config $mockConfig;
-	private MockObject $mockLoggerFactory;
+	private Stub $mockLoggerFactory;
 
 	protected function setUp(): void
 	{
 		$this->mockFilesystem       = $this->createMock(StorageAdapterInterface::class);
 		$this->mockConfig           = $this->createTestConfig(['watermarkFontsDepot' => 'watermark-fonts']);
-		$this->mockLoggerFactory    = $this->createMock(LoggerFactory::class);
+		$this->mockLoggerFactory    = $this->createStub(LoggerFactory::class);
 
 		$this->textWatermarkFactory = new TextWatermarkFactory(
 			$this->mockFilesystem,

@@ -16,8 +16,8 @@ final class UpdatePageDataTest extends TestCase
 	public function testChecksForAnUpdateAndReportsTheRetainedBackup(): void
 	{
 		$checker = $this->createMock(UpdateChecker::class);
-		$applier = $this->createMock(UpdateApplier::class);
-		$request = $this->createMock(ServerRequestInterface::class);
+		$applier = $this->createStub(UpdateApplier::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getQueryParams')->willReturn([]);
 		$updateInfo = new UpdateInfo(
 			available: true,
@@ -40,8 +40,8 @@ final class UpdatePageDataTest extends TestCase
 	public function testCheckQueryForcesAFreshCheck(): void
 	{
 		$checker = $this->createMock(UpdateChecker::class);
-		$applier = $this->createMock(UpdateApplier::class);
-		$request = $this->createMock(ServerRequestInterface::class);
+		$applier = $this->createStub(UpdateApplier::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getQueryParams')->willReturn(['check' => '1']);
 		$noUpdateInfo = new UpdateInfo(
 			available: false,
@@ -60,8 +60,8 @@ final class UpdatePageDataTest extends TestCase
 	public function testACheckFailureIsSwallowed(): void
 	{
 		$checker = $this->createMock(UpdateChecker::class);
-		$applier = $this->createMock(UpdateApplier::class);
-		$request = $this->createMock(ServerRequestInterface::class);
+		$applier = $this->createStub(UpdateApplier::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getQueryParams')->willReturn([]);
 		$checker->method('checkForUpdate')->willThrowException(new \RuntimeException('offline'));
 

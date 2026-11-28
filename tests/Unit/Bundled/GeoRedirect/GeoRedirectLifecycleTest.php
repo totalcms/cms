@@ -9,7 +9,7 @@ use DI\ContainerBuilder;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Monolog\Level;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Bundled\GeoRedirect\GeoRedirectMiddleware;
@@ -70,14 +70,14 @@ final class GeoRedirectLifecycleTest extends TestCase
 				'level' => Level::Debug,
 				'test'  => new NullLogger(),
 			]),
-			PageAuthMiddleware::class     => fn (): MockObject => $this->createMock(PageAuthMiddleware::class),
+			PageAuthMiddleware::class     => fn (): Stub => $this->createMock(PageAuthMiddleware::class),
 			PageMiddlewareRegistry::class => fn (Container $c): PageMiddlewareRegistry => new PageMiddlewareRegistry($c),
 		]);
 		$this->container = $builder->build();
 
-		$validator     = new ManifestValidator($this->createMock(EditionFeatureService::class));
+		$validator     = new ManifestValidator($this->createStub(EditionFeatureService::class));
 		$discovery     = new ExtensionDiscovery($config, $validator, new NullLogger());
-		$settingsStore = $this->createMock(StorageFilesystemAdapter::class);
+		$settingsStore = $this->createStub(StorageFilesystemAdapter::class);
 		$settingsStore->method('fileExists')->willReturn(false);
 
 		$this->manager = new ExtensionManager(

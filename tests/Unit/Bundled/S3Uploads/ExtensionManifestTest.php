@@ -16,7 +16,7 @@ describe('S3 Uploads manifest', function (): void {
 		expect($manifest->id)->toBe('totalcms/s3-uploads')
 			->and($manifest->minEdition)->toBe('pro')
 			->and($manifest->entrypoint)->toBe('Extension.php')
-			->and((new ManifestValidator($this->createMock(EditionFeatureService::class)))->validate($manifest))->toBeNull()
+			->and((new ManifestValidator($this->createStub(EditionFeatureService::class)))->validate($manifest))->toBeNull()
 			->and(is_file($dir . '/' . $manifest->entrypoint))->toBeTrue()
 			->and(is_file($dir . '/icon.png'))->toBeTrue();
 	});

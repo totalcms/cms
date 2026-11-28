@@ -26,7 +26,7 @@ function accessGroupTester(mixed $app, string $name, bool $licensed = true): Com
 	$editions = test()->createStub(EditionFeatureService::class);
 	$editions->method('can')->willReturn($licensed);
 
-	$totalcms = test()->createMock(TotalCMS::class);
+	$totalcms = test()->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($app->getContainer());
 	$totalcms->method('editionFeatures')->willReturn($editions);
 

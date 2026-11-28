@@ -48,7 +48,7 @@ function depotFormForLocale(?string $locale): TotalForm
 	$real = formWithTranslator($locale === null ? null : translatorForLocale($locale));
 
 	$test             = test();
-	$form             = $test->createMock(TotalForm::class);
+	$form             = $test->createStub(TotalForm::class);
 	$form->id         = '';
 	$form->collection = 'test-collection';
 	$form->api        = '/api';
@@ -204,7 +204,7 @@ describe('DepotField file labels', function (): void {
 describe('DepotField comments dialog', function (): void {
 	function renderDepotWithComment(string $comment): string
 	{
-		$form             = test()->createMock(TotalForm::class);
+		$form             = test()->createStub(TotalForm::class);
 		$form->id         = '';
 		$form->collection = 'test-collection';
 		$form->api        = '/api';

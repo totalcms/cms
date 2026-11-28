@@ -17,24 +17,24 @@ use TotalCMS\Support\Config;
 
 describe('SystemCollectionGuardMiddleware', function (): void {
 	beforeEach(function (): void {
-		$this->access          = $this->createMock(AccessManager::class);
-		$this->jsonRenderer    = $this->createMock(JsonRenderer::class);
-		$this->responseFactory = $this->createMock(ResponseFactoryInterface::class);
+		$this->access          = $this->createStub(AccessManager::class);
+		$this->jsonRenderer    = $this->createStub(JsonRenderer::class);
+		$this->responseFactory = $this->createStub(ResponseFactoryInterface::class);
 
 		$this->config       = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->config->auth = ['enable' => true];
 
-		$this->handler     = $this->createMock(RequestHandlerInterface::class);
-		$this->passthrough = $this->createMock(ResponseInterface::class);
+		$this->handler     = $this->createStub(RequestHandlerInterface::class);
+		$this->passthrough = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($this->passthrough);
 
-		$this->forbidden = $this->createMock(ResponseInterface::class);
+		$this->forbidden = $this->createStub(ResponseInterface::class);
 		$this->forbidden->method('withStatus')->willReturnSelf();
 		$this->responseFactory->method('createResponse')->willReturn($this->forbidden);
 		$this->jsonRenderer->method('json')->willReturn($this->forbidden);
 
 		$this->request = function (string $method): ServerRequestInterface {
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('getMethod')->willReturn($method);
 
 			return $request;

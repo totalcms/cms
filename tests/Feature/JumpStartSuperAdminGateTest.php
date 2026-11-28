@@ -49,11 +49,11 @@ describe('JumpStart AdminOnlyMiddleware gate (export + import routes)', function
 	beforeEach(function (): void {
 		$this->session           = $this->createMock(SessionInterface::class);
 		$this->accessControl     = $this->createMock(AccessControlService::class);
-		$this->jsonRenderer      = $this->createMock(JsonRenderer::class);
-		$this->twigRenderer      = $this->createMock(TwigRenderer::class);
-		$this->responseFactory   = $this->createMock(ResponseFactoryInterface::class);
-		$this->operationDetector = $this->createMock(OperationDetector::class);
-		$this->loggerFactory     = $this->createMock(LoggerFactory::class);
+		$this->jsonRenderer      = $this->createStub(JsonRenderer::class);
+		$this->twigRenderer      = $this->createStub(TwigRenderer::class);
+		$this->responseFactory   = $this->createStub(ResponseFactoryInterface::class);
+		$this->operationDetector = $this->createStub(OperationDetector::class);
+		$this->loggerFactory     = $this->createStub(LoggerFactory::class);
 		// OAuthActivityLogger is final readonly — construct a real instance
 		// backed by a NullLogger instead of createMock().
 		$this->oauthActivityLogger = new OAuthActivityLogger(new NullLogger());
@@ -64,10 +64,10 @@ describe('JumpStart AdminOnlyMiddleware gate (export + import routes)', function
 		$this->config->debug = false;
 
 		$this->handler     = $this->createMock(RequestHandlerInterface::class);
-		$this->passthrough = $this->createMock(ResponseInterface::class);
+		$this->passthrough = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($this->passthrough);
 
-		$this->forbidden = $this->createMock(ResponseInterface::class);
+		$this->forbidden = $this->createStub(ResponseInterface::class);
 		$this->forbidden->method('withStatus')->willReturnSelf();
 		$this->responseFactory->method('createResponse')->willReturn($this->forbidden);
 		$this->jsonRenderer->method('json')->willReturn($this->forbidden);
@@ -75,10 +75,10 @@ describe('JumpStart AdminOnlyMiddleware gate (export + import routes)', function
 
 		// A minimal API-path request (no /admin/ prefix → JSON 403).
 		$this->apiRequest = function (?string $authMethod = null): ServerRequestInterface {
-			$uri = $this->createMock(UriInterface::class);
+			$uri = $this->createStub(UriInterface::class);
 			$uri->method('getPath')->willReturn('/api/export/jumpstart');
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('getUri')->willReturn($uri);
 			$request->method('getMethod')->willReturn('GET');
 			$request->method('getAttribute')->willReturnMap([
@@ -105,7 +105,7 @@ describe('JumpStart AdminOnlyMiddleware gate (export + import routes)', function
 	});
 
 	it('returns 403 when no session user is present (unauthenticated)', function (): void {
-		$this->session->method('get')->with(SessionKeys::AUTH_USER)->willReturn(null);
+		$this->session->expects($this->atLeastOnce())->method('get')->with(SessionKeys::AUTH_USER)->willReturn(null);
 
 		$result = ($this->makeMiddleware)()->process(($this->apiRequest)(), $this->handler);
 
@@ -116,7 +116,7 @@ describe('JumpStart AdminOnlyMiddleware gate (export + import routes)', function
 	it('returns 403 for a logged-in non-super-admin', function (): void {
 		$this->session->method('get')
 			->willReturnCallback(static fn (string $key): mixed => $key === SessionKeys::AUTH_USER ? 'editor-user-test-com' : null);
-		$this->accessControl->method('authorityOf')->with('editor-user-test-com')->willReturn(new UserAuthority(isAdmin: false, groups: []));
+		$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('editor-user-test-com')->willReturn(new UserAuthority(isAdmin: false, groups: []));
 		// AdminOnlyMiddleware::checkPermission always returns false for non-admins.
 		$this->operationDetector->method('detectOperation')->willReturn('read');
 
@@ -128,7 +128,7 @@ describe('JumpStart AdminOnlyMiddleware gate (export + import routes)', function
 	it('passes through for a super-admin session', function (): void {
 		$this->session->method('get')
 			->willReturnCallback(static fn (string $key): mixed => $key === SessionKeys::AUTH_USER ? 'admin-user-test-com' : null);
-		$this->accessControl->method('authorityOf')->with('admin-user-test-com')->willReturn(new UserAuthority(isAdmin: true, groups: []));
+		$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('admin-user-test-com')->willReturn(new UserAuthority(isAdmin: true, groups: []));
 
 		$result = ($this->makeMiddleware)()->process(($this->apiRequest)(), $this->handler);
 

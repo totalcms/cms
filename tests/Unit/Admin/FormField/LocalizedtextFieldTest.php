@@ -9,7 +9,7 @@ use TotalCMS\Domain\Admin\TotalForm;
 
 describe('LocalizedtextField rendering', function (): void {
 	beforeEach(function (): void {
-		$this->form     = $this->createMock(TotalForm::class);
+		$this->form     = $this->createStub(TotalForm::class);
 		$this->form->id = '123';
 		$this->form->method('getLocales')->willReturn([
 			['code' => 'en_US', 'label' => 'English (US)', 'dir' => 'ltr'],
@@ -53,7 +53,7 @@ describe('LocalizedtextField rendering', function (): void {
 	});
 
 	test('renders the configuration-missing error when no locales are configured', function (): void {
-		$form     = $this->createMock(TotalForm::class);
+		$form     = $this->createStub(TotalForm::class);
 		$form->id = '123';
 		$form->method('getLocales')->willReturn([]);
 		$form->method('getDefaultLocale')->willReturn('');
@@ -82,7 +82,7 @@ describe('LocalizedtextField rendering', function (): void {
 
 describe('LocalizedtextareaField rendering', function (): void {
 	beforeEach(function (): void {
-		$this->form     = $this->createMock(TotalForm::class);
+		$this->form     = $this->createStub(TotalForm::class);
 		$this->form->id = '123';
 		$this->form->method('getLocales')->willReturn([
 			['code' => 'en_US', 'label' => 'English (US)', 'dir' => 'ltr'],
@@ -111,7 +111,7 @@ describe('LocalizedtextareaField rendering', function (): void {
 
 describe('LocalizedstyledtextField rendering', function (): void {
 	beforeEach(function (): void {
-		$this->form     = $this->createMock(TotalForm::class);
+		$this->form     = $this->createStub(TotalForm::class);
 		$this->form->id = '123';
 		$this->form->method('getLocales')->willReturn([
 			['code' => 'en_US', 'label' => 'English (US)', 'dir' => 'ltr'],

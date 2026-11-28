@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\DataView\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\DataView\Service\DataViewBuilder;
@@ -13,7 +14,7 @@ use TotalCMS\Domain\Query\Service\QueryPipeline;
 
 final class DataViewQueryServiceTest extends TestCase
 {
-	private MockObject&DataViewFetcher $fetcher;
+	private Stub&DataViewFetcher $fetcher;
 	private MockObject&DataViewBuilder $builder;
 	private MockObject&QueryPipeline $pipeline;
 	private DataViewQueryService $service;
@@ -23,10 +24,10 @@ final class DataViewQueryServiceTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$this->fetcher  = $this->createMock(DataViewFetcher::class);
+		$this->fetcher  = $this->createStub(DataViewFetcher::class);
 		$this->builder  = $this->createMock(DataViewBuilder::class);
 		$this->pipeline = $this->createMock(QueryPipeline::class);
-		$cache          = $this->createMock(CacheManager::class);
+		$cache          = $this->createStub(CacheManager::class);
 		$cache->method('queryVersion')->willReturn('v1');
 		$this->service = new DataViewQueryService($this->fetcher, $this->builder, $this->pipeline, $cache);
 	}

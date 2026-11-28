@@ -73,7 +73,7 @@ final class PromptRendererTest extends TestCase
 	public function testIgnoresExtraArgs(): void
 	{
 		$this->twig
-			->method('renderString')
+			->expects($this->atLeastOnce())->method('renderString')
 			->with('hi', $this->callback(function (array $ctx): bool {
 				return $ctx['args'] === ['name' => 'Joe']; // 'extra' dropped
 			}))

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Property\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -18,16 +19,16 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
 class DepotRemoverTest extends TestCase
 {
 	private MockObject $mockStorage;
-	private MockObject $mockPropFetcher;
+	private Stub $mockPropFetcher;
 	private MockObject $mockObjectPatcher;
-	private MockObject $mockObjectFetcher;
+	private Stub $mockObjectFetcher;
 
 	protected function setUp(): void
 	{
 		$this->mockStorage       = $this->createMock(PropertyRepository::class);
-		$this->mockPropFetcher   = $this->createMock(PropertyFetcher::class);
+		$this->mockPropFetcher   = $this->createStub(PropertyFetcher::class);
 		$this->mockObjectPatcher = $this->createMock(ObjectPatcher::class);
-		$this->mockObjectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->mockObjectFetcher = $this->createStub(ObjectFetcher::class);
 	}
 
 	public function testDeletesFileFromRoot(): void

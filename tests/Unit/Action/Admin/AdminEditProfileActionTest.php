@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -14,27 +15,27 @@ final class AdminEditProfileActionTest extends TestCase
 {
 	private AdminEditProfileAction $action;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer = $this->createMock(TwigRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		$this->action = new AdminEditProfileAction($this->renderer);
 	}
 
 	public function testRendersProfileTemplate(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/profile');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -52,13 +53,13 @@ final class AdminEditProfileActionTest extends TestCase
 
 	public function testIncludesUrlPath(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/profile/edit');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -76,13 +77,13 @@ final class AdminEditProfileActionTest extends TestCase
 
 	public function testIncludesQueryString(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/profile');
 		$uri->method('getQuery')->willReturn('tab=settings');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -100,7 +101,7 @@ final class AdminEditProfileActionTest extends TestCase
 
 	public function testIncludesRoutingParams(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/profile');
 		$uri->method('getQuery')->willReturn('');
 
@@ -108,7 +109,7 @@ final class AdminEditProfileActionTest extends TestCase
 
 		$args = ['id' => '123', 'action' => 'edit'];
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -126,13 +127,13 @@ final class AdminEditProfileActionTest extends TestCase
 
 	public function testSetsCorrectPageIdentifier(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/profile');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -150,13 +151,13 @@ final class AdminEditProfileActionTest extends TestCase
 
 	public function testHandlesEmptyQueryString(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/profile');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -174,13 +175,13 @@ final class AdminEditProfileActionTest extends TestCase
 
 	public function testHandlesEmptyParams(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/profile');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(

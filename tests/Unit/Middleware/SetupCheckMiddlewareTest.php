@@ -3,6 +3,7 @@
 namespace Tests\Unit\Middleware;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -16,19 +17,19 @@ use TotalCMS\Support\Config;
 
 final class SetupCheckMiddlewareTest extends TestCase
 {
-	private MockObject $app;
-	private MockObject $config;
+	private Stub $app;
+	private Stub $config;
 	private MockObject $redirectRenderer;
-	private MockObject $setupState;
+	private Stub $setupState;
 	private MockObject $handler;
 	private SetupCheckMiddleware $middleware;
 
 	protected function setUp(): void
 	{
-		$this->app              = $this->createMock(App::class);
-		$this->config           = $this->createMock(Config::class);
+		$this->app              = $this->createStub(App::class);
+		$this->config           = $this->createStub(Config::class);
 		$this->redirectRenderer = $this->createMock(RedirectRenderer::class);
-		$this->setupState       = $this->createMock(SetupStateManager::class);
+		$this->setupState       = $this->createStub(SetupStateManager::class);
 		$this->handler          = $this->createMock(RequestHandlerInterface::class);
 
 		$this->app->method('getBasePath')->willReturn('');
@@ -48,7 +49,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->config->env = 'preview';
 
 		$request          = $this->createRequest('/admin');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -65,7 +66,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->config->datadir = '';
 
 		$request          = $this->createRequest('/setup/data-path');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -82,7 +83,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->config->datadir = '';
 
 		$request          = $this->createRequest('/api/assets/admin.css');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -100,7 +101,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->config->auth    = ['collection' => 'nonexistent-auth-' . uniqid()];
 
 		$request       = $this->createRequest('/login');
-		$setupResponse = $this->createMock(ResponseInterface::class);
+		$setupResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->never())
 			->method('handle');
@@ -122,7 +123,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->config->auth    = ['collection' => 'auth'];
 
 		$request       = $this->createRequest('/admin');
-		$setupResponse = $this->createMock(ResponseInterface::class);
+		$setupResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->never())
 			->method('handle');
@@ -145,7 +146,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 
 		// Non-login route should redirect to setup
 		$request       = $this->createRequest('/admin');
-		$setupResponse = $this->createMock(ResponseInterface::class);
+		$setupResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->never())
 			->method('handle');
@@ -166,7 +167,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->setupState->method('isSetupComplete')->willReturn(true);
 
 		$request          = $this->createRequest('/admin');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -183,7 +184,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->setupState->method('isSetupComplete')->willReturn(true);
 
 		$request       = $this->createRequest('/setup');
-		$adminResponse = $this->createMock(ResponseInterface::class);
+		$adminResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->never())
 			->method('handle');
@@ -205,7 +206,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->setupState->method('isSetupComplete')->willReturn(true);
 
 		$request       = $this->createRequest('/setup/server-config');
-		$adminResponse = $this->createMock(ResponseInterface::class);
+		$adminResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->never())
 			->method('handle');
@@ -239,7 +240,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 			'/api/something',
 		];
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->exactly(count($passthroughPaths)))
 			->method('handle')
 			->willReturn($expectedResponse);
@@ -260,7 +261,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		// requests fall through to the redirect branch and loop, because
 		// the redirect target (also basePath-prefixed via urlFor) bounces
 		// straight back into the middleware.
-		$app = $this->createMock(App::class);
+		$app = $this->createStub(App::class);
 		$app->method('getBasePath')->willReturn('/rw_common/plugins/stacks/tcms');
 
 		$middleware = new SetupCheckMiddleware(
@@ -274,7 +275,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->setupState->method('isSetupComplete')->willReturn(false);
 
 		$request          = $this->createRequest('/rw_common/plugins/stacks/tcms/setup');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -290,7 +291,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 	{
 		// Companion to the /setup root case: /setup/environment etc must
 		// also strip the basePath before the prefix check.
-		$app = $this->createMock(App::class);
+		$app = $this->createStub(App::class);
 		$app->method('getBasePath')->willReturn('/rw_common/plugins/stacks/tcms');
 
 		$middleware = new SetupCheckMiddleware(
@@ -304,7 +305,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->setupState->method('isSetupComplete')->willReturn(false);
 
 		$request          = $this->createRequest('/rw_common/plugins/stacks/tcms/setup/environment');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -326,7 +327,7 @@ final class SetupCheckMiddlewareTest extends TestCase
 		$this->setupState->method('isSetupComplete')->willReturn(false);
 
 		$request          = $this->createRequest('/setup/license');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -346,10 +347,10 @@ final class SetupCheckMiddlewareTest extends TestCase
 	 */
 	private function createRequest(string $path): ServerRequestInterface
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn($path);
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getUri')->willReturn($uri);
 
 		return $request;

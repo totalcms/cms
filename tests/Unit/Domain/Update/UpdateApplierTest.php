@@ -119,7 +119,7 @@ final class UpdateApplierTest extends TestCase
 
 		// disable() throws on the FIRST (post-swap) call and succeeds on the
 		// catch-path call — a failure that occurs after the swap.
-		$maintenance = $this->createMock(MaintenanceMode::class);
+		$maintenance = $this->createStub(MaintenanceMode::class);
 		$calls       = 0;
 		$maintenance->method('disable')->willReturnCallback(function () use (&$calls): void {
 			if ($calls++ === 0) {
@@ -275,8 +275,8 @@ final class UpdateApplierTest extends TestCase
 		$config->datadir = $datadir ?? $this->tmpDir . '/tcms-data';
 
 		return new UpdateApplier(
-			$maintenance ?? $this->createMock(MaintenanceMode::class),
-			$this->createMock(CacheManager::class),
+			$maintenance ?? $this->createStub(MaintenanceMode::class),
+			$this->createStub(CacheManager::class),
 			new LoggerFactory(['path' => $this->tmpDir . '/logs', 'level' => Level::Debug]),
 			$config,
 			$appRoot,

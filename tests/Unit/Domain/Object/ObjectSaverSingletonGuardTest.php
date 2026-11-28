@@ -21,7 +21,7 @@ use TotalCMS\Domain\Storage\FileLock;
  */
 function passThroughOidAllocator(): OidAllocator
 {
-	$oids = test()->createMock(OidAllocator::class);
+	$oids = test()->createStub(OidAllocator::class);
 	$oids->method('creating')->willReturnCallback(fn (string $collection, callable $fn): mixed => $fn());
 
 	return $oids;
@@ -29,20 +29,20 @@ function passThroughOidAllocator(): OidAllocator
 
 function makeObjectSaverWithSingletonDeps(CollectionData $collection, array $existingIds): ObjectSaver
 {
-	$factory = test()->createMock(ObjectFactory::class);
+	$factory = test()->createStub(ObjectFactory::class);
 	$factory->method('generateObject')->willReturn(new ObjectData('second', []));
 
-	$fetcher = test()->createMock(CollectionFetcher::class);
+	$fetcher = test()->createStub(CollectionFetcher::class);
 	$fetcher->method('fetchCollection')->willReturn($collection);
 
-	$index = test()->createMock(IndexRepository::class);
+	$index = test()->createStub(IndexRepository::class);
 	$index->method('fetchObjectIds')->willReturn($existingIds);
 
 	return new ObjectSaver(
-		test()->createMock(ObjectRepository::class),
+		test()->createStub(ObjectRepository::class),
 		$factory,
-		test()->createMock(PropertyDataProcessorInterface::class),
-		test()->createMock(DateFieldResetter::class),
+		test()->createStub(PropertyDataProcessorInterface::class),
+		test()->createStub(DateFieldResetter::class),
 		new EventDispatcher(new NullLogger()),
 		$fetcher,
 		$index,

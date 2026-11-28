@@ -13,7 +13,7 @@ use TotalCMS\Support\Config;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 });
 
 function makeOAuthSetupTester(TotalCMS $totalcms): CommandTester
@@ -34,11 +34,11 @@ function makeConfigWithOAuth(array $oauth): Config
 }
 
 it('exits with code 1 and prints error when edition does not allow OAuth', function (): void {
-	$blocked = $this->createMock(EditionFeatureService::class);
+	$blocked = $this->createStub(EditionFeatureService::class);
 	$blocked->method('can')->willReturn(false);
 
 	$container = $this->createMock(Container::class);
-	$container->method('get')
+	$container->expects($this->atLeastOnce())->method('get')
 		->with(EditionFeatureService::class)
 		->willReturn($blocked);
 
@@ -52,7 +52,7 @@ it('exits with code 1 and prints error when edition does not allow OAuth', funct
 });
 
 it('exits with code 1 when edition allows but key paths are not configured', function (): void {
-	$allowed = $this->createMock(EditionFeatureService::class);
+	$allowed = $this->createStub(EditionFeatureService::class);
 	$allowed->method('can')->willReturn(true);
 
 	$config = makeConfigWithOAuth([]);   // No signingKeyPath or publicKeyPath

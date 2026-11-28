@@ -139,7 +139,7 @@ final class LeagueScopeRepositoryTest extends TestCase
 	{
 		$client = $this->makeClient('c-3', ['cms:read', 'cms:admin', 'mcp:tools']);
 		$this->clientRepo->save($client);
-		$this->accessControl->method('isAdmin')->with('member-user')->willReturn(false);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('member-user')->willReturn(false);
 		// Widened gate (Task 8): isAdmin() alone no longer decides — a non-admin
 		// with no admin-domain access-group grants must still be stripped.
 		$this->accessControl->method('authorityFor')->willReturn(UserAuthority::denied());
@@ -169,7 +169,7 @@ final class LeagueScopeRepositoryTest extends TestCase
 	{
 		$client = $this->makeClient('c-6', ['cms:read', 'cms:admin', 'mcp:tools']);
 		$this->clientRepo->save($client);
-		$this->accessControl->method('isAdmin')->with('schema-editor')->willReturn(false);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('schema-editor')->willReturn(false);
 
 		// Default AccessGroupData permissions grant schemas {operations:[read],
 		// all:true} — enough for hasAdminDomainGrants() to return true.
@@ -192,7 +192,7 @@ final class LeagueScopeRepositoryTest extends TestCase
 	{
 		$client = $this->makeClient('c-4', ['cms:admin', 'mcp:tools']);
 		$this->clientRepo->save($client);
-		$this->accessControl->method('isAdmin')->with('joe')->willReturn(true);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('joe')->willReturn(true);
 
 		$result = $this->adapter->finalizeScopes(
 			[new LeagueScopeEntity('cms:admin'), new LeagueScopeEntity('mcp:tools')],

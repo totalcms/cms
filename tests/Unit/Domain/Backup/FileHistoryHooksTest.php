@@ -47,7 +47,7 @@ describe('file history hooks', function (): void {
 			return [['kept' => "kept/{$property}", 'live' => "live/{$property}", 'version' => 'v']];
 		});
 
-		$this->storage = $this->createMock(PropertyRepository::class);
+		$this->storage = $this->createStub(PropertyRepository::class);
 		$this->storage->method('directoryExists')->willReturn(true);
 		$this->storage->method('deleteDirectory')->willReturnCallback(function (string $c, string $id, string $property, ?string $name = null, ?string $subpath = null): void {
 			$this->order[] = 'deleteDirectory ' . implode('/', array_filter([$property, $subpath, $name], fn (?string $part): bool => $part !== null));
@@ -67,15 +67,15 @@ describe('file history hooks', function (): void {
 		beforeEach(function (): void {
 			/** @param class-string<FileSaver> $class */
 			$this->saver = function (string $class, bool $history = true): FileSaver {
-				$objects = $this->createMock(ObjectFetcher::class);
+				$objects = $this->createStub(ObjectFetcher::class);
 				$objects->method('existsObject')->willReturn(true);
-				$properties = $this->createMock(PropertyFetcher::class);
+				$properties = $this->createStub(PropertyFetcher::class);
 				$properties->method('fetchProperty')->willReturn(new ImageData([]));
 				// The save stops at the upload itself: everything this test cares
 				// about has happened by then.
 				$this->storage->method('saveFile')->willThrowException(new RuntimeException('stop here'));
 
-				$saver = new $class($this->storage, $properties, $this->createMock(ObjectSaver::class), $this->createMock(ObjectPatcher::class), $objects, $this->createMock(LoggerFactory::class), $this->createMock(Config::class));
+				$saver = new $class($this->storage, $properties, $this->createStub(ObjectSaver::class), $this->createStub(ObjectPatcher::class), $objects, $this->createStub(LoggerFactory::class), $this->createStub(Config::class));
 				if ($history) {
 					$saver->setFileBackups($this->history);
 				}
@@ -102,9 +102,9 @@ describe('file history hooks', function (): void {
 
 	describe('removing a file', function (): void {
 		beforeEach(function (): void {
-			$this->properties = $this->createMock(PropertyFetcher::class);
-			$this->patcher    = $this->createMock(ObjectPatcher::class);
-			$this->objects    = $this->createMock(ObjectFetcher::class);
+			$this->properties = $this->createStub(PropertyFetcher::class);
+			$this->patcher    = $this->createStub(ObjectPatcher::class);
+			$this->objects    = $this->createStub(ObjectFetcher::class);
 			$this->objects->method('existsObject')->willReturn(true);
 
 			$this->remover = new FileRemover($this->storage, $this->properties, $this->patcher, $this->objects);
@@ -154,9 +154,9 @@ describe('file history hooks', function (): void {
 	test('a deck item that is gone from the record: its folder is set aside, then deleted', function (): void {
 		$schema             = new SchemaData();
 		$schema->properties = ['team' => ['$ref' => 'https://www.totalcms.co/schemas/properties/deck.json', 'field' => 'deck']];
-		$schemas            = $this->createMock(SchemaFetcher::class);
+		$schemas            = $this->createStub(SchemaFetcher::class);
 		$schemas->method('fetchSchemaForCollection')->willReturn($schema);
-		$loggers = $this->createMock(LoggerFactory::class);
+		$loggers = $this->createStub(LoggerFactory::class);
 		$loggers->method('channelLogger')->willReturn(new NullLogger());
 
 		(new DeckFileCleaner($schemas, $this->storage, $loggers, $this->history))->cleanup(
@@ -171,9 +171,9 @@ describe('file history hooks', function (): void {
 
 	describe('ObjectRemover', function (): void {
 		beforeEach(function (): void {
-			$this->objects = $this->createMock(ObjectRepository::class);
-			$this->fetcher = $this->createMock(ObjectFetcher::class);
-			$this->updater = $this->createMock(ObjectUpdater::class);
+			$this->objects = $this->createStub(ObjectRepository::class);
+			$this->fetcher = $this->createStub(ObjectFetcher::class);
+			$this->updater = $this->createStub(ObjectUpdater::class);
 
 			$this->object = new ObjectData('post-1', [
 				'title' => new JsonData('Hello'),

@@ -71,7 +71,7 @@ function jobRunnerFrom(array $m, array $smtp = []): JobRunner
 {
 	$config        = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->smtp  = $smtp;
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return new JobRunner(
@@ -87,7 +87,7 @@ function jobRunnerFrom(array $m, array $smtp = []): JobRunner
 		$m['indexNowJob'],
 		$config,
 		systemActors(),
-		$m['fileBackups'] ?? test()->createMock(FileBackupStore::class),
+		$m['fileBackups'] ?? test()->createStub(FileBackupStore::class),
 		new FileLock($m['datadir'] ?? sys_get_temp_dir() . '/tcms-jobrunner-locks'),
 		$loggerFactory,
 	);

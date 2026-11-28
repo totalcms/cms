@@ -4,6 +4,7 @@ namespace Tests\Unit\Middleware;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\NullLogger;
@@ -27,7 +28,7 @@ final class PageRouterMiddlewareTest extends TestCase
 	private PageRouterMiddleware $middleware;
 	private MockObject $pageRouter;
 	private MockObject $twigEngine;
-	private MockObject $pageMiddlewareRunner;
+	private Stub $pageMiddlewareRunner;
 	private MockObject $pageInspector;
 	private MockObject $pageReloadInjector;
 
@@ -35,7 +36,7 @@ final class PageRouterMiddlewareTest extends TestCase
 	{
 		$this->pageRouter           = $this->createMock(PageRouter::class);
 		$this->twigEngine           = $this->createMock(TwigEngine::class);
-		$this->pageMiddlewareRunner = $this->createMock(PageMiddlewareRunner::class);
+		$this->pageMiddlewareRunner = $this->createStub(PageMiddlewareRunner::class);
 		$this->pageInspector        = $this->createMock(PageInspectorRenderer::class);
 		$this->pageReloadInjector   = $this->createMock(PageReloadInjectorRenderer::class);
 
@@ -62,7 +63,7 @@ final class PageRouterMiddlewareTest extends TestCase
 
 	private function loggerFactory(): LoggerFactory
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		return $loggerFactory;
@@ -70,7 +71,7 @@ final class PageRouterMiddlewareTest extends TestCase
 
 	private function createHandler(int $statusCode = 200, string $body = ''): RequestHandlerInterface
 	{
-		$handler  = $this->createMock(RequestHandlerInterface::class);
+		$handler  = $this->createStub(RequestHandlerInterface::class);
 		$response = new Response();
 
 		if ($body !== '') {
@@ -120,7 +121,7 @@ final class PageRouterMiddlewareTest extends TestCase
 			pageData: ['id' => 'about'],
 			params: [],
 		);
-		$this->pageRouter->method('match')->with('/about')->willReturn($match);
+		$this->pageRouter->expects($this->atLeastOnce())->method('match')->with('/about')->willReturn($match);
 		$this->twigEngine->method('render')->willReturn('<html>About</html>');
 
 		$response = $this->middleware->process($request, $handler);
@@ -182,10 +183,10 @@ final class PageRouterMiddlewareTest extends TestCase
 			pageData: ['id' => 'about'],
 			params: [],
 		);
-		$this->pageRouter->method('match')->with('/about')->willReturn($match);
+		$this->pageRouter->expects($this->atLeastOnce())->method('match')->with('/about')->willReturn($match);
 
 		$redirect = (new Response())->withStatus(302)->withHeader('Location', '/about');
-		$runner   = $this->createMock(PageMiddlewareRunner::class);
+		$runner   = $this->createStub(PageMiddlewareRunner::class);
 		$runner->method('run')->willReturn($redirect);
 
 		// A POST must never render a page body.
@@ -266,7 +267,7 @@ final class PageRouterMiddlewareTest extends TestCase
 			params: [],
 		);
 
-		$this->pageRouter->method('match')->with('/about')->willReturn($match);
+		$this->pageRouter->expects($this->atLeastOnce())->method('match')->with('/about')->willReturn($match);
 		$this->twigEngine->method('render')->willReturn('<html><body>About Us</body></html>');
 
 		$response = $this->middleware->process($request, $handler);
@@ -754,7 +755,7 @@ final class PageRouterMiddlewareTest extends TestCase
 			->withHeader('Content-Type', 'text/html; charset=utf-8');
 		$shortCircuit->getBody()->write('<html><body>variant B</body></html>');
 
-		$runner = $this->createMock(PageMiddlewareRunner::class);
+		$runner = $this->createStub(PageMiddlewareRunner::class);
 		$runner->method('run')->willReturn($shortCircuit);
 
 		$inspector = $this->createMock(PageInspectorRenderer::class);
@@ -797,7 +798,7 @@ final class PageRouterMiddlewareTest extends TestCase
 			->withStatus(302)
 			->withHeader('Location', '/new-home');
 
-		$runner = $this->createMock(PageMiddlewareRunner::class);
+		$runner = $this->createStub(PageMiddlewareRunner::class);
 		$runner->method('run')->willReturn($shortCircuit);
 
 		$inspector = $this->createMock(PageInspectorRenderer::class);

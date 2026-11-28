@@ -329,7 +329,7 @@ final class ObjectUrlBuilderTest extends TestCase
 		$schema->required = ['title'];
 
 		$this->schemaFetcher
-			->method('fetchSchema')
+			->expects($this->atLeastOnce())->method('fetchSchema')
 			->with('blog')
 			->willReturn($schema);
 
@@ -346,7 +346,7 @@ final class ObjectUrlBuilderTest extends TestCase
 		$schema->required = ['title'];
 
 		$this->schemaFetcher
-			->method('fetchSchema')
+			->expects($this->atLeastOnce())->method('fetchSchema')
 			->with('blog')
 			->willReturn($schema);
 
@@ -363,7 +363,7 @@ final class ObjectUrlBuilderTest extends TestCase
 		$schema->required = []; // id not in required
 
 		$this->schemaFetcher
-			->method('fetchSchema')
+			->expects($this->atLeastOnce())->method('fetchSchema')
 			->with('blog')
 			->willReturn($schema);
 
@@ -377,7 +377,7 @@ final class ObjectUrlBuilderTest extends TestCase
 	public function testValidateTemplateFieldsHandlesMissingSchema(): void
 	{
 		$this->schemaFetcher
-			->method('fetchSchema')
+			->expects($this->atLeastOnce())->method('fetchSchema')
 			->with('nonexistent')
 			->willThrowException(new \Exception('Schema not found'));
 

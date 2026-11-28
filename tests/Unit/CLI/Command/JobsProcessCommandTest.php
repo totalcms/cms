@@ -37,7 +37,7 @@ function jobsCommandTester(
 ): CommandTester {
 	$remaining = $jobs;
 
-	$runner = test()->createMock(JobRunner::class);
+	$runner = test()->createStub(JobRunner::class);
 	$runner->method('resetStuckJobs')->willReturn($overrides['stuck'] ?? 0);
 	$runner->method('maintenance')->willReturn($overrides['maintenance'] ?? ['pruned' => 0, 'vacuumed' => false]);
 	$runner->method('getQueueStatus')->willReturn($queue);
@@ -64,10 +64,10 @@ function jobsCommandTester(
 		}
 	);
 
-	$container = test()->createMock(Container::class);
+	$container = test()->createStub(Container::class);
 	$container->method('get')->willReturn(new JobQueueDrainer($runner));
 
-	$totalcms         = test()->createMock(TotalCMS::class);
+	$totalcms         = test()->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $systemParent]);
 	$totalcms->method('jobRunner')->willReturn($runner);
 	$totalcms->method('container')->willReturn($container);

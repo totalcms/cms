@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,14 +21,14 @@ final class AdminImageworksActionTest extends TestCase
 {
 	private AdminImageworksAction $action;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer = $this->createMock(TwigRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		$this->action = new AdminImageworksAction($this->renderer, mediaToolAccessAuthOff(), $this->filterRegistry(), $this->extensions());
 	}
@@ -37,7 +38,7 @@ final class AdminImageworksActionTest extends TestCase
 		$config             = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->imageworks = ['presets' => [], 'defaults' => [], 'filters' => []];
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		return new ImageFilterRegistry($config, $loggerFactory);
@@ -115,7 +116,7 @@ final class AdminImageworksActionTest extends TestCase
 	{
 		$config             = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->imageworks = ['presets' => [], 'defaults' => [], 'filters' => ['site-look' => ['label' => 'Site', 'steps' => [['sepia', 0.2]]]]];
-		$loggerFactory      = $this->createMock(LoggerFactory::class);
+		$loggerFactory      = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		$rows = $this->rowsRenderedWith(new ImageFilterRegistry($config, $loggerFactory), $this->extensions());
@@ -126,7 +127,7 @@ final class AdminImageworksActionTest extends TestCase
 
 	public function testRendersImageworksTemplate(): void
 	{
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('template')
@@ -172,7 +173,7 @@ final class AdminImageworksActionTest extends TestCase
 
 	public function testDoesNotRequireUrlData(): void
 	{
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('template')
@@ -190,7 +191,7 @@ final class AdminImageworksActionTest extends TestCase
 
 	public function testReturnsResponseFromRenderer(): void
 	{
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->method('template')->willReturn($expectedResponse);
 
@@ -201,8 +202,8 @@ final class AdminImageworksActionTest extends TestCase
 
 	public function testAcceptsRequestParameter(): void
 	{
-		$request          = $this->createMock(ServerRequestInterface::class);
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$request          = $this->createStub(ServerRequestInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->method('template')->willReturn($expectedResponse);
 
@@ -213,8 +214,8 @@ final class AdminImageworksActionTest extends TestCase
 
 	public function testAcceptsResponseParameter(): void
 	{
-		$response         = $this->createMock(ResponseInterface::class);
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$response         = $this->createStub(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('template')

@@ -16,7 +16,7 @@ use TotalCMS\Support\Config;
 /** @param array<string,mixed> $watermark */
 function renderParamsWith(array $watermark = [], array $imageworks = [], Edition $edition = Edition::PRO): ImageRenderParams
 {
-	$meta = test()->createMock(PropertyMetaResolver::class);
+	$meta = test()->createStub(PropertyMetaResolver::class);
 	$meta->method('resolveSettings')->willReturn($watermark === [] ? [] : ['watermark' => $watermark]);
 
 	$config             = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();

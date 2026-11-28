@@ -20,23 +20,23 @@ use TotalCMS\Support\Config;
  */
 function goldenRssBuilder(array $objects, array $feed = []): RssBuilder
 {
-	$collection         = test()->createMock(CollectionData::class);
+	$collection         = test()->createStub(CollectionData::class);
 	$collection->schema = 'blog';
 	$collection->feed   = ['enabled' => true] + $feed;
 
-	$collections = test()->createMock(CollectionFetcher::class);
+	$collections = test()->createStub(CollectionFetcher::class);
 	$collections->method('fetchCollection')->willReturn($collection);
-	$index = test()->createMock(IndexFilter::class);
+	$index = test()->createStub(IndexFilter::class);
 	$index->method('fetchFilteredIndex')->willReturn($objects);
-	$urls = test()->createMock(ObjectUrlBuilder::class);
+	$urls = test()->createStub(ObjectUrlBuilder::class);
 	$urls->method('buildUrl')->willReturnCallback(static fn (CollectionData $c, array $o): string => $o['id'] === 'broken' ? '' : '/blog/' . $o['id']);
 	$urls->method('hasEmptySegments')->willReturn(false);
 
-	$config         = test()->createMock(Config::class);
+	$config         = test()->createStub(Config::class);
 	$config->domain = 'example.com';
 	$config->method('displayName')->willReturn('Example Site');
 
-	return new RssBuilder($index, $collections, $urls, $config, new FeedWriter($config), test()->createMock(SchemaFetcher::class), new ParsedownMarkdown());
+	return new RssBuilder($index, $collections, $urls, $config, new FeedWriter($config), test()->createStub(SchemaFetcher::class), new ParsedownMarkdown());
 }
 
 function goldenRss(string $xml): string

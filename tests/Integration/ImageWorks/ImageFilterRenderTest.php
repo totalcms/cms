@@ -55,7 +55,7 @@ function filterRenderStack(string $root, array $imageworks = [], ?callable $exte
 	$config->presets    = [];
 
 	$logger        = new FilterRenderLogger();
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn($logger);
 
 	$registry = new ImageFilterRegistry($config, $loggerFactory);
@@ -63,7 +63,7 @@ function filterRenderStack(string $root, array $imageworks = [], ?callable $exte
 		$extend($registry);
 	}
 
-	$fetcher = test()->createMock(PropertyFetcher::class);
+	$fetcher = test()->createStub(PropertyFetcher::class);
 	$fetcher->method('fetchProperty')->willReturn(new ImageData([
 		'name'    => 'photo.jpg',
 		'width'   => 2224,
@@ -72,7 +72,7 @@ function filterRenderStack(string $root, array $imageworks = [], ?callable $exte
 		'palette' => ['#ff0000', '#00ff00'],
 	]));
 
-	$meta = test()->createMock(PropertyMetaResolver::class);
+	$meta = test()->createStub(PropertyMetaResolver::class);
 	$meta->method('resolveSettings')->willReturn([]);
 
 	$textFactory = new TextWatermarkFactory($storage, $config, $loggerFactory);

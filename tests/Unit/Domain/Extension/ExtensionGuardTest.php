@@ -45,7 +45,7 @@ function guardEnv(string $env, bool $preview = false): EnvironmentResolver
  */
 function guardCache(array &$store): CacheManager
 {
-	$cache = test()->createMock(CacheManager::class);
+	$cache = test()->createStub(CacheManager::class);
 
 	$cache->method('getData')->willReturnCallback(
 		function (string $key) use (&$store): mixed {
@@ -83,7 +83,7 @@ function guardStateRepo(array $seed = []): ExtensionStateRepository
 		$files['.system/extensions.json'] = (string)json_encode($payload);
 	}
 
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 
 	$storage->method('fileExists')->willReturnCallback(
 		fn (string $location): bool => isset($files[$location])

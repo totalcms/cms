@@ -18,7 +18,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -29,7 +29,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		// Mock config auth collection
 		$config->auth = ['collection' => 'users'];
@@ -77,7 +77,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -101,7 +101,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -137,7 +137,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 		$config->auth  = ['collection' => 'users'];
 
 		$mockUser = $this->createMock(ObjectData::class);
@@ -156,7 +156,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -172,7 +172,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -193,7 +193,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -218,7 +218,7 @@ final class UserValidationServiceTest extends TestCase
 			'groups' => ['admin'],
 		]);
 
-		$objectFetcher->method('fetchObjectFresh')
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')
 			->with('users', 'super-admin')
 			->willReturn($mockUser);
 
@@ -237,7 +237,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -268,7 +268,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -299,7 +299,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -319,7 +319,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -351,7 +351,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -382,7 +382,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -413,7 +413,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -433,7 +433,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'default-users'];
 
@@ -471,7 +471,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'auth'];
 
@@ -493,7 +493,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'auth'];
 
@@ -503,8 +503,8 @@ final class UserValidationServiceTest extends TestCase
 			'groups' => ['admin'],
 		]);
 
-		$objectFetcher->method('existsObject')->with('auth', 'shared-id')->willReturn(true);
-		$objectFetcher->method('fetchObjectFresh')->with('auth', 'shared-id')->willReturn($mockUser);
+		$objectFetcher->expects($this->atLeastOnce())->method('existsObject')->with('auth', 'shared-id')->willReturn(true);
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')->with('auth', 'shared-id')->willReturn($mockUser);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -515,7 +515,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'auth'];
 
@@ -525,8 +525,8 @@ final class UserValidationServiceTest extends TestCase
 			'groups' => ['editor'],
 		]);
 
-		$objectFetcher->method('existsObject')->with('auth', 'regular-user')->willReturn(true);
-		$objectFetcher->method('fetchObjectFresh')->with('auth', 'regular-user')->willReturn($mockUser);
+		$objectFetcher->expects($this->atLeastOnce())->method('existsObject')->with('auth', 'regular-user')->willReturn(true);
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')->with('auth', 'regular-user')->willReturn($mockUser);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -537,7 +537,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'auth'];
 
@@ -547,8 +547,8 @@ final class UserValidationServiceTest extends TestCase
 			'groups' => ['admin'],
 		]);
 
-		$objectFetcher->method('existsObject')->with('auth', 'shared-id')->willReturn(true);
-		$objectFetcher->method('fetchObjectFresh')->with('auth', 'shared-id')->willReturn($mockUser);
+		$objectFetcher->expects($this->atLeastOnce())->method('existsObject')->with('auth', 'shared-id')->willReturn(true);
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')->with('auth', 'shared-id')->willReturn($mockUser);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -563,7 +563,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -574,8 +574,8 @@ final class UserValidationServiceTest extends TestCase
 			'groups' => ['editor'],
 		]);
 
-		$objectFetcher->method('existsObject')->with('users', 'editor-user')->willReturn(true);
-		$objectFetcher->method('fetchObjectFresh')->with('users', 'editor-user')->willReturn($mockUser);
+		$objectFetcher->expects($this->atLeastOnce())->method('existsObject')->with('users', 'editor-user')->willReturn(true);
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')->with('users', 'editor-user')->willReturn($mockUser);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -588,7 +588,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -598,8 +598,8 @@ final class UserValidationServiceTest extends TestCase
 			'groups' => [],
 		]);
 
-		$objectFetcher->method('existsObject')->with('users', 'groupless-user')->willReturn(true);
-		$objectFetcher->method('fetchObjectFresh')->with('users', 'groupless-user')->willReturn($mockUser);
+		$objectFetcher->expects($this->atLeastOnce())->method('existsObject')->with('users', 'groupless-user')->willReturn(true);
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')->with('users', 'groupless-user')->willReturn($mockUser);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -610,12 +610,12 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
 		// A session may reference a deleted user — "default" must still verify existence.
-		$objectFetcher->method('existsObject')->with('users', 'ghost')->willReturn(false);
+		$objectFetcher->expects($this->atLeastOnce())->method('existsObject')->with('users', 'ghost')->willReturn(false);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -626,7 +626,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -636,8 +636,8 @@ final class UserValidationServiceTest extends TestCase
 			'groups' => ['editor'],
 		]);
 
-		$objectFetcher->method('existsObject')->with('users', 'editor-user')->willReturn(true);
-		$objectFetcher->method('fetchObjectFresh')->with('users', 'editor-user')->willReturn($mockUser);
+		$objectFetcher->expects($this->atLeastOnce())->method('existsObject')->with('users', 'editor-user')->willReturn(true);
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')->with('users', 'editor-user')->willReturn($mockUser);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -649,7 +649,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -659,8 +659,8 @@ final class UserValidationServiceTest extends TestCase
 			'groups' => ['members'],
 		]);
 
-		$objectFetcher->method('existsObject')->with('users', 'member-user')->willReturn(true);
-		$objectFetcher->method('fetchObjectFresh')->with('users', 'member-user')->willReturn($mockUser);
+		$objectFetcher->expects($this->atLeastOnce())->method('existsObject')->with('users', 'member-user')->willReturn(true);
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')->with('users', 'member-user')->willReturn($mockUser);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 
@@ -677,7 +677,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -708,7 +708,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -732,7 +732,7 @@ final class UserValidationServiceTest extends TestCase
 		// — callers can't distinguish "user not there" from "lookup failed".
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
@@ -748,7 +748,7 @@ final class UserValidationServiceTest extends TestCase
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$config        = $this->createMock(Config::class);
+		$config        = $this->createStub(Config::class);
 
 		// Default collection is 'admin' — but caller passes 'members'.
 		$config->auth = ['collection' => 'admin'];
@@ -758,7 +758,7 @@ final class UserValidationServiceTest extends TestCase
 			->with('members', 'email', 'a@b.test')  // ← uses 'members', not the default
 			->willReturn(new Collection([['id' => 'user-1']]));
 
-		$objectFetcher->method('fetchObjectFresh')->willReturn($this->createMock(ObjectData::class));
+		$objectFetcher->method('fetchObjectFresh')->willReturn($this->createStub(ObjectData::class));
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
 

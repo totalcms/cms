@@ -5,6 +5,7 @@ namespace Tests\Security;
 use Odan\Session\PhpSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -25,10 +26,10 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	private CSRFProtectionMiddleware $middleware;
 	private CSRFTokenManager $csrfManager;
 	private PhpSession $session;
-	private MockObject $request;
-	private MockObject $handler;
-	private MockObject $response;
-	private MockObject $apiKeyAuthenticator;
+	private Stub $request;
+	private Stub $handler;
+	private Stub $response;
+	private Stub $apiKeyAuthenticator;
 
 	protected function setUp(): void
 	{
@@ -42,7 +43,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 		$this->session->delete('csrf_token');
 
 		$this->csrfManager          = new CSRFTokenManager($this->session);
-		$this->apiKeyAuthenticator  = $this->createMock(ApiKeyAuthenticator::class);
+		$this->apiKeyAuthenticator  = $this->createStub(ApiKeyAuthenticator::class);
 
 		// Default: no API key header present
 		$this->apiKeyAuthenticator->method('hasApiKeyHeader')->willReturn(false);
@@ -54,9 +55,9 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 		);
 
 		// Create mocks
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->handler  = $this->createMock(RequestHandlerInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->handler  = $this->createStub(RequestHandlerInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		// Default handler behavior
 		$this->handler
@@ -77,7 +78,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testAllowsGetRequests(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('GET');
@@ -90,7 +91,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testAllowsHeadRequests(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('HEAD');
@@ -103,7 +104,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testAllowsOptionsRequests(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('OPTIONS');
@@ -116,7 +117,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testBlocksPostRequestWithoutToken(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -135,7 +136,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	{
 		$token = $this->csrfManager->generateToken();
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -153,7 +154,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	{
 		$this->csrfManager->generateToken(); // Generate valid token but don't use it
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -171,7 +172,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	{
 		$token = $this->csrfManager->generateToken();
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -190,7 +191,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testBlocksPutRequestWithoutToken(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('PUT');
@@ -206,7 +207,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testBlocksDeleteRequestWithoutToken(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('DELETE');
@@ -222,7 +223,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testBlocksPatchRequestWithoutToken(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('PATCH');
@@ -253,7 +254,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	{
 		$token = $this->csrfManager->generateToken();
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		// Create an object with csrf_token property
@@ -273,7 +274,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testHandlesNullParsedBody(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -291,7 +292,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	{
 		$token = $this->csrfManager->generateToken();
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -316,7 +317,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 
 	public function testHandlesEmptyHeaders(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -339,7 +340,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	{
 		$token = $this->csrfManager->generateToken();
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -361,7 +362,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 		$validToken   = $this->csrfManager->generateToken();
 		$invalidToken = 'invalid_token';
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/test');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -382,14 +383,14 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	 */
 	public function testRejectsRequestWithInvalidApiKeyHeader(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/collections/blog/123');
 
 		$this->request->method('getMethod')->willReturn('POST');
 		$this->request->method('getUri')->willReturn($uri);
 
 		// Stub the authenticator: header is present but the key is bogus
-		$this->apiKeyAuthenticator = $this->createMock(ApiKeyAuthenticator::class);
+		$this->apiKeyAuthenticator = $this->createStub(ApiKeyAuthenticator::class);
 		$this->apiKeyAuthenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->apiKeyAuthenticator->method('authenticate')->willReturn(null);
 
@@ -411,7 +412,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 	 */
 	public function testAllowsRequestWithValidApiKeyHeader(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/collections/blog/123');
 
 		$this->request->method('getMethod')->willReturn('POST');
@@ -427,7 +428,7 @@ final class CSRFProtectionMiddlewareTest extends TestCase
 		]);
 
 		// Stub the authenticator: header present and key validates
-		$this->apiKeyAuthenticator = $this->createMock(ApiKeyAuthenticator::class);
+		$this->apiKeyAuthenticator = $this->createStub(ApiKeyAuthenticator::class);
 		$this->apiKeyAuthenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->apiKeyAuthenticator->method('authenticate')->willReturn($apiKeyData);
 

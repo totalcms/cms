@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Object;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,17 +19,17 @@ final class ObjectUpdatePropertyMetaActionTest extends TestCase
 	private ObjectUpdatePropertyMetaAction $action;
 	private MockObject $objectUpdater;
 	private MockObject $renderer;
-	private MockObject $fileFetcher;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $fileFetcher;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->objectUpdater = $this->createMock(ObjectUpdater::class);
 		$this->renderer      = $this->createMock(JsonRenderer::class);
-		$this->fileFetcher   = $this->createMock(FileFetcher::class);
-		$this->request       = $this->createMock(ServerRequestInterface::class);
-		$this->response      = $this->createMock(ResponseInterface::class);
+		$this->fileFetcher   = $this->createStub(FileFetcher::class);
+		$this->request       = $this->createStub(ServerRequestInterface::class);
+		$this->response      = $this->createStub(ResponseInterface::class);
 
 		// Default: paths in these tests are filenames, not directories — so the
 		// action's filesystem dispatch falls through to the existing meta flow.
@@ -51,7 +52,7 @@ final class ObjectUpdatePropertyMetaActionTest extends TestCase
 		$this->request->method('getParsedBody')->willReturn($data);
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->expects($this->once())
 			->method('updateObjectPropertyMeta')
@@ -82,7 +83,7 @@ final class ObjectUpdatePropertyMetaActionTest extends TestCase
 		$this->request->method('getParsedBody')->willReturn($data);
 		$this->request->method('getQueryParams')->willReturn(['path' => 'uploads/2024']);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->expects($this->once())
 			->method('updateObjectPropertyMeta')
@@ -106,7 +107,7 @@ final class ObjectUpdatePropertyMetaActionTest extends TestCase
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->expects($this->once())
 			->method('updateObjectPropertyMeta')
@@ -135,7 +136,7 @@ final class ObjectUpdatePropertyMetaActionTest extends TestCase
 		$this->request->method('getParsedBody')->willReturn($data);
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->expects($this->once())
 			->method('updateObjectPropertyMeta')
@@ -159,7 +160,7 @@ final class ObjectUpdatePropertyMetaActionTest extends TestCase
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->method('updateObjectPropertyMeta')->willReturn($objectData);
 

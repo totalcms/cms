@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Property\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -17,17 +18,17 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
 
 class DepotFolderSaverTest extends TestCase
 {
-	private MockObject $mockStorage;
-	private MockObject $mockPropFetcher;
-	private MockObject $mockObjectPatcher;
-	private MockObject $mockObjectFetcher;
+	private Stub $mockStorage;
+	private Stub $mockPropFetcher;
+	private Stub $mockObjectPatcher;
+	private Stub $mockObjectFetcher;
 
 	protected function setUp(): void
 	{
-		$this->mockStorage       = $this->createMock(PropertyRepository::class);
-		$this->mockPropFetcher   = $this->createMock(PropertyFetcher::class);
-		$this->mockObjectPatcher = $this->createMock(ObjectPatcher::class);
-		$this->mockObjectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->mockStorage       = $this->createStub(PropertyRepository::class);
+		$this->mockPropFetcher   = $this->createStub(PropertyFetcher::class);
+		$this->mockObjectPatcher = $this->createStub(ObjectPatcher::class);
+		$this->mockObjectFetcher = $this->createStub(ObjectFetcher::class);
 	}
 
 	public function testCreatesFolderAtRootLevel(): void

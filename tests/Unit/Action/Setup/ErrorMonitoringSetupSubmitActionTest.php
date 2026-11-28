@@ -43,7 +43,7 @@ final class ErrorMonitoringSetupSubmitActionTest extends TestCase
 			->method('completeStep')
 			->with('error-monitoring');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->redirectRenderer->expects($this->once())
 			->method('redirectFor')
 			->with($this->anything(), 'setup-server-config')
@@ -51,7 +51,7 @@ final class ErrorMonitoringSetupSubmitActionTest extends TestCase
 
 		$result = ($this->action)(
 			$this->createRequest(['sentry' => 'on']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 		);
 
 		$this->assertSame($expected, $result);
@@ -68,9 +68,9 @@ final class ErrorMonitoringSetupSubmitActionTest extends TestCase
 			->with('error-monitoring');
 
 		$this->redirectRenderer->method('redirectFor')
-			->willReturn($this->createMock(ResponseInterface::class));
+			->willReturn($this->createStub(ResponseInterface::class));
 
-		($this->action)($this->createRequest([]), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest([]), $this->createStub(ResponseInterface::class));
 	}
 
 	/**
@@ -78,7 +78,7 @@ final class ErrorMonitoringSetupSubmitActionTest extends TestCase
 	 */
 	private function createRequest(array $body): ServerRequestInterface
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn($body);
 
 		return $request;

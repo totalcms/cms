@@ -107,7 +107,7 @@ final class BuilderReorderActionTest extends TestCase
 	 */
 	private function makeRequest(array $body): ServerRequestInterface
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn($body);
 
 		return $request;

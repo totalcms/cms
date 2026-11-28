@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Visualizer;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
@@ -22,19 +23,19 @@ use TotalCMS\Domain\Visualizer\Service\AccessGroupAnalyzer;
 
 final class AccessGroupAnalyzerTest extends TestCase
 {
-	private CollectionLister&MockObject $collectionLister;
-	private SchemaLister&MockObject $schemaLister;
-	private ExtensionManager&MockObject $extensionManager;
-	private AccessGroupLister&MockObject $accessGroupLister;
-	private McpSchemaResolver&MockObject $mcpSchemaResolver;
+	private CollectionLister&Stub $collectionLister;
+	private SchemaLister&Stub $schemaLister;
+	private ExtensionManager&Stub $extensionManager;
+	private AccessGroupLister&Stub $accessGroupLister;
+	private McpSchemaResolver&Stub $mcpSchemaResolver;
 
 	protected function setUp(): void
 	{
-		$this->collectionLister  = $this->createMock(CollectionLister::class);
-		$this->schemaLister      = $this->createMock(SchemaLister::class);
-		$this->extensionManager  = $this->createMock(ExtensionManager::class);
-		$this->accessGroupLister = $this->createMock(AccessGroupLister::class);
-		$this->mcpSchemaResolver = $this->createMock(McpSchemaResolver::class);
+		$this->collectionLister  = $this->createStub(CollectionLister::class);
+		$this->schemaLister      = $this->createStub(SchemaLister::class);
+		$this->extensionManager  = $this->createStub(ExtensionManager::class);
+		$this->accessGroupLister = $this->createStub(AccessGroupLister::class);
+		$this->mcpSchemaResolver = $this->createStub(McpSchemaResolver::class);
 
 		// Mirror McpSchemaResolver::forCollection()'s real default: mcp.access
 		// defaults to 'admin' (not exposed) when the collection carries none.
@@ -522,9 +523,9 @@ final class AccessGroupAnalyzerTest extends TestCase
 		$ownedAuth->ownerProperty = 'owner';
 
 		$realResolver = new McpSchemaResolver(
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(McpDescriptionResolver::class),
-			$this->createMock(CollectionRepository::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(McpDescriptionResolver::class),
+			$this->createStub(CollectionRepository::class),
 		);
 
 		$this->collectionLister->method('listAllCollections')->willReturn([

@@ -47,11 +47,11 @@ final class CollectionResourceRegistrarTest extends TestCase
 	private function makeRegistrar(array $collections): array
 	{
 		/** @var MockObject&CollectionRepository $repo */
-		$repo = $this->createMock(CollectionRepository::class);
+		$repo = $this->createStub(CollectionRepository::class);
 		$repo->method('listAllCollections')->willReturn($collections);
 
 		/** @var MockObject&McpSchemaResolver $resolver */
-		$resolver = $this->createMock(McpSchemaResolver::class);
+		$resolver = $this->createStub(McpSchemaResolver::class);
 
 		/** @var MockObject&CollectionResource $collectionResource */
 		$collectionResource = $this->createMock(CollectionResource::class);

@@ -43,7 +43,7 @@ final class SecurityHeadersMiddlewareTest extends TestCase
 	{
 		$this->headers = [];
 
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$response->method('withHeader')->willReturnCallback(
 			function (string $name, string $value) use ($response): ResponseInterface {
 				$this->headers[$name] = $value;
@@ -52,11 +52,11 @@ final class SecurityHeadersMiddlewareTest extends TestCase
 			},
 		);
 
-		$handler = $this->createMock(RequestHandlerInterface::class);
+		$handler = $this->createStub(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturn($response);
 
 		(new SecurityHeadersMiddleware())->process(
-			$this->createMock(ServerRequestInterface::class),
+			$this->createStub(ServerRequestInterface::class),
 			$handler,
 		);
 	}

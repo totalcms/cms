@@ -46,7 +46,7 @@ final class ApiKeyAuthMiddlewareTest extends TestCase
 			->with($this->request)
 			->willReturn(false);
 
-		$unauthorizedResponse = $this->createMock(ResponseInterface::class);
+		$unauthorizedResponse = $this->createStub(ResponseInterface::class);
 		$this->responseFactory->expects($this->once())
 			->method('createResponse')
 			->willReturn($this->response);
@@ -56,7 +56,7 @@ final class ApiKeyAuthMiddlewareTest extends TestCase
 			->with(401)
 			->willReturn($unauthorizedResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($unauthorizedResponse, [
@@ -84,7 +84,7 @@ final class ApiKeyAuthMiddlewareTest extends TestCase
 			->with($this->request)
 			->willReturn(null);
 
-		$unauthorizedResponse = $this->createMock(ResponseInterface::class);
+		$unauthorizedResponse = $this->createStub(ResponseInterface::class);
 		$this->responseFactory->expects($this->once())
 			->method('createResponse')
 			->willReturn($this->response);
@@ -94,7 +94,7 @@ final class ApiKeyAuthMiddlewareTest extends TestCase
 			->with(401)
 			->willReturn($unauthorizedResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($unauthorizedResponse, [
@@ -130,13 +130,13 @@ final class ApiKeyAuthMiddlewareTest extends TestCase
 			->with($this->request)
 			->willReturn($apiKeyData);
 
-		$requestWithAttribute = $this->createMock(ServerRequestInterface::class);
+		$requestWithAttribute = $this->createStub(ServerRequestInterface::class);
 		$this->request->expects($this->once())
 			->method('withAttribute')
 			->with('apiKey', $apiKeyData)
 			->willReturn($requestWithAttribute);
 
-		$handlerResponse = $this->createMock(ResponseInterface::class);
+		$handlerResponse = $this->createStub(ResponseInterface::class);
 		$this->handler->expects($this->once())
 			->method('handle')
 			->with($requestWithAttribute)

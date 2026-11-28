@@ -13,7 +13,7 @@ beforeEach(function (): void {
 	file_put_contents($this->root . '/depot/kit/depot/docs/2026/a.pdf', 'pdf');
 	file_put_contents($this->root . '/depot/kit/depot/root.txt', 'txt');
 
-	$config          = test()->createMock(Config::class);
+	$config          = test()->createStub(Config::class);
 	$config->datadir = $this->root;
 	$this->fetcher   = test()->createMock(FileFetcher::class);
 	$this->resolver  = new FilePathResolver($this->fetcher, $config);
@@ -24,7 +24,7 @@ afterEach(function (): void {
 });
 
 test('a file property resolves to its stored file', function (): void {
-	$this->fetcher->method('fetchFile')->with('downloads', 'guide', 'file')->willReturn(new FileData(['name' => 'guide.pdf']));
+	$this->fetcher->expects($this->atLeastOnce())->method('fetchFile')->with('downloads', 'guide', 'file')->willReturn(new FileData(['name' => 'guide.pdf']));
 
 	expect($this->resolver->filePath('guide', ['collection' => 'downloads']))->toBe($this->root . '/downloads/guide/file/guide.pdf');
 });

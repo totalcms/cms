@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Content;
 use Illuminate\Support\Collection;
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -25,19 +26,19 @@ use TotalCMS\Domain\Twig\Markdown\TiptapToMarkdownConverter;
 
 final class GetObjectToolTest extends TestCase
 {
-	private MockObject $objects;
-	private MockObject $collections;
+	private Stub $objects;
+	private Stub $collections;
 	private MockObject $urls;
-	private MockObject $resolver;
+	private Stub $resolver;
 	private PersonaContext $persona;
 	private GetObjectTool $tool;
 
 	protected function setUp(): void
 	{
-		$this->objects     = $this->createMock(ObjectFetcher::class);
-		$this->collections = $this->createMock(CollectionFetcher::class);
+		$this->objects     = $this->createStub(ObjectFetcher::class);
+		$this->collections = $this->createStub(CollectionFetcher::class);
 		$this->urls        = $this->createMock(ObjectUrlBuilder::class);
-		$this->resolver    = $this->createMock(McpSchemaResolver::class);
+		$this->resolver    = $this->createStub(McpSchemaResolver::class);
 		// PersonaContext (Task 10b) needs CollectionFetcher + McpSchemaResolver
 		// to resolve canReadCollection()'s mcp.access:'public' carve-out. Every
 		// call site in GetObjectTool passes the already-fetched CollectionData,

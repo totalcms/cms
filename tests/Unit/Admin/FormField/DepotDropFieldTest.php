@@ -7,7 +7,7 @@ use TotalCMS\Domain\Security\BotProtection;
 
 describe('DepotDropField', function (): void {
 	beforeEach(function (): void {
-		$this->form     = $this->createMock(TotalForm::class);
+		$this->form     = $this->createStub(TotalForm::class);
 		$this->form->id = 'test-id';
 
 		// createMock() stubs t() to return '', which is not how the real method
@@ -229,7 +229,7 @@ describe('DepotDropField', function (): void {
 		$anonymous = (new DepotDropField($this->form, 'files', settings: ['publicUpload' => $publicUpload]))->build();
 
 		// Signed in: no grant, but the same property settings.
-		$form     = $this->createMock(TotalForm::class);
+		$form     = $this->createStub(TotalForm::class);
 		$form->id = 'test-id';
 		$form->method('t')->willReturnCallback(static fn (string $key, string $default = ''): string => $default !== '' ? $default : $key);
 		$signedIn = (new DepotDropField($form, 'files', settings: ['publicUpload' => $publicUpload, 'comments' => true]))->build();

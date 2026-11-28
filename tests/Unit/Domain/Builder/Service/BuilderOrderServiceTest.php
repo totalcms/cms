@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Builder\Service;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Repository\BuilderOrderRepository;
 use TotalCMS\Domain\Builder\Service\BuilderOrderService;
@@ -18,7 +19,7 @@ final class BuilderOrderServiceTest extends TestCase
 {
 	private string $tmpDir;
 	private StorageFilesystemAdapter $adapter;
-	private IndexReader&MockObject $indexReader;
+	private IndexReader&Stub $indexReader;
 	private BuilderOrderService $service;
 
 	protected function setUp(): void
@@ -29,7 +30,7 @@ final class BuilderOrderServiceTest extends TestCase
 
 		$flysystem         = new Filesystem(new LocalFilesystemAdapter($this->tmpDir));
 		$this->adapter     = new StorageFilesystemAdapter($flysystem);
-		$this->indexReader = $this->createMock(IndexReader::class);
+		$this->indexReader = $this->createStub(IndexReader::class);
 		$this->service     = new BuilderOrderService(
 			new BuilderOrderRepository($this->adapter),
 			$this->indexReader,

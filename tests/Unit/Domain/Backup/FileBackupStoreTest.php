@@ -648,7 +648,7 @@ describe('FileBackupStore', function (): void {
 		});
 
 		test('a storage failure is logged and swallowed: history must never fail the save it rides on', function (): void {
-			$broken = $this->createMock(StorageAdapterInterface::class);
+			$broken = $this->createStub(StorageAdapterInterface::class);
 			$broken->method('fileExists')->willReturn(false);
 			$broken->method('directoryExists')->willReturn(true);
 			$broken->method('listFiles')->willThrowException(new RuntimeException('disk gone'));

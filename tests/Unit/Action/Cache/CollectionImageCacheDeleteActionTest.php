@@ -37,7 +37,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 		$statsBefore = ['cached_files' => 50, 'total_size_mb' => 12.5];
 		$statsAfter  = ['cached_files' => 0, 'total_size_mb' => 0.0];
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn([]);
 
 		$this->imageCacheService->expects($this->exactly(2))
@@ -50,7 +50,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 			->with($collection)
 			->willReturn(true);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -71,14 +71,14 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 	{
 		$collection = 'gallery';
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn([]);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
 			->willReturn(['cached_files' => 0, 'total_size_mb' => 0.0]);
 		$this->imageCacheService->method('clearCollectionImageCache')->willReturn(false);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		$result = ($this->action)($this->request, $this->response);
@@ -91,14 +91,14 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 	{
 		$collection = 'images';
 
-		$this->request->method('getAttribute')->with('collection')->willReturn(null);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn(null);
 		$this->request->method('getParsedBody')->willReturn(['collection' => $collection]);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
 			->willReturn(['cached_files' => 0, 'total_size_mb' => 0.0]);
 		$this->imageCacheService->method('clearCollectionImageCache')->willReturn(false);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		$result = ($this->action)($this->request, $this->response);
@@ -109,16 +109,16 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 
 	public function testReturns400WhenCollectionMissing(): void
 	{
-		$this->request->method('getAttribute')->with('collection')->willReturn(null);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn(null);
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$errorResponse = $this->createMock(ResponseInterface::class);
+		$errorResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(400)
 			->willReturn($errorResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -135,16 +135,16 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 
 	public function testReturns400WhenCollectionEmpty(): void
 	{
-		$this->request->method('getAttribute')->with('collection')->willReturn('');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('');
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$errorResponse = $this->createMock(ResponseInterface::class);
+		$errorResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(400)
 			->willReturn($errorResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with($errorResponse, $this->arrayHasKey('error'))
@@ -159,7 +159,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 	{
 		$collection = 'products';
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn([]);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
@@ -170,13 +170,13 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 			->with($collection)
 			->willThrowException(new \RuntimeException('Permission denied'));
 
-		$errorResponse = $this->createMock(ResponseInterface::class);
+		$errorResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(500)
 			->willReturn($errorResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -194,17 +194,17 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 
 	public function testReturns400ForACollectionNameThatLeavesTheDataDir(): void
 	{
-		$this->request->method('getAttribute')->with('collection')->willReturn(null);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn(null);
 		$this->request->method('getParsedBody')->willReturn(['collection' => '../../..']);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
 			->willThrowException(new \InvalidArgumentException('Invalid collection: ../../..'));
 		$this->imageCacheService->expects($this->never())->method('clearCollectionImageCache');
 
-		$errorResponse = $this->createMock(ResponseInterface::class);
+		$errorResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())->method('withStatus')->with(400)->willReturn($errorResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())->method('json')
 			->with($errorResponse, ['error' => 'Invalid collection: ../../..'])
 			->willReturn($jsonResponse);
@@ -216,7 +216,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 	{
 		$collection = 'products';
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn([]);
 
 		$this->imageCacheService->expects($this->once())
@@ -224,13 +224,13 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 			->with($collection)
 			->willThrowException(new \RuntimeException('Directory not accessible'));
 
-		$errorResponse = $this->createMock(ResponseInterface::class);
+		$errorResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(500)
 			->willReturn($errorResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with($errorResponse, $this->arrayHasKey('error'))
@@ -247,7 +247,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 		$statsBefore = ['cached_files' => 100, 'total_size_mb' => 25.0];
 		$statsAfter  = ['cached_files' => 0, 'total_size_mb' => 0.0];
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn([]);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
@@ -255,7 +255,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 
 		$this->imageCacheService->method('clearCollectionImageCache')->willReturn(true);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -278,7 +278,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 		$statsBefore = ['cached_files' => 75, 'total_size_mb' => 18.5];
 		$statsAfter  = ['cached_files' => 0, 'total_size_mb' => 0.0];
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn([]);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
@@ -286,7 +286,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 
 		$this->imageCacheService->method('clearCollectionImageCache')->willReturn(true);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -307,7 +307,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 		$collection = 'empty';
 		$stats      = ['cached_files' => 0, 'total_size_mb' => 0.0];
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn([]);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
@@ -315,7 +315,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 
 		$this->imageCacheService->method('clearCollectionImageCache')->willReturn(false);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -335,7 +335,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 	{
 		$collection = 'products';
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn([]);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
@@ -343,7 +343,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 
 		$this->imageCacheService->method('clearCollectionImageCache')->willReturn(false);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -362,7 +362,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 	{
 		$collection = 'test';
 
-		$this->request->method('getAttribute')->with('collection')->willReturn($collection);
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn($collection);
 		$this->request->method('getParsedBody')->willReturn(null);
 
 		$this->imageCacheService->method('getCollectionImageCacheStats')
@@ -370,7 +370,7 @@ final class CollectionImageCacheDeleteActionTest extends TestCase
 
 		$this->imageCacheService->method('clearCollectionImageCache')->willReturn(false);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		// Should not throw exception with null parsed body

@@ -17,7 +17,7 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
  */
 function fragmentRenderer(bool $canTemplates): FragmentRenderer
 {
-	$editions = test()->createMock(EditionFeatureService::class);
+	$editions = test()->createStub(EditionFeatureService::class);
 	$editions->method('can')->willReturn($canTemplates);
 
 	return new FragmentRenderer((new ReflectionClass(TwigEngine::class))->newInstanceWithoutConstructor(), $editions);

@@ -45,20 +45,20 @@ use TotalCMS\Support\Config;
 describe('ExtensionAdminAccessMiddleware', function (): void {
 	beforeEach(function (): void {
 		$this->accessControl     = $this->createMock(AccessControlService::class);
-		$this->session           = $this->createMock(SessionInterface::class);
-		$this->jsonRenderer      = $this->createMock(JsonRenderer::class);
-		$this->twigRenderer      = $this->createMock(TwigRenderer::class);
-		$this->responseFactory   = $this->createMock(ResponseFactoryInterface::class);
+		$this->session           = $this->createStub(SessionInterface::class);
+		$this->jsonRenderer      = $this->createStub(JsonRenderer::class);
+		$this->twigRenderer      = $this->createStub(TwigRenderer::class);
+		$this->responseFactory   = $this->createStub(ResponseFactoryInterface::class);
 		$this->config            = Config::init();
-		$this->operationDetector = $this->createMock(OperationDetector::class);
-		$this->loggerFactory     = $this->createMock(LoggerFactory::class);
+		$this->operationDetector = $this->createStub(OperationDetector::class);
+		$this->loggerFactory     = $this->createStub(LoggerFactory::class);
 		// OAuthActivityLogger is final readonly — construct a real instance
 		// backed by a NullLogger instead of createMock().
 		$this->oauthActivityLogger = new OAuthActivityLogger(new NullLogger());
 		$this->extensionManager    = $this->createMock(ExtensionManager::class);
 
 		$this->handler             = $this->createMock(RequestHandlerInterface::class);
-		$this->passthroughResponse = $this->createMock(ResponseInterface::class);
+		$this->passthroughResponse = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($this->passthroughResponse);
 
 		$this->config->auth  = ['enable' => true, 'collection' => 'auth'];
@@ -86,17 +86,17 @@ describe('ExtensionAdminAccessMiddleware', function (): void {
 
 		// Request for /admin/ext/test-vendor/hello-world/{path} with route args
 		$this->requestFor = function (string $path = 'dashboard'): ServerRequestInterface {
-			$uri = $this->createMock(UriInterface::class);
+			$uri = $this->createStub(UriInterface::class);
 			$uri->method('getPath')->willReturn("/admin/ext/test-vendor/hello-world/{$path}");
 
-			$route = $this->createMock(RouteInterface::class);
+			$route = $this->createStub(RouteInterface::class);
 			$route->method('getArguments')->willReturn([
 				'vendor' => 'test-vendor',
 				'name'   => 'hello-world',
 				'path'   => $path,
 			]);
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('withAttribute')->willReturnSelf();
 			$request->method('getUri')->willReturn($uri);
 			$request->method('getMethod')->willReturn('GET');
@@ -121,7 +121,7 @@ describe('ExtensionAdminAccessMiddleware', function (): void {
 
 	test('denies a non-admin on a default (admin) extension route', function (): void {
 		$this->accessControl->method('authorityOf')->willReturn(new UserAuthority(isAdmin: false, groups: []));
-		$this->extensionManager->method('matchExtensionAdminRoute')
+		$this->extensionManager->expects($this->atLeastOnce())->method('matchExtensionAdminRoute')
 			->with('test-vendor/hello-world', 'GET', '/dashboard')
 			->willReturn(new ExtensionRoute(handler: fn (): null => null, permission: 'admin'));
 
@@ -134,10 +134,10 @@ describe('ExtensionAdminAccessMiddleware', function (): void {
 	});
 
 	test('allows a non-admin on a permission-any extension route when their group grants the extension', function (): void {
-		$this->extensionManager->method('matchExtensionAdminRoute')
+		$this->extensionManager->expects($this->atLeastOnce())->method('matchExtensionAdminRoute')
 			->with('test-vendor/hello-world', 'GET', '/everyone')
 			->willReturn(new ExtensionRoute(handler: fn (): null => null, permission: 'any'));
-		$this->accessControl->method('authorityOf')->with('regular-user')->willReturn(new UserAuthority(isAdmin: false, groups: [
+		$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('regular-user')->willReturn(new UserAuthority(isAdmin: false, groups: [
 			new AccessGroupData(['id' => 'ext', 'permissions' => ['extensions' => ['all' => false, 'allowed' => ['test-vendor/hello-world']]]]),
 		]));
 

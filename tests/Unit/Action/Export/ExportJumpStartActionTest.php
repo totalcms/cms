@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Export;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,13 +18,13 @@ final class ExportJumpStartActionTest extends TestCase
 {
 	private ExportJumpStartAction $action;
 	private MockObject $jumpStartExporter;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->jumpStartExporter = $this->createMock(JumpStartExporter::class);
-		$this->request           = $this->createMock(ServerRequestInterface::class);
+		$this->request           = $this->createStub(ServerRequestInterface::class);
 		$this->response          = $this->createMock(ResponseInterface::class);
 
 		// Config requires a full settings array; reflection sidesteps that.
@@ -41,7 +42,7 @@ final class ExportJumpStartActionTest extends TestCase
 	{
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->expects($this->once())
@@ -72,7 +73,7 @@ final class ExportJumpStartActionTest extends TestCase
 			->method('setMetadata')
 			->with('My Project', 'Test project description');
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->method('exportCurrentData')->willReturn($jumpStartData);
@@ -91,7 +92,7 @@ final class ExportJumpStartActionTest extends TestCase
 			->method('setMetadata')
 			->with('', '');
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->method('exportCurrentData')->willReturn($jumpStartData);
@@ -106,7 +107,7 @@ final class ExportJumpStartActionTest extends TestCase
 	{
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->method('exportCurrentData')->willReturn($jumpStartData);
@@ -125,7 +126,7 @@ final class ExportJumpStartActionTest extends TestCase
 			'name' => 'My Project',
 		]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->method('exportCurrentData')->willReturn($jumpStartData);
@@ -149,7 +150,7 @@ final class ExportJumpStartActionTest extends TestCase
 	{
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->method('exportCurrentData')->willReturn($jumpStartData);
@@ -183,7 +184,7 @@ final class ExportJumpStartActionTest extends TestCase
 
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->method('exportCurrentData')->willReturn($jumpStartData);
@@ -208,14 +209,14 @@ final class ExportJumpStartActionTest extends TestCase
 	{
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->method('exportCurrentData')->willReturn($jumpStartData);
 
 		$this->response->method('withHeader')->willReturnSelf();
 
-		$responseWithBody = $this->createMock(ResponseInterface::class);
+		$responseWithBody = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withBody')
 			->with($this->isInstanceOf(StreamInterface::class))
@@ -235,7 +236,7 @@ final class ExportJumpStartActionTest extends TestCase
 			'include'     => ['objects'], // templates absent
 		]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$captured = null;
@@ -264,7 +265,7 @@ final class ExportJumpStartActionTest extends TestCase
 	{
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->expects($this->once())

@@ -61,7 +61,7 @@ beforeEach(function (): void {
 		throw new RuntimeException("No snapshot names {$file}");
 	};
 
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('collectionFetcher')->willReturn($this->c->get(CollectionFetcher::class));
 	$totalcms->method('objectFetcher')->willReturn($this->c->get(ObjectFetcher::class));
 	$totalcms->method('backupStore')->willReturn($this->c->get(BackupStore::class));

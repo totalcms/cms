@@ -41,7 +41,7 @@ final class AdminTwigAdapterTemplatesTest extends TestCase
 
 	private function makePaths(): BuilderTemplatePaths
 	{
-		$config          = $this->createMock(Config::class);
+		$config          = $this->createStub(Config::class);
 		$config->root    = $this->tmpRoot . '/project';
 		$config->datadir = $this->tmpRoot . '/tcms-data';
 		$config->builder = [];
@@ -61,7 +61,7 @@ final class AdminTwigAdapterTemplatesTest extends TestCase
 
 	public function testTemplatesGitManagedReflectsResolver(): void
 	{
-		$lister = $this->createMock(TemplateLister::class);
+		$lister = $this->createStub(TemplateLister::class);
 
 		$adminFirst = $this->makeAdapter($this->makePaths(), $lister);
 		$this->assertFalse($adminFirst->templatesGitManaged());
@@ -73,7 +73,7 @@ final class AdminTwigAdapterTemplatesTest extends TestCase
 
 	public function testTemplatesLockedReflectsResolver(): void
 	{
-		$lister = $this->createMock(TemplateLister::class);
+		$lister = $this->createStub(TemplateLister::class);
 
 		$unlocked = $this->makeAdapter($this->makePaths(), $lister);
 		$this->assertFalse($unlocked->templatesLocked());
@@ -88,7 +88,7 @@ final class AdminTwigAdapterTemplatesTest extends TestCase
 	{
 		file_put_contents($this->tmpRoot . '/tcms-data/builder/pages/about.twig', '<h1>about</h1>');
 
-		$lister = $this->createMock(TemplateLister::class);
+		$lister = $this->createStub(TemplateLister::class);
 		$lister->method('listBuilderTemplates')->willReturn(['pages/about']);
 
 		$adapter = $this->makeAdapter($this->makePaths(), $lister);

@@ -19,7 +19,7 @@ beforeEach(function (): void {
 	// The command only ever reaches the container through the TotalCMS facade,
 	// so a partial double wired to the REAL container gives the command real
 	// services (this is a feature test — collections land on disk).
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 	$totalcms->method('collectionFetcher')->willReturn($container->get(CollectionFetcher::class));
 	$totalcms->method('schemaFetcher')->willReturn($container->get(SchemaFetcher::class));

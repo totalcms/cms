@@ -14,17 +14,17 @@ use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
 	// Default: license allows RSS Import. Individual tests override.
-	$editionFeatures = $this->createMock(EditionFeatureService::class);
+	$editionFeatures = $this->createStub(EditionFeatureService::class);
 	$editionFeatures->method('can')->willReturnCallback(
 		fn (EditionFeature $f): bool => $f === EditionFeature::RSS_IMPORT,
 	);
 	$this->totalcms->method('editionFeatures')->willReturn($editionFeatures);
 
 	// Default: target collection exists.
-	$collectionFetcher = $this->createMock(CollectionFetcher::class);
+	$collectionFetcher = $this->createStub(CollectionFetcher::class);
 	$collectionFetcher->method('collectionExists')->willReturnCallback(
 		fn (string $id): bool => $id === 'blog',
 	);
@@ -176,8 +176,8 @@ it('returns an error for a nonexistent collection', function (): void {
 
 it('refuses to run on a license edition without RSS Import', function (): void {
 	// Override the beforeEach license stub with a no-RSS license.
-	$totalcms = $this->createMock(TotalCMS::class);
-	$blocked  = $this->createMock(EditionFeatureService::class);
+	$totalcms = $this->createStub(TotalCMS::class);
+	$blocked  = $this->createStub(EditionFeatureService::class);
 	$blocked->method('can')->willReturn(false);
 	$totalcms->method('editionFeatures')->willReturn($blocked);
 

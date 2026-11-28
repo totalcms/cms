@@ -42,12 +42,12 @@ function checkCommandTester(object $test, array $overrides = [], ?SecurityReport
 			'getConfig'                  => ['datadir' => '/srv/tcms-data', 'smtp' => ['password' => '********']],
 		], $overrides);
 
-		$checker = $this->createMock(ServerChecker::class);
+		$checker = $this->createStub(ServerChecker::class);
 		foreach ($results as $method => $value) {
 			$checker->method($method)->willReturn($value);
 		}
 
-		$auditor = $this->createMock(SecurityAuditor::class);
+		$auditor = $this->createStub(SecurityAuditor::class);
 		$auditor->method('audit')->willReturn($report ?? new SecurityReport([
 			SecurityFinding::ok('https', 'HTTPS in use'),
 		], '2026-10-31T10:00:00+00:00'));
@@ -56,14 +56,14 @@ function checkCommandTester(object $test, array $overrides = [], ?SecurityReport
 		mkdir($dir . '/.system', 0777, true);
 		$store = new SecurityReportStore(new AtomicJsonStore(new StorageFilesystemAdapter(new Filesystem(new LocalFilesystemAdapter($dir))), $dir, new NullLogger()));
 
-		$container = $this->createMock(Container::class);
+		$container = $this->createStub(Container::class);
 		$container->method('get')->willReturnMap([
 			[ServerChecker::class, $checker],
 			[SecurityAuditor::class, $auditor],
 			[SecurityReportStore::class, $store],
 		]);
 
-		$totalcms         = $this->createMock(TotalCMS::class);
+		$totalcms         = $this->createStub(TotalCMS::class);
 		$totalcms->config = createTestConfig(['domain' => $domain]);
 		$totalcms->method('container')->willReturn($container);
 

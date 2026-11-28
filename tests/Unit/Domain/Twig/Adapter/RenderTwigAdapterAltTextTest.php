@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Twig\Adapter;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -31,30 +32,30 @@ use TotalCMS\Support\Config;
 final class RenderTwigAdapterAltTextTest extends TestCase
 {
 	private MockObject&DataTwigAdapter $data;
-	private MockObject&MediaTwigAdapter $media;
+	private Stub&MediaTwigAdapter $media;
 	private RenderTwigAdapter $adapter;
 
 	protected function setUp(): void
 	{
 		$this->data  = $this->createMock(DataTwigAdapter::class);
-		$this->media = $this->createMock(MediaTwigAdapter::class);
+		$this->media = $this->createStub(MediaTwigAdapter::class);
 
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '';
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$this->adapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
+			$this->createStub(HtmxRenderer::class),
 			$config,
 			$this->data,
 			$this->media,
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 	}

@@ -39,7 +39,7 @@ final class MediaTwigAdapterCacheTest extends TestCase
 	 */
 	private function objectReturning(array $data): ObjectData
 	{
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArray')->willReturn($data);
 		$object->method('toArrayWithoutPasswords')->willReturn($data);
 
@@ -48,13 +48,13 @@ final class MediaTwigAdapterCacheTest extends TestCase
 
 	private function adapter(ObjectFetcher $fetcher): MediaTwigAdapter
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		// Config has public defaults; skip the constructor rather than mocking it.
 		$config = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 
-		return new MediaTwigAdapter($fetcher, $config, $this->createMock(ImageGenerator::class), $loggerFactory);
+		return new MediaTwigAdapter($fetcher, $config, $this->createStub(ImageGenerator::class), $loggerFactory);
 	}
 
 	public function testRepeatedLookupsForTheSameObjectFetchOnlyOnce(): void

@@ -28,7 +28,7 @@ function removerHarness(?string $bundledDir = null): array
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = $datadir;
 
-	$validator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$validator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 	$discovery = new ExtensionDiscovery(
 		$config,
 		$validator,

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin\ApiKey;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,14 +16,14 @@ final class ApiKeyDeleteActionTest extends TestCase
 	private ApiKeyDeleteAction $action;
 	private MockObject $apiKeyDeleter;
 	private MockObject $jsonRenderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->apiKeyDeleter = $this->createMock(ApiKeyDeleter::class);
 		$this->jsonRenderer  = $this->createMock(JsonRenderer::class);
-		$this->request       = $this->createMock(ServerRequestInterface::class);
+		$this->request       = $this->createStub(ServerRequestInterface::class);
 		$this->response      = $this->createMock(ResponseInterface::class);
 
 		$this->action = new ApiKeyDeleteAction(
@@ -40,7 +41,7 @@ final class ApiKeyDeleteActionTest extends TestCase
 			->with('test-key-id')
 			->willReturn(true);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($this->response, [
@@ -63,13 +64,13 @@ final class ApiKeyDeleteActionTest extends TestCase
 			->with('nonexistent-key')
 			->willReturn(false);
 
-		$notFoundResponse = $this->createMock(ResponseInterface::class);
+		$notFoundResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(404)
 			->willReturn($notFoundResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($notFoundResponse, [
@@ -91,13 +92,13 @@ final class ApiKeyDeleteActionTest extends TestCase
 		$this->apiKeyDeleter->expects($this->never())
 			->method('deleteKey');
 
-		$badRequestResponse = $this->createMock(ResponseInterface::class);
+		$badRequestResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(400)
 			->willReturn($badRequestResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($badRequestResponse, [
@@ -119,13 +120,13 @@ final class ApiKeyDeleteActionTest extends TestCase
 		$this->apiKeyDeleter->expects($this->never())
 			->method('deleteKey');
 
-		$badRequestResponse = $this->createMock(ResponseInterface::class);
+		$badRequestResponse = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(400)
 			->willReturn($badRequestResponse);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($badRequestResponse, [
@@ -149,7 +150,7 @@ final class ApiKeyDeleteActionTest extends TestCase
 			->with('key-with-dashes-and_underscores_123')
 			->willReturn(true);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($this->response, $this->callback(fn ($data): bool => $data['success'] === true && $data['message'] === 'API key deleted successfully'))

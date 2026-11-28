@@ -41,10 +41,10 @@ final class CollectionMcpToolsRoundTripTest extends TestCase
 
 		// SchemaValidator and CacheManager are mocked — we only care about
 		// serialize→write→read→deserialize fidelity, not schema compliance.
-		$validator = $this->createMock(SchemaValidator::class);
+		$validator = $this->createStub(SchemaValidator::class);
 		$validator->method('validateSchema')->willReturn(true);
 
-		$cache = $this->createMock(CacheManager::class);
+		$cache = $this->createStub(CacheManager::class);
 		$cache->method('getComputedData')->willReturn(null);
 		$cache->method('storeComputedData')->willReturn(true);
 		$cache->method('clearComputedData')->willReturn(true);
@@ -56,7 +56,7 @@ final class CollectionMcpToolsRoundTripTest extends TestCase
 			$this->factory,
 			$validator,
 			$cache,
-			$this->createMock(IndexRepository::class),
+			$this->createStub(IndexRepository::class),
 			new FileLock($this->tmpRoot),
 		);
 	}

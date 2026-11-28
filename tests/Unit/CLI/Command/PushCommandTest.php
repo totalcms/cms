@@ -17,7 +17,7 @@ use TotalCMS\TotalCMS;
 require_once __DIR__ . '/helpers.php';
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
 	$this->tmpDir = sys_get_temp_dir() . '/tcms-push-test-' . uniqid();
 	mkdir($this->tmpDir . '/.system', 0755, true);
@@ -97,7 +97,7 @@ it('errors when sync not configured', function (): void {
 });
 
 it('reports nothing to push when empty', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -120,7 +120,7 @@ it('reports nothing to push when empty', function (): void {
 });
 
 it('passes schema filter to exporter on dry-run', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	// syncableTemplateFilter must pass through (narrowing-only in production;
@@ -148,7 +148,7 @@ it('passes schema filter to exporter on dry-run', function (): void {
 });
 
 it('passes template filter to exporter on dry-run', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	// See the schema-filter test above for why syncService is stubbed.
@@ -174,7 +174,7 @@ it('passes template filter to exporter on dry-run', function (): void {
 });
 
 it('maps feature flags onto the collections filter', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	// A fresh totalcms/syncService/exporter mock trio, per the pattern above
@@ -211,7 +211,7 @@ it('maps feature flags onto the collections filter', function (): void {
 });
 
 it('narrows a feature flag to specific object ids', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -244,7 +244,7 @@ it('narrows a feature flag to specific object ids', function (): void {
 });
 
 it('sends --collections to the collection SETTINGS filter', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -283,7 +283,7 @@ it('offers every feature flag', function (string $flag): void {
 })->with(array_keys(SyncableCollections::FEATURE_FLAGS));
 
 it('parses a bare --objects collection as all objects', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -310,7 +310,7 @@ it('parses a bare --objects collection as all objects', function (): void {
 });
 
 it('parses collection:id,id into an object id filter', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -337,7 +337,7 @@ it('parses collection:id,id into an object id filter', function (): void {
 });
 
 it('accepts --objects more than once', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -388,7 +388,7 @@ it('refuses to seed binary-only collections with an explanation', function (): v
 });
 
 it('widens a bare mention over a previous id list for the same collection', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -415,7 +415,7 @@ it('widens a bare mention over a previous id list for the same collection', func
 });
 
 it('keeps a bare mention recorded first from being narrowed by a later id list', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -446,7 +446,7 @@ it('keeps a bare mention recorded first from being narrowed by a later id list',
 });
 
 it('merges id lists for the same collection across repeats', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -473,7 +473,7 @@ it('merges id lists for the same collection across repeats', function (): void {
 });
 
 it('passes the seed filter and overwrite=false to push() on a real push', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -503,7 +503,7 @@ it('passes the seed filter and overwrite=false to push() on a real push', functi
 });
 
 it('passes overwrite=true to push() when --overwrite is given', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -539,7 +539,7 @@ it('refuses --objects --overwrite without --force in an interactive run', functi
 	// it unreachable from a terminal, so a plain `tcms push --objects=blog
 	// --overwrite` clobbered production with nothing asked of it, while the
 	// docs promised it would refuse.
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -559,7 +559,7 @@ it('refuses --objects --overwrite without --force in an interactive run', functi
 });
 
 it('lets --objects --overwrite through in an interactive run with --force', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -583,7 +583,7 @@ it('does not trip the guard when --overwrite is given without --objects', functi
 	// Without a seed filter --overwrite changes nothing — the payload upserts
 	// through /api/sync/import either way — so blocking a CI script that
 	// passes it defensively helps nobody.
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -614,7 +614,7 @@ it('does not trip the guard when --overwrite is given without --objects', functi
 });
 
 it('refuses --overwrite in a non-interactive run without --force', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -633,7 +633,7 @@ it('refuses --overwrite in a non-interactive run without --force', function (): 
 });
 
 it('lets --overwrite through in a non-interactive run with --force', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -654,7 +654,7 @@ it('lets --overwrite through in a non-interactive run with --force', function ()
 });
 
 it('lets --overwrite through in a non-interactive run with --dry-run', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$syncService = $this->createMock(SyncService::class);
@@ -680,7 +680,7 @@ it('lets --overwrite through in a non-interactive run with --dry-run', function 
 });
 
 it('shows the seed manifest in dry-run output when the diff succeeds', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	$emptyDiff = ['schemas' => [], 'templates' => [], 'objects' => [], 'collections' => []];

@@ -260,7 +260,7 @@ final class SearchServiceTest extends TestCase
 		$collection = (new \ReflectionClass(CollectionData::class))->newInstanceWithoutConstructor();
 		(new \ReflectionProperty($collection, 'mcp'))->setValue($collection, $mcp);
 
-		$fetcher->method('fetchCollection')
+		$fetcher->expects($this->atLeastOnce())->method('fetchCollection')
 			->with($collectionId)
 			->willReturn($collection);
 

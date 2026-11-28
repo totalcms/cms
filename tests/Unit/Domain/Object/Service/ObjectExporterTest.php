@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Object\Service;
 
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexFilter;
@@ -64,22 +64,22 @@ function objectExporterConfig(array $locales = []): Config
  *
  * @return array{
  *     exporter: ObjectExporter,
- *     storage: IndexRepository&MockObject,
- *     objects: ObjectFetcher&MockObject,
- *     schemas: SchemaFetcher&MockObject,
- *     filter: IndexFilter&MockObject,
+ *     storage: IndexRepository&Stub,
+ *     objects: ObjectFetcher&Stub,
+ *     schemas: SchemaFetcher&Stub,
+ *     filter: IndexFilter&Stub,
  *     config: Config
  * }
  */
 function objectExporterHarness(?Config $config = null): array
 {
 	$storage = test()->createMock(IndexRepository::class);
-	$objects = test()->createMock(ObjectFetcher::class);
-	$schemas = test()->createMock(SchemaFetcher::class);
-	$filter  = test()->createMock(IndexFilter::class);
+	$objects = test()->createStub(ObjectFetcher::class);
+	$schemas = test()->createStub(SchemaFetcher::class);
+	$filter  = test()->createStub(IndexFilter::class);
 	$config ??= objectExporterConfig();
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return [
@@ -100,7 +100,7 @@ function objectExporterHarness(?Config $config = null): array
  *
  * @param array<string,ObjectData|\Throwable> $map
  */
-function objectExporterMapObjects(MockObject $fetcher, array $map): void
+function objectExporterMapObjects(Stub $fetcher, array $map): void
 {
 	$fetcher->method('fetchObject')->willReturnCallback(
 		static function (string $collection, string $id) use ($map): ObjectData {

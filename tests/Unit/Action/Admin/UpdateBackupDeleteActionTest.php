@@ -26,7 +26,7 @@ final class UpdateBackupDeleteActionTest extends TestCase
 			->willReturn($response);
 
 		$action = new UpdateBackupDeleteAction($renderer, $applier);
-		$action($this->createMock(ServerRequestInterface::class), $response);
+		$action($this->createStub(ServerRequestInterface::class), $response);
 	}
 
 	public function testReportsAFailureAsA500RatherThanThrowing(): void
@@ -46,6 +46,6 @@ final class UpdateBackupDeleteActionTest extends TestCase
 			->willReturn($response);
 
 		$action = new UpdateBackupDeleteAction($renderer, $applier);
-		$action($this->createMock(ServerRequestInterface::class), $response);
+		$action($this->createStub(ServerRequestInterface::class), $response);
 	}
 }

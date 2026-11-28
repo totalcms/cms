@@ -26,7 +26,7 @@ describe('Composite field subField regression', function (): void {
 
 		$self = $this;
 
-		$this->form             = $this->createMock(TotalForm::class);
+		$this->form             = $this->createStub(TotalForm::class);
 		$this->form->id         = '';
 		$this->form->collection = 'test-collection';
 		$this->form->api        = '/api';

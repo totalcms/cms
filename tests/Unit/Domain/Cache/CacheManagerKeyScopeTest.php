@@ -42,20 +42,20 @@ final class CacheManagerKeyScopeTest extends TestCase
 
 	private function makeManager(Config $config, ?FilesystemService $filesystem = null): CacheManager
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')
-			->willReturn($this->createMock(LoggerInterface::class));
+			->willReturn($this->createStub(LoggerInterface::class));
 
 		return new CacheManager(
-			$filesystem ?? $this->createMock(FilesystemService::class),
-			$this->createMock(OPcacheService::class),
-			$this->createMock(RedisService::class),
-			$this->createMock(MemcachedService::class),
-			$this->createMock(APCuService::class),
-			$this->createMock(WatermarkCleanupService::class),
-			$this->createMock(DevModeManager::class),
-			$this->createMock(CacheInvalidationSignal::class),
-			new EventDispatcher($this->createMock(LoggerInterface::class)),
+			$filesystem ?? $this->createStub(FilesystemService::class),
+			$this->createStub(OPcacheService::class),
+			$this->createStub(RedisService::class),
+			$this->createStub(MemcachedService::class),
+			$this->createStub(APCuService::class),
+			$this->createStub(WatermarkCleanupService::class),
+			$this->createStub(DevModeManager::class),
+			$this->createStub(CacheInvalidationSignal::class),
+			new EventDispatcher($this->createStub(LoggerInterface::class)),
 			$config,
 			$loggerFactory,
 		);

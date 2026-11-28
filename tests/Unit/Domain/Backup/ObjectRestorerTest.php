@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Backup;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Backup\Service\BackupStore;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
@@ -38,7 +39,7 @@ final class ObjectRestorerTest extends TestCase
 	private MockObject $updater;
 	private MockObject $schemaFetcher;
 	private MockObject $files;
-	private MockObject $objects;
+	private Stub $objects;
 
 	protected function setUp(): void
 	{
@@ -46,7 +47,7 @@ final class ObjectRestorerTest extends TestCase
 		$this->updater       = $this->createMock(ObjectUpdater::class);
 		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
 		$this->files         = $this->createMock(FileBackupStore::class);
-		$this->objects       = $this->createMock(ObjectFetcher::class);
+		$this->objects       = $this->createStub(ObjectFetcher::class);
 
 		$this->restorer = new ObjectRestorer(
 			$this->store,
@@ -60,7 +61,7 @@ final class ObjectRestorerTest extends TestCase
 
 	public function testRestoresAJsonSnapshotThroughTheUpdater(): void
 	{
-		$this->store->method('readObjectSnapshot')
+		$this->store->expects($this->atLeastOnce())->method('readObjectSnapshot')
 			->with('posts', 'post-1', 'post-1-20240105-120000.json')
 			->willReturn('{"id":"post-1","title":"Old title"}');
 
@@ -81,9 +82,9 @@ final class ObjectRestorerTest extends TestCase
 		// Sync keeps the on-disk file, which for a markdown collection is
 		// frontmatter + body. The body must land back in `content`, which the
 		// codec only does when the schema says `content` is a string field.
-		$schema             = $this->createMock(SchemaData::class);
+		$schema             = $this->createStub(SchemaData::class);
 		$schema->properties = ['content' => ['field' => 'markdown']];
-		$this->schemaFetcher->method('fetchSchemaForCollection')->with('posts')->willReturn($schema);
+		$this->schemaFetcher->expects($this->atLeastOnce())->method('fetchSchemaForCollection')->with('posts')->willReturn($schema);
 
 		$this->store->method('readObjectSnapshot')
 			->willReturn("---\nid: post-1\ntitle: Old title\n---\n\nThe body.\n");
@@ -306,7 +307,7 @@ final class ObjectRestorerTest extends TestCase
 	{
 		// The same bytes are frontmatter when the file is .md and garbage when
 		// it is .json — extension, not content sniffing, picks the codec path.
-		$this->schemaFetcher->method('fetchSchemaForCollection')->willReturn($this->createMock(SchemaData::class));
+		$this->schemaFetcher->method('fetchSchemaForCollection')->willReturn($this->createStub(SchemaData::class));
 		$this->store->method('readObjectSnapshot')->willReturn("---\nid: post-1\n---\n");
 		$this->updater->method('updateObject')->willReturn(new ObjectData('post-1', []));
 

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Feed;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,14 +18,14 @@ final class RssFeedActionTest extends TestCase
 	private RssFeedAction $action;
 	private MockObject $rssBuilder;
 	private MockObject $xmlRenderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->rssBuilder  = $this->createMock(RssBuilder::class);
 		$this->xmlRenderer = $this->createMock(XmlRenderer::class);
-		$this->request     = $this->createMock(ServerRequestInterface::class);
+		$this->request     = $this->createStub(ServerRequestInterface::class);
 		$this->response    = $this->createMock(ResponseInterface::class);
 
 		$this->action = new RssFeedAction($this->xmlRenderer, $this->rssBuilder);
@@ -33,7 +34,7 @@ final class RssFeedActionTest extends TestCase
 	/** @param array<string,mixed> $query */
 	private function request(array $query, string $url = 'https://example.com/feed/rss/blog'): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('__toString')->willReturn($url);
 
 		$this->request->method('getUri')->willReturn($uri);
@@ -114,7 +115,7 @@ final class RssFeedActionTest extends TestCase
 		$this->rssBuilder->method('buildFeed')
 			->willThrowException(new FeedDisabledException('RSS feed is not enabled for collection: members'));
 
-		$notFound = $this->createMock(ResponseInterface::class);
+		$notFound = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())->method('withStatus')->with(404)->willReturn($notFound);
 		$this->xmlRenderer->expects($this->never())->method('xml');
 

@@ -13,9 +13,9 @@ use TotalCMS\Domain\Property\Service\PropertyFactory;
 
 describe('DeckItemUpdater', function (): void {
 	beforeEach(function (): void {
-		$this->objectFetcher   = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher   = $this->createStub(ObjectFetcher::class);
 		$this->objectUpdater   = $this->createMock(ObjectUpdater::class);
-		$this->propertyFactory = $this->createMock(PropertyFactory::class);
+		$this->propertyFactory = $this->createStub(PropertyFactory::class);
 		$this->validator       = $this->createMock(DeckItemValidator::class);
 
 		$this->updater = new DeckItemUpdater(
@@ -44,7 +44,7 @@ describe('DeckItemUpdater', function (): void {
 			->method('validate')
 			->with('blog', 'comments', $this->callback(fn (array $d): bool => $d['id'] === 'target' && $d['body'] === 'new'));
 
-		$updated = $this->createMock(ObjectData::class);
+		$updated = $this->createStub(ObjectData::class);
 		$this->objectUpdater
 			->expects($this->once())
 			->method('updateObject')
@@ -74,7 +74,7 @@ describe('DeckItemUpdater', function (): void {
 
 		$this->objectUpdater
 			->method('updateObject')
-			->willReturn($this->createMock(ObjectData::class));
+			->willReturn($this->createStub(ObjectData::class));
 
 		// Caller tries to rename the item by providing a different id — should be ignored.
 		$this->updater->updateDeckItem('blog', 'post-1', 'comments', 'target', ['id' => 'tamper', 'body' => 'x']);

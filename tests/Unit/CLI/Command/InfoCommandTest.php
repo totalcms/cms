@@ -20,7 +20,7 @@ use TotalCMS\TotalCMS;
 require_once __DIR__ . '/helpers.php';
 
 beforeEach(function (): void {
-	$this->totalcms         = $this->createMock(TotalCMS::class);
+	$this->totalcms         = $this->createStub(TotalCMS::class);
 	$this->totalcms->config = createTestConfig(['domain' => 'example.com']);
 	$this->totalcms->method('container')->willReturn(containerWithCacheStatus($this, [
 		'opcache'    => 'active',
@@ -30,11 +30,11 @@ beforeEach(function (): void {
 		'filesystem' => 'active',
 	]));
 
-	$collectionLister = $this->createMock(CollectionLister::class);
+	$collectionLister = $this->createStub(CollectionLister::class);
 	$collectionLister->method('listAllCollections')->willReturn([new CollectionData(), new CollectionData()]);
 	$this->totalcms->method('collectionLister')->willReturn($collectionLister);
 
-	$schemaLister = $this->createMock(SchemaLister::class);
+	$schemaLister = $this->createStub(SchemaLister::class);
 	$schema       = new SchemaData();
 	$schema->id   = 'custom';
 	$schemaLister->method('listCustomSchemas')->willReturn([$schema]);
@@ -51,7 +51,7 @@ beforeEach(function (): void {
 		updatesValid: true,
 		trialDaysRemaining: null
 	);
-	$licenseValidator = $this->createMock(LicenseValidator::class);
+	$licenseValidator = $this->createStub(LicenseValidator::class);
 	$licenseValidator->method('validateLicense')->willReturn($license);
 	$this->totalcms->method('licenseValidator')->willReturn($licenseValidator);
 
@@ -80,7 +80,7 @@ it('lists every installed cache backend, not just the configured one', function 
 });
 
 it('falls back to filesystem when nothing else is installed', function (): void {
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['domain' => 'example.com']);
 	$totalcms->method('collectionLister')->willReturn($this->totalcms->collectionLister());
 	$totalcms->method('schemaLister')->willReturn($this->totalcms->schemaLister());
@@ -126,19 +126,19 @@ it('outputs valid JSON with --json flag', function (): void {
 
 it('handles license validation failure gracefully', function (): void {
 	// Need a fresh TotalCMS mock with a failing license validator
-	$totalcms         = $this->createMock(TotalCMS::class);
+	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['domain' => 'example.com']);
 
-	$collectionLister = $this->createMock(CollectionLister::class);
+	$collectionLister = $this->createStub(CollectionLister::class);
 	$collectionLister->method('listAllCollections')->willReturn([]);
 	$totalcms->method('collectionLister')->willReturn($collectionLister);
 
-	$schemaLister = $this->createMock(SchemaLister::class);
+	$schemaLister = $this->createStub(SchemaLister::class);
 	$schemaLister->method('listCustomSchemas')->willReturn([]);
 	$schemaLister->method('listReservedSchemas')->willReturn([]);
 	$totalcms->method('schemaLister')->willReturn($schemaLister);
 
-	$licenseValidator = $this->createMock(LicenseValidator::class);
+	$licenseValidator = $this->createStub(LicenseValidator::class);
 	$licenseValidator->method('validateLicense')->willThrowException(new \RuntimeException('offline'));
 	$totalcms->method('licenseValidator')->willReturn($licenseValidator);
 	$totalcms->method('container')->willReturn(containerWithCacheStatus($this, ['filesystem' => 'active']));
@@ -164,11 +164,11 @@ it('handles license validation failure gracefully', function (): void {
 function containerWithCacheStatus(object $test, array $status): Container
 {
 	$make = function (array $status): Container {
-		$reporter = $this->createMock(CacheReporter::class);
+		$reporter = $this->createStub(CacheReporter::class);
 		$reporter->method('getBackendStatus')->willReturn($status);
 
-		$container = $this->createMock(Container::class);
-		$container->method('get')->with(CacheReporter::class)->willReturn($reporter);
+		$container = $this->createStub(Container::class);
+		$container->method('get')->willReturnMap([[CacheReporter::class, $reporter]]);
 
 		return $container;
 	};

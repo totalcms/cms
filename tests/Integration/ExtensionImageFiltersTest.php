@@ -37,7 +37,7 @@ function bootImageFiltersFixture(ContainerInterface $container, bool $capability
 {
 	$permissions = ['imageworks:filters' => $capabilityOn, 'routes:api' => true];
 
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(true);
 	$storage->method('read')->willReturn(json_encode([
 		'test-vendor/image-filters' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null, 'permissions' => $permissions],
@@ -47,10 +47,10 @@ function bootImageFiltersFixture(ContainerInterface $container, bool $capability
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = dirname(__DIR__) . '/fixtures';
 
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
 
-	$validator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$validator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 	$manager   = new ExtensionManager(
 		new ExtensionDiscovery($config, $validator, new NullLogger(), bundledExtensionsDir: $config->datadir . '/no-bundled-here'),
 		new ExtensionStateRepository($storage),

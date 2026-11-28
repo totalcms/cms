@@ -20,14 +20,14 @@ use TotalCMS\Support\OperationResult;
 // at evil.example must not forward the user there after the reset.
 
 beforeEach(function (): void {
-	$this->resets = $this->createMock(PasswordResetService::class);
+	$this->resets = $this->createStub(PasswordResetService::class);
 	$this->resets->method('validateToken')->willReturn(OperationResult::success('ok', ['email' => 'a@b.test', 'collection' => 'auth']));
 	$this->resets->method('resetPassword')->willReturn(OperationResult::success('ok'));
 
-	$parser = $this->createMock(RouteParserInterface::class);
+	$parser = $this->createStub(RouteParserInterface::class);
 	$parser->method('urlFor')->willReturnCallback(static fn (string $name): string => '/admin/' . $name);
 	$this->parser  = $parser;
-	$this->routing = $this->createMock(RoutingResults::class);
+	$this->routing = $this->createStub(RoutingResults::class);
 });
 
 describe('ResetPasswordAction', function (): void {
@@ -51,7 +51,7 @@ describe('ResetPasswordSubmitAction', function (): void {
 		$config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->auth = ['collection' => 'auth'];
 
-		$translator = $this->createMock(TranslationService::class);
+		$translator = $this->createStub(TranslationService::class);
 		$translator->method('trans')->willReturnArgument(0);
 
 		$request = (new ServerRequestFactory())->createServerRequest('POST', 'https://example.test/admin/reset-password/tok')

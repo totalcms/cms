@@ -22,7 +22,7 @@ beforeEach(function (): void {
 
 function makeAutomationsCommand(object $container): AutomationsProcessCommand
 {
-	$totalcms = test()->createMock(TotalCMS::class);
+	$totalcms = test()->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 	$totalcms->config = $container->get(Config::class);
 

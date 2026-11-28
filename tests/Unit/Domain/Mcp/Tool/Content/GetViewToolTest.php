@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Content;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -21,16 +22,16 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 final class GetViewToolTest extends TestCase
 {
 	/** @var MockObject&DataViewFetcher */
-	private MockObject $fetcher;
+	private Stub $fetcher;
 	/** @var MockObject&ObjectFetcher */
-	private MockObject $objects;
+	private Stub $objects;
 	private PersonaContext $persona;
 	private GetViewTool $tool;
 
 	protected function setUp(): void
 	{
-		$this->fetcher = $this->createMock(DataViewFetcher::class);
-		$this->objects = $this->createMock(ObjectFetcher::class);
+		$this->fetcher = $this->createStub(DataViewFetcher::class);
+		$this->objects = $this->createStub(ObjectFetcher::class);
 		// GetViewTool never touches canReadCollection()/canReadDrafts() —
 		// PersonaContext's Task 10b constructor deps are unused here; plain
 		// stubs satisfy the type only.
@@ -48,7 +49,7 @@ final class GetViewToolTest extends TestCase
 	private function viewObject(array $props): ObjectData
 	{
 		/** @var MockObject&ObjectData $obj */
-		$obj = $this->createMock(ObjectData::class);
+		$obj = $this->createStub(ObjectData::class);
 		$obj->method('toArray')->willReturn($props);
 
 		return $obj;

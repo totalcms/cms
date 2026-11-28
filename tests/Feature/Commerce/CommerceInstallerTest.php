@@ -225,7 +225,7 @@ test('the receipt email is installed, addressed to the buyer', function (): void
 test('a receipt sent through the mailer is addressed to the buyer and shows the order', function (): void {
 	commerceInstall();
 	$sent   = [];
-	$sender = $this->createMock(EmailSender::class);
+	$sender = $this->createStub(EmailSender::class);
 	$sender->method('send')->willReturnCallback(function (array $email) use (&$sent): OperationResult {
 		$sent[] = $email;
 
@@ -285,7 +285,7 @@ test('the failed payment email is installed, with the link to fix the payment', 
 test('a receipt with no date to show still reads properly', function (): void {
 	commerceInstall();
 	$sent   = [];
-	$sender = $this->createMock(EmailSender::class);
+	$sender = $this->createStub(EmailSender::class);
 	$sender->method('send')->willReturnCallback(function (array $email) use (&$sent): OperationResult {
 		$sent[] = $email;
 
@@ -338,7 +338,7 @@ describe('tcms commerce:install', function (): void {
 		// The command asks the gate when it runs; the test license has no add-on.
 		enableCommerce($this->app);
 
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 		$totalcms->method('container')->willReturn($this->c);
 
 		$app = new Application();

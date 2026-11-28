@@ -47,10 +47,10 @@ function watermarkGenerator(string $root, array $watermarkSchema = []): ImageGen
 	$config->imageworks = ['presets' => [], 'defaults' => [], 'watermarksGallery' => 'watermarks'];
 	$config->presets    = [];
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-	$fetcher = test()->createMock(PropertyFetcher::class);
+	$fetcher = test()->createStub(PropertyFetcher::class);
 	$fetcher->method('fetchProperty')->willReturn(new ImageData([
 		'name'    => 'photo.jpg',
 		'width'   => WATERMARK_SOURCE_W,
@@ -59,7 +59,7 @@ function watermarkGenerator(string $root, array $watermarkSchema = []): ImageGen
 		'palette' => ['#ff0000', '#00ff00'],
 	]));
 
-	$meta = test()->createMock(PropertyMetaResolver::class);
+	$meta = test()->createStub(PropertyMetaResolver::class);
 	$meta->method('resolveSettings')->willReturn($watermarkSchema === [] ? [] : ['watermark' => $watermarkSchema]);
 
 	$textFactory = new TextWatermarkFactory($storage, $config, $loggerFactory);

@@ -20,11 +20,11 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 describe('RemoverFactory', function (): void {
 	beforeEach(function (): void {
-		$this->storage       = $this->createMock(PropertyRepository::class);
-		$this->propFetcher   = $this->createMock(PropertyFetcher::class);
-		$this->objectPatcher = $this->createMock(ObjectPatcher::class);
-		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->storage       = $this->createStub(PropertyRepository::class);
+		$this->propFetcher   = $this->createStub(PropertyFetcher::class);
+		$this->objectPatcher = $this->createStub(ObjectPatcher::class);
+		$this->objectFetcher = $this->createStub(ObjectFetcher::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 
 		$this->factoryInstance = new RemoverFactory(
 			$this->storage,
@@ -32,7 +32,7 @@ describe('RemoverFactory', function (): void {
 			$this->objectPatcher,
 			$this->objectFetcher,
 			$this->schemaFetcher,
-			$this->createMock(FileBackupStore::class),
+			$this->createStub(FileBackupStore::class),
 		);
 	});
 

@@ -82,8 +82,8 @@ final class CacheBackendsTest extends TestCase
 
 	public function testFirstHitStopsAtTheFirstBackendThatAnswers(): void
 	{
-		$this->apcu->method('get')->with('k')->willReturn(null);
-		$this->redis->method('get')->with('k')->willReturn(['hit' => true]);
+		$this->apcu->expects($this->atLeastOnce())->method('get')->with('k')->willReturn(null);
+		$this->redis->expects($this->atLeastOnce())->method('get')->with('k')->willReturn(['hit' => true]);
 		$this->memcached->expects($this->never())->method('get');
 
 		$hit = $this->backends()->firstHit([$this->apcu, $this->redis, $this->memcached], 'k');
@@ -98,8 +98,8 @@ final class CacheBackendsTest extends TestCase
 
 	public function testStoreFirstStopsAtTheFirstBackendThatAcceptsTheWrite(): void
 	{
-		$this->apcu->method('set')->with('k', 'v', 60)->willReturn(false);
-		$this->redis->method('set')->with('k', 'v', 60)->willReturn(true);
+		$this->apcu->expects($this->atLeastOnce())->method('set')->with('k', 'v', 60)->willReturn(false);
+		$this->redis->expects($this->atLeastOnce())->method('set')->with('k', 'v', 60)->willReturn(true);
 		$this->memcached->expects($this->never())->method('set');
 
 		$this->assertTrue($this->backends()->storeFirst([$this->apcu, $this->redis, $this->memcached], 'k', 'v', 60));

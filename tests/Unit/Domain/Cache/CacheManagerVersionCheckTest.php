@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Cache;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Cache\CacheManager;
@@ -26,16 +27,16 @@ final class CacheManagerVersionCheckTest extends TestCase
 	private string $appVersionFile;
 
 	private MockObject $filesystemService;
-	private MockObject $opcacheService;
-	private MockObject $redisService;
-	private MockObject $memcachedService;
-	private MockObject $apcuService;
-	private MockObject $watermarkCleanupService;
-	private MockObject $devModeManager;
-	private MockObject $invalidationSignal;
+	private Stub $opcacheService;
+	private Stub $redisService;
+	private Stub $memcachedService;
+	private Stub $apcuService;
+	private Stub $watermarkCleanupService;
+	private Stub $devModeManager;
+	private Stub $invalidationSignal;
 	private EventDispatcher $eventDispatcher;
-	private MockObject $config;
-	private MockObject $loggerFactory;
+	private Stub $config;
+	private Stub $loggerFactory;
 
 	protected function setUp(): void
 	{
@@ -44,16 +45,16 @@ final class CacheManagerVersionCheckTest extends TestCase
 		mkdir($this->testCacheDir, 0777, true);
 
 		$this->filesystemService       = $this->createMock(FilesystemService::class);
-		$this->opcacheService          = $this->createMock(OPcacheService::class);
-		$this->redisService            = $this->createMock(RedisService::class);
-		$this->memcachedService        = $this->createMock(MemcachedService::class);
-		$this->apcuService             = $this->createMock(APCuService::class);
-		$this->watermarkCleanupService = $this->createMock(WatermarkCleanupService::class);
-		$this->devModeManager          = $this->createMock(DevModeManager::class);
-		$this->invalidationSignal      = $this->createMock(CacheInvalidationSignal::class);
-		$this->eventDispatcher         = new EventDispatcher($this->createMock(LoggerInterface::class));
-		$this->config                  = $this->createMock(Config::class);
-		$this->loggerFactory           = $this->createMock(LoggerFactory::class);
+		$this->opcacheService          = $this->createStub(OPcacheService::class);
+		$this->redisService            = $this->createStub(RedisService::class);
+		$this->memcachedService        = $this->createStub(MemcachedService::class);
+		$this->apcuService             = $this->createStub(APCuService::class);
+		$this->watermarkCleanupService = $this->createStub(WatermarkCleanupService::class);
+		$this->devModeManager          = $this->createStub(DevModeManager::class);
+		$this->invalidationSignal      = $this->createStub(CacheInvalidationSignal::class);
+		$this->eventDispatcher         = new EventDispatcher($this->createStub(LoggerInterface::class));
+		$this->config                  = $this->createStub(Config::class);
+		$this->loggerFactory           = $this->createStub(LoggerFactory::class);
 
 		$this->config->domain = 'test.example.com';
 
@@ -73,7 +74,7 @@ final class CacheManagerVersionCheckTest extends TestCase
 
 		$this->loggerFactory->method('addFileHandler')->willReturnSelf();
 		$this->loggerFactory->method('createLogger')->willReturn(
-			$this->createMock(LoggerInterface::class)
+			$this->createStub(LoggerInterface::class)
 		);
 	}
 

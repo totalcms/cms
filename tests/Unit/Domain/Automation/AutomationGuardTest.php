@@ -21,7 +21,7 @@ final class AutomationGuardTest extends TestCase
 		// ArrayObject is captured by handle, so the mock callbacks mutate one
 		// shared store reliably across calls (a by-ref array does not).
 		$store = new \ArrayObject();
-		$cache = $this->createMock(CacheManager::class);
+		$cache = $this->createStub(CacheManager::class);
 		$cache->method('getData')->willReturnCallback(fn (string $key): mixed => $store[$key] ?? null);
 		$cache->method('storeData')->willReturnCallback(function (string $key, mixed $value) use ($store): bool {
 			$store[$key] = $value;

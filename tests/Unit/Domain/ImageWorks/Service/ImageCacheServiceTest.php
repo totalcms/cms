@@ -266,7 +266,7 @@ describe('ImageCacheService::clearAllCollectionImageCaches', function (): void {
 	it('refuses to run when the data directory is missing', function (): void {
 		$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->datadir = $this->datadir . '/gone';
-		$service         = new ImageCacheService($config, test()->createMock(CacheManager::class));
+		$service         = new ImageCacheService($config, test()->createStub(CacheManager::class));
 
 		expect(fn () => $service->clearAllCollectionImageCaches())
 			->toThrow(RuntimeException::class, 'Data directory does not exist');

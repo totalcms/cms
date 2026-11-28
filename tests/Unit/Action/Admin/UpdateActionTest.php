@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -22,8 +23,8 @@ final class UpdateActionTest extends TestCase
 	private MockObject $updateChecker;
 	private MockObject $updateDownloader;
 	private MockObject $updateApplier;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
@@ -31,8 +32,8 @@ final class UpdateActionTest extends TestCase
 		$this->updateChecker    = $this->createMock(UpdateChecker::class);
 		$this->updateDownloader = $this->createMock(UpdateDownloader::class);
 		$this->updateApplier    = $this->createMock(UpdateApplier::class);
-		$this->request          = $this->createMock(ServerRequestInterface::class);
-		$this->response         = $this->createMock(ResponseInterface::class);
+		$this->request          = $this->createStub(ServerRequestInterface::class);
+		$this->response         = $this->createStub(ResponseInterface::class);
 
 		$this->action = new UpdateAction(
 			$this->renderer,

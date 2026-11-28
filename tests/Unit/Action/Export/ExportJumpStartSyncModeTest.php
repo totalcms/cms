@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Export;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,14 +18,14 @@ final class ExportJumpStartSyncModeTest extends TestCase
 {
 	private ExportJumpStartAction $action;
 	private MockObject $jumpStartExporter;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->jumpStartExporter = $this->createMock(JumpStartExporter::class);
-		$this->request           = $this->createMock(ServerRequestInterface::class);
-		$this->response          = $this->createMock(ResponseInterface::class);
+		$this->request           = $this->createStub(ServerRequestInterface::class);
+		$this->response          = $this->createStub(ResponseInterface::class);
 
 		$config            = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->siteName  = '';
@@ -41,7 +42,7 @@ final class ExportJumpStartSyncModeTest extends TestCase
 	{
 		$this->request->method('getQueryParams')->willReturn(['mode' => 'sync']);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->expects($this->once())
@@ -58,7 +59,7 @@ final class ExportJumpStartSyncModeTest extends TestCase
 	{
 		$this->request->method('getQueryParams')->willReturn(['mode' => 'full']);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->expects($this->once())
@@ -75,7 +76,7 @@ final class ExportJumpStartSyncModeTest extends TestCase
 	{
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$jumpStartData = $this->createMock(JumpStartData::class);
+		$jumpStartData = $this->createStub(JumpStartData::class);
 		$jumpStartData->method('streamJsonToFile');
 
 		$this->jumpStartExporter->expects($this->once())

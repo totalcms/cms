@@ -64,8 +64,8 @@ final class ObjectClonerTest extends TestCase
 		$actors->set(Actor::system());
 		$config       = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->auth = ['enable' => true, 'collection' => 'auth'];
-		$loggers      = $this->createMock(LoggerFactory::class);
-		$guard        = new AccessGuard($this->createMock(SchemaFetcher::class), $this->createMock(ObjectFetcher::class), $this->createMock(OwnerPropertyResolver::class), $config, $loggers);
+		$loggers      = $this->createStub(LoggerFactory::class);
+		$guard        = new AccessGuard($this->createStub(SchemaFetcher::class), $this->createStub(ObjectFetcher::class), $this->createStub(OwnerPropertyResolver::class), $config, $loggers);
 
 		return new ObjectWriteGate($actors, $this->eventDispatcher, $guard, new AccessDenials($loggers, new OAuthActivityLogger(new NullLogger()), $this->eventDispatcher));
 	}
@@ -191,7 +191,7 @@ final class ObjectClonerTest extends TestCase
 
 		$this->storage->method('fetchObject')->willReturn($sourceObject);
 		$this->storage
-			->method('existsObject')
+			->expects($this->atLeastOnce())->method('existsObject')
 			->with('posts', 'copy-id')
 			->willReturn(false);
 

@@ -10,7 +10,7 @@ use TotalCMS\Support\HttpResponse;
 
 function createMockConfig(string $env = 'prod', string $domain = 'example.com'): Config
 {
-	$config         = test()->createMock(Config::class);
+	$config         = test()->createStub(Config::class);
 	$config->env    = $env;
 	$config->domain = $domain;
 
@@ -27,7 +27,7 @@ function createMockCacheManager(?LicenseData $cachedData = null): CacheManager
 
 function createMockHttpClientWithException(RuntimeException $exception): HttpClientInterface
 {
-	$client = test()->createMock(HttpClientInterface::class);
+	$client = test()->createStub(HttpClientInterface::class);
 	$client->method('request')->willThrowException($exception);
 
 	return $client;

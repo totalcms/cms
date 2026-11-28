@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Property;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -16,16 +17,16 @@ final class PropertyFileClearCacheActionTest extends TestCase
 	private PropertyFileClearCacheAction $action;
 	private MockObject $service;
 	private MockObject $renderer;
-	private MockObject $fileFetcher;
-	private MockObject $request;
+	private Stub $fileFetcher;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->service     = $this->createMock(PropertyCacheCleaner::class);
 		$this->renderer    = $this->createMock(JsonRenderer::class);
-		$this->fileFetcher = $this->createMock(FileFetcher::class);
-		$this->request     = $this->createMock(ServerRequestInterface::class);
+		$this->fileFetcher = $this->createStub(FileFetcher::class);
+		$this->request     = $this->createStub(ServerRequestInterface::class);
 		$this->response    = $this->createMock(ResponseInterface::class);
 
 		$this->action = new PropertyFileClearCacheAction($this->renderer, $this->service, $this->fileFetcher);
@@ -126,7 +127,7 @@ final class PropertyFileClearCacheActionTest extends TestCase
 
 		$this->service->method('deleteFileCache')->willReturn(false);
 
-		$response500 = $this->createMock(ResponseInterface::class);
+		$response500 = $this->createStub(ResponseInterface::class);
 
 		$this->response->expects($this->once())
 			->method('withStatus')

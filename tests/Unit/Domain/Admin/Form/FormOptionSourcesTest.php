@@ -36,7 +36,7 @@ function collection(string $id, string $name = '', string $schema = ''): Collect
 
 describe('collections', function (): void {
 	beforeEach(function (): void {
-		$lister = $this->createMock(CollectionLister::class);
+		$lister = $this->createStub(CollectionLister::class);
 		$lister->method('listAllCollections')->willReturn([
 			collection('blog', 'Blog', 'blog'),
 			collection('pages', '', 'builder-page'),
@@ -97,7 +97,7 @@ describe('collections', function (): void {
 
 describe('views', function (): void {
 	test('viewIdList and viewIdListWithLabels read the lister and skip malformed rows', function (): void {
-		$lister = $this->createMock(DataViewLister::class);
+		$lister = $this->createStub(DataViewLister::class);
 		$lister->method('listViews')->willReturn([
 			['id' => 'sales', 'name' => 'Sales Summary'],
 			['id' => 'top'],
@@ -123,11 +123,11 @@ describe('views', function (): void {
 
 describe('builder and admin lists', function (): void {
 	test('layouts, pages, middleware and nav items come from their registries', function (): void {
-		$templates = $this->createMock(TemplateLister::class);
+		$templates = $this->createStub(TemplateLister::class);
 		$templates->method('listBuilderTemplates')->willReturnCallback(fn (string $folder): array => [$folder . '-one']);
-		$middleware = $this->createMock(PageMiddlewareRegistry::class);
+		$middleware = $this->createStub(PageMiddlewareRegistry::class);
 		$middleware->method('availableNames')->willReturn(['protect']);
-		$nav = $this->createMock(AdminNavRegistry::class);
+		$nav = $this->createStub(AdminNavRegistry::class);
 		$nav->method('options')->willReturn([['value' => 'dash', 'label' => 'Dashboard']]);
 
 		$sources = new FormOptionSources(formServices([
@@ -158,14 +158,14 @@ describe('objects and properties', function (): void {
 			['id' => 'a', 'title' => 'A', 'tag' => ['x', 'y'], 'author' => 'Ann'],
 			['id' => 'b', 'title' => 'B', 'tag' => ['y', ''], 'author' => ''],
 		]);
-		$reader = $this->createMock(IndexReader::class);
-		$reader->method('fetchIndex')->with('posts')->willReturn($index);
-		$filter = $this->createMock(IndexFilter::class);
-		$filter->method('fetchFilteredIndex')->with('posts', ['author' => 'Ann'])->willReturn([['id' => 'a', 'title' => 'A', 'author' => 'Ann']]);
+		$reader = $this->createStub(IndexReader::class);
+		$reader->method('fetchIndex')->willReturnMap([['posts', $index]]);
+		$filter = $this->createStub(IndexFilter::class);
+		$filter->method('fetchFilteredIndex')->willReturnMap([['posts', ['author' => 'Ann'], [['id' => 'a', 'title' => 'A', 'author' => 'Ann']]]]);
 
 		$schema             = new SchemaData();
 		$schema->properties = ['id' => [], 'title' => []];
-		$fetcher            = $this->createMock(SchemaFetcher::class);
+		$fetcher            = $this->createStub(SchemaFetcher::class);
 		$fetcher->method('fetchSchemaForCollection')->willReturnCallback(fn (string $c): SchemaData => $c === 'posts' ? $schema : throw new RuntimeException('none'));
 		$fetcher->method('fetchSchema')->willReturnCallback(fn (string $s): SchemaData => $s === 'post' ? $schema : throw new RuntimeException('none'));
 
@@ -207,7 +207,7 @@ describe('objects and properties', function (): void {
 			'draft'  => ['type' => 'boolean'],
 			'count'  => ['type' => 'number'],
 		];
-		$fetcher = $this->createMock(SchemaFetcher::class);
+		$fetcher = $this->createStub(SchemaFetcher::class);
 		$fetcher->method('fetchSchemaForCollection')->willReturn($schema);
 		$fetcher->method('fetchSchema')->willReturn($schema);
 		$sources = new FormOptionSources(formServices(['schemaFetcher' => $fetcher]));
@@ -225,7 +225,7 @@ describe('objects and properties', function (): void {
 			'photo' => ['$ref' => 'https://www.totalcms.co/schemas/properties/image.json', 'field' => 'image'],
 			'slug'  => ['$ref' => 'https://www.totalcms.co/schemas/properties/slug.json', 'field' => 'id'],
 		];
-		$fetcher = $this->createMock(SchemaFetcher::class);
+		$fetcher = $this->createStub(SchemaFetcher::class);
 		$fetcher->method('fetchSchemaForCollection')->willReturn($schema);
 		$sources = new FormOptionSources(formServices(['schemaFetcher' => $fetcher]));
 
@@ -242,7 +242,7 @@ describe('objects and properties', function (): void {
 			'promo'   => ['$ref' => $ref('video'), 'field' => 'video'],
 			'cover'   => ['field' => 'image'],
 		];
-		$fetcher = $this->createMock(SchemaFetcher::class);
+		$fetcher = $this->createStub(SchemaFetcher::class);
 		$fetcher->method('fetchSchemaForCollection')->willReturn($schema);
 		$sources = new FormOptionSources(formServices(['schemaFetcher' => $fetcher]));
 
@@ -261,7 +261,7 @@ describe('objects and properties', function (): void {
 			'photo'   => ['$ref' => $ref('image'), 'field' => 'image'],
 			'draft'   => ['type' => 'boolean'],
 		];
-		$fetcher = $this->createMock(SchemaFetcher::class);
+		$fetcher = $this->createStub(SchemaFetcher::class);
 		$fetcher->method('fetchSchemaForCollection')->willReturn($schema);
 		$fetcher->method('fetchSchema')->willReturn($schema);
 		$sources = new FormOptionSources(formServices(['schemaFetcher' => $fetcher]));
@@ -275,8 +275,8 @@ describe('objects and properties', function (): void {
 			['id' => 'a', 'photo' => ['tags' => ['sky', 'sea']]],
 			['id' => 'b', 'photo' => ['tags' => ['sea', '']]],
 		]);
-		$reader = $this->createMock(IndexReader::class);
-		$reader->method('fetchIndex')->with('photos')->willReturn($index);
+		$reader = $this->createStub(IndexReader::class);
+		$reader->method('fetchIndex')->willReturnMap([['photos', $index]]);
 		$sources = new FormOptionSources(formServices(['collectionReader' => $reader]));
 
 		expect($sources->mediaTagsForCollection('photo', 'image', 'photos'))->toBe(['sky', 'sea']);
@@ -286,7 +286,7 @@ describe('objects and properties', function (): void {
 describe('static and config-backed lists', function (): void {
 	test('accessGroupOptionsForField offers each group id as both value and label', function (): void {
 		$group  = new AccessGroupData(['id' => 'editors']);
-		$lister = $this->createMock(AccessGroupLister::class);
+		$lister = $this->createStub(AccessGroupLister::class);
 		$lister->method('listAll')->willReturn([$group]);
 
 		expect((new FormOptionSources(formServices(['accessGroupLister' => $lister])))->accessGroupOptionsForField())

@@ -30,7 +30,7 @@ final class FileUploadValidatorTest extends TestCase
 		int $error = UPLOAD_ERR_OK,
 		string $mimeType = 'image/jpeg',
 	): UploadedFileInterface {
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getClientFilename')->willReturn($filename);
 		$file->method('getSize')->willReturn($size);
 		$file->method('getError')->willReturn($error);
@@ -283,7 +283,7 @@ final class FileUploadValidatorTest extends TestCase
 	public function testEdgeCases(): void
 	{
 		// Test with null filename
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getClientFilename')->willReturn(null);
 		$file->method('getSize')->willReturn(1024);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\ImageWorks\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\ImageWorks\Data\TextWatermarkStyle;
 use TotalCMS\Domain\ImageWorks\Service\TextWatermarkFactory;
@@ -16,14 +17,14 @@ class TextWatermarkFactoryTest extends TestCase
 {
 	private TextWatermarkFactory $factory;
 	private MockObject $mockFilesystem;
-	private MockObject $mockConfig;
-	private MockObject $mockLoggerFactory;
+	private Stub $mockConfig;
+	private Stub $mockLoggerFactory;
 
 	protected function setUp(): void
 	{
 		$this->mockFilesystem       = $this->createMock(StorageAdapterInterface::class);
-		$this->mockConfig           = $this->createMock(Config::class);
-		$this->mockLoggerFactory    = $this->createMock(LoggerFactory::class);
+		$this->mockConfig           = $this->createStub(Config::class);
+		$this->mockLoggerFactory    = $this->createStub(LoggerFactory::class);
 
 		$this->factory = new TextWatermarkFactory(
 			$this->mockFilesystem,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
@@ -16,14 +17,14 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
 final class McpSchemaResolverTest extends TestCase
 {
-	private MockObject $schemaFetcher;
-	private MockObject $collectionRepository;
+	private Stub $schemaFetcher;
+	private Stub $collectionRepository;
 	private McpSchemaResolver $resolver;
 
 	protected function setUp(): void
 	{
-		$this->schemaFetcher        = $this->createMock(SchemaFetcher::class);
-		$this->collectionRepository = $this->createMock(CollectionRepository::class);
+		$this->schemaFetcher        = $this->createStub(SchemaFetcher::class);
+		$this->collectionRepository = $this->createStub(CollectionRepository::class);
 		$this->resolver             = new McpSchemaResolver(
 			$this->schemaFetcher,
 			new McpDescriptionResolver(),

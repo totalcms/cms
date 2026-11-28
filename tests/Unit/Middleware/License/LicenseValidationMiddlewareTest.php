@@ -16,10 +16,10 @@ use TotalCMS\Support\Config;
 
 function makeLicenseMiddleware(LicenseValidator $licenseValidator, bool $setupComplete): LicenseValidationMiddleware
 {
-	$setupState = test()->createMock(SetupStateManager::class);
+	$setupState = test()->createStub(SetupStateManager::class);
 	$setupState->method('isSetupComplete')->willReturn($setupComplete);
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return new LicenseValidationMiddleware(
@@ -42,7 +42,7 @@ test('skips license validation entirely while setup is incomplete', function ():
 
 	$middleware = makeLicenseMiddleware($licenseValidator, setupComplete: false);
 
-	$request  = test()->createMock(ServerRequestInterface::class);
+	$request  = test()->createStub(ServerRequestInterface::class);
 	$expected = (new ResponseFactory())->createResponse(200);
 
 	$handler = test()->createMock(RequestHandlerInterface::class);

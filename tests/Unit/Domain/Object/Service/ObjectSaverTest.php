@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Object\Service;
 
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -25,10 +26,10 @@ final class ObjectSaverTest extends TestCase
 {
 	private ObjectSaver $saver;
 	private MockObject $storage;
-	private MockObject $factory;
+	private Stub $factory;
 	private MockObject $propertyProcessor;
 	private MockObject $dateFieldResetter;
-	private MockObject $oids;
+	private Stub $oids;
 	private bool $insideCreate = false;
 	private EventDispatcher $eventDispatcher;
 
@@ -39,11 +40,11 @@ final class ObjectSaverTest extends TestCase
 	protected function setUp(): void
 	{
 		$this->storage           = $this->createMock(ObjectRepository::class);
-		$this->factory           = $this->createMock(ObjectFactory::class);
+		$this->factory           = $this->createStub(ObjectFactory::class);
 		$this->propertyProcessor = $this->createMock(PropertyDataProcessorInterface::class);
 		$this->dateFieldResetter = $this->createMock(DateFieldResetter::class);
 		$this->eventDispatcher   = new EventDispatcher(new NullLogger());
-		$this->oids              = $this->createMock(OidAllocator::class);
+		$this->oids              = $this->createStub(OidAllocator::class);
 		$this->oids->method('creating')->willReturnCallback(function (string $collection, callable $fn): mixed {
 			$this->insideCreate = true;
 			try {
@@ -67,8 +68,8 @@ final class ObjectSaverTest extends TestCase
 			$this->propertyProcessor,
 			$this->dateFieldResetter,
 			$this->eventDispatcher,
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(IndexRepository::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(IndexRepository::class),
 			systemWriteGate(),
 			new FileLock(cmsDataDir()),
 			$this->oids,
@@ -120,8 +121,8 @@ final class ObjectSaverTest extends TestCase
 
 	public function testSaveObjectProcessesPropertiesBeforeSave(): void
 	{
-		$property          = $this->createMock(PropertyData::class);
-		$processedProperty = $this->createMock(PropertyData::class);
+		$property          = $this->createStub(PropertyData::class);
+		$processedProperty = $this->createStub(PropertyData::class);
 		$object            = $this->createTestObject('new-post', [$property]);
 
 		$this->factory->method('generateObject')->willReturn($object);

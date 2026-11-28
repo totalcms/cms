@@ -84,22 +84,22 @@ final class SearchToolTest extends TestCase
 			$hitsB[] = new SearchResult('news', 'post-' . $i, 1.0);
 		}
 
-		$search = $this->createMock(SearchServiceInterface::class);
+		$search = $this->createStub(SearchServiceInterface::class);
 		$search->method('search')->willReturnOnConsecutiveCalls($hitsA, $hitsB);
 
-		$collections = $this->createMock(CollectionRepository::class);
+		$collections = $this->createStub(CollectionRepository::class);
 		$collections->method('listAllCollections')->willReturn([$colA, $colB]);
 
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArray')->willReturn(['id' => 'post-0', 'title' => 'A Post']);
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturn(true);
 		$fetcher->method('fetchObject')->willReturn($object);
 
-		$urls = $this->createMock(ObjectUrlBuilder::class);
+		$urls = $this->createStub(ObjectUrlBuilder::class);
 		$urls->method('buildUrl')->willReturn('https://x/posts/post-0');
 
-		$persona = $this->createMock(PersonaContext::class);
+		$persona = $this->createStub(PersonaContext::class);
 		$persona->method('current')->willReturn(McpPersona::PUBLIC_);
 		// Task 10b: SearchTool's per-collection visibility filter also
 		// requires canReadCollection() now — stub true so the pre-existing
@@ -109,7 +109,7 @@ final class SearchToolTest extends TestCase
 		$persona->method('readScope')->willReturn(ReadScope::publishedOnly());
 		$persona->method('visibleCollections')->willReturnCallback(static fn (iterable $c): array => is_array($c) ? array_values($c) : iterator_to_array($c, false));
 
-		$schemaResolver = $this->createMock(McpSchemaResolver::class);
+		$schemaResolver = $this->createStub(McpSchemaResolver::class);
 		$schemaResolver->method('isAccessibleTo')->willReturn(true);
 		$schemaResolver->method('nonExposedProperties')->willReturn([]);
 		$schemaResolver->method('forCollection')->willReturn(
@@ -136,32 +136,32 @@ final class SearchToolTest extends TestCase
 		$collection->schema = 'blog';
 		$collection->mcp    = ['access' => 'public'];
 
-		$search = $this->createMock(SearchServiceInterface::class);
+		$search = $this->createStub(SearchServiceInterface::class);
 		$search->method('search')->willReturn([new SearchResult('blog', 'hello-world', 1.0)]);
 
-		$collections = $this->createMock(CollectionRepository::class);
+		$collections = $this->createStub(CollectionRepository::class);
 		$collections->method('listAllCollections')->willReturn([$collection]);
 
 		// ObjectData has no fromArray(); the production code only calls ->toArray()
 		// on the fetched object, so a mock returning the desired array suffices —
 		// same idiom as the sibling content-tool tests.
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArray')->willReturn($objectArray);
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturn(true);
 		$fetcher->method('fetchObject')->willReturn($object);
 
-		$urls = $this->createMock(ObjectUrlBuilder::class);
+		$urls = $this->createStub(ObjectUrlBuilder::class);
 		$urls->method('buildUrl')->willReturn('https://x/blog/hello-world');
 
-		$persona = $this->createMock(PersonaContext::class);
+		$persona = $this->createStub(PersonaContext::class);
 		$persona->method('current')->willReturn(McpPersona::PUBLIC_);
 		// Task 10b: see the aggregate-cap test's identical comment.
 		$persona->method('canReadCollection')->willReturn(true);
 		$persona->method('readScope')->willReturn(ReadScope::publishedOnly());
 		$persona->method('visibleCollections')->willReturnCallback(static fn (iterable $c): array => is_array($c) ? array_values($c) : iterator_to_array($c, false));
 
-		$schemaResolver = $this->createMock(McpSchemaResolver::class);
+		$schemaResolver = $this->createStub(McpSchemaResolver::class);
 		$schemaResolver->method('isAccessibleTo')->willReturn(true);
 		$schemaResolver->method('nonExposedProperties')->willReturn($nonExposed);
 		$schemaResolver->method('forCollection')->willReturn(

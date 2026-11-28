@@ -558,7 +558,7 @@ final class ObjectPatcherTest extends TestCase
 
 	private function createMockObjectData(array $data): ObjectData
 	{
-		$mock = $this->createMock(ObjectData::class);
+		$mock = $this->createStub(ObjectData::class);
 		$mock->method('toArray')->willReturn($data);
 
 		return $mock;
@@ -566,7 +566,7 @@ final class ObjectPatcherTest extends TestCase
 
 	private function createMockPropertyData(array $transformData): PropertyData
 	{
-		$mock = $this->createMock(PropertyData::class);
+		$mock = $this->createStub(PropertyData::class);
 		$mock->method('transform')->willReturn($transformData);
 
 		return $mock;
@@ -574,7 +574,7 @@ final class ObjectPatcherTest extends TestCase
 
 	private function createMockObjectDataWithProperties(array $data, array $properties): ObjectData
 	{
-		$mock = $this->createMock(ObjectData::class);
+		$mock = $this->createStub(ObjectData::class);
 		$mock->method('toArray')->willReturn($data);
 
 		// Create mock properties collection
@@ -582,7 +582,7 @@ final class ObjectPatcherTest extends TestCase
 
 		foreach ($properties as $key => $property) {
 			$propertiesCollection
-				->method('get')
+				->expects($this->atLeastOnce())->method('get')
 				->with($key)
 				->willReturn($property);
 		}

@@ -122,7 +122,7 @@ final class SessionActivityTrackerTest extends TestCase
 		$config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->session = ['gc_maxlifetime' => self::MAX];
 
-		$persistentLogin ??= $this->createMock(PersistentLoginService::class);
+		$persistentLogin ??= $this->createStub(PersistentLoginService::class);
 		$persistentLogin->method('hasPersistentLoginOrCookie')->willReturn($persistent);
 
 		return new SessionActivityTracker($session, $config, $persistentLogin);

@@ -46,13 +46,13 @@ final class PushoverIntegrationTest extends TestCase
 			$this->markTestSkipped('PUSHOVER_APP_TOKEN or PUSHOVER_USER_KEY not set in .env');
 		}
 
-		$twigEngine = $this->createMock(TwigEngine::class);
+		$twigEngine = $this->createStub(TwigEngine::class);
 		$twigEngine->method('renderString')->willReturnCallback(
 			fn (string $template): string => $template
 		);
 
-		$logger        = $this->createMock(LoggerInterface::class);
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$logger        = $this->createStub(LoggerInterface::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($logger);
 
@@ -60,13 +60,13 @@ final class PushoverIntegrationTest extends TestCase
 		$jpeg      = file_get_contents($testImage);
 		assert($jpeg !== false);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn($jpeg);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 		$imageResponse->method('getBody')->willReturn($stream);
 
-		$imageGenerator = $this->createMock(ImageGenerator::class);
+		$imageGenerator = $this->createStub(ImageGenerator::class);
 		$imageGenerator->method('generateImage')->willReturn($imageResponse);
 
 		$this->service = new PushoverService(

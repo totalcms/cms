@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Admin;
 
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,18 +20,18 @@ use TotalCMS\Renderer\TwigRenderer;
 
 final class AdminUtilsActionTest extends TestCase
 {
-	private MockObject $renderer;
-	private MockObject $editionFeatures;
-	private MockObject $request;
-	private MockObject $response;
-	private MockObject $syncBuilder;
+	private Stub $renderer;
+	private Stub $editionFeatures;
+	private Stub $request;
+	private Stub $response;
+	private Stub $syncBuilder;
 
 	protected function setUp(): void
 	{
 		$this->renderer        = $this->createMock(TwigRenderer::class);
-		$this->editionFeatures = $this->createMock(EditionFeatureService::class);
-		$this->request         = $this->createMock(ServerRequestInterface::class);
-		$this->response        = $this->createMock(ResponseInterface::class);
+		$this->editionFeatures = $this->createStub(EditionFeatureService::class);
+		$this->request         = $this->createStub(ServerRequestInterface::class);
+		$this->response        = $this->createStub(ResponseInterface::class);
 		$this->syncBuilder     = $this->createMock(UtilsPageData::class);
 		$this->editionFeatures->method('can')->willReturn(true);
 	}
@@ -47,7 +47,7 @@ final class AdminUtilsActionTest extends TestCase
 
 	private function givenRequest(string $path, string $method = 'GET', array $query = []): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn($path);
 		$uri->method('getQuery')->willReturn('');
 		$this->request->method('getUri')->willReturn($uri);
@@ -60,18 +60,18 @@ final class AdminUtilsActionTest extends TestCase
 	 */
 	private function setupRoutingContext(?string $routeName = null): void
 	{
-		$routeParser    = $this->createMock(RouteParserInterface::class);
-		$routingResults = $this->createMock(RoutingResults::class);
+		$routeParser    = $this->createStub(RouteParserInterface::class);
+		$routingResults = $this->createStub(RoutingResults::class);
 		$route          = $routeName !== null
-			? $this->createMock(Route::class)
+			? $this->createStub(Route::class)
 			: null;
 
-		if ($route instanceof MockObject) {
+		if ($route instanceof Stub) {
 			$route->method('getName')->willReturn($routeName);
 		}
 
 		$this->request->method('getAttribute')
-			->willReturnCallback(fn (string $name): MockObject|string|null => match ($name) {
+			->willReturnCallback(fn (string $name): Stub|string|null => match ($name) {
 				'__routeParser__'    => $routeParser,
 				'__routingResults__' => $routingResults,
 				'__basePath__'       => '',
@@ -84,7 +84,7 @@ final class AdminUtilsActionTest extends TestCase
 	{
 		$this->setupRoutingContext();
 		$this->givenRequest('/admin/utils');
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())->method('template')
 			->with($this->response, 'admin/utils.twig', $this->callback(
 				fn (array $data): bool => $data['page'] === 'index' && $data['url']['page'] === 'utils' && $data['syncData'] === null,
@@ -102,7 +102,7 @@ final class AdminUtilsActionTest extends TestCase
 			->with($this->response, 'admin/utils.twig', $this->callback(
 				fn (array $data): bool => $data['page'] === 'api-keys' && $data['url']['params']['page'] === 'api-keys',
 			))
-			->willReturn($this->createMock(ResponseInterface::class));
+			->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action())($this->request, $this->response, []);
 	}
@@ -118,7 +118,7 @@ final class AdminUtilsActionTest extends TestCase
 			->with($this->response, 'admin/utils.twig', $this->callback(
 				fn (array $data): bool => $data['syncData'] === ['settings' => []] && $data['oauthGrants'] === null,
 			))
-			->willReturn($this->createMock(ResponseInterface::class));
+			->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action())($this->request, $this->response, ['page' => 'sync']);
 	}
@@ -130,7 +130,7 @@ final class AdminUtilsActionTest extends TestCase
 		$this->syncBuilder->expects($this->once())->method('build')
 			->with($this->request, 'sync', 'from-query')
 			->willReturn([]);
-		$this->renderer->method('template')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('template')->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action())($this->request, $this->response, ['page' => 'sync']);
 	}
@@ -144,7 +144,7 @@ final class AdminUtilsActionTest extends TestCase
 			->with($this->response, 'admin/utils.twig', $this->callback(
 				fn (array $data): bool => $data['postData'] === ['a' => 'b'],
 			))
-			->willReturn($this->createMock(ResponseInterface::class));
+			->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action())($this->request, $this->response, ['page' => 'logs']);
 	}
@@ -157,7 +157,7 @@ final class AdminUtilsActionTest extends TestCase
 			->with($this->response, 'admin/utils.twig', $this->callback(
 				fn (array $data): bool => $data['postData'] === [],
 			))
-			->willReturn($this->createMock(ResponseInterface::class));
+			->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action())($this->request, $this->response, ['page' => 'logs']);
 	}
@@ -174,14 +174,14 @@ final class AdminUtilsActionTest extends TestCase
 
 	private function assertPageIsEditionGated(string $page): void
 	{
-		$editions = $this->createMock(EditionFeatureService::class);
+		$editions = $this->createStub(EditionFeatureService::class);
 		$editions->method('can')->willReturn(false);
 		$this->setupRoutingContext();
 		$this->givenRequest("/admin/utils/{$page}");
 		$this->request->method('getHeaderLine')->willReturn('');
 		$this->renderer->expects($this->once())->method('template')
 			->with($this->response, 'access-denied.twig', $this->anything())
-			->willReturn($this->createMock(ResponseInterface::class));
+			->willReturn($this->createStub(ResponseInterface::class));
 
 		$action = new AdminUtilsAction($this->renderer, $editions, new UtilsPageDataResolver([]));
 		$action($this->request, $this->response, ['page' => $page]);
@@ -191,7 +191,7 @@ final class AdminUtilsActionTest extends TestCase
 	{
 		$this->setupRoutingContext();
 
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/utils/logs');
 		$uri->method('getQuery')->willReturn('a=1');
 		$this->request->method('getUri')->willReturn($uri);
@@ -205,7 +205,7 @@ final class AdminUtilsActionTest extends TestCase
 					&& $data['url']['params'] === ['page' => 'logs']
 					&& $data['url']['page'] === 'utils',
 			))
-			->willReturn($this->createMock(ResponseInterface::class));
+			->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action())($this->request, $this->response, ['page' => 'logs']);
 	}

@@ -47,7 +47,7 @@ final class AuthMailerTest extends TestCase
 
 	public function testResetUsesTheBuiltInTemplateWithTheUsersNameAndAnAbsoluteLink(): void
 	{
-		$this->users->method('findUserByEmail')->with('a@b.c', 'members')->willReturn(new ObjectData('joe', ['name' => new StringData('Joe')]));
+		$this->users->expects($this->atLeastOnce())->method('findUserByEmail')->with('a@b.c', 'members')->willReturn(new ObjectData('joe', ['name' => new StringData('Joe')]));
 		$this->twig->expects($this->once())->method('render')
 			->with('email/password-reset.twig', ['name' => 'Joe', 'resetUrl' => 'https://example.com/cms/admin/reset-password/tok', 'expiryMinutes' => 45])
 			->willReturn('<p>reset</p>');

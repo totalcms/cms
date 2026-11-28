@@ -16,7 +16,7 @@ describe('FileField with no file', function (): void {
 		$self           = $this;
 		$this->captured = [];
 
-		$this->form             = $this->createMock(TotalForm::class);
+		$this->form             = $this->createStub(TotalForm::class);
 		$this->form->id         = '';
 		$this->form->collection = 'test-collection';
 		$this->form->api        = '/api';

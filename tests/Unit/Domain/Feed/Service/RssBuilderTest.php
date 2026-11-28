@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Feed\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -19,20 +20,20 @@ use TotalCMS\Support\Config;
 final class RssBuilderTest extends TestCase
 {
 	private MockObject $indexFilter;
-	private MockObject $collectionFetcher;
-	private MockObject $objectUrlBuilder;
-	private MockObject $config;
-	private MockObject $schemaFetcher;
+	private Stub $collectionFetcher;
+	private Stub $objectUrlBuilder;
+	private Stub $config;
+	private Stub $schemaFetcher;
 	private RssBuilder $builder;
 
 	protected function setUp(): void
 	{
 		$this->indexFilter       = $this->createMock(IndexFilter::class);
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->objectUrlBuilder  = $this->createMock(ObjectUrlBuilder::class);
-		$this->config            = $this->createMock(Config::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->objectUrlBuilder  = $this->createStub(ObjectUrlBuilder::class);
+		$this->config            = $this->createStub(Config::class);
 		$this->config->domain    = 'example.com';
-		$this->schemaFetcher     = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher     = $this->createStub(SchemaFetcher::class);
 
 		$this->builder = new RssBuilder(
 			$this->indexFilter,
@@ -48,7 +49,7 @@ final class RssBuilderTest extends TestCase
 	/** The collection's schema, as far as the feed cares: each property's field type. */
 	private function schemaWith(array $fields): void
 	{
-		$schema             = $this->createMock(SchemaData::class);
+		$schema             = $this->createStub(SchemaData::class);
 		$schema->properties = array_map(static fn (string $field): array => ['field' => $field], $fields);
 
 		$this->schemaFetcher->method('fetchSchema')->willReturn($schema);
@@ -63,7 +64,7 @@ final class RssBuilderTest extends TestCase
 	 */
 	private function feedOf(array $rows, array $feed = ['enabled' => true], array $params = []): string
 	{
-		$collectionData         = $this->createMock(CollectionData::class);
+		$collectionData         = $this->createStub(CollectionData::class);
 		$collectionData->schema = 'articles';
 		$collectionData->feed   = $feed;
 

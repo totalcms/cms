@@ -16,7 +16,7 @@ use TotalCMS\Domain\Admin\TotalForm;
  */
 describe('TextareaField sizing', function (): void {
 	beforeEach(function (): void {
-		$this->form     = $this->createMock(TotalForm::class);
+		$this->form     = $this->createStub(TotalForm::class);
 		$this->form->id = '';
 		$this->form->method('isEditMode')->willReturn(false);
 	});

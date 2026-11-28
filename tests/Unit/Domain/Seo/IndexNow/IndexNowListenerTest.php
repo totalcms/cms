@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Seo\IndexNow;
 
 use Monolog\Level;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Event\Payload\ImportEventPayload;
@@ -33,18 +34,18 @@ final class IndexNowListenerTest extends TestCase
 {
 	private EventDispatcher $dispatcher;
 	private MockObject $resolver;
-	private MockObject $submitter;
+	private Stub $submitter;
 	private MockObject $outbox;
-	private MockObject $repository;
+	private Stub $repository;
 	private MockObject $jobs;
 	private LoggerFactory $loggerFactory;
 
 	protected function setUp(): void
 	{
 		$this->resolver   = $this->createMock(SitemapUrlResolver::class);
-		$this->submitter  = $this->createMock(IndexNowSubmitter::class);
+		$this->submitter  = $this->createStub(IndexNowSubmitter::class);
 		$this->outbox     = $this->createMock(IndexNowOutbox::class);
-		$this->repository = $this->createMock(JobRepository::class);
+		$this->repository = $this->createStub(JobRepository::class);
 		$this->jobs       = $this->createMock(JobQueuer::class);
 
 		$this->loggerFactory = new LoggerFactory(['level' => Level::Debug, 'test' => new NullLogger()]);
@@ -122,7 +123,7 @@ final class IndexNowListenerTest extends TestCase
 	public function testASaveAppendsTheObjectsSitemapUrlAndEnsuresOneJobIsPending(): void
 	{
 		$object = new ObjectData('hello', []);
-		$this->resolver->method('urlFor')->with('blog', $object->toArray())->willReturn('https://example.com/blog/hello');
+		$this->resolver->expects($this->atLeastOnce())->method('urlFor')->with('blog', $object->toArray())->willReturn('https://example.com/blog/hello');
 
 		$this->outbox->expects($this->once())->method('add')->with(['https://example.com/blog/hello']);
 		$this->jobs->expects($this->once())->method('queueJob')->with(JobData::TYPE_INDEXNOW, IndexNowOutbox::JOB_COLLECTION);
@@ -133,7 +134,7 @@ final class IndexNowListenerTest extends TestCase
 	public function testNoSecondJobIsQueuedWhileOneIsPending(): void
 	{
 		$repository = $this->createMock(JobRepository::class);
-		$repository->method('hasPendingJob')->with(JobData::TYPE_INDEXNOW, IndexNowOutbox::JOB_COLLECTION)->willReturn(true);
+		$repository->expects($this->atLeastOnce())->method('hasPendingJob')->with(JobData::TYPE_INDEXNOW, IndexNowOutbox::JOB_COLLECTION)->willReturn(true);
 		$dispatcher = new EventDispatcher(new NullLogger());
 		$listener   = new IndexNowListener($this->resolver, $this->submitter, $this->outbox, $repository, $this->jobs, $this->loggerFactory);
 		$dispatcher->listen('object.updated', $listener->onObjectSaved(...));
@@ -168,7 +169,7 @@ final class IndexNowListenerTest extends TestCase
 	public function testADeleteAppendsTheUrlItHadSoEnginesRecrawlAndDropIt(): void
 	{
 		$previous = new ObjectData('hello', []);
-		$this->resolver->method('urlFor')->with('blog', $previous->toArray())->willReturn('https://example.com/blog/hello');
+		$this->resolver->expects($this->atLeastOnce())->method('urlFor')->with('blog', $previous->toArray())->willReturn('https://example.com/blog/hello');
 
 		$this->outbox->expects($this->once())->method('add')->with(['https://example.com/blog/hello']);
 

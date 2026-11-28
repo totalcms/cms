@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\JumpStart;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
@@ -29,27 +30,27 @@ final class JumpStartExportExcludesCalculatedFieldsTest extends TestCase
 	private JumpStartExporter $exporter;
 	private MockObject $collectionLister;
 	private MockObject $schemaLister;
-	private MockObject $schemaFetcher;
-	private MockObject $objectFetcher;
+	private Stub $schemaFetcher;
+	private Stub $objectFetcher;
 	private MockObject $indexReader;
 	private MockObject $templateLister;
-	private MockObject $templateFetcher;
+	private Stub $templateFetcher;
 	private MockObject $jumpstart;
-	private MockObject $cacheManager;
-	private MockObject $loggerFactory;
+	private Stub $cacheManager;
+	private Stub $loggerFactory;
 
 	protected function setUp(): void
 	{
 		$this->collectionLister = $this->createMock(CollectionLister::class);
 		$this->schemaLister     = $this->createMock(SchemaLister::class);
-		$this->schemaFetcher    = $this->createMock(SchemaFetcher::class);
-		$this->objectFetcher    = $this->createMock(ObjectFetcher::class);
+		$this->schemaFetcher    = $this->createStub(SchemaFetcher::class);
+		$this->objectFetcher    = $this->createStub(ObjectFetcher::class);
 		$this->indexReader      = $this->createMock(IndexReader::class);
 		$this->templateLister   = $this->createMock(TemplateLister::class);
-		$this->templateFetcher  = $this->createMock(TemplateFetcher::class);
+		$this->templateFetcher  = $this->createStub(TemplateFetcher::class);
 		$this->jumpstart        = $this->createMock(JumpStartData::class);
-		$this->cacheManager     = $this->createMock(CacheManager::class);
-		$this->loggerFactory    = $this->createMock(LoggerFactory::class);
+		$this->cacheManager     = $this->createStub(CacheManager::class);
+		$this->loggerFactory    = $this->createStub(LoggerFactory::class);
 
 		// Mock logger factory to return itself for chaining
 		$this->loggerFactory
@@ -57,7 +58,7 @@ final class JumpStartExportExcludesCalculatedFieldsTest extends TestCase
 			->willReturnSelf();
 		$this->loggerFactory
 			->method('createLogger')
-			->willReturn($this->createMock(LoggerInterface::class));
+			->willReturn($this->createStub(LoggerInterface::class));
 
 		$this->exporter = new JumpStartExporter(
 			$this->collectionLister,
@@ -69,7 +70,7 @@ final class JumpStartExportExcludesCalculatedFieldsTest extends TestCase
 			$this->templateFetcher,
 			$this->jumpstart,
 			$this->cacheManager,
-			$this->createMock(BuilderOrderRepository::class),
+			$this->createStub(BuilderOrderRepository::class),
 			$this->loggerFactory,
 			new AccessGroupExport($this->createStub(AccessGroupLister::class)),
 		);

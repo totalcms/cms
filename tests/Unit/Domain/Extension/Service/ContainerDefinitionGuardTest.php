@@ -33,7 +33,7 @@ function containerGuardSetup(): array
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = $fixturesDir;
 
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(true);
 	$storage->method('read')->willReturn(json_encode([
 		'test-vendor/container-defs-ext' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -41,11 +41,11 @@ function containerGuardSetup(): array
 	$storage->method('write')->willReturn(true);
 	$stateRepo = new ExtensionStateRepository($storage);
 
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
 	$settingsManager = new ExtensionSettingsManager($settingsStorage);
 
-	$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 
 	$logger = new class extends AbstractLogger {
 		/** @var list<array{level: mixed, message: string}> */

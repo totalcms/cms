@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -21,11 +22,11 @@ use TotalCMS\Factory\LoggerFactory;
 class AlloyImporterTest extends TestCase
 {
 	private AlloyImporter $alloyImporter;
-	private MockObject $collectionFetcher;
+	private Stub $collectionFetcher;
 	private MockObject $collectionSaver;
 	private MockObject $jobQueuer;
-	private MockObject $loggerFactory;
-	private MockObject $logger;
+	private Stub $loggerFactory;
+	private Stub $logger;
 	private string $tempDir;
 
 	protected function setUp(): void
@@ -34,11 +35,11 @@ class AlloyImporterTest extends TestCase
 		mkdir($this->tempDir, 0755, true);
 
 		// Create mock dependencies (now possible since final was removed)
-		$this->collectionFetcher    = $this->createMock(CollectionFetcher::class);
+		$this->collectionFetcher    = $this->createStub(CollectionFetcher::class);
 		$this->collectionSaver      = $this->createMock(CollectionSaver::class);
 		$this->jobQueuer            = $this->createMock(JobQueuer::class);
-		$this->logger               = $this->createMock(LoggerInterface::class);
-		$this->loggerFactory        = $this->createMock(LoggerFactory::class);
+		$this->logger               = $this->createStub(LoggerInterface::class);
+		$this->loggerFactory        = $this->createStub(LoggerFactory::class);
 
 		// Setup logger factory chain
 		$this->loggerFactory->method('addFileHandler')->willReturnSelf();
@@ -292,7 +293,7 @@ class AlloyImporterTest extends TestCase
 
 		// exists() false on the first check so it creates, then true so the
 		// post-create verification inside createCollection() passes.
-		$fetcher = $this->createMock(CollectionFetcher::class);
+		$fetcher = $this->createStub(CollectionFetcher::class);
 		$fetcher->method('collectionExists')->willReturnOnConsecutiveCalls(false, true, true, true, true);
 
 		// Collections are created through CollectionSaver so the edition gate

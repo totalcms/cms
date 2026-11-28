@@ -22,23 +22,23 @@ use TotalCMS\Support\OperationResult;
 // to the resend form.
 
 beforeEach(function (): void {
-	$this->verification = $this->createMock(EmailVerificationService::class);
+	$this->verification = $this->createStub(EmailVerificationService::class);
 	$this->session      = new PhpSession();
 
 	$config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->auth = ['collection' => 'auth'];
 
-	$translator = $this->createMock(TranslationService::class);
+	$translator = $this->createStub(TranslationService::class);
 	$translator->method('trans')->willReturnArgument(0);
 
 	$this->action = new AuthVerifyEmailAction($this->verification, $config, $this->session, $translator);
 
-	$parser = $this->createMock(RouteParserInterface::class);
+	$parser = $this->createStub(RouteParserInterface::class);
 	$parser->method('urlFor')->willReturnCallback(
 		static fn (string $name, array $data = []): string => '/admin/' . $name . (isset($data['collection']) ? '/' . $data['collection'] : ''),
 	);
 	$this->parser  = $parser;
-	$this->routing = $this->createMock(RoutingResults::class);
+	$this->routing = $this->createStub(RoutingResults::class);
 });
 
 function verifyRequest(mixed $test): ServerRequestInterface

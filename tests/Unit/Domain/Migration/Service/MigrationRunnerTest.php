@@ -17,7 +17,7 @@ use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
  */
 function makeStateRepo(array $existingLedger, ?array &$writtenLedger = null): MigrationStateRepository
 {
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn($existingLedger !== []);
 	$storage->method('read')->willReturn((string)json_encode($existingLedger));
 	$storage->method('write')->willReturnCallback(function (string $path, string $json) use (&$writtenLedger): bool {

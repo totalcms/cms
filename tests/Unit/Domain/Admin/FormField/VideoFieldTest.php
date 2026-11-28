@@ -19,7 +19,7 @@ use TotalCMS\Domain\Admin\TotalForm;
  * path assertion below sees genuine nested-upload markup, not a placeholder.
  */
 beforeEach(function (): void {
-	$this->form             = $this->createMock(TotalForm::class);
+	$this->form             = $this->createStub(TotalForm::class);
 	$this->form->id         = 'one';
 	$this->form->collection = 'clips';
 	$this->form->api        = '/api';

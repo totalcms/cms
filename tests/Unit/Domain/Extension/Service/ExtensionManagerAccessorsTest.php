@@ -31,16 +31,16 @@ function accessorManager(array $states, ?LoggerInterface $logger = null): Extens
 {
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = sys_get_temp_dir();
-	$storage         = test()->createMock(StorageFilesystemAdapter::class);
+	$storage         = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 	$repo = new ExtensionStateRepository($storage);
 	foreach ($states as $id => $state) {
 		$repo->saveState($id, $state);
 	}
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
-	$validator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
-	$container = test()->createMock(ContainerInterface::class);
+	$validator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
+	$container = test()->createStub(ContainerInterface::class);
 	$container->method('has')->willReturn(false);
 
 	return new ExtensionManager(

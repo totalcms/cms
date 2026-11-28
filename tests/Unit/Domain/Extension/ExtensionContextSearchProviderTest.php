@@ -19,8 +19,8 @@ function makeTestExtensionContext(string $extensionPath = '/path/to/extension'):
 		'version' => '1.0.0',
 	]);
 
-	$container = test()->createMock(ContainerInterface::class);
-	$storage   = test()->createMock(StorageFilesystemAdapter::class);
+	$container = test()->createStub(ContainerInterface::class);
+	$storage   = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 	$settings = new ExtensionSettingsManager($storage);
 

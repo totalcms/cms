@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Collection\Index;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -22,7 +23,7 @@ final class IndexGetActionTest extends TestCase
 	private MockObject $indexReader;
 	private MockObject $indexFilter;
 	private MockObject $request;
-	private MockObject $response;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
@@ -30,7 +31,7 @@ final class IndexGetActionTest extends TestCase
 		$this->indexReader  = $this->createMock(IndexReader::class);
 		$this->indexFilter  = $this->createMock(IndexFilter::class);
 		$this->request      = $this->createMock(ServerRequestInterface::class);
-		$this->response     = $this->createMock(ResponseInterface::class);
+		$this->response     = $this->createStub(ResponseInterface::class);
 
 		$this->action = new IndexGetAction(
 			$this->renderer,
@@ -60,7 +61,7 @@ final class IndexGetActionTest extends TestCase
 		$this->indexFilter->expects($this->never())
 			->method('fetchFilteredIndexData');
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonItem')
 			->with(
@@ -98,7 +99,7 @@ final class IndexGetActionTest extends TestCase
 		$this->indexReader->expects($this->never())
 			->method('fetchIndex');
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonItem')
 			->with($this->response, $indexData, $this->anything())
@@ -129,7 +130,7 @@ final class IndexGetActionTest extends TestCase
 			->with('blog', $filterOptions)
 			->willReturn($indexData);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('jsonItem')->willReturn($jsonResponse);
 
 		($this->action)($this->request, $this->response, ['collection' => 'blog']);
@@ -155,7 +156,7 @@ final class IndexGetActionTest extends TestCase
 			->with('blog', $filterOptions)
 			->willReturn($indexData);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('jsonItem')->willReturn($jsonResponse);
 
 		($this->action)($this->request, $this->response, ['collection' => 'blog']);
@@ -180,7 +181,7 @@ final class IndexGetActionTest extends TestCase
 			->with('products')
 			->willReturn($indexData);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('jsonItem')->willReturn($jsonResponse);
 
 		($this->action)($this->request, $this->response, ['collection' => 'products']);
@@ -214,7 +215,7 @@ final class IndexGetActionTest extends TestCase
 		$this->indexFilter->method('extractFilterOptions')->willReturn([]);
 		$this->indexReader->method('fetchIndex')->willReturn($indexData);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('jsonItem')->willReturn($jsonResponse);
 
 		$result = ($this->action)($this->request, $this->response, ['collection' => 'blog']);
@@ -264,7 +265,7 @@ final class IndexGetActionTest extends TestCase
 		$this->request->method('getAttribute')->willReturnCallback(
 			static fn (string $name, $default = null) => $name === 'readScope' ? new ReadScope(new OwnerScope('owner', 'alex'), published: false, drafts: false) : $default,
 		);
-		$this->indexFilter->method('extractFilterOptions')->with($params)->willReturn(['include' => 'draft:false']);
+		$this->indexFilter->expects($this->atLeastOnce())->method('extractFilterOptions')->with($params)->willReturn(['include' => 'draft:false']);
 
 		// The caller's include reaches the filter untouched: no owner clause.
 		$this->indexFilter->expects($this->once())

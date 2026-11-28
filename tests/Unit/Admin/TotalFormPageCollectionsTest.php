@@ -17,7 +17,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 function buildPageCollectionsForm(array $collections, array $rawSchemas): TotalForm
 {
-	$lister = test()->createMock(CollectionLister::class);
+	$lister = test()->createStub(CollectionLister::class);
 	$lister->method('listAllCollections')->willReturn($collections);
 
 	// Partial: the real isOrInherits() reads the stubbed raw schemas.

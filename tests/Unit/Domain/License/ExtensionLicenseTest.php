@@ -22,7 +22,7 @@ beforeEach(function (): void {
 
 	/** @param list<ExtensionManifest> $manifests */
 	$this->license = function (string $edition, array $products, array $manifests): ExtensionLicense {
-		$editions = $this->createMock(EditionFeatureService::class);
+		$editions = $this->createStub(EditionFeatureService::class);
 		$editions->method('getEdition')->willReturn(Edition::fromString($edition));
 
 		$installed = [];
@@ -57,7 +57,7 @@ it('is false for an unknown extension id', function (): void {
 });
 
 it('reads the manifests once, however often it is asked', function (): void {
-	$editions = $this->createMock(EditionFeatureService::class);
+	$editions = $this->createStub(EditionFeatureService::class);
 	$editions->method('getEdition')->willReturn(Edition::PRO);
 	$scans   = 0;
 	$license = new ExtensionLicense(function () use (&$scans): array {
@@ -77,9 +77,9 @@ it('answers licensed() inside register()', function (bool $entitled): void {
 	$manifest = ($this->manifest)(['min_edition' => 'pro', 'entitlement' => 'acme/thing-pro']);
 	$license  = ($this->license)('pro', $entitled ? ['acme/thing-pro'] : [], [$manifest]);
 
-	$container = $this->createMock(ContainerInterface::class);
+	$container = $this->createStub(ContainerInterface::class);
 	$container->method('get')->willReturnCallback(fn (string $id): object => $id === ExtensionLicense::class ? $license : throw new RuntimeException("unexpected {$id}"));
-	$storage = $this->createMock(StorageFilesystemAdapter::class);
+	$storage = $this->createStub(StorageFilesystemAdapter::class);
 	$context = new ExtensionContext($manifest, '/tmp/acme-thing', $container, new ExtensionSettingsManager($storage), new NullLogger());
 
 	$extension = new class implements ExtensionInterface {
@@ -105,7 +105,7 @@ it('reads the entitlement from the manifest, and none means no paid product', fu
 });
 
 it('rejects a malformed entitlement in the manifest', function (): void {
-	$validator = new ManifestValidator($this->createMock(EditionFeatureService::class));
+	$validator = new ManifestValidator($this->createStub(EditionFeatureService::class));
 
 	expect($validator->validate(($this->manifest)(['entitlement' => 'Commerce'])))->toBe("Invalid entitlement 'Commerce': must be vendor/name")
 		->and($validator->validate(($this->manifest)(['entitlement' => 'acme/thing-pro'])))->toBeNull()

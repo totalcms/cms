@@ -17,7 +17,7 @@ describe('PodcastFeed', function (): void {
 	// create PHPUnit mocks.
 	beforeEach(function (): void {
 		$this->feed = function (array $show): PodcastFeed {
-			$collections = $this->createMock(CollectionTwigAdapter::class);
+			$collections = $this->createStub(CollectionTwigAdapter::class);
 			$collections->method('object')->willReturn($show);
 			$collections->method('objects')->willReturn([]);
 			$config = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();

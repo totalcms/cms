@@ -29,7 +29,7 @@ final class DataViewBuilderTest extends TestCase
 		$this->objectUpdater = $this->createMock(ObjectUpdater::class);
 		$this->twigEngine    = $this->createMock(TwigEngine::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
@@ -45,7 +45,7 @@ final class DataViewBuilderTest extends TestCase
 	/** @param array<string,mixed> $arrayData */
 	private function createMockObjectData(string $id, array $arrayData): ObjectData
 	{
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArray')->willReturn(array_merge(['id' => $id], $arrayData));
 
 		return $object;

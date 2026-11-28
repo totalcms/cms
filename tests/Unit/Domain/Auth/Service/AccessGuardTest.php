@@ -57,7 +57,7 @@ final class AccessGuardTest extends TestCase
 		$schema->properties  = array_merge(array_fill_keys($props, []), $definitions);
 
 		if ($schemaFetcher === null) {
-			$schemaFetcher = $this->createMock(SchemaFetcher::class);
+			$schemaFetcher = $this->createStub(SchemaFetcher::class);
 			$schemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 			$schemaFetcher->method('isOrInherits')->willReturnCallback(
 				static fn (string $id, string $target): bool => $id === $target || in_array($target, $inheritFrom, true),
@@ -66,15 +66,15 @@ final class AccessGuardTest extends TestCase
 
 		$this->isSuperAdmin = $isSuperAdmin;
 
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('existsObject')->willReturn($existing !== null);
 		if ($existing !== null) {
-			$object = $this->createMock(ObjectData::class);
+			$object = $this->createStub(ObjectData::class);
 			$object->method('toArray')->willReturn($existing);
 			$objectFetcher->method('fetchObject')->willReturn($object);
 		}
 
-		$ownerProperties = $this->createMock(OwnerPropertyResolver::class);
+		$ownerProperties = $this->createStub(OwnerPropertyResolver::class);
 		$ownerProperties->method('resolve')->willReturn($ownerProperty);
 		$ownerProperties->method('ownerCollection')->willReturn($ownerCollection);
 		$ownerProperties->method('isOutsider')->willReturnCallback(static fn (string $collection, string $actorCollection, string $default): bool => $ownerCollection !== '' && ($actorCollection !== '' ? $actorCollection : $default) !== $ownerCollection);
@@ -82,7 +82,7 @@ final class AccessGuardTest extends TestCase
 		$config       = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->auth = ['enable' => $authEnabled, 'collection' => 'auth'];
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn($this->logger);
 
 		$this->guard = new AccessGuard($schemaFetcher, $objectFetcher, $ownerProperties, $config, $loggerFactory);

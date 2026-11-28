@@ -41,7 +41,7 @@ describe('BackupStore', function (): void {
 		// Stand-in for the real repository's format resolution: whichever of
 		// {id}.json / {id}.md actually exists on disk, .json preferred.
 		$tmpRoot = $this->tmpRoot;
-		$objects = $this->createMock(ObjectRepository::class);
+		$objects = $this->createStub(ObjectRepository::class);
 		$objects->method('objectPath')->willReturnCallback(function (string $collection, string $id) use ($tmpRoot): ?string {
 			foreach (['.json', '.md'] as $ext) {
 				$path = sprintf('%s/%s%s', $collection, $id, $ext);

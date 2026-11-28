@@ -17,7 +17,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 describe('ReportFieldResolver', function (): void {
 	beforeEach(function (): void {
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 
 		$this->mainSchema             = new SchemaData();
 		$this->mainSchema->id         = 'blog';

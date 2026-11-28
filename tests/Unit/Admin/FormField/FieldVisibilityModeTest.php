@@ -6,7 +6,7 @@ use TotalCMS\Domain\Admin\FormField\ChecklistField;
 use TotalCMS\Domain\Admin\TotalForm;
 
 beforeEach(function (): void {
-	$this->form     = $this->createMock(TotalForm::class);
+	$this->form     = $this->createStub(TotalForm::class);
 	$this->form->id = '123';
 	// Watched field 'plan' = 'free'; conditions below expect 'premium' → inactive.
 	$this->form->method('getFieldValue')->willReturn('free');
@@ -41,7 +41,7 @@ test('an inactive disable-mode field locks its input server-side (disabled attri
 });
 
 test('an ACTIVE disable-mode field is not disabled', function (): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn('premium'); // == value → condition met → active
 	$html = (new ChecklistField($form, 'choice', settings: [
@@ -58,7 +58,7 @@ test('an ACTIVE disable-mode field is not disabled', function (): void {
 // ---------------------------------------------------------------------------
 
 test('array current value with not_in operator hides when value IS in array', function (): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn(['red', 'green']); // 'red' IS in array → not_in → false → hidden
 	$html = (new ChecklistField($form, 'choice', settings: [
@@ -68,7 +68,7 @@ test('array current value with not_in operator hides when value IS in array', fu
 });
 
 test('array current value with not_in operator shows when value is NOT in array', function (): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn(['blue', 'green']); // 'red' NOT in array → not_in → true → visible
 	$html = (new ChecklistField($form, 'choice', settings: [
@@ -78,7 +78,7 @@ test('array current value with not_in operator shows when value is NOT in array'
 });
 
 test('array current value with empty operator shows when array is empty', function (): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn([]); // empty → true → visible
 	$html = (new ChecklistField($form, 'choice', settings: [
@@ -88,7 +88,7 @@ test('array current value with empty operator shows when array is empty', functi
 });
 
 test('array current value with empty operator hides when array is non-empty', function (): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn(['red']); // non-empty → false → hidden
 	$html = (new ChecklistField($form, 'choice', settings: [
@@ -98,7 +98,7 @@ test('array current value with empty operator hides when array is non-empty', fu
 });
 
 test('array current value with not_empty operator shows when array is non-empty', function (): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn(['red']); // non-empty → true → visible
 	$html = (new ChecklistField($form, 'choice', settings: [
@@ -108,7 +108,7 @@ test('array current value with not_empty operator shows when array is non-empty'
 });
 
 test('array current value with not_empty operator hides when array is empty', function (): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn([]); // empty → false → hidden
 	$html = (new ChecklistField($form, 'choice', settings: [
@@ -124,7 +124,7 @@ test('array current value with not_empty operator hides when array is empty', fu
 // ---------------------------------------------------------------------------
 
 test('not_empty on a scalar watch-field', function (mixed $watched, bool $visible): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn($watched);
 	$html = (new ChecklistField($form, 'choice', settings: [
@@ -142,7 +142,7 @@ test('not_empty on a scalar watch-field', function (mixed $watched, bool $visibl
 ]);
 
 test('empty on a scalar watch-field', function (mixed $watched, bool $visible): void {
-	$form     = $this->createMock(TotalForm::class);
+	$form     = $this->createStub(TotalForm::class);
 	$form->id = '123';
 	$form->method('getFieldValue')->willReturn($watched);
 	$html = (new ChecklistField($form, 'choice', settings: [

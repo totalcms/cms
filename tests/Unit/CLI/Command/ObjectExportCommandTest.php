@@ -13,9 +13,9 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
-	$object     = $this->createMock(ObjectData::class);
+	$object     = $this->createStub(ObjectData::class);
 	$object->id = 'post-1';
 	$object->method('toArray')->willReturn([
 		'id'    => 'post-1',
@@ -23,7 +23,7 @@ beforeEach(function (): void {
 		'draft' => false,
 	]);
 
-	$objectFetcher = $this->createMock(ObjectFetcher::class);
+	$objectFetcher = $this->createStub(ObjectFetcher::class);
 	$objectFetcher->method('existsObject')->willReturnCallback(
 		fn (string $col, string $id): bool => $col === 'blog' && $id === 'post-1'
 	);
@@ -68,7 +68,7 @@ it('exports object as zip', function (): void {
 	$zip->addFromString('post-1.json', '{"id":"post-1"}');
 	$zip->close();
 
-	$zipper = $this->createMock(ObjectZipper::class);
+	$zipper = $this->createStub(ObjectZipper::class);
 	$zipper->method('createObjectZip')->willReturn($tmpZip);
 	$zipper->method('getZipFilename')->willReturn('blog--post-1.zip');
 	$this->totalcms->method('objectZipper')->willReturn($zipper);

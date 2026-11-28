@@ -115,7 +115,7 @@ final class OrphanCleanupActionTest extends TestCase
 
 	public function testAllModeScansAndCleansEverything(): void
 	{
-		$report = $this->createMock(OrphanReport::class);
+		$report = $this->createStub(OrphanReport::class);
 		$this->scanner->expects($this->once())->method('scanAll')->willReturn($report);
 		$this->cleaner->expects($this->once())->method('cleanAll')
 			->with($report)
@@ -129,7 +129,7 @@ final class OrphanCleanupActionTest extends TestCase
 
 	public function testCollectionModeScansOnlyThatCollection(): void
 	{
-		$report = $this->createMock(OrphanReport::class);
+		$report = $this->createStub(OrphanReport::class);
 		// The scan is narrowed too, not just the clean: scanning everything and
 		// cleaning one collection would do needless work on a large install.
 		$this->scanner->expects($this->once())->method('scanCollection')
@@ -145,7 +145,7 @@ final class OrphanCleanupActionTest extends TestCase
 
 	public function testPropertyModeNarrowsToASingleProperty(): void
 	{
-		$report = $this->createMock(OrphanReport::class);
+		$report = $this->createStub(OrphanReport::class);
 		$this->scanner->expects($this->once())->method('scanCollection')
 			->with('blog')->willReturn($report);
 		$this->cleaner->expects($this->once())->method('cleanByCollectionProperty')

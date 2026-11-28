@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Property\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -29,24 +30,24 @@ use TotalCMS\Support\Config;
 class SaverFactoryTest extends TestCase
 {
 	private SaverFactory $saverFactory;
-	private MockObject $mockPropertyRepository;
-	private MockObject $mockPropertyFetcher;
-	private MockObject $mockObjectSaver;
+	private Stub $mockPropertyRepository;
+	private Stub $mockPropertyFetcher;
+	private Stub $mockObjectSaver;
 	private MockObject $mockSchemaFetcher;
-	private MockObject $mockObjectPatcher;
-	private MockObject $mockObjectFetcher;
-	private MockObject $mockLoggerFactory;
+	private Stub $mockObjectPatcher;
+	private Stub $mockObjectFetcher;
+	private Stub $mockLoggerFactory;
 	private MockObject $mockMetaResolver;
 
 	protected function setUp(): void
 	{
-		$this->mockPropertyRepository = $this->createMock(PropertyRepository::class);
-		$this->mockPropertyFetcher    = $this->createMock(PropertyFetcher::class);
-		$this->mockObjectSaver        = $this->createMock(ObjectSaver::class);
+		$this->mockPropertyRepository = $this->createStub(PropertyRepository::class);
+		$this->mockPropertyFetcher    = $this->createStub(PropertyFetcher::class);
+		$this->mockObjectSaver        = $this->createStub(ObjectSaver::class);
 		$this->mockSchemaFetcher      = $this->createMock(SchemaFetcher::class);
-		$this->mockObjectPatcher      = $this->createMock(ObjectPatcher::class);
-		$this->mockObjectFetcher      = $this->createMock(ObjectFetcher::class);
-		$this->mockLoggerFactory      = $this->createMock(LoggerFactory::class);
+		$this->mockObjectPatcher      = $this->createStub(ObjectPatcher::class);
+		$this->mockObjectFetcher      = $this->createStub(ObjectFetcher::class);
+		$this->mockLoggerFactory      = $this->createStub(LoggerFactory::class);
 		$this->mockMetaResolver       = $this->createMock(PropertyMetaResolver::class);
 
 		$this->mockMetaResolver
@@ -61,9 +62,9 @@ class SaverFactoryTest extends TestCase
 			$this->mockObjectPatcher,
 			$this->mockObjectFetcher,
 			$this->mockLoggerFactory,
-			$this->createMock(Config::class),
+			$this->createStub(Config::class),
 			$this->mockMetaResolver,
-			$this->createMock(FileBackupStore::class),
+			$this->createStub(FileBackupStore::class),
 		);
 	}
 
@@ -289,7 +290,7 @@ class SaverFactoryTest extends TestCase
 		// type comes from the card's child schema (image, in this case).
 		// SaverFactory still consults the parent schema to confirm the parent
 		// isn't a depot/gallery (those own their own subpath semantics).
-		$schema             = $this->createMock(SchemaData::class);
+		$schema             = $this->createStub(SchemaData::class);
 		$schema->properties = ['mycard' => ['field' => 'card', '$ref' => 'https://www.totalcms.co/schemas/properties/card.json']];
 		$this->mockSchemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
@@ -319,7 +320,7 @@ class SaverFactoryTest extends TestCase
 	{
 		// Deck-style subpath: `item-3/image`. The first segment is the item id
 		// (skipped); the child type comes from the schemaref child "image".
-		$schema             = $this->createMock(SchemaData::class);
+		$schema             = $this->createStub(SchemaData::class);
 		$schema->properties = ['mydeck' => ['field' => 'deck', '$ref' => 'https://www.totalcms.co/schemas/properties/deck.json']];
 		$this->mockSchemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
@@ -347,7 +348,7 @@ class SaverFactoryTest extends TestCase
 		// `mycard/promo/poster`: the card's schemaref says `promo` is a video;
 		// a video's only child is `poster`, an image configured by the video's
 		// own `settings.poster`. No second schemaref hop is consulted.
-		$schema             = $this->createMock(SchemaData::class);
+		$schema             = $this->createStub(SchemaData::class);
 		$schema->properties = ['mycard' => ['field' => 'card', '$ref' => 'https://www.totalcms.co/schemas/properties/card.json']];
 		$this->mockSchemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
@@ -365,7 +366,7 @@ class SaverFactoryTest extends TestCase
 
 	public function testGenerateSaverServiceRejectsANonPosterChildOfANestedVideo(): void
 	{
-		$schema             = $this->createMock(SchemaData::class);
+		$schema             = $this->createStub(SchemaData::class);
 		$schema->properties = ['mycard' => ['field' => 'card', '$ref' => 'https://www.totalcms.co/schemas/properties/card.json']];
 		$this->mockSchemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 		$this->mockMetaResolver->method('resolveNested')->willReturn(['field' => 'video', 'type' => 'video']);
@@ -388,7 +389,7 @@ class SaverFactoryTest extends TestCase
 		// not be treated as nested-child resolution. The DepotSaver receives the
 		// subpath unchanged. Regression: this used to fall into the nested branch
 		// and throw `Parent property has no schemaref` for every depot-folder upload.
-		$schema             = $this->createMock(SchemaData::class);
+		$schema             = $this->createStub(SchemaData::class);
 		$schema->properties = ['depot' => ['field' => 'depot', '$ref' => 'https://www.totalcms.co/schemas/properties/depot.json']];
 		$this->mockSchemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
@@ -409,7 +410,7 @@ class SaverFactoryTest extends TestCase
 	public function testGenerateSaverServiceWithSubpathOnGalleryKeepsGallerySaver(): void
 	{
 		// Same exception as depot — gallery owns its own folder subpath.
-		$schema             = $this->createMock(SchemaData::class);
+		$schema             = $this->createStub(SchemaData::class);
 		$schema->properties = ['photos' => ['field' => 'gallery', '$ref' => 'https://www.totalcms.co/schemas/properties/gallery.json']];
 		$this->mockSchemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Collection;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,15 +18,15 @@ final class CollectionListActionTest extends TestCase
 	private CollectionListAction $action;
 	private MockObject $renderer;
 	private MockObject $collectionListService;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer               = $this->createMock(JsonRenderer::class);
 		$this->collectionListService  = $this->createMock(CollectionLister::class);
-		$this->request                = $this->createMock(ServerRequestInterface::class);
-		$this->response               = $this->createMock(ResponseInterface::class);
+		$this->request                = $this->createStub(ServerRequestInterface::class);
+		$this->response               = $this->createStub(ResponseInterface::class);
 
 		$this->action = new CollectionListAction($this->renderer, $this->collectionListService);
 	}
@@ -38,7 +39,7 @@ final class CollectionListActionTest extends TestCase
 			->method('listAllCollections')
 			->willReturn($collections);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonCollection')
 			->with(
@@ -84,7 +85,7 @@ final class CollectionListActionTest extends TestCase
 	{
 		$this->collectionListService->method('listAllCollections')->willReturn([]);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonCollection')
 			->with($this->response, [], $this->anything())
@@ -105,7 +106,7 @@ final class CollectionListActionTest extends TestCase
 
 		$this->collectionListService->method('listAllCollections')->willReturn($collections);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonCollection')
 			->with($this->response, $collections, $this->anything())
@@ -120,7 +121,7 @@ final class CollectionListActionTest extends TestCase
 	{
 		$this->collectionListService->method('listAllCollections')->willReturn([]);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('jsonCollection')->willReturn($jsonResponse);
 
 		$result = ($this->action)($this->request, $this->response);

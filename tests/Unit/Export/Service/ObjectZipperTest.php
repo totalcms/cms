@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Export\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Export\Service\ObjectZipper;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
@@ -13,7 +14,7 @@ use TotalCMS\Support\Config;
 final class ObjectZipperTest extends TestCase
 {
 	private ObjectZipper $objectZipper;
-	private MockObject $config;
+	private Stub $config;
 	private string $tempDir;
 
 	protected function setUp(): void
@@ -21,13 +22,13 @@ final class ObjectZipperTest extends TestCase
 		$this->tempDir = sys_get_temp_dir() . '/object_zipper_test_' . uniqid();
 		mkdir($this->tempDir);
 
-		$this->config          = $this->createMock(Config::class);
+		$this->config          = $this->createStub(Config::class);
 		$this->config->datadir = $this->tempDir;
 
 		// Stand-in for the real repository's format resolution: whichever of
 		// {collection}/{id}.json / .md actually exists on disk, .json preferred.
 		$tempDir  = $this->tempDir;
-		$objects  = $this->createMock(ObjectRepository::class);
+		$objects  = $this->createStub(ObjectRepository::class);
 		// An object is there when its file is: these are collections of files.
 		$objects->method('existsObject')->willReturnCallback(static fn (string $collection, string $id): bool => is_file($tempDir . "/{$collection}/{$id}.json") || is_file($tempDir . "/{$collection}/{$id}.md"));
 		$objects->method('objectPath')->willReturnCallback(function (string $collection, string $id) use ($tempDir): ?string {

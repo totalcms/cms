@@ -115,7 +115,7 @@ test('a collection New action is hidden from a user who cannot create objects in
 	$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'qa-recipes', 'name' => 'Recipes', 'schema' => 'blog']);
 	$this->config->dashboard['quickActions'] = ['new-object:qa-recipes', 'docs'];
 
-	$auth = $this->createMock(AuthTwigAdapter::class);
+	$auth = $this->createStub(AuthTwigAdapter::class);
 	$auth->method('canAccessCollection')->willReturnCallback(fn (string $collection, string $operation): bool => $operation !== 'create');
 	$auth->method('canAccessDocs')->willReturn(true);
 
@@ -125,7 +125,7 @@ test('a collection New action is hidden from a user who cannot create objects in
 });
 
 test('New Collection needs the permission to create collections, not objects', function (): void {
-	$auth = $this->createMock(AuthTwigAdapter::class);
+	$auth = $this->createStub(AuthTwigAdapter::class);
 	$auth->method('canAccessCollectionsOperation')->willReturn(true);
 	$auth->method('canAccessCollectionsMetaOperation')->willReturnCallback(fn (string $operation): bool => $operation !== 'create');
 
@@ -136,7 +136,7 @@ test('New Collection needs the permission to create collections, not objects', f
 });
 
 test('New Collection shows for a user who may create collections but not objects', function (): void {
-	$auth = $this->createMock(AuthTwigAdapter::class);
+	$auth = $this->createStub(AuthTwigAdapter::class);
 	$auth->method('canAccessCollectionsOperation')->willReturn(false);
 	$auth->method('canAccessCollectionsMetaOperation')->willReturn(true);
 

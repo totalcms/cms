@@ -14,9 +14,9 @@ use TotalCMS\Domain\Import\JsonImporter;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
-	$fetcher = $this->createMock(CollectionFetcher::class);
+	$fetcher = $this->createStub(CollectionFetcher::class);
 	$fetcher->method('collectionExists')->willReturnCallback(
 		fn (string $id): bool => $id === 'blog'
 	);

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -16,13 +17,13 @@ final class AdminDocsActionTest extends TestCase
 {
 	private AdminDocsAction $action;
 	private MockObject $renderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer = $this->createMock(TwigRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
 		$this->response = $this->createMock(ResponseInterface::class);
 
 		$this->action = new AdminDocsAction($this->renderer, new DocsPageLoader(), new DocsMarkdownRenderer());
@@ -30,13 +31,13 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testLoadsIndexPageByDefault(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -55,13 +56,13 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testLoadsSpecificPage(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs/apis/openapi');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -78,13 +79,13 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testPreventsPathTraversalAttack(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs/../../../etc/passwd');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -103,13 +104,13 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testHandlesInvalidCharacters(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs/page<script>');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -128,17 +129,17 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testHandlesNonExistentPage(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs/nonexistent');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
 		// Mock the 404 response
-		$response404 = $this->createMock(ResponseInterface::class);
-		$this->response->method('withStatus')->with(404)->willReturn($response404);
+		$response404 = $this->createStub(ResponseInterface::class);
+		$this->response->expects($this->atLeastOnce())->method('withStatus')->with(404)->willReturn($response404);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -157,17 +158,17 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testHandlesSubdirectories(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs/field-settings/text');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
 		// Mock the 404 response for non-existent subdirectory page
-		$response404 = $this->createMock(ResponseInterface::class);
-		$this->response->method('withStatus')->with(404)->willReturn($response404);
+		$response404 = $this->createStub(ResponseInterface::class);
+		$this->response->expects($this->atLeastOnce())->method('withStatus')->with(404)->willReturn($response404);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -186,17 +187,17 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testNormalizesPathSeparators(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs/field\\settings');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
 		// Mock the 404 response for non-existent page
-		$response404 = $this->createMock(ResponseInterface::class);
-		$this->response->method('withStatus')->with(404)->willReturn($response404);
+		$response404 = $this->createStub(ResponseInterface::class);
+		$this->response->expects($this->atLeastOnce())->method('withStatus')->with(404)->willReturn($response404);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -215,17 +216,17 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testRemovesDuplicateSlashes(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs/field//settings');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
 		// Mock the 404 response for non-existent page
-		$response404 = $this->createMock(ResponseInterface::class);
-		$this->response->method('withStatus')->with(404)->willReturn($response404);
+		$response404 = $this->createStub(ResponseInterface::class);
+		$this->response->expects($this->atLeastOnce())->method('withStatus')->with(404)->willReturn($response404);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -244,17 +245,17 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testIncludesUrlDataInResponse(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs/test');
 		$uri->method('getQuery')->willReturn('foo=bar');
 
 		$this->request->method('getUri')->willReturn($uri);
 
 		// Mock the 404 response for non-existent page
-		$response404 = $this->createMock(ResponseInterface::class);
-		$this->response->method('withStatus')->with(404)->willReturn($response404);
+		$response404 = $this->createStub(ResponseInterface::class);
+		$this->response->expects($this->atLeastOnce())->method('withStatus')->with(404)->willReturn($response404);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(
@@ -297,17 +298,17 @@ final class AdminDocsActionTest extends TestCase
 
 	public function testHandlesLeadingAndTrailingSlashes(): void
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/admin/docs//page/');
 		$uri->method('getQuery')->willReturn('');
 
 		$this->request->method('getUri')->willReturn($uri);
 
 		// Mock the 404 response for non-existent page
-		$response404 = $this->createMock(ResponseInterface::class);
-		$this->response->method('withStatus')->with(404)->willReturn($response404);
+		$response404 = $this->createStub(ResponseInterface::class);
+		$this->response->expects($this->atLeastOnce())->method('withStatus')->with(404)->willReturn($response404);
 
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('template')
 			->with(

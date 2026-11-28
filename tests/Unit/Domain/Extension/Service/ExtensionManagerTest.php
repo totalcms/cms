@@ -24,18 +24,18 @@ function createExtensionManager(
 	$config->datadir = $extensionsDir;
 
 	// Use a mock storage adapter for the state repo
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 
 	if (!$stateRepo instanceof ExtensionStateRepository) {
 		$stateRepo = new ExtensionStateRepository($storage);
 	}
 
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
 	$settingsManager = new ExtensionSettingsManager($settingsStorage);
 
-	$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 
 	// Default the "bundled" scan root to a directory that does not exist
 	// rather than letting ExtensionDiscovery fall through to the real
@@ -52,7 +52,7 @@ function createExtensionManager(
 		new NullLogger(),
 		bundledExtensionsDir: $bundledExtensionsDir ?? ($extensionsDir . '/no-bundled-extensions-here'),
 	);
-	$container = test()->createMock(ContainerInterface::class);
+	$container = test()->createStub(ContainerInterface::class);
 	$container->method('has')->willReturn(false);
 
 	return new ExtensionManager(
@@ -84,7 +84,7 @@ describe('ExtensionManager', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
 		// Create a state repo that marks hello-world as enabled
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => [
@@ -108,7 +108,7 @@ describe('ExtensionManager', function (): void {
 	test('collects Twig functions from extensions', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -128,7 +128,7 @@ describe('ExtensionManager', function (): void {
 	test('collects Twig filters from extensions', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -148,7 +148,7 @@ describe('ExtensionManager', function (): void {
 	test('collects CLI commands from extensions', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -168,7 +168,7 @@ describe('ExtensionManager', function (): void {
 	test('collects admin nav items from extensions', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -188,7 +188,7 @@ describe('ExtensionManager', function (): void {
 	test('collects event listeners from extensions', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -208,7 +208,7 @@ describe('ExtensionManager', function (): void {
 	test('collects field types from extensions', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -237,7 +237,7 @@ describe('ExtensionManager', function (): void {
 	test('filters twig functions by permissions', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => [
@@ -265,7 +265,7 @@ describe('ExtensionManager', function (): void {
 	test('filters commands by permissions', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => [
@@ -289,7 +289,7 @@ describe('ExtensionManager', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
 		$written = [];
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturnCallback(function (string $path, string $content) use (&$written): bool {
 			$written[$path] = $content;
@@ -322,7 +322,7 @@ describe('ExtensionManager', function (): void {
 	test('listExtensions returns structured data', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => [
@@ -360,7 +360,7 @@ describe('ExtensionManager', function (): void {
 	test('listSettingsPages names the loaded extensions that have a settings page', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => [
@@ -390,7 +390,7 @@ describe('ExtensionManager', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
 		$written = [];
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturnCallback(function (string $path, string $content) use (&$written): bool {
 			$written[$path] = $content;
@@ -431,7 +431,7 @@ describe('ExtensionManager', function (): void {
 	test('refuses to enable an incompatible extension', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturn(true);
 		$stateRepo = new ExtensionStateRepository($storage);
@@ -456,7 +456,7 @@ describe('ExtensionManager', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 		$bundledDir  = dirname(__DIR__, 4) . '/fixtures/bundled-extensions';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturn(true);
 		$stateRepo = new ExtensionStateRepository($storage);
@@ -473,7 +473,7 @@ describe('ExtensionManager', function (): void {
 	test('discoverAndRegister writes a disabled record for a first-seen non-bundled extension declaring default_enabled', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturn(true);
 		$stateRepo = new ExtensionStateRepository($storage);
@@ -494,7 +494,7 @@ describe('ExtensionManager', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 		$bundledDir  = dirname(__DIR__, 4) . '/fixtures/bundled-extensions';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			// An operator previously disabled this bundled default_enabled
@@ -524,7 +524,7 @@ describe('ExtensionManager', function (): void {
 		// declare the same id — later roots win, so discovery resolves this id
 		// to the NON-bundled manifest. Seed a pre-existing state as if it had
 		// been auto-enrolled on an earlier run when only the bundled copy existed.
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'fixture-vendor/shadow-ext' => [
@@ -553,7 +553,7 @@ describe('ExtensionManager', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 		$bundledDir  = dirname(__DIR__, 4) . '/fixtures/bundled-extensions';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturn(true);
 		$stateRepo = new ExtensionStateRepository($storage);

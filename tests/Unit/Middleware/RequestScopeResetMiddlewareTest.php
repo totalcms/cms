@@ -54,7 +54,7 @@ final class RequestScopeResetMiddlewareTest extends TestCase
 			return $this->createMock(ResponseInterface::class);
 		});
 
-		$this->middleware($actors, $this->sessionFor(null))->process($this->createMock(ServerRequestInterface::class), $handler);
+		$this->middleware($actors, $this->sessionFor(null))->process($this->createStub(ServerRequestInterface::class), $handler);
 
 		$this->assertSame(ActorKind::Anonymous, $seen);
 	}
@@ -74,7 +74,7 @@ final class RequestScopeResetMiddlewareTest extends TestCase
 			return $this->createMock(ResponseInterface::class);
 		});
 
-		$this->middleware($actors, $this->sessionFor('alex'), $accessControl)->process($this->createMock(ServerRequestInterface::class), $handler);
+		$this->middleware($actors, $this->sessionFor('alex'), $accessControl)->process($this->createStub(ServerRequestInterface::class), $handler);
 
 		$this->assertSame(ActorKind::Member, $seen?->kind);
 		$this->assertSame('alex', $seen?->userId);
@@ -95,9 +95,9 @@ final class RequestScopeResetMiddlewareTest extends TestCase
 		$guard->protectedFieldsFor('notes');
 
 		$handler = $this->createMock(RequestHandlerInterface::class);
-		$handler->expects($this->once())->method('handle')->willReturn($this->createMock(ResponseInterface::class));
+		$handler->expects($this->once())->method('handle')->willReturn($this->createStub(ResponseInterface::class));
 
-		$this->middleware(new ActorContext(), $this->sessionFor(null), null, $guard)->process($this->createMock(ServerRequestInterface::class), $handler);
+		$this->middleware(new ActorContext(), $this->sessionFor(null), null, $guard)->process($this->createStub(ServerRequestInterface::class), $handler);
 
 		$guard->protectedFieldsFor('notes');
 	}
@@ -106,14 +106,14 @@ final class RequestScopeResetMiddlewareTest extends TestCase
 	{
 		return new RequestScopeResetMiddleware(
 			$actors,
-			new ActorResolver($session, $accessControl ?? $this->createMock(AccessControlService::class), $this->config),
-			$guard ?? $this->guard($this->createMock(SchemaFetcher::class)),
+			new ActorResolver($session, $accessControl ?? $this->createStub(AccessControlService::class), $this->config),
+			$guard ?? $this->guard($this->createStub(SchemaFetcher::class)),
 		);
 	}
 
 	private function sessionFor(?string $userId): SessionInterface
 	{
-		$session = $this->createMock(SessionInterface::class);
+		$session = $this->createStub(SessionInterface::class);
 		$session->method('get')->willReturnCallback(static fn (string $key): ?string => $key === SessionKeys::AUTH_USER ? $userId : null);
 
 		return $session;
@@ -121,13 +121,13 @@ final class RequestScopeResetMiddlewareTest extends TestCase
 
 	private function guard(SchemaFetcher $schemaFetcher): AccessGuard
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
-		$loggerFactory->method('channelLogger')->willReturn($this->createMock(LoggerInterface::class));
+		$loggerFactory = $this->createStub(LoggerFactory::class);
+		$loggerFactory->method('channelLogger')->willReturn($this->createStub(LoggerInterface::class));
 
 		return new AccessGuard(
 			$schemaFetcher,
-			$this->createMock(ObjectFetcher::class),
-			$this->createMock(OwnerPropertyResolver::class),
+			$this->createStub(ObjectFetcher::class),
+			$this->createStub(OwnerPropertyResolver::class),
 			$this->config,
 			$loggerFactory,
 		);

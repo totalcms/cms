@@ -102,7 +102,7 @@ final class OAuthServerFactoryTest extends TestCase
 		$leagueScopes        = new LeagueScopeRepository(
 			$scopeReg,
 			$clientRepo,
-			$this->createMock(AccessControlService::class),
+			$this->createStub(AccessControlService::class),
 			$this->makeConfig(),
 		);
 

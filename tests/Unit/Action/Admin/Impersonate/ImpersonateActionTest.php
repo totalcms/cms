@@ -13,7 +13,7 @@ use TotalCMS\Support\Config;
 
 function makeRouteParser(string $adminUrl = '/admin'): RouteParserInterface
 {
-	$parser = test()->createMock(RouteParserInterface::class);
+	$parser = test()->createStub(RouteParserInterface::class);
 	$parser->method('urlFor')->willReturnCallback(
 		static function (string $name) use ($adminUrl): string {
 			return $name === 'admin-index' ? $adminUrl : $adminUrl;

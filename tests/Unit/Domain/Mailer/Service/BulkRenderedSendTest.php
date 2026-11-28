@@ -22,24 +22,24 @@ use TotalCMS\Factory\LoggerFactory;
  * (BusinessKit campaigns) rather than a mailer template, and cancelBatch().
  */
 beforeEach(function (): void {
-	$this->editions = $this->createMock(EditionFeatureService::class);
+	$this->editions = $this->createStub(EditionFeatureService::class);
 	$this->editions->method('can')->willReturnCallback(fn (): bool => $this->pro ?? true);
 	$this->queuer   = $this->createMock(JobQueuer::class);
 	$this->repo     = $this->createMock(BulkMailerRepository::class);
 	$this->activity = $this->createMock(MailActivity::class);
-	$loggers        = $this->createMock(LoggerFactory::class);
+	$loggers        = $this->createStub(LoggerFactory::class);
 	$loggers->method('channelLogger')->willReturn(new NullLogger());
 
 	$this->service = new BulkMailerService(
-		$this->createMock(MailerFetcher::class),
-		$this->createMock(IndexFilter::class),
-		$this->createMock(ObjectFetcher::class),
+		$this->createStub(MailerFetcher::class),
+		$this->createStub(IndexFilter::class),
+		$this->createStub(ObjectFetcher::class),
 		$this->queuer,
 		$this->editions,
-		$this->createMock(TwigEngine::class),
+		$this->createStub(TwigEngine::class),
 		$this->repo,
 		$this->activity,
-		$this->createMock(BulkUnsubscribe::class),
+		$this->createStub(BulkUnsubscribe::class),
 		$loggers,
 	);
 	$this->message = new RenderedBulkMessage('kit:campaign:c1', '{{ contact.email }}', '{{ contact.name }}', 'Spring news', '<p>Hi</p>', 'Hi');

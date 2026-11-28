@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\DataView;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,16 +18,16 @@ final class DataViewFetchActionTest extends TestCase
 	private MockObject&JsonRenderer $renderer;
 	private MockObject&DataViewFetcher $fetcher;
 	private MockObject&DataViewBuilder $builder;
-	private MockObject&ServerRequestInterface $request;
-	private MockObject&ResponseInterface $response;
+	private Stub&ServerRequestInterface $request;
+	private Stub&ResponseInterface $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer = $this->createMock(JsonRenderer::class);
 		$this->fetcher  = $this->createMock(DataViewFetcher::class);
 		$this->builder  = $this->createMock(DataViewBuilder::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		$this->action = new DataViewFetchAction(
 			$this->renderer,

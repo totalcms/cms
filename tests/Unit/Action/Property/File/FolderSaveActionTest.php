@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Property\File;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,15 +18,15 @@ final class FolderSaveActionTest extends TestCase
 	private FolderSaveAction $action;
 	private MockObject $saver;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->saver    = $this->createMock(DepotFolderSaver::class);
 		$this->renderer = $this->createMock(JsonRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		$this->action = new FolderSaveAction($this->renderer, $this->saver);
 	}
@@ -42,7 +43,7 @@ final class FolderSaveActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($body);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->saver->expects($this->once())
 			->method('createFolder')
@@ -71,7 +72,7 @@ final class FolderSaveActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($body);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->saver->expects($this->once())
 			->method('createFolder')
@@ -95,7 +96,7 @@ final class FolderSaveActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($body);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->saver->expects($this->once())
 			->method('createFolder')
@@ -119,7 +120,7 @@ final class FolderSaveActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($body);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->saver->method('createFolder')->willReturn($objectData);
 
@@ -143,7 +144,7 @@ final class FolderSaveActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($body);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->saver->method('createFolder')->willReturn($objectData);
 		$this->renderer->method('jsonItem')->willReturn($this->response);

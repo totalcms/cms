@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Auth\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupManager;
 use TotalCMS\Domain\Auth\Service\FirstLoginChecker;
@@ -19,17 +20,17 @@ final class FirstLoginCheckerTest extends TestCase
 {
 	private FirstLoginChecker $checker;
 	private MockObject $objectSaver;
-	private MockObject $collectionFetcher;
-	private MockObject $index;
-	private MockObject $accessGroupManager;
+	private Stub $collectionFetcher;
+	private Stub $index;
+	private Stub $accessGroupManager;
 	private Config $config;
 
 	protected function setUp(): void
 	{
 		$this->objectSaver        = $this->createMock(ObjectSaver::class);
-		$this->collectionFetcher  = $this->createMock(CollectionFetcher::class);
-		$this->index              = $this->createMock(IndexRepository::class);
-		$this->accessGroupManager = $this->createMock(AccessGroupManager::class);
+		$this->collectionFetcher  = $this->createStub(CollectionFetcher::class);
+		$this->index              = $this->createStub(IndexRepository::class);
+		$this->accessGroupManager = $this->createStub(AccessGroupManager::class);
 
 		// Config is a plain data class; instantiate without ctor and set the
 		// `auth.collection` value the checker reads in its constructor.

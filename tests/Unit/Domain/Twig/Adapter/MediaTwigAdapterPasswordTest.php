@@ -19,16 +19,16 @@ final class MediaTwigAdapterPasswordTest extends TestCase
 {
 	public function testFetchDataDoesNotReturnPasswordHash(): void
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('fetchObject')->willReturn(new ObjectData('admin', [
 			'name'     => new StringData('Admin'),
 			'password' => new PasswordData('secret-pass'),
 		]));
 
-		$adapter = new MediaTwigAdapter($objectFetcher, $this->createMock(Config::class), $this->createMock(ImageGenerator::class), $loggerFactory);
+		$adapter = new MediaTwigAdapter($objectFetcher, $this->createStub(Config::class), $this->createStub(ImageGenerator::class), $loggerFactory);
 		$method  = new \ReflectionMethod($adapter, 'fetchData');
 
 		expect($method->invoke($adapter, 'auth', 'admin', 'password'))->toBe('');

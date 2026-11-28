@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -17,16 +18,16 @@ use TotalCMS\Factory\LoggerFactory;
 class WordpressImporterTest extends TestCase
 {
 	private WordpressImporter $importer;
-	private MockObject $collectionFetcher;
-	private MockObject $jobQueuer;
+	private Stub $collectionFetcher;
+	private Stub $jobQueuer;
 	private string $sampleXml;
 
 	protected function setUp(): void
 	{
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->jobQueuer         = $this->createMock(JobQueuer::class);
-		$logger                  = $this->createMock(LoggerInterface::class);
-		$loggerFactory           = $this->createMock(LoggerFactory::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->jobQueuer         = $this->createStub(JobQueuer::class);
+		$logger                  = $this->createStub(LoggerInterface::class);
+		$loggerFactory           = $this->createStub(LoggerFactory::class);
 
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($logger);
@@ -324,11 +325,11 @@ class WordpressImporterTest extends TestCase
 
 	public function testImportThrowsForMissingCollection(): void
 	{
-		$collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$collectionFetcher->method('collectionExists')->willReturn(false);
 
-		$logger        = $this->createMock(LoggerInterface::class);
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$logger        = $this->createStub(LoggerInterface::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($logger);
 

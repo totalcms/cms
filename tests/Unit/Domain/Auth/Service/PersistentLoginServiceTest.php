@@ -74,7 +74,7 @@ function persistentLoginConfig(array $authOverrides = []): Config
 function persistentLoginLoggerFactory(): LoggerFactory
 {
 	/** @var LoggerFactory&MockObject $factory */
-	$factory = test()->createMock(LoggerFactory::class);
+	$factory = test()->createStub(LoggerFactory::class);
 	$factory->method('channelLogger')->willReturn(new NullLogger());
 
 	return $factory;
@@ -89,7 +89,7 @@ function persistentLoginLoggerFactory(): LoggerFactory
 function persistentLoginValidator(array|\Throwable $result = ['id' => 'user-1']): UserValidationService
 {
 	/** @var UserValidationService&MockObject $validator */
-	$validator = test()->createMock(UserValidationService::class);
+	$validator = test()->createStub(UserValidationService::class);
 
 	if ($result instanceof \Throwable) {
 		$validator->method('validateUserById')->willThrowException($result);

@@ -134,7 +134,7 @@ describe('GuardedImageFilter', function (): void {
 
 		$registry = imageFilterRegistry();
 		$registry->registerExtensionFilter('acme/pack', 'acme-glow', $filter);
-		$meta = test()->createMock(PropertyMetaResolver::class);
+		$meta = test()->createStub(PropertyMetaResolver::class);
 		$meta->method('resolveSettings')->willReturn([]);
 		$config             = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->imageworks = [];

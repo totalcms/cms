@@ -1277,7 +1277,7 @@ function csrfValidatorFor(
 function createMockHttpClient(
 	HttpResponse $response,
 ): HttpClientInterface {
-	$client = test()->createMock(HttpClientInterface::class);
+	$client = test()->createStub(HttpClientInterface::class);
 	$client->method('request')->willReturn($response);
 
 	return $client;
@@ -1580,7 +1580,7 @@ function imageFilterRegistry(?Config $config = null): ImageFilterRegistry
 		$config->imageworks = ['presets' => [], 'defaults' => [], 'filters' => []];
 	}
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return new ImageFilterRegistry($config, $loggerFactory);

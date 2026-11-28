@@ -70,7 +70,7 @@ final class ExportJumpStartDemoActionTest extends TestCase
 	{
 		$this->response->method('withHeader')->willReturnSelf();
 
-		$responseWithBody = $this->createMock(ResponseInterface::class);
+		$responseWithBody = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withBody')
 			->with($this->isInstanceOf(StreamInterface::class))

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -21,8 +22,8 @@ final class SyncActionTest extends TestCase
 	private MockObject $renderer;
 	private Config $config;
 	private MockObject $syncService;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
@@ -31,14 +32,14 @@ final class SyncActionTest extends TestCase
 		// the constructor rather than mocking it.
 		$this->config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->syncService     = $this->createMock(SyncService::class);
-		$this->request         = $this->createMock(ServerRequestInterface::class);
-		$this->response        = $this->createMock(ResponseInterface::class);
+		$this->request         = $this->createStub(ServerRequestInterface::class);
+		$this->response        = $this->createStub(ResponseInterface::class);
 
 		$this->action = new SyncAction(
 			$this->renderer,
 			$this->config,
 			$this->syncService,
-			$this->createMock(CollectionFetcher::class),
+			$this->createStub(CollectionFetcher::class),
 		);
 
 		// Default: renderer returns response for chaining

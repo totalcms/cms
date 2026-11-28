@@ -14,7 +14,7 @@ use TotalCMS\Domain\Schema\Service\SchemaLister;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
 	$this->schema1              = new SchemaData();
 	$this->schema1->id          = 'blog';
@@ -26,13 +26,13 @@ beforeEach(function (): void {
 	$this->schema2->category    = 'Commerce';
 	$this->schema2->description = 'Products schema';
 
-	$this->schemaLister = $this->createMock(SchemaLister::class);
+	$this->schemaLister = $this->createStub(SchemaLister::class);
 	$this->schemaLister->method('listAllSchemas')->willReturn([$this->schema1, $this->schema2]);
 	$this->schemaLister->method('listCustomSchemas')->willReturn([$this->schema2]);
 	$this->schemaLister->method('listReservedSchemas')->willReturn([$this->schema1]);
 	$this->totalcms->method('schemaLister')->willReturn($this->schemaLister);
 
-	$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+	$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 	$this->schemaFetcher->method('schemaExists')->willReturnCallback(
 		fn (string $id): bool => in_array($id, ['blog', 'products'], true)
 	);

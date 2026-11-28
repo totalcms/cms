@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Collection\Service;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -25,10 +26,10 @@ final class CollectionSaverTest extends TestCase
 {
 	private CollectionSaver $saver;
 	private MockObject $repository;
-	private MockObject $factory;
+	private Stub $factory;
 	private MockObject $indexRepository;
 	private MockObject $collectionFetcher;
-	private MockObject $editionFeatures;
+	private Stub $editionFeatures;
 	private MockObject $schemaFetcher;
 	/** @var list<array<string,mixed>> what the saver handed the factory, i.e. what it stores */
 	private array $generated = [];
@@ -37,10 +38,10 @@ final class CollectionSaverTest extends TestCase
 	{
 		$this->repository         = $this->createMock(CollectionRepository::class);
 		$this->repository->method('withMetaLock')->willReturnCallback(static fn (string $collection, callable $fn): mixed => $fn());
-		$this->factory            = $this->createMock(CollectionFactory::class);
+		$this->factory            = $this->createStub(CollectionFactory::class);
 		$this->indexRepository    = $this->createMock(IndexRepository::class);
 		$this->collectionFetcher  = $this->createMock(CollectionFetcher::class);
-		$this->editionFeatures    = $this->createMock(EditionFeatureService::class);
+		$this->editionFeatures    = $this->createStub(EditionFeatureService::class);
 		$this->schemaFetcher      = $this->createMock(SchemaFetcher::class);
 
 		// Setup factory mock to return valid CollectionData from arrays
@@ -149,7 +150,7 @@ final class CollectionSaverTest extends TestCase
 
 	public function testSaveRejectsOwnerPropertyMissingFromSchema(): void
 	{
-		$this->schemaFetcher->method('fetchSchema')->with('portfolio-schema')->willReturn($this->schemaWith(['id', 'title']));
+		$this->schemaFetcher->expects($this->atLeastOnce())->method('fetchSchema')->with('portfolio-schema')->willReturn($this->schemaWith(['id', 'title']));
 		$this->repository->expects($this->never())->method('saveCollection');
 
 		$this->expectException(\DomainException::class);
@@ -329,7 +330,7 @@ final class CollectionSaverTest extends TestCase
 	public function testUpdateRejectsSchemaRenameThatLosesOwnerProperty(): void
 	{
 		$this->repository->method('fetchCollection')->willReturn($this->storedCollection('portfolio-schema', 'owner'));
-		$this->schemaFetcher->method('fetchSchema')->with('other-schema')->willReturn($this->schemaWith(['id']));
+		$this->schemaFetcher->expects($this->atLeastOnce())->method('fetchSchema')->with('other-schema')->willReturn($this->schemaWith(['id']));
 
 		$this->expectException(\DomainException::class);
 		$this->expectExceptionMessage("ownerProperty 'owner' is not a property of schema 'other-schema'");
@@ -357,7 +358,7 @@ final class CollectionSaverTest extends TestCase
 
 	public function testSaveAcceptsAnAuthOwnerCollection(): void
 	{
-		$this->collectionFetcher->method('fetchCollection')->with('members')->willReturn($this->authCollection('members', 'auth'));
+		$this->collectionFetcher->expects($this->atLeastOnce())->method('fetchCollection')->with('members')->willReturn($this->authCollection('members', 'auth'));
 		$this->repository->expects($this->once())->method('saveCollection');
 
 		$this->saver->saveCollection(['id' => 'portfolio', 'schema' => 'portfolio-schema', 'ownerCollection' => 'members']);
@@ -365,8 +366,8 @@ final class CollectionSaverTest extends TestCase
 
 	public function testSaveAcceptsAnOwnerCollectionWhoseSchemaInheritsAuth(): void
 	{
-		$this->collectionFetcher->method('fetchCollection')->with('members')->willReturn($this->authCollection('members', 'member'));
-		$this->schemaFetcher->method('isOrInherits')->with('member', 'auth')->willReturn(true);
+		$this->collectionFetcher->expects($this->atLeastOnce())->method('fetchCollection')->with('members')->willReturn($this->authCollection('members', 'member'));
+		$this->schemaFetcher->expects($this->atLeastOnce())->method('isOrInherits')->with('member', 'auth')->willReturn(true);
 		$this->repository->expects($this->once())->method('saveCollection');
 
 		$this->saver->saveCollection(['id' => 'portfolio', 'schema' => 'portfolio-schema', 'ownerCollection' => 'members']);
@@ -397,7 +398,7 @@ final class CollectionSaverTest extends TestCase
 
 	public function testSaveAcceptsAnAuthAccessCollection(): void
 	{
-		$this->collectionFetcher->method('fetchCollection')->with('dealers')->willReturn($this->authCollection('dealers', 'auth'));
+		$this->collectionFetcher->expects($this->atLeastOnce())->method('fetchCollection')->with('dealers')->willReturn($this->authCollection('dealers', 'auth'));
 		$this->repository->expects($this->once())->method('saveCollection');
 
 		$this->saver->saveCollection(['id' => 'price-sheets', 'schema' => 'portfolio-schema', 'accessCollection' => 'dealers']);
@@ -747,7 +748,7 @@ final class CollectionSaverTest extends TestCase
 		$collectionData->totalObjects = 3;
 		$collectionData->lastUpdated  = '2025-01-01T00:00:00+00:00';
 
-		$this->repository->method('fetchCollection')->with('test-collection')->willReturn($collectionData);
+		$this->repository->expects($this->atLeastOnce())->method('fetchCollection')->with('test-collection')->willReturn($collectionData);
 		$this->repository->expects($this->once())->method('saveCollection')
 			->with($this->callback(fn (CollectionData $collection): bool => $collection->count === 6 && $collection->totalObjects === 3));
 
@@ -764,7 +765,7 @@ final class CollectionSaverTest extends TestCase
 		$collectionData->totalObjects = 4;
 		$collectionData->lastUpdated  = '2025-01-01T00:00:00+00:00';
 
-		$this->repository->method('fetchCollection')->with('test-collection')->willReturn($collectionData);
+		$this->repository->expects($this->atLeastOnce())->method('fetchCollection')->with('test-collection')->willReturn($collectionData);
 		$this->indexRepository->method('fetchObjectIds')->willReturn(['a', 'b', 'c', 'd']);
 
 		expect($this->saver->claimOid('test-collection'))->toBe(5);
@@ -781,7 +782,7 @@ final class CollectionSaverTest extends TestCase
 
 		// fetchCollection is called twice: once in incrementCount, once in updateCollection
 		$this->repository
-			->method('fetchCollection')
+			->expects($this->atLeastOnce())->method('fetchCollection')
 			->with('test-collection')
 			->willReturn($collectionData);
 

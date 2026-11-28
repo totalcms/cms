@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Sitemap\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -24,15 +25,15 @@ use TotalCMS\Domain\Sitemap\Service\SitemapIndexBuilder;
 final class SitemapIndexBuilderTest extends TestCase
 {
 	private SitemapIndexBuilder $builder;
-	private MockObject $mockCollectionLister;
-	private MockObject $mockBuilderConfig;
-	private MockObject $mockSeoSettings;
+	private Stub $mockCollectionLister;
+	private Stub $mockBuilderConfig;
+	private Stub $mockSeoSettings;
 
 	protected function setUp(): void
 	{
-		$this->mockCollectionLister = $this->createMock(CollectionLister::class);
-		$this->mockBuilderConfig    = $this->createMock(BuilderConfigService::class);
-		$this->mockSeoSettings      = $this->createMock(SeoSettingsLoader::class);
+		$this->mockCollectionLister = $this->createStub(CollectionLister::class);
+		$this->mockBuilderConfig    = $this->createStub(BuilderConfigService::class);
+		$this->mockSeoSettings      = $this->createStub(SeoSettingsLoader::class);
 
 		$this->mockSeoSettings->method('load')->willReturn(SeoSettings::fromArray([], 'example.com'));
 
@@ -122,7 +123,7 @@ final class SitemapIndexBuilderTest extends TestCase
 	{
 		// The index has to agree with the canonical tags and the per-collection
 		// sitemaps about `www.` vs the apex domain, so it reads the same setting.
-		$seoSettings = $this->createMock(SeoSettingsLoader::class);
+		$seoSettings = $this->createStub(SeoSettingsLoader::class);
 		$seoSettings->method('load')->willReturn(SeoSettings::fromArray(['baseUrl' => 'https://www.example.com/'], 'example.com'));
 
 		$this->mockBuilderConfig->method('pagesCollectionExists')->willReturn(true);

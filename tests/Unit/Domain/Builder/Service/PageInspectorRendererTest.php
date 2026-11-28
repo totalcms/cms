@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Builder\Service;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Service\AccessControlService;
@@ -23,14 +24,14 @@ use TotalCMS\Support\Config;
  */
 final class PageInspectorRendererTest extends TestCase
 {
-	private AccessManager&MockObject $accessManager;
+	private AccessManager&Stub $accessManager;
 	private AccessControlService&MockObject $accessControl;
 	private Config $config;
 	private PageInspectorRenderer $renderer;
 
 	protected function setUp(): void
 	{
-		$this->accessManager = $this->createMock(AccessManager::class);
+		$this->accessManager = $this->createStub(AccessManager::class);
 		$this->accessControl = $this->createMock(AccessControlService::class);
 		$this->config        = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->config->api   = 'https://example.test';
@@ -221,7 +222,7 @@ final class PageInspectorRendererTest extends TestCase
 	{
 		$this->accessManager->method('sessionHasUser')->willReturn(true);
 		$this->accessManager->method('userData')->willReturn(['id' => 'editor-1', 'collection' => 'auth']);
-		$this->accessControl->method('canAccessBuilder')->with('editor-1')->willReturn($canEditPages);
+		$this->accessControl->expects($this->atLeastOnce())->method('canAccessBuilder')->with('editor-1')->willReturn($canEditPages);
 	}
 
 	private function request(): ServerRequestInterface

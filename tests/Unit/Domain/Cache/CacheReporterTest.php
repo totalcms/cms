@@ -23,12 +23,12 @@ final class CacheReporterTest extends TestCase
 		$config->cache = $cacheSettings;
 
 		return new CacheReporter(
-			$this->createMock(FilesystemService::class),
-			$this->createMock(OPcacheService::class),
-			$this->createMock(RedisService::class),
-			$this->createMock(MemcachedService::class),
-			$this->createMock(APCuService::class),
-			$this->createMock(DevModeManager::class),
+			$this->createStub(FilesystemService::class),
+			$this->createStub(OPcacheService::class),
+			$this->createStub(RedisService::class),
+			$this->createStub(MemcachedService::class),
+			$this->createStub(APCuService::class),
+			$this->createStub(DevModeManager::class),
 			$config,
 		);
 	}

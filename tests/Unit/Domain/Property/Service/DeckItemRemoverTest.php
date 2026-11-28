@@ -15,7 +15,7 @@ use TotalCMS\Domain\Property\Service\DeckItemRemover;
  */
 describe('DeckItemRemover', function (): void {
 	beforeEach(function (): void {
-		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher = $this->createStub(ObjectFetcher::class);
 		$this->objectUpdater = $this->createMock(ObjectUpdater::class);
 		$this->remover       = new DeckItemRemover($this->objectFetcher, $this->objectUpdater);
 	});
@@ -29,7 +29,7 @@ describe('DeckItemRemover', function (): void {
 		]);
 		$this->objectFetcher->method('fetchObject')->willReturn($object);
 
-		$updated = $this->createMock(ObjectData::class);
+		$updated = $this->createStub(ObjectData::class);
 		$this->objectUpdater
 			->expects($this->once())
 			->method('updateObject')

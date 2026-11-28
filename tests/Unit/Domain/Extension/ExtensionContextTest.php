@@ -24,8 +24,8 @@ function createTestContext(string $extensionPath = '/path/to/extension'): Extens
 		'version' => '1.0.0',
 	]);
 
-	$container = test()->createMock(ContainerInterface::class);
-	$storage   = test()->createMock(StorageFilesystemAdapter::class);
+	$container = test()->createStub(ContainerInterface::class);
+	$storage   = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 	$settings = new ExtensionSettingsManager($storage);
 
@@ -297,13 +297,13 @@ describe('ExtensionContext', function (): void {
 		$schemaSaver = test()->createMock(SchemaSaver::class);
 		$schemaSaver->expects(test()->never())->method('saveSchema');
 
-		$schemaRepo = test()->createMock(SchemaRepository::class);
+		$schemaRepo = test()->createStub(SchemaRepository::class);
 		$schemaRepo->method('schemaExists')->willReturn(false);
 
-		$editionService = test()->createMock(EditionFeatureService::class);
+		$editionService = test()->createStub(EditionFeatureService::class);
 		$editionService->method('getEdition')->willReturn(Edition::LITE);
 
-		$container = test()->createMock(ContainerInterface::class);
+		$container = test()->createStub(ContainerInterface::class);
 		$container->method('has')->willReturnMap([
 			[SchemaSaver::class, true],
 			[EditionFeatureService::class, true],
@@ -315,7 +315,7 @@ describe('ExtensionContext', function (): void {
 		]);
 
 		$manifest = ExtensionManifest::fromArray(['id' => 'v/x', 'name' => 'X', 'version' => '1.0.0']);
-		$storage  = test()->createMock(StorageFilesystemAdapter::class);
+		$storage  = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$ctx = new ExtensionContext($manifest, '/tmp', $container, new ExtensionSettingsManager($storage), new NullLogger());
 
@@ -326,13 +326,13 @@ describe('ExtensionContext', function (): void {
 		$schemaSaver = test()->createMock(SchemaSaver::class);
 		$schemaSaver->expects(test()->once())->method('saveSchema');
 
-		$schemaRepo = test()->createMock(SchemaRepository::class);
+		$schemaRepo = test()->createStub(SchemaRepository::class);
 		$schemaRepo->method('schemaExists')->willReturn(false);
 
-		$editionService = test()->createMock(EditionFeatureService::class);
+		$editionService = test()->createStub(EditionFeatureService::class);
 		$editionService->method('getEdition')->willReturn(Edition::PRO);
 
-		$container = test()->createMock(ContainerInterface::class);
+		$container = test()->createStub(ContainerInterface::class);
 		$container->method('has')->willReturnMap([
 			[SchemaSaver::class, true],
 			[EditionFeatureService::class, true],
@@ -344,7 +344,7 @@ describe('ExtensionContext', function (): void {
 		]);
 
 		$manifest = ExtensionManifest::fromArray(['id' => 'v/x', 'name' => 'X', 'version' => '1.0.0']);
-		$storage  = test()->createMock(StorageFilesystemAdapter::class);
+		$storage  = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$ctx = new ExtensionContext($manifest, '/tmp', $container, new ExtensionSettingsManager($storage), new NullLogger());
 
@@ -355,10 +355,10 @@ describe('ExtensionContext', function (): void {
 		$schemaSaver = test()->createMock(SchemaSaver::class);
 		$schemaSaver->expects(test()->once())->method('saveSchema');
 
-		$schemaRepo = test()->createMock(SchemaRepository::class);
+		$schemaRepo = test()->createStub(SchemaRepository::class);
 		$schemaRepo->method('schemaExists')->willReturn(false);
 
-		$container = test()->createMock(ContainerInterface::class);
+		$container = test()->createStub(ContainerInterface::class);
 		$container->method('has')->willReturnMap([
 			[SchemaSaver::class, true],
 			[EditionFeatureService::class, false],
@@ -369,7 +369,7 @@ describe('ExtensionContext', function (): void {
 		]);
 
 		$manifest = ExtensionManifest::fromArray(['id' => 'v/x', 'name' => 'X', 'version' => '1.0.0']);
-		$storage  = test()->createMock(StorageFilesystemAdapter::class);
+		$storage  = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$ctx = new ExtensionContext($manifest, '/tmp', $container, new ExtensionSettingsManager($storage), new NullLogger());
 

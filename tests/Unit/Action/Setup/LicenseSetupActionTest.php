@@ -6,6 +6,7 @@ namespace Tests\Unit\Action\Setup;
 
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,17 +20,17 @@ use TotalCMS\Renderer\TwigRenderer;
 final class LicenseSetupActionTest extends TestCase
 {
 	private MockObject $twigRenderer;
-	private MockObject $licenseValidator;
+	private Stub $licenseValidator;
 	private MockObject $setupState;
-	private MockObject $session;
+	private Stub $session;
 	private LicenseSetupAction $action;
 
 	protected function setUp(): void
 	{
 		$this->twigRenderer     = $this->createMock(TwigRenderer::class);
-		$this->licenseValidator = $this->createMock(LicenseValidator::class);
+		$this->licenseValidator = $this->createStub(LicenseValidator::class);
 		$this->setupState       = $this->createMock(SetupStateManager::class);
-		$this->session          = $this->createMock(SessionInterface::class);
+		$this->session          = $this->createStub(SessionInterface::class);
 
 		$this->session->method('get')->willReturn(null);
 
@@ -59,7 +60,7 @@ final class LicenseSetupActionTest extends TestCase
 			->method('completeStep')
 			->with('license');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -74,7 +75,7 @@ final class LicenseSetupActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		$result = ($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		$result = ($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 		$this->assertSame($expected, $result);
 	}
 
@@ -87,7 +88,7 @@ final class LicenseSetupActionTest extends TestCase
 			->method('completeStep')
 			->with('license');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -102,7 +103,7 @@ final class LicenseSetupActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testNeedsRegistrationWhenNoLicenseTrialOrRegistration(): void
@@ -120,7 +121,7 @@ final class LicenseSetupActionTest extends TestCase
 
 		$this->licenseValidator->method('validateLicense')->willReturn($license);
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -134,7 +135,7 @@ final class LicenseSetupActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testExpiredGrandfatheredTrialDoesNotNeedRegistration(): void
@@ -154,7 +155,7 @@ final class LicenseSetupActionTest extends TestCase
 
 		$this->licenseValidator->method('validateLicense')->willReturn($license);
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -168,7 +169,7 @@ final class LicenseSetupActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testDoesNotNeedRegistrationOnServerError(): void
@@ -177,7 +178,7 @@ final class LicenseSetupActionTest extends TestCase
 		$this->licenseValidator->method('validateLicense')
 			->willThrowException(new \RuntimeException('Connection refused'));
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -191,7 +192,7 @@ final class LicenseSetupActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 	}
 
 	public function testPassesPendingSessionDataThrough(): void
@@ -208,7 +209,7 @@ final class LicenseSetupActionTest extends TestCase
 
 		$this->licenseValidator->method('validateLicense')->willReturn($license);
 
-		$this->session = $this->createMock(SessionInterface::class);
+		$this->session = $this->createStub(SessionInterface::class);
 		$this->session->method('get')
 			->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $key === 'setup_license_pending'
 				? ['name' => 'Jane Smith', 'email' => 'jane@example.com']
@@ -221,7 +222,7 @@ final class LicenseSetupActionTest extends TestCase
 			$this->session,
 		);
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -235,15 +236,15 @@ final class LicenseSetupActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 	}
 
 	private function createRequest(): ServerRequestInterface
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/setup/license');
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getUri')->willReturn($uri);
 
 		return $request;

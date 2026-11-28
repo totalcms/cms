@@ -39,14 +39,14 @@ final class IndexQueryServiceTest extends TestCase
 			['id' => 'alex-draft', 'owner' => 'alex', 'draft' => true, 'title' => 'Alex draft'],
 			['id' => 'other-alex', 'owner' => 'Alex', 'draft' => false, 'title' => 'Other Alex'],
 		]);
-		$reader = $this->createMock(IndexReader::class);
+		$reader = $this->createStub(IndexReader::class);
 		$reader->method('fetchIndex')->willReturnCallback(function () use ($index): IndexData {
 			$this->indexReads++;
 
 			return $index;
 		});
 
-		$cache = $this->createMock(CacheManager::class);
+		$cache = $this->createStub(CacheManager::class);
 		$cache->method('getApiResponse')->willReturnCallback(function (string $prefix) use ($cached): mixed {
 			$this->cachePrefixes[] = $prefix;
 
@@ -56,9 +56,9 @@ final class IndexQueryServiceTest extends TestCase
 		$cache->method('storeApiResponse')->willReturn(true);
 
 		$objectFilter = new ObjectFilter();
-		$pipeline     = new QueryPipeline($objectFilter, $this->createMock(ObjectSearcher::class), $cache);
+		$pipeline     = new QueryPipeline($objectFilter, $this->createStub(ObjectSearcher::class), $cache);
 
-		return new IndexQueryService(new IndexFilter($reader, $objectFilter), $pipeline, $cache, $this->createMock(CollectionTables::class));
+		return new IndexQueryService(new IndexFilter($reader, $objectFilter), $pipeline, $cache, $this->createStub(CollectionTables::class));
 	}
 
 	/**

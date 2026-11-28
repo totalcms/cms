@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Property\Deck;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,16 +20,16 @@ final class DeckItemCreateActionTest extends TestCase
 	private MockObject $deckItemSaver;
 	private MockObject $deckItemFactory;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->deckItemSaver   = $this->createMock(DeckItemSaver::class);
 		$this->deckItemFactory = $this->createMock(DeckItemFactory::class);
 		$this->renderer        = $this->createMock(JsonRenderer::class);
-		$this->request         = $this->createMock(ServerRequestInterface::class);
-		$this->response        = $this->createMock(ResponseInterface::class);
+		$this->request         = $this->createStub(ServerRequestInterface::class);
+		$this->response        = $this->createStub(ResponseInterface::class);
 
 		// By default, prepareItemData returns the data unchanged
 		$this->deckItemFactory->method('prepareItemData')
@@ -56,7 +57,7 @@ final class DeckItemCreateActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemFactory->expects($this->never())->method('generateIdIfNeeded');
 
@@ -160,7 +161,7 @@ final class DeckItemCreateActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemSaver->expects($this->once())
 			->method('saveDeckItem')
@@ -218,7 +219,7 @@ final class DeckItemCreateActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemSaver->method('saveDeckItem')->willReturn($objectData);
 

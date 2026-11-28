@@ -84,13 +84,13 @@ function csrfTestRequest(string $method, string $uri): ServerRequestInterface
 {
 	return (new ServerRequestFactory())
 		->createServerRequest($method, $uri)
-		->withAttribute(RouteContext::ROUTE_PARSER, test()->createMock(RouteParserInterface::class))
-		->withAttribute(RouteContext::ROUTING_RESULTS, test()->createMock(RoutingResults::class));
+		->withAttribute(RouteContext::ROUTE_PARSER, test()->createStub(RouteParserInterface::class))
+		->withAttribute(RouteContext::ROUTING_RESULTS, test()->createStub(RoutingResults::class));
 }
 
 function csrfTestLoggerFactory(): LoggerFactory
 {
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return $loggerFactory;
@@ -98,7 +98,7 @@ function csrfTestLoggerFactory(): LoggerFactory
 
 function csrfTestAccessManager(): AccessManager
 {
-	$accessManager = test()->createMock(AccessManager::class);
+	$accessManager = test()->createStub(AccessManager::class);
 	$accessManager->method('sessionHasUser')->willReturn(true);
 	$accessManager->method('userLoggedIn')->willReturn(true);
 
@@ -107,7 +107,7 @@ function csrfTestAccessManager(): AccessManager
 
 function csrfTestHandler(): RequestHandlerInterface
 {
-	$handler = test()->createMock(RequestHandlerInterface::class);
+	$handler = test()->createStub(RequestHandlerInterface::class);
 	$handler->method('handle')->willReturn(new Response());
 
 	return $handler;
@@ -115,7 +115,7 @@ function csrfTestHandler(): RequestHandlerInterface
 
 function makeDualAuthMiddleware(PhpSession $session, CSRFTokenManager $csrfManager, bool $withValidApiKey = false): DualAuthMiddleware
 {
-	$authenticator = test()->createMock(ApiKeyAuthenticator::class);
+	$authenticator = test()->createStub(ApiKeyAuthenticator::class);
 	$authenticator->method('hasApiKeyHeader')->willReturn($withValidApiKey);
 	$authenticator->method('authenticate')->willReturn($withValidApiKey ? new ApiKeyData([
 		'id'      => 'test-id',
@@ -125,7 +125,7 @@ function makeDualAuthMiddleware(PhpSession $session, CSRFTokenManager $csrfManag
 		'scopes'  => ['methods' => [], 'paths' => []],
 	]) : null);
 
-	$editionFeatures = test()->createMock(EditionFeatureService::class);
+	$editionFeatures = test()->createStub(EditionFeatureService::class);
 	$editionFeatures->method('can')->willReturn(true);
 
 	return new DualAuthMiddleware(
@@ -134,22 +134,22 @@ function makeDualAuthMiddleware(PhpSession $session, CSRFTokenManager $csrfManag
 		new ResponseFactory(),
 		csrfTestConfig(),
 		csrfTestAccessManager(),
-		test()->createMock(PersistentLoginService::class),
-		test()->createMock(CollectionFetcher::class),
-		test()->createMock(OperationDetector::class),
+		test()->createStub(PersistentLoginService::class),
+		test()->createStub(CollectionFetcher::class),
+		test()->createStub(OperationDetector::class),
 		$editionFeatures,
 		csrfTestValidator($csrfManager),
-		test()->createMock(PropertyMetaResolver::class),
-		new SessionActivityTracker($session, csrfTestConfig(), test()->createMock(PersistentLoginService::class)),
+		test()->createStub(PropertyMetaResolver::class),
+		new SessionActivityTracker($session, csrfTestConfig(), test()->createStub(PersistentLoginService::class)),
 		new LoginRedirector($session, new ResponseFactory()),
 		new AccessGuard(
-			test()->createMock(SchemaFetcher::class),
-			test()->createMock(ObjectFetcher::class),
-			test()->createMock(OwnerPropertyResolver::class),
+			test()->createStub(SchemaFetcher::class),
+			test()->createStub(ObjectFetcher::class),
+			test()->createStub(OwnerPropertyResolver::class),
 			csrfTestConfig(),
 			csrfTestLoggerFactory(),
 		),
-		test()->createMock(PublicUploadPolicy::class),
+		test()->createStub(PublicUploadPolicy::class),
 		(new ReflectionClass(ActorResolver::class))->newInstanceWithoutConstructor(),
 		csrfTestLoggerFactory(),
 	);
@@ -160,9 +160,9 @@ function makeAuthMiddleware(PhpSession $session, CSRFTokenManager $csrfManager):
 	return new AuthMiddleware(
 		csrfTestConfig(),
 		csrfTestAccessManager(),
-		test()->createMock(PersistentLoginService::class),
+		test()->createStub(PersistentLoginService::class),
 		csrfTestValidator($csrfManager),
-		new SessionActivityTracker($session, csrfTestConfig(), test()->createMock(PersistentLoginService::class)),
+		new SessionActivityTracker($session, csrfTestConfig(), test()->createStub(PersistentLoginService::class)),
 		new LoginRedirector($session, new ResponseFactory()),
 		csrfTestLoggerFactory(),
 	);

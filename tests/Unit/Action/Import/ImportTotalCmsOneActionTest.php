@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,8 +16,8 @@ final class ImportTotalCmsOneActionTest extends TestCase
 	private ImportTotalCmsOneAction $action;
 	private MockObject $importer;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 	private string $testDataPath;
 	private string $originalDocRoot;
 
@@ -24,8 +25,8 @@ final class ImportTotalCmsOneActionTest extends TestCase
 	{
 		$this->importer = $this->createMock(TotalCmsOneImporter::class);
 		$this->renderer = $this->createMock(JsonRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		$this->action = new ImportTotalCmsOneAction($this->importer, $this->renderer);
 

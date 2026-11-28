@@ -110,11 +110,11 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 		});
 	}
 
-	$handle->schemaFetcher = test()->createMock(SchemaFetcher::class);
+	$handle->schemaFetcher = test()->createStub(SchemaFetcher::class);
 	$handle->schemaFetcher->method('fetchSchemaForCollection')
 		->willReturn(objectImporterSchema($properties));
 
-	$handle->objectSaver = test()->createMock(ObjectSaver::class);
+	$handle->objectSaver = test()->createStub(ObjectSaver::class);
 	$handle->objectSaver->method('saveObject')->willReturnCallback(
 		function (string $collection, array $objectData) use ($handle, $options): ObjectData {
 			$handle->savedCollection      = $collection;
@@ -137,7 +137,7 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 		}
 	);
 
-	$handle->objectPatcher = test()->createMock(ObjectPatcher::class);
+	$handle->objectPatcher = test()->createStub(ObjectPatcher::class);
 	$handle->objectPatcher->method('patchObject')->willReturnCallback(
 		function (string $collection, string $id, array $newData) use ($handle): ObjectData {
 			$handle->patchedId            = $id;
@@ -169,13 +169,13 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 		}
 	);
 
-	$handle->objectFetcher = test()->createMock(ObjectFetcher::class);
+	$handle->objectFetcher = test()->createStub(ObjectFetcher::class);
 	$handle->objectFetcher->method('fetchObject')->willReturnCallback(
 		fn (string $collection, string $id): ObjectData => new ObjectData($id, [])
 	);
 	$handle->objectFetcher->method('existsObject')->willReturn((bool)($options['exists'] ?? false));
 
-	$handle->imageSaver = test()->createMock(ImageSaver::class);
+	$handle->imageSaver = test()->createStub(ImageSaver::class);
 	$handle->imageSaver->method('save')->willReturnCallback(
 		function (string $collection, string $id, string $property, string $path) use ($handle): ObjectData {
 			$handle->imageSaves[] = compact('collection', 'id', 'property', 'path');
@@ -184,7 +184,7 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 		}
 	);
 
-	$handle->gallerySaver = test()->createMock(GallerySaver::class);
+	$handle->gallerySaver = test()->createStub(GallerySaver::class);
 	$handle->gallerySaver->method('save')->willReturnCallback(
 		function (string $collection, string $id, string $property, string $path) use ($handle): ObjectData {
 			$handle->gallerySaves[] = compact('collection', 'id', 'property', 'path');
@@ -193,7 +193,7 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 		}
 	);
 
-	$handle->fileSaver = test()->createMock(FileSaver::class);
+	$handle->fileSaver = test()->createStub(FileSaver::class);
 	$handle->fileSaver->method('save')->willReturnCallback(
 		function (string $collection, string $id, string $property, string $path) use ($handle): ObjectData {
 			$handle->fileSaves[] = compact('collection', 'id', 'property', 'path');
@@ -202,7 +202,7 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 		}
 	);
 
-	$handle->depotSaver = test()->createMock(DepotSaver::class);
+	$handle->depotSaver = test()->createStub(DepotSaver::class);
 	$handle->depotSaver->method('save')->willReturnCallback(
 		function (string $collection, string $id, string $property, string $path) use ($handle): ObjectData {
 			$handle->depotSaves[] = compact('collection', 'id', 'property', 'path');
@@ -211,15 +211,15 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 		}
 	);
 
-	$handle->collectionFetcher = test()->createMock(CollectionFetcher::class);
+	$handle->collectionFetcher = test()->createStub(CollectionFetcher::class);
 	$handle->collectionFetcher->method('incrementCachedCount')->willReturnCallback(
 		function (string $collectionId) use ($handle): void {
 			$handle->counterCalls[] = ['cached', $collectionId];
 		}
 	);
 
-	$collectionStub          = test()->createMock(CollectionData::class);
-	$handle->collectionSaver = test()->createMock(CollectionSaver::class);
+	$collectionStub          = test()->createStub(CollectionData::class);
+	$handle->collectionSaver = test()->createStub(CollectionSaver::class);
 	$handle->collectionSaver->method('incrementCount')->willReturnCallback(
 		function (string $collectionId) use ($handle, $collectionStub): CollectionData {
 			$handle->counterCalls[] = ['persisted', $collectionId];
@@ -231,7 +231,7 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 	// Remote media: every URL serves the 1x1 PNG, except one containing
 	// "missing", which 404s.
 	$handle->downloadedUrls = [];
-	$httpClient             = test()->createMock(HttpClientInterface::class);
+	$httpClient             = test()->createStub(HttpClientInterface::class);
 	$httpClient->method('request')->willReturnCallback(
 		function (string $method, string $url) use ($handle): HttpResponse {
 			$handle->downloadedUrls[] = $url;
@@ -245,7 +245,7 @@ function objectImporterHarness(array $properties = [], array $options = []): obj
 	$config->tmpdir = sys_get_temp_dir() . '/totalcms-object-importer-' . uniqid();
 	$handle->tmpdir = $config->tmpdir;
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	$handle->importer = new ObjectImporter(

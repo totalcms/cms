@@ -17,7 +17,7 @@ use TotalCMS\Domain\OAuth\Service\OAuthClientPruner;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms        = $this->createMock(TotalCMS::class);
+	$this->totalcms        = $this->createStub(TotalCMS::class);
 	$prefix                = sys_get_temp_dir() . '/oauth-gc-test-' . uniqid();
 	$this->grantsTmpFile   = $prefix . '-grants.json';
 	$this->clientsTmpFile  = $prefix . '-clients.json';
@@ -51,11 +51,11 @@ function makeOAuthGcTester(TotalCMS $totalcms): CommandTester
 }
 
 it('exits with code 1 and prints error when edition does not allow OAuth', function (): void {
-	$blocked = $this->createMock(EditionFeatureService::class);
+	$blocked = $this->createStub(EditionFeatureService::class);
 	$blocked->method('can')->willReturn(false);
 
 	$container = $this->createMock(Container::class);
-	$container->method('get')
+	$container->expects($this->atLeastOnce())->method('get')
 		->with(EditionFeatureService::class)
 		->willReturn($blocked);
 
@@ -69,7 +69,7 @@ it('exits with code 1 and prints error when edition does not allow OAuth', funct
 });
 
 it('reports zero when no grants are expired', function (): void {
-	$allowed = $this->createMock(EditionFeatureService::class);
+	$allowed = $this->createStub(EditionFeatureService::class);
 	$allowed->method('can')->willReturn(true);
 
 	// Seed a live (non-expired) grant
@@ -105,7 +105,7 @@ it('reports zero when no grants are expired', function (): void {
 });
 
 it('prunes expired grants and reports the count', function (): void {
-	$allowed = $this->createMock(EditionFeatureService::class);
+	$allowed = $this->createStub(EditionFeatureService::class);
 	$allowed->method('can')->willReturn(true);
 
 	$past   = gmdate('c', strtotime('-2 days'));

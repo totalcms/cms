@@ -30,19 +30,19 @@ final class JumpStartExportCurrentDataFilterTest extends TestCase
 {
 	private function makeExporter(): JumpStartExporter
 	{
-		$collectionLister = $this->createMock(CollectionLister::class);
-		$schemaLister     = $this->createMock(SchemaLister::class);
-		$schemaFetcher    = $this->createMock(SchemaFetcher::class);
-		$objectFetcher    = $this->createMock(ObjectFetcher::class);
-		$indexReader      = $this->createMock(IndexReader::class);
-		$templateLister   = $this->createMock(TemplateLister::class);
-		$templateFetcher  = $this->createMock(TemplateFetcher::class);
-		$cacheManager     = $this->createMock(CacheManager::class);
-		$loggerFactory    = $this->createMock(LoggerFactory::class);
+		$collectionLister = $this->createStub(CollectionLister::class);
+		$schemaLister     = $this->createStub(SchemaLister::class);
+		$schemaFetcher    = $this->createStub(SchemaFetcher::class);
+		$objectFetcher    = $this->createStub(ObjectFetcher::class);
+		$indexReader      = $this->createStub(IndexReader::class);
+		$templateLister   = $this->createStub(TemplateLister::class);
+		$templateFetcher  = $this->createStub(TemplateFetcher::class);
+		$cacheManager     = $this->createStub(CacheManager::class);
+		$loggerFactory    = $this->createStub(LoggerFactory::class);
 
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(
-			$this->createMock(LoggerInterface::class)
+			$this->createStub(LoggerInterface::class)
 		);
 
 		// Seed two custom collections: blog + team
@@ -102,7 +102,7 @@ final class JumpStartExportCurrentDataFilterTest extends TestCase
 			$templateFetcher,
 			new JumpStartData(),
 			$cacheManager,
-			$this->createMock(BuilderOrderRepository::class),
+			$this->createStub(BuilderOrderRepository::class),
 			$loggerFactory,
 			new AccessGroupExport($this->createStub(AccessGroupLister::class)),
 		);

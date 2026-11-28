@@ -74,7 +74,7 @@ final class SubfolderDiscoveryConsistencyTest extends TestCase
 	private function fetchMetadataAt(string $requestPath, ?string $routeArgument): array
 	{
 		$config  = $this->configFor($requestPath);
-		$edition = $this->createMock(EditionFeatureService::class);
+		$edition = $this->createStub(EditionFeatureService::class);
 		$edition->method('can')->willReturn(true);
 
 		$action = new OAuthDiscoveryAction(
@@ -88,7 +88,7 @@ final class SubfolderDiscoveryConsistencyTest extends TestCase
 			->createServerRequest('GET', $requestPath, ['SCRIPT_NAME' => self::SCRIPT]);
 
 		if ($routeArgument !== null) {
-			$route = $this->createMock(RouteInterface::class);
+			$route = $this->createStub(RouteInterface::class);
 			$route->method('getArgument')->willReturnCallback(
 				fn (string $name): ?string => $name === 'path' ? $routeArgument : null,
 			);

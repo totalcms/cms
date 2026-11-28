@@ -60,7 +60,7 @@ final class McpSentryErrorDispatcherTest extends TestCase
 		return new ErrorEvent(
 			Error::forInternalError('boom'),
 			$request,
-			$this->createMock(SessionInterface::class),
+			$this->createStub(SessionInterface::class),
 			$throwable,
 		);
 	}

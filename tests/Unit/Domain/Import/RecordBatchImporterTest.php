@@ -28,7 +28,7 @@ final class RecordBatchImporterTest extends TestCase
 
 	public function testCreatesNewRecordsSlugifyingTheirIdsAndFiresImportCompletedOnce(): void
 	{
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturn(false);
 		$objects = $this->createMock(ObjectImporter::class);
 		$objects->expects($this->exactly(2))->method('importObject')
@@ -41,7 +41,7 @@ final class RecordBatchImporterTest extends TestCase
 			$this->assertSame(['hello-world', 'second'], $payload['created']);
 		});
 
-		$result = $this->importer($fetcher, $objects, $this->createMock(JobQueuer::class), $dispatcher)
+		$result = $this->importer($fetcher, $objects, $this->createStub(JobQueuer::class), $dispatcher)
 			->import('blog', [['id' => 'Hello World!', 'title' => 'a'], ['id' => 'second', 'title' => 'b']], false, false, new NullLogger());
 
 		$this->assertSame(2, $result->imported);
@@ -51,12 +51,12 @@ final class RecordBatchImporterTest extends TestCase
 
 	public function testSkipsAnExistingRecordOnCreateAndAMissingOneOnUpdateWithReasons(): void
 	{
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturnCallback(fn (string $c, string $id): bool => $id === 'taken');
 		$objects = $this->createMock(ObjectImporter::class);
 		$objects->expects($this->never())->method('importObject');
 		$objects->expects($this->never())->method('updateObject');
-		$batch = $this->importer($fetcher, $objects, $this->createMock(JobQueuer::class), new EventDispatcher(new NullLogger()));
+		$batch = $this->importer($fetcher, $objects, $this->createStub(JobQueuer::class), new EventDispatcher(new NullLogger()));
 
 		$create = $batch->import('blog', [['id' => 'taken']], false, false, new NullLogger());
 		$this->assertSame(0, $create->imported);
@@ -70,7 +70,7 @@ final class RecordBatchImporterTest extends TestCase
 
 	public function testAFailingRecordIsSkippedAndTheRestStillImport(): void
 	{
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturn(false);
 		$objects = $this->createMock(ObjectImporter::class);
 		$objects->method('importObject')->willReturnCallback(function (string $c, array $r): ObjectData {
@@ -81,7 +81,7 @@ final class RecordBatchImporterTest extends TestCase
 			return new ObjectData($r['id'], []);
 		});
 
-		$result = $this->importer($fetcher, $objects, $this->createMock(JobQueuer::class), new EventDispatcher(new NullLogger()))
+		$result = $this->importer($fetcher, $objects, $this->createStub(JobQueuer::class), new EventDispatcher(new NullLogger()))
 			->import('blog', [['id' => 'bad'], ['id' => 'good']], false, false, new NullLogger());
 
 		$this->assertSame(1, $result->imported);
@@ -90,7 +90,7 @@ final class RecordBatchImporterTest extends TestCase
 
 	public function testQueuedModeHandsRecordsToTheJobQueueInstead(): void
 	{
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturnCallback(fn (string $c, string $id): bool => $id === 'there');
 		$objects = $this->createMock(ObjectImporter::class);
 		$objects->expects($this->never())->method('importObject');

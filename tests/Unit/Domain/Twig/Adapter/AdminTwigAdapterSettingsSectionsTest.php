@@ -30,13 +30,13 @@ final class AdminTwigAdapterSettingsSectionsTest extends TestCase
 	{
 		// Translator echoes the key back so assertions stay deterministic and
 		// independent of locale strings.
-		$translator = $this->createMock(TranslationService::class);
+		$translator = $this->createStub(TranslationService::class);
 		$translator->method('trans')->willReturnArgument(0);
 
-		$edition = $this->createMock(EditionFeatureService::class);
+		$edition = $this->createStub(EditionFeatureService::class);
 		$edition->method('can')->willReturnCallback(fn (EditionFeature $feature): bool => $feature === EditionFeature::COMMERCE ? $editionCommerce : $editionOauth);
 
-		$license = $this->createMock(LicenseStatus::class);
+		$license = $this->createStub(LicenseStatus::class);
 		$license->method('canSimulateEdition')->willReturn($simulateEdition);
 
 		$adapter    = (new \ReflectionClass(AdminTwigAdapter::class))->newInstanceWithoutConstructor();

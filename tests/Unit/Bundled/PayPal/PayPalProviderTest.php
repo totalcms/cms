@@ -606,14 +606,14 @@ describe('the extension', function (): void {
 	beforeEach(function (): void {
 		/** @param array<string,mixed> $settings the extension's own settings */
 		$this->provider = function (array $settings): PayPalProvider {
-			$storage = $this->createMock(StorageFilesystemAdapter::class);
+			$storage = $this->createStub(StorageFilesystemAdapter::class);
 			$storage->method('fileExists')->willReturn($settings !== []);
 			$storage->method('read')->willReturn((string)json_encode($settings));
 
 			$context = new ExtensionContext(
 				ExtensionManifest::fromArray(['id' => 'totalcms/paypal', 'name' => 'PayPal', 'version' => '1.0.0']),
 				dirname(__DIR__, 4) . '/resources/extensions/totalcms/paypal',
-				$this->createMock(ContainerInterface::class),
+				$this->createStub(ContainerInterface::class),
 				new ExtensionSettingsManager($storage),
 				new NullLogger(),
 			);

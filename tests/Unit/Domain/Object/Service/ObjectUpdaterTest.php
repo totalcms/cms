@@ -55,8 +55,8 @@ final class ObjectUpdaterTest extends TestCase
 	public function testUpdateObjectWithObjectDataInstance(): void
 	{
 		// Create mock ObjectData with properties
-		$mockProperty      = $this->createMock(PropertyData::class);
-		$processedProperty = $this->createMock(PropertyData::class);
+		$mockProperty      = $this->createStub(PropertyData::class);
+		$processedProperty = $this->createStub(PropertyData::class);
 
 		$objectData = $this->createMockObjectData('test-id', [$mockProperty]);
 
@@ -131,7 +131,7 @@ final class ObjectUpdaterTest extends TestCase
 	public function testUpdateObjectPropertyMetaWithRegularProperty(): void
 	{
 		// Create mock regular property
-		$mockProperty     = $this->createMock(PropertyData::class);
+		$mockProperty     = $this->createStub(PropertyData::class);
 		$mockProperty->id = 'meta';
 
 		$existingObject = $this->createMockObjectDataWithProperty('test-id', 'meta', $mockProperty);
@@ -166,7 +166,7 @@ final class ObjectUpdaterTest extends TestCase
 	public function testUpdateObjectPropertyMetaWithDepotProperty(): void
 	{
 		// Create mock depot property
-		$mockDepotProperty     = $this->createMock(DepotData::class);
+		$mockDepotProperty     = $this->createStub(DepotData::class);
 		$mockDepotProperty->id = 'files';
 
 		$existingObject = $this->createMockObjectDataWithProperty('test-id', 'files', $mockDepotProperty);
@@ -201,7 +201,7 @@ final class ObjectUpdaterTest extends TestCase
 	public function testUpdateObjectPropertyMetaWithDepotPropertyAndSubpath(): void
 	{
 		// Create mock depot property
-		$mockDepotProperty     = $this->createMock(DepotData::class);
+		$mockDepotProperty     = $this->createStub(DepotData::class);
 		$mockDepotProperty->id = 'depot';
 
 		$existingObject = $this->createMockObjectDataWithProperty('test-id', 'depot', $mockDepotProperty);
@@ -405,11 +405,11 @@ final class ObjectUpdaterTest extends TestCase
 	public function testUpdateObjectProcessesPropertiesBeforeSave(): void
 	{
 		// Create mock properties
-		$property1 = $this->createMock(PropertyData::class);
-		$property2 = $this->createMock(PropertyData::class);
+		$property1 = $this->createStub(PropertyData::class);
+		$property2 = $this->createStub(PropertyData::class);
 
-		$processedProperty1 = $this->createMock(PropertyData::class);
-		$processedProperty2 = $this->createMock(PropertyData::class);
+		$processedProperty1 = $this->createStub(PropertyData::class);
+		$processedProperty2 = $this->createStub(PropertyData::class);
 
 		$objectData = $this->createMockObjectData('test-id', [$property1, $property2]);
 

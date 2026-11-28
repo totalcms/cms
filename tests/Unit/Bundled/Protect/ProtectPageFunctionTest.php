@@ -25,7 +25,7 @@ require_once dirname(__DIR__, 4) . '/resources/extensions/totalcms/protect/Exten
  */
 function protectPageFunction(ContainerInterface $container): TwigFunction
 {
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 
 	$context = new ExtensionContext(
@@ -49,10 +49,10 @@ function protectContainer(Closure $middleware): ContainerInterface
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = '/tmp';
 
-	$container = test()->createMock(ContainerInterface::class);
+	$container = test()->createStub(ContainerInterface::class);
 	$container->method('get')->willReturnCallback(fn (string $id): mixed => match ($id) {
 		ProtectMiddleware::class       => $middleware(),
-		StorageAdapterInterface::class => test()->createMock(StorageAdapterInterface::class),
+		StorageAdapterInterface::class => test()->createStub(StorageAdapterInterface::class),
 		Config::class                  => $config,
 	});
 

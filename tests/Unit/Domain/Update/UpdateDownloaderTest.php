@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Update;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Update\Service\UpdateDownloader;
 use TotalCMS\Support\Config;
@@ -15,7 +16,7 @@ final class UpdateDownloaderTest extends TestCase
 {
 	private string $tmpDir;
 	private MockObject $httpClient;
-	private MockObject $config;
+	private Stub $config;
 
 	protected function setUp(): void
 	{
@@ -23,7 +24,7 @@ final class UpdateDownloaderTest extends TestCase
 		mkdir($this->tmpDir, 0755, true);
 
 		$this->httpClient       = $this->createMock(HttpClientInterface::class);
-		$this->config           = $this->createMock(Config::class);
+		$this->config           = $this->createStub(Config::class);
 		$this->config->cachedir = $this->tmpDir;
 		$this->config->domain   = 'example.com';
 	}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\Utils;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Utils\ImportPageData;
@@ -17,19 +18,19 @@ use TotalCMS\Domain\Schema\Data\SchemaData;
 final class ImportPageDataTest extends TestCase
 {
 	private MockObject $collectionFetcher;
-	private MockObject $collectionLister;
+	private Stub $collectionLister;
 	private MockObject $builderInstaller;
 	private MockObject $rssImporter;
-	private MockObject $request;
+	private Stub $request;
 	private ImportPageData $builder;
 
 	protected function setUp(): void
 	{
 		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->collectionLister  = $this->createMock(CollectionLister::class);
+		$this->collectionLister  = $this->createStub(CollectionLister::class);
 		$this->builderInstaller  = $this->createMock(BuilderInstaller::class);
 		$this->rssImporter       = $this->createMock(RssImporter::class);
-		$this->request           = $this->createMock(ServerRequestInterface::class);
+		$this->request           = $this->createStub(ServerRequestInterface::class);
 		$this->builder           = new ImportPageData(
 			$this->collectionFetcher,
 			$this->collectionLister,

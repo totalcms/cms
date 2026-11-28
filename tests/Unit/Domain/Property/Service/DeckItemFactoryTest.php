@@ -11,7 +11,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
 describe('DeckItemFactory', function (): void {
 	beforeEach(function (): void {
-		$this->schemaFetcher    = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher    = $this->createStub(SchemaFetcher::class);
 		$this->autogenIdService = $this->createMock(AutogenIdService::class);
 		$this->autogenService   = $this->createMock(AutogenService::class);
 		$this->calcService      = $this->createMock(CalcService::class);
@@ -154,7 +154,7 @@ describe('DeckItemFactory', function (): void {
 		]));
 
 		$this->calcService
-			->method('evaluate')
+			->expects($this->atLeastOnce())->method('evaluate')
 			->with('price * qty', $this->anything())
 			->willReturn(42.0);
 		$this->calcService
@@ -188,7 +188,7 @@ describe('DeckItemFactory', function (): void {
 		$collectionSchema->properties = [
 			'orphan' => ['field' => 'deck'], // no deckref
 		];
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$this->schemaFetcher->method('fetchSchemaForCollection')->willReturn($collectionSchema);
 		$factory = new DeckItemFactory(
 			$this->schemaFetcher,

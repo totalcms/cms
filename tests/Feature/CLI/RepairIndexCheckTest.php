@@ -60,7 +60,7 @@ beforeEach(function (): void {
 		$saver->saveObject('checkdocs', ['id' => $id, 'title' => strtoupper($id)]);
 	}
 
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('collectionFetcher')->willReturn($container->get(CollectionFetcher::class));
 	$totalcms->method('container')->willReturn($container);
 	$totalcms->method('indexBuilder')->willReturn($container->get(IndexBuilder::class));

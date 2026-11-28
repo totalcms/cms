@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Settings\Services;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Settings\Repository\SettingsRepository;
 use TotalCMS\Domain\Settings\Services\SettingsValidator;
@@ -12,7 +13,7 @@ use TotalCMS\Domain\Settings\Services\SettingsValidator;
 final class SettingsValidatorTest extends TestCase
 {
 	private SettingsValidator $validator;
-	private MockObject $settingsRepository;
+	private Stub $settingsRepository;
 
 	protected function setUp(): void
 	{
@@ -21,7 +22,7 @@ final class SettingsValidatorTest extends TestCase
 		// We mock with the canonical list so this test stays a unit test (no
 		// filesystem dependency) and matches the behavior the admin settings
 		// UI actually sees.
-		$this->settingsRepository = $this->createMock(SettingsRepository::class);
+		$this->settingsRepository = $this->createStub(SettingsRepository::class);
 		$this->settingsRepository->method('listSections')->willReturn([
 			'auth', 'builder', 'cache', 'dashboard', 'general', 'htmlclean',
 			'i18n', 'imageworks', 'license', 'mailer', 'mcp',

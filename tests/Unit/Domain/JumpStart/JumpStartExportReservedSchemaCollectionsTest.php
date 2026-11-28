@@ -37,33 +37,33 @@ final class JumpStartExportReservedSchemaCollectionsTest extends TestCase
 	/** @param list<CollectionData> $collections */
 	private function makeExporter(array $collections): JumpStartExporter
 	{
-		$collectionLister = $this->createMock(CollectionLister::class);
+		$collectionLister = $this->createStub(CollectionLister::class);
 		$collectionLister->method('listAllCollections')->willReturn($collections);
 
-		$indexReader = $this->createMock(IndexReader::class);
+		$indexReader = $this->createStub(IndexReader::class);
 		$indexReader->method('fetchIndex')->willReturn(new IndexData([]));
 
-		$schemaLister = $this->createMock(SchemaLister::class);
+		$schemaLister = $this->createStub(SchemaLister::class);
 		$schemaLister->method('listCustomSchemas')->willReturn([]);
 
-		$templateLister = $this->createMock(TemplateLister::class);
+		$templateLister = $this->createStub(TemplateLister::class);
 		$templateLister->method('listBuilderTemplates')->willReturn([]);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
-		$loggerFactory->method('createLogger')->willReturn($this->createMock(LoggerInterface::class));
+		$loggerFactory->method('createLogger')->willReturn($this->createStub(LoggerInterface::class));
 
 		return new JumpStartExporter(
 			$collectionLister,
 			$schemaLister,
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(ObjectFetcher::class),
 			$indexReader,
 			$templateLister,
-			$this->createMock(TemplateFetcher::class),
+			$this->createStub(TemplateFetcher::class),
 			new JumpStartData(),
-			$this->createMock(CacheManager::class),
-			$this->createMock(BuilderOrderRepository::class),
+			$this->createStub(CacheManager::class),
+			$this->createStub(BuilderOrderRepository::class),
 			$loggerFactory,
 			new AccessGroupExport($this->createStub(AccessGroupLister::class)),
 		);

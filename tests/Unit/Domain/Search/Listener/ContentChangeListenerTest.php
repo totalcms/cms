@@ -38,7 +38,7 @@ final class ContentChangeListenerTest extends TestCase
 
 		$listener = new ContentChangeListener(
 			$registry,
-			$this->createMock(JobQueuer::class),
+			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
 			$this->storeRecords(),
@@ -61,7 +61,7 @@ final class ContentChangeListenerTest extends TestCase
 
 		$listener = new ContentChangeListener(
 			$registry,
-			$this->createMock(JobQueuer::class),
+			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'text', 'indexOnSave' => true]),
 			$this->storeRecords(),
@@ -81,7 +81,7 @@ final class ContentChangeListenerTest extends TestCase
 
 		$listener = new ContentChangeListener(
 			$registry,
-			$this->createMock(JobQueuer::class),
+			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => false]),
 			$this->storeRecords(),
@@ -138,7 +138,7 @@ final class ContentChangeListenerTest extends TestCase
 
 		$listener = new ContentChangeListener(
 			$registry,
-			$this->createMock(JobQueuer::class),
+			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
 			$this->storeRecords(),
@@ -173,7 +173,7 @@ final class ContentChangeListenerTest extends TestCase
 		$registry->register($provider);
 		$listener = new ContentChangeListener(
 			$registry,
-			$this->createMock(JobQueuer::class),
+			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
 			$this->storeRecords(),
@@ -206,7 +206,7 @@ final class ContentChangeListenerTest extends TestCase
 		$registry->register($provider);
 		$listener = new ContentChangeListener(
 			$registry,
-			$this->createMock(JobQueuer::class),
+			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
 			$this->storeRecords(['orders' => 'commerce-order']),
@@ -221,7 +221,7 @@ final class ContentChangeListenerTest extends TestCase
 	/** @param array<string,string> $schemas collection id => the schema it is on */
 	private function storeRecords(array $schemas = []): StoreRecords
 	{
-		$collections = $this->createMock(CollectionFetcher::class);
+		$collections = $this->createStub(CollectionFetcher::class);
 		$collections->method('fetchCollection')->willReturnCallback(static function (string $id) use ($schemas): ?CollectionData {
 			if (!isset($schemas[$id])) {
 				return null;

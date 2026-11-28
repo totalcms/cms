@@ -190,7 +190,7 @@ final class BulkMailerActionTest extends TestCase
 	/** @param array<string,mixed> $body */
 	private function createRequest(array $body): ServerRequestInterface
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn($body);
 
 		return $request;

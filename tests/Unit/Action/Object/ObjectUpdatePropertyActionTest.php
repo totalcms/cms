@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Object;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,15 +18,15 @@ final class ObjectUpdatePropertyActionTest extends TestCase
 	private ObjectUpdatePropertyAction $action;
 	private MockObject $objectUpdater;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->objectUpdater = $this->createMock(ObjectUpdater::class);
 		$this->renderer      = $this->createMock(JsonRenderer::class);
-		$this->request       = $this->createMock(ServerRequestInterface::class);
-		$this->response      = $this->createMock(ResponseInterface::class);
+		$this->request       = $this->createStub(ServerRequestInterface::class);
+		$this->response      = $this->createStub(ResponseInterface::class);
 
 		$this->action = new ObjectUpdatePropertyAction($this->renderer, $this->objectUpdater);
 	}
@@ -42,7 +43,7 @@ final class ObjectUpdatePropertyActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->expects($this->once())
 			->method('updateObjectProperty')
@@ -71,7 +72,7 @@ final class ObjectUpdatePropertyActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->expects($this->once())
 			->method('updateObjectProperty')
@@ -98,7 +99,7 @@ final class ObjectUpdatePropertyActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->expects($this->once())
 			->method('updateObjectProperty')
@@ -120,7 +121,7 @@ final class ObjectUpdatePropertyActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectUpdater->method('updateObjectProperty')->willReturn($objectData);
 

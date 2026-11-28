@@ -279,7 +279,7 @@ it('reports a sqlite collection as consistent in repair:index --check', function
 	$this->saver->saveObject('records', recordObject('a'));
 	$this->saver->saveObject('records', recordObject('b'));
 
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('collectionFetcher')->willReturn($this->c->get(CollectionFetcher::class));
 	$totalcms->method('container')->willReturn($this->c);
 	$totalcms->method('indexBuilder')->willReturn($this->c->get(IndexBuilder::class));

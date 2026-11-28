@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Export;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,14 +19,14 @@ final class ExportObjectZipActionTest extends TestCase
 	private ExportObjectZipAction $action;
 	private MockObject $objectZipper;
 	private MockObject $objectFetcher;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->objectZipper  = $this->createMock(ObjectZipper::class);
 		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
-		$this->request       = $this->createMock(ServerRequestInterface::class);
+		$this->request       = $this->createStub(ServerRequestInterface::class);
 		$this->response      = $this->createMock(ResponseInterface::class);
 
 		$this->action = new ExportObjectZipAction($this->objectZipper, $this->objectFetcher);
@@ -71,7 +72,7 @@ final class ExportObjectZipActionTest extends TestCase
 			->with('blog', 'nonexistent')
 			->willReturn(false);
 
-		$response404 = $this->createMock(ResponseInterface::class);
+		$response404 = $this->createStub(ResponseInterface::class);
 		$body        = $this->createMock(StreamInterface::class);
 		$response404->method('getBody')->willReturn($body);
 
@@ -162,7 +163,7 @@ final class ExportObjectZipActionTest extends TestCase
 		$this->objectZipper->method('createObjectZip')->willReturn('/nonexistent/file.zip');
 		$this->objectZipper->method('getZipFilename')->willReturn('test.zip');
 
-		$response500 = $this->createMock(ResponseInterface::class);
+		$response500 = $this->createStub(ResponseInterface::class);
 		$body        = $this->createMock(StreamInterface::class);
 		$response500->method('getBody')->willReturn($body);
 
@@ -186,7 +187,7 @@ final class ExportObjectZipActionTest extends TestCase
 		$this->objectZipper->method('createObjectZip')
 			->willThrowException(new \RuntimeException('Zip creation failed'));
 
-		$response500 = $this->createMock(ResponseInterface::class);
+		$response500 = $this->createStub(ResponseInterface::class);
 		$body        = $this->createMock(StreamInterface::class);
 		$response500->method('getBody')->willReturn($body);
 
@@ -243,7 +244,7 @@ final class ExportObjectZipActionTest extends TestCase
 
 		$this->response->method('withHeader')->willReturnSelf();
 
-		$responseWithBody = $this->createMock(ResponseInterface::class);
+		$responseWithBody = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withBody')
 			->with($this->isInstanceOf(StreamInterface::class))

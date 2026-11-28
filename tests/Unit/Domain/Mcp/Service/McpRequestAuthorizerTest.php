@@ -8,6 +8,7 @@ use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
@@ -43,9 +44,9 @@ use TotalCMS\Support\Config;
  */
 final class McpRequestAuthorizerTest extends TestCase
 {
-	private MockObject $mcpAuth;
+	private Stub $mcpAuth;
 	private PersonaContext $personaContext;
-	private MockObject $urlBuilder;
+	private Stub $urlBuilder;
 	private MockObject $accessControl;
 	private OAuthScopeEvaluator $scopeEvaluator;
 	private OAuthActivityLogger $activityLogger;
@@ -53,14 +54,14 @@ final class McpRequestAuthorizerTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$this->mcpAuth        = $this->createMock(McpAuth::class);
+		$this->mcpAuth        = $this->createStub(McpAuth::class);
 		$this->personaContext = new PersonaContext(
 			$this->createStub(CollectionFetcher::class),
 			$this->createStub(McpSchemaResolver::class),
 			mcpGuard($this),
 			new ActorContext(),
 		);
-		$this->urlBuilder     = $this->createMock(McpUrlBuilder::class);
+		$this->urlBuilder     = $this->createStub(McpUrlBuilder::class);
 		$this->urlBuilder->method('protectedResourceMetadataUrl')->willReturn('https://site.test/.well-known/oauth-protected-resource');
 		$this->accessControl  = $this->createMock(AccessControlService::class);
 		$this->actors         = new ActorContext();

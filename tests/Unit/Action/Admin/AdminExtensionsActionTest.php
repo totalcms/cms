@@ -32,14 +32,14 @@ function renderExtensionsPage(array $query): array
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = dirname(__DIR__, 3) . '/fixtures';
 
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
 
-	$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
-	$container         = test()->createMock(ContainerInterface::class);
+	$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
+	$container         = test()->createStub(ContainerInterface::class);
 	$container->method('has')->willReturn(false);
 
 	$manager = new ExtensionManager(
@@ -56,7 +56,7 @@ function renderExtensionsPage(array $query): array
 	$manager->discoverAndRegister();
 
 	$rendered = [];
-	$twig     = test()->createMock(TwigRenderer::class);
+	$twig     = test()->createStub(TwigRenderer::class);
 	$twig->method('template')->willReturnCallback(
 		static function (ResponseInterface $response, string $template, array $data = []) use (&$rendered): ResponseInterface {
 			$rendered = $data;

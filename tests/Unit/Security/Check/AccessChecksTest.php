@@ -64,7 +64,7 @@ function accessGroup(string $id, array $permissions): AccessGroupData
 /** @param list<CollectionData> $collections */
 function accessLister(array $collections): CollectionLister
 {
-	$lister = test()->createMock(CollectionLister::class);
+	$lister = test()->createStub(CollectionLister::class);
 	$lister->method('listAllCollections')->willReturn($collections);
 
 	return $lister;
@@ -73,12 +73,12 @@ function accessLister(array $collections): CollectionLister
 /** @param list<CollectionData> $collections */
 function accessRegistration(Config $config, array $collections, ?SchemaFetcher $schemas = null): RegistrationCollections
 {
-	$fetcher = test()->createMock(CollectionFetcher::class);
+	$fetcher = test()->createStub(CollectionFetcher::class);
 	$fetcher->method('fetchCollection')->willReturnCallback(
 		fn (string $id): ?CollectionData => array_values(array_filter($collections, fn ($c): bool => $c->id === $id))[0] ?? null,
 	);
 	if (!$schemas instanceof SchemaFetcher) {
-		$schemas = test()->createMock(SchemaFetcher::class);
+		$schemas = test()->createStub(SchemaFetcher::class);
 		$schemas->method('isOrInherits')->willReturnCallback(fn (string $s, string $t): bool => $s === $t);
 	}
 
@@ -88,7 +88,7 @@ function accessRegistration(Config $config, array $collections, ?SchemaFetcher $
 /** @param array<string,list<array<string,mixed>>> $rows */
 function accessIndex(array $rows): IndexReader
 {
-	$reader = test()->createMock(IndexReader::class);
+	$reader = test()->createStub(IndexReader::class);
 	$reader->method('fetchIndex')->willReturnCallback(fn (string $c): IndexData => new IndexData($rows[$c] ?? []));
 
 	return $reader;
@@ -97,7 +97,7 @@ function accessIndex(array $rows): IndexReader
 /** @param array<string,AccessGroupData> $groups */
 function accessGroups(array $groups): AccessGroupLister
 {
-	$lister = test()->createMock(AccessGroupLister::class);
+	$lister = test()->createStub(AccessGroupLister::class);
 	$lister->method('findById')->willReturnCallback(fn (string $id): ?AccessGroupData => $groups[$id] ?? null);
 
 	return $lister;
@@ -183,9 +183,9 @@ test('no registration anywhere is ok', function (): void {
 
 function adminCheck(array $rows, array $passkeyUsers = []): AdminAccountsCheck
 {
-	$objects = test()->createMock(ObjectFetcher::class);
+	$objects = test()->createStub(ObjectFetcher::class);
 	$objects->method('fetchObject')->willReturnCallback(function (string $c, string $id) use ($passkeyUsers): ObjectData {
-		$data = test()->createMock(ObjectData::class);
+		$data = test()->createStub(ObjectData::class);
 		$data->method('toArray')->willReturn(['id' => $id, 'email' => $id . '@example.com', 'passkeys' => $passkeyUsers[$id] ?? []]);
 
 		return $data;
@@ -228,7 +228,7 @@ function apiKey(string $name, array $methods, array $paths, ?string $lastUsed, s
 
 function keysCheck(array $keys): ApiKeysBroadCheck
 {
-	$fetcher = test()->createMock(ApiKeyFetcher::class);
+	$fetcher = test()->createStub(ApiKeyFetcher::class);
 	$fetcher->method('getAllKeys')->willReturn($keys);
 
 	return new ApiKeysBroadCheck($fetcher);
@@ -285,7 +285,7 @@ test('no keys is ok', function (): void {
 
 function mcpCheck(array $mcp, array $collections, array $schemas = []): McpAnonymousCheck
 {
-	$schemaFetcher = test()->createMock(SchemaFetcher::class);
+	$schemaFetcher = test()->createStub(SchemaFetcher::class);
 	$schemaFetcher->method('fetchSchemaForCollection')->willReturnCallback(function (string $id) use ($schemas): SchemaData {
 		$s             = new SchemaData();
 		$s->properties = $schemas[$id] ?? [];
@@ -293,7 +293,7 @@ function mcpCheck(array $mcp, array $collections, array $schemas = []): McpAnony
 		return $s;
 	});
 	// Real resolver: isPropertyExposed and forCollection do not touch the mocked collaborators.
-	$resolver = new McpSchemaResolver($schemaFetcher, test()->createMock(McpDescriptionResolver::class), test()->createMock(CollectionRepository::class));
+	$resolver = new McpSchemaResolver($schemaFetcher, test()->createStub(McpDescriptionResolver::class), test()->createStub(CollectionRepository::class));
 
 	return new McpAnonymousCheck(accessConfig(['mcp' => $mcp]), accessLister($collections), $resolver, $schemaFetcher);
 }
@@ -350,12 +350,12 @@ test('the critical registration detail names what makes the group admin-capable'
 });
 
 test('an admin whose user file cannot be read is counted as unreadable, not fatal', function (): void {
-	$objects = test()->createMock(ObjectFetcher::class);
+	$objects = test()->createStub(ObjectFetcher::class);
 	$objects->method('fetchObject')->willReturnCallback(function (string $c, string $id): ObjectData {
 		if ($id === 'ghost') {
 			throw new UnexpectedValueException('Unable to fetch object auth/ghost');
 		}
-		$data = test()->createMock(ObjectData::class);
+		$data = test()->createStub(ObjectData::class);
 		$data->method('toArray')->willReturn(['id' => $id, 'passkeys' => [['credentialId' => 'x']]]);
 
 		return $data;

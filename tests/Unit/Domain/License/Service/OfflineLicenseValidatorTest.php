@@ -55,7 +55,7 @@ function offlineLicenseValidator(
 	$config         = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->domain = $domain;
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return new OfflineLicenseValidator($repo, $config, $loggerFactory);
@@ -141,7 +141,7 @@ describe('OfflineLicenseValidator caching', function (): void {
 
 		$config         = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->domain = 'example.test';
-		$loggerFactory  = test()->createMock(LoggerFactory::class);
+		$loggerFactory  = test()->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory);
@@ -157,7 +157,7 @@ describe('OfflineLicenseValidator caching', function (): void {
 
 		$config         = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->domain = 'example.test';
-		$loggerFactory  = test()->createMock(LoggerFactory::class);
+		$loggerFactory  = test()->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory);
@@ -172,7 +172,7 @@ describe('OfflineLicenseValidator caching', function (): void {
 
 		$config         = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->domain = 'example.test';
-		$loggerFactory  = test()->createMock(LoggerFactory::class);
+		$loggerFactory  = test()->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory);

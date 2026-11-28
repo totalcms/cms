@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Property\Deck;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,14 +16,14 @@ final class DeckItemFetchActionTest extends TestCase
 	private DeckItemFetchAction $action;
 	private MockObject $deckItemFetcher;
 	private MockObject $renderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->deckItemFetcher = $this->createMock(DeckItemFetcher::class);
 		$this->renderer        = $this->createMock(JsonRenderer::class);
-		$this->request         = $this->createMock(ServerRequestInterface::class);
+		$this->request         = $this->createStub(ServerRequestInterface::class);
 		$this->response        = $this->createMock(ResponseInterface::class);
 
 		$this->action = new DeckItemFetchAction($this->renderer, $this->deckItemFetcher);
@@ -68,7 +69,7 @@ final class DeckItemFetchActionTest extends TestCase
 
 		$this->deckItemFetcher->method('fetchDeckItem')->willReturn(null);
 
-		$statusResponse = $this->createMock(ResponseInterface::class);
+		$statusResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('json')
@@ -118,7 +119,7 @@ final class DeckItemFetchActionTest extends TestCase
 		$this->deckItemFetcher->method('fetchDeckItem')
 			->willThrowException(new \InvalidArgumentException('Invalid property'));
 
-		$statusResponse = $this->createMock(ResponseInterface::class);
+		$statusResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('json')

@@ -6,6 +6,7 @@ namespace Tests\Unit\Action\Admin\OAuth;
 
 use Odan\Session\PhpSession;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\NullLogger;
@@ -28,14 +29,14 @@ final class OAuthClientCreateActionTest extends TestCase
 	private OAuthClientCreateAction $action;
 	private OAuthClientRepository $clients;
 	private PhpSession $session;
-	private MockObject $request;
+	private Stub $request;
 	private string $clientsTmpFile;
 
 	protected function setUp(): void
 	{
 		$this->clientsTmpFile = sys_get_temp_dir() . '/oauth-clients-create-test-' . uniqid() . '.json';
 		$this->clients        = new OAuthClientRepository(...jsonStoreArgs($this->clientsTmpFile));
-		$this->request        = $this->createMock(ServerRequestInterface::class);
+		$this->request        = $this->createStub(ServerRequestInterface::class);
 
 		// PhpSession: start only if not already active (tests may share process).
 		$this->session = new PhpSession();

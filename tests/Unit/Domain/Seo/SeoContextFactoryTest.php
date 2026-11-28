@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Seo;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -18,18 +19,18 @@ use TotalCMS\Domain\Twig\Adapter\MediaTwigAdapter;
 final class SeoContextFactoryTest extends TestCase
 {
 	private SeoContextFactory $factory;
-	private MockObject $seoSettings;
-	private MockObject $collectionFetcher;
-	private MockObject $urlBuilder;
+	private Stub $seoSettings;
+	private Stub $collectionFetcher;
+	private Stub $urlBuilder;
 	private MockObject $media;
 
 	protected function setUp(): void
 	{
-		$this->seoSettings       = $this->createMock(SeoSettingsLoader::class);
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->urlBuilder        = $this->createMock(ObjectUrlBuilder::class);
+		$this->seoSettings       = $this->createStub(SeoSettingsLoader::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->urlBuilder        = $this->createStub(ObjectUrlBuilder::class);
 		$this->media             = $this->createMock(MediaTwigAdapter::class);
-		$builderConfig           = $this->createMock(BuilderConfigService::class);
+		$builderConfig           = $this->createStub(BuilderConfigService::class);
 
 		// The loader owns the site-name fallback chain, so what it hands back is
 		// already resolved — the factory just reads `siteName`.
@@ -243,11 +244,11 @@ final class SeoContextFactoryTest extends TestCase
 
 		// A dedicated URL builder: the shared mock's hasEmptySegments treats the
 		// scheme's own `//` as an empty segment, which would mask the pass-through.
-		$urlBuilder = $this->createMock(ObjectUrlBuilder::class);
+		$urlBuilder = $this->createStub(ObjectUrlBuilder::class);
 		$urlBuilder->method('buildUrl')->willReturn('https://cdn.example.com/news/hello');
 		$urlBuilder->method('hasEmptySegments')->willReturn(false);
 
-		$builderConfig = $this->createMock(BuilderConfigService::class);
+		$builderConfig = $this->createStub(BuilderConfigService::class);
 		$builderConfig->method('getPagesCollectionId')->willReturn('builder-pages');
 
 		$factory = new SeoContextFactory(

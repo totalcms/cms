@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Builder\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -11,12 +12,12 @@ use TotalCMS\Support\Config;
 final class BuilderConfigServiceTest extends TestCase
 {
 	private BuilderConfigService $service;
-	private MockObject $config;
+	private Stub $config;
 	private MockObject $collectionFetcher;
 
 	protected function setUp(): void
 	{
-		$this->config            = $this->createMock(Config::class);
+		$this->config            = $this->createStub(Config::class);
 		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
 
 		$this->config->builder = [];
@@ -53,7 +54,7 @@ final class BuilderConfigServiceTest extends TestCase
 
 	public function testPagesCollectionExistsReturnsTrue(): void
 	{
-		$this->collectionFetcher->method('collectionExists')
+		$this->collectionFetcher->expects($this->atLeastOnce())->method('collectionExists')
 			->with('builder-pages')
 			->willReturn(true);
 
@@ -62,7 +63,7 @@ final class BuilderConfigServiceTest extends TestCase
 
 	public function testPagesCollectionExistsReturnsFalse(): void
 	{
-		$this->collectionFetcher->method('collectionExists')
+		$this->collectionFetcher->expects($this->atLeastOnce())->method('collectionExists')
 			->with('builder-pages')
 			->willReturn(false);
 

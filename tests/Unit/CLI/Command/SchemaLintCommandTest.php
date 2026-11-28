@@ -14,24 +14,24 @@ use TotalCMS\Domain\Schema\Service\SchemaLister;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
 	$clean      = new SchemaData();
 	$clean->id  = 'clean';
 	$broken     = new SchemaData();
 	$broken->id = 'broken';
 
-	$this->schemaLister = $this->createMock(SchemaLister::class);
+	$this->schemaLister = $this->createStub(SchemaLister::class);
 	$this->schemaLister->method('listCustomSchemas')->willReturn([$clean, $broken]);
 	$this->totalcms->method('schemaLister')->willReturn($this->schemaLister);
 
-	$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+	$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 	$this->schemaFetcher->method('schemaExists')->willReturnCallback(
 		fn (string $id): bool => in_array($id, ['clean', 'broken', 'warned'], true)
 	);
 	$this->totalcms->method('schemaFetcher')->willReturn($this->schemaFetcher);
 
-	$this->linter = $this->createMock(SchemaLinter::class);
+	$this->linter = $this->createStub(SchemaLinter::class);
 	$this->linter->method('lint')->willReturnCallback(fn (string $id): array => match ($id) {
 		'broken' => [
 			'errors'   => ["No 'id' property is defined (own or inherited). Every schema needs one."],

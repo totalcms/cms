@@ -18,7 +18,7 @@ describe('Extension fault isolation', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
 		// Enable both hello-world and broken-ext
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -30,13 +30,13 @@ describe('Extension fault isolation', function (): void {
 		$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->datadir = $fixturesDir;
 
-		$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+		$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 		$settingsStorage->method('fileExists')->willReturn(false);
 		$settingsManager = new ExtensionSettingsManager($settingsStorage);
 
-		$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+		$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 		$discovery         = new ExtensionDiscovery($config, $manifestValidator, new NullLogger());
-		$container         = test()->createMock(ContainerInterface::class);
+		$container         = test()->createStub(ContainerInterface::class);
 		$container->method('has')->willReturn(false);
 
 		$manager = new ExtensionManager(
@@ -75,7 +75,7 @@ describe('Extension fault isolation', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
 		$writtenData = [];
-		$storage     = test()->createMock(StorageFilesystemAdapter::class);
+		$storage     = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/broken-ext' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -90,12 +90,12 @@ describe('Extension fault isolation', function (): void {
 		$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->datadir = $fixturesDir;
 
-		$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+		$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 		$settingsStorage->method('fileExists')->willReturn(false);
 
-		$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+		$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 		$discovery         = new ExtensionDiscovery($config, $manifestValidator, new NullLogger());
-		$container         = test()->createMock(ContainerInterface::class);
+		$container         = test()->createStub(ContainerInterface::class);
 		$container->method('has')->willReturn(false);
 
 		$manager = new ExtensionManager(
@@ -128,7 +128,7 @@ describe('Extension fault isolation', function (): void {
 		$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
 		$writtenData = [];
-		$storage     = test()->createMock(StorageFilesystemAdapter::class);
+		$storage     = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'test-vendor/hello-world'        => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -144,12 +144,12 @@ describe('Extension fault isolation', function (): void {
 		$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->datadir = $fixturesDir;
 
-		$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+		$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 		$settingsStorage->method('fileExists')->willReturn(false);
 
-		$manifestValidator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+		$manifestValidator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 		$discovery         = new ExtensionDiscovery($config, $manifestValidator, new NullLogger());
-		$container         = test()->createMock(ContainerInterface::class);
+		$container         = test()->createStub(ContainerInterface::class);
 		$container->method('has')->willReturn(false);
 
 		$manager = new ExtensionManager(

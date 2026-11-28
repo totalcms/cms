@@ -10,7 +10,7 @@ use TotalCMS\Domain\Twig\Adapter\ViewTwigAdapter;
 
 function viewAdapterWith(TemplateQuery $query): ViewTwigAdapter
 {
-	return new ViewTwigAdapter(test()->createMock(DataViewFetcher::class), test()->createMock(DataViewLister::class), $query);
+	return new ViewTwigAdapter(test()->createStub(DataViewFetcher::class), test()->createStub(DataViewLister::class), $query);
 }
 
 test('cms.view.query() returns a page of the view with what pagination needs', function (): void {

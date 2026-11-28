@@ -27,7 +27,7 @@ use TotalCMS\Support\Config;
  */
 function uploadTestFile(string $filename, string $mime, string $content = 'hello', bool $move = true): UploadedFileInterface
 {
-	$file = test()->createMock(UploadedFileInterface::class);
+	$file = test()->createStub(UploadedFileInterface::class);
 	$file->method('getClientFilename')->willReturn($filename);
 	$file->method('getClientMediaType')->willReturn($mime);
 	$file->method('getError')->willReturn(UPLOAD_ERR_OK);
@@ -59,7 +59,7 @@ function uploadTestJpeg(): string
  */
 function uploadAction(array &$saved, string $tmpdir, string $api = '/api'): UploadFileAction
 {
-	$saver = test()->createMock(UploadSaver::class);
+	$saver = test()->createStub(UploadSaver::class);
 	$saver->method('save')->willReturnCallback(
 		function (string $collection, string $id, string $property, string $filepath, ?string $subpath) use (&$saved): string {
 			$saved[] = [$collection, $id, $property, basename($filepath), $subpath];

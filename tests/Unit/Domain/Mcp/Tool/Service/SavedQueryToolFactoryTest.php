@@ -27,19 +27,19 @@ final class SavedQueryToolFactoryTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createStub(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id): mixed => match ($id) {
-			IndexQueryService::class        => $this->createMock(IndexQueryService::class),
+			IndexQueryService::class        => $this->createStub(IndexQueryService::class),
 			FilterValueResolver::class      => new FilterValueResolver(),
-			ContentRenderer::class          => $this->createMock(ContentRenderer::class),
-			McpObjectShaper::class          => new McpObjectShaper($this->createMock(McpSchemaResolver::class), $this->createMock(ContentRenderer::class), $this->createMock(ObjectUrlBuilder::class)),
+			ContentRenderer::class          => $this->createStub(ContentRenderer::class),
+			McpObjectShaper::class          => new McpObjectShaper($this->createStub(McpSchemaResolver::class), $this->createStub(ContentRenderer::class), $this->createStub(ObjectUrlBuilder::class)),
 			// This file never invokes a built tool's ->handle() — only tests
 			// SavedQueryToolFactory's shaping — so PersonaContext's Task 10b
 			// constructor deps never matter; plain stubs satisfy the type.
 			PersonaContext::class                 => new PersonaContext($this->createStub(CollectionFetcher::class), $this->createStub(McpSchemaResolver::class), mcpGuard($this), new ActorContext()),
-			ObjectUrlBuilder::class               => $this->createMock(ObjectUrlBuilder::class),
-			McpSchemaResolver::class              => $this->createMock(McpSchemaResolver::class),
-			CollectionRepository::class           => $this->createMock(CollectionRepository::class),
+			ObjectUrlBuilder::class               => $this->createStub(ObjectUrlBuilder::class),
+			McpSchemaResolver::class              => $this->createStub(McpSchemaResolver::class),
+			CollectionRepository::class           => $this->createStub(CollectionRepository::class),
 			CollectionQueryResultFormatter::class => new CollectionQueryResultFormatter(),
 			default                               => null,
 		});

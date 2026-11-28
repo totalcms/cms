@@ -23,12 +23,12 @@ describe('OperationDetector', function (): void {
 		$this->requestWithRoute = function (?string $routeName): ServerRequestInterface {
 			$routeAttr = null;
 			if ($routeName !== null) {
-				$route = $this->createMock(RouteInterface::class);
+				$route = $this->createStub(RouteInterface::class);
 				$route->method('getName')->willReturn($routeName);
 				$routeAttr = $route;
 			}
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('getAttribute')
 				->willReturnMap([
 					[RouteContext::ROUTE, null, $routeAttr],

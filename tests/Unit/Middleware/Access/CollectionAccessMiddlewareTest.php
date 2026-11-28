@@ -50,29 +50,29 @@ use TotalCMS\Support\Config;
  */
 describe('CollectionAccessMiddleware self-profile carve-out', function (): void {
 	beforeEach(function (): void {
-		$this->accessControl     = $this->createMock(AccessControlService::class);
-		$this->session           = $this->createMock(SessionInterface::class);
-		$this->operationDetector = $this->createMock(OperationDetector::class);
+		$this->accessControl     = $this->createStub(AccessControlService::class);
+		$this->session           = $this->createStub(SessionInterface::class);
+		$this->operationDetector = $this->createStub(OperationDetector::class);
 
 		$this->config             = Config::init();
 		$this->config->auth       = ['enable' => true, 'collection' => 'auth'];
 		$this->config->env        = 'prod';
 		$this->config->debug      = false;
 
-		$responseFactory = $this->createMock(ResponseFactoryInterface::class);
-		$forbidden       = $this->createMock(ResponseInterface::class);
+		$responseFactory = $this->createStub(ResponseFactoryInterface::class);
+		$forbidden       = $this->createStub(ResponseInterface::class);
 		$forbidden->method('withStatus')->willReturnSelf();
 		$responseFactory->method('createResponse')->willReturn($forbidden);
 
-		$jsonRenderer = $this->createMock(JsonRenderer::class);
+		$jsonRenderer = $this->createStub(JsonRenderer::class);
 		$jsonRenderer->method('json')->willReturn($forbidden);
-		$twigRenderer = $this->createMock(TwigRenderer::class);
+		$twigRenderer = $this->createStub(TwigRenderer::class);
 		$twigRenderer->method('template')->willReturn($forbidden);
 
 		$this->forbidden = $forbidden;
-		$this->allowed   = $this->createMock(ResponseInterface::class);
+		$this->allowed   = $this->createStub(ResponseInterface::class);
 
-		$this->handler = $this->createMock(RequestHandlerInterface::class);
+		$this->handler = $this->createStub(RequestHandlerInterface::class);
 		$this->handler->method('handle')->willReturn($this->allowed);
 
 		// Capture what the access channel is told when a request is refused.
@@ -87,16 +87,16 @@ describe('CollectionAccessMiddleware self-profile carve-out', function (): void 
 				$this->sink[] = ['level' => $level, 'message' => (string)$message, 'context' => $context];
 			}
 		};
-		$this->loggerFactory = $this->createMock(LoggerFactory::class);
+		$this->loggerFactory = $this->createStub(LoggerFactory::class);
 		$this->loggerFactory->method('channelLogger')->willReturn($this->accessLogger);
 
-		$ownerProperties = $this->createMock(OwnerPropertyResolver::class);
+		$ownerProperties = $this->createStub(OwnerPropertyResolver::class);
 		$ownerProperties->method('resolve')->willReturn('');
 
 		// No protected properties: the field policy never refuses here.
-		$schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$schemaFetcher->method('fetchSchemaForCollection')->willReturn(new SchemaData());
-		$guard  = new AccessGuard($schemaFetcher, $this->createMock(ObjectFetcher::class), $ownerProperties, $this->config, $this->loggerFactory);
+		$guard  = new AccessGuard($schemaFetcher, $this->createStub(ObjectFetcher::class), $ownerProperties, $this->config, $this->loggerFactory);
 
 		$this->actors     = new ActorContext();
 		$this->middleware = new CollectionAccessMiddleware(
@@ -115,7 +115,7 @@ describe('CollectionAccessMiddleware self-profile carve-out', function (): void 
 		// A request already through routing, carrying collection + id args.
 		// Attributes set with withAttribute() are kept.
 		$this->requestFor = function (string $collection, string $id, array $attributes = []): ServerRequestInterface {
-			$route = $this->createMock(RouteInterface::class);
+			$route = $this->createStub(RouteInterface::class);
 			$route->method('getName')->willReturn('object-update');
 			$route->method('getArgument')->willReturnCallback(
 				static fn (string $name, $default = null) => match ($name) {
@@ -125,10 +125,10 @@ describe('CollectionAccessMiddleware self-profile carve-out', function (): void 
 				},
 			);
 
-			$uri = $this->createMock(UriInterface::class);
+			$uri = $this->createStub(UriInterface::class);
 			$uri->method('getPath')->willReturn("/api/collections/{$collection}/{$id}");
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('getUri')->willReturn($uri);
 			$request->method('getMethod')->willReturn('PUT');
 			$request->method('withAttribute')->willReturnCallback(
@@ -137,8 +137,8 @@ describe('CollectionAccessMiddleware self-profile carve-out', function (): void 
 			$request->method('getAttribute')->willReturnCallback(
 				fn (string $name, $default = null) => match ($name) {
 					RouteContext::ROUTE           => $route,
-					RouteContext::ROUTE_PARSER    => $this->createMock(RouteParserInterface::class),
-					RouteContext::ROUTING_RESULTS => $this->createMock(RoutingResults::class),
+					RouteContext::ROUTE_PARSER    => $this->createStub(RouteParserInterface::class),
+					RouteContext::ROUTING_RESULTS => $this->createStub(RoutingResults::class),
 					default                       => $attributes[$name] ?? $default,
 				},
 			);

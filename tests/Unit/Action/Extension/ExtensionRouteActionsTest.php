@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Extension;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -28,20 +29,20 @@ final class ExtensionRouteActionsTest extends TestCase
 {
 	private ExtensionManager&MockObject $extensions;
 	private AccessManager&MockObject $access;
-	private ApiKeyAuthenticator&MockObject $apiKeys;
-	private CSRFRequestValidator&MockObject $csrf;
+	private ApiKeyAuthenticator&Stub $apiKeys;
+	private CSRFRequestValidator&Stub $csrf;
 
 	protected function setUp(): void
 	{
 		$this->extensions = $this->createMock(ExtensionManager::class);
 		$this->access     = $this->createMock(AccessManager::class);
-		$this->apiKeys    = $this->createMock(ApiKeyAuthenticator::class);
-		$this->csrf       = $this->createMock(CSRFRequestValidator::class);
+		$this->apiKeys    = $this->createStub(ApiKeyAuthenticator::class);
+		$this->csrf       = $this->createStub(CSRFRequestValidator::class);
 	}
 
 	private function renderer(): JsonRenderer
 	{
-		$renderer = $this->createMock(JsonRenderer::class);
+		$renderer = $this->createStub(JsonRenderer::class);
 		$renderer->method('json')->willReturnCallback(
 			static fn (ResponseInterface $response, array $data, int $status = 0): ResponseInterface => ($status > 0 ? $response->withStatus($status) : $response)->withHeader('X-Error', (string)($data['error'] ?? ''))
 		);
@@ -51,12 +52,12 @@ final class ExtensionRouteActionsTest extends TestCase
 
 	private function apiAction(): ExtensionRouteAction
 	{
-		return new ExtensionRouteAction($this->extensions, $this->access, $this->apiKeys, $this->createMock(ContainerInterface::class), $this->renderer(), $this->csrf);
+		return new ExtensionRouteAction($this->extensions, $this->access, $this->apiKeys, $this->createStub(ContainerInterface::class), $this->renderer(), $this->csrf);
 	}
 
 	private function adminAction(): ExtensionAdminRouteAction
 	{
-		return new ExtensionAdminRouteAction($this->extensions, $this->createMock(ContainerInterface::class), $this->renderer());
+		return new ExtensionAdminRouteAction($this->extensions, $this->createStub(ContainerInterface::class), $this->renderer());
 	}
 
 	private function request(string $method = 'GET'): ServerRequestInterface
@@ -102,7 +103,7 @@ final class ExtensionRouteActionsTest extends TestCase
 	public function testTheAdminDispatcherInvokesTheHandlerWithRouteParamsMergedIn(): void
 	{
 		$this->extensions->method('isEnabled')->willReturn(true);
-		$this->extensions->method('matchExtensionAdminRoute')->with('acme/widgets', 'GET', '/s/1')->willReturn($this->handlerRoute(false));
+		$this->extensions->expects($this->atLeastOnce())->method('matchExtensionAdminRoute')->with('acme/widgets', 'GET', '/s/1')->willReturn($this->handlerRoute(false));
 
 		$response = ($this->adminAction())($this->request(), new Response(), $this->args());
 

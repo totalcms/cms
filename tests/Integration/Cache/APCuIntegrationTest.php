@@ -39,11 +39,11 @@ final class APCuIntegrationTest extends TestCase
 		$devModeManager    = new DevModeManager(new EventDispatcher(new NullLogger()), $this->config);
 
 		// Create WatermarkCleanupService for cache cleanup testing
-		$mockStorage                = $this->createMock(StorageAdapterInterface::class);
-		$mockLoggerFactory          = $this->createMock(LoggerFactory::class);
+		$mockStorage                = $this->createStub(StorageAdapterInterface::class);
+		$mockLoggerFactory          = $this->createStub(LoggerFactory::class);
 		$watermarkCleanupService    = new WatermarkCleanupService($mockStorage, $mockLoggerFactory);
 
-		$mockLoggerFactoryForCache = $this->createMock(LoggerFactory::class);
+		$mockLoggerFactoryForCache = $this->createStub(LoggerFactory::class);
 		$invalidationSignal        = new CacheInvalidationSignal($this->config);
 		$this->cacheManager        = new CacheManager(
 			$filesystemService,

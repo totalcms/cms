@@ -13,7 +13,7 @@ use DI\ContainerBuilder;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Monolog\Level;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Bundled\AlgoliaSearch\Service\AlgoliaSearchProvider;
@@ -148,10 +148,8 @@ final class AlgoliaSearchLifecycleTest extends TestCase
 		$config->datadir = $this->tmpRoot;
 
 		// EditionFeatureService mock — controls the Pro-edition gate in Extension.php.
-		$editionFeatures = $this->createMock(EditionFeatureService::class);
-		$editionFeatures->method('can')
-			->with(EditionFeature::ALGOLIA_SEARCH)
-			->willReturn($editionAllows);
+		$editionFeatures = $this->createStub(EditionFeatureService::class);
+		$editionFeatures->method('can')->willReturn($editionAllows);
 
 		// SearchProviderRegistry: real instance, pre-seeded into container.
 		$registry = new SearchProviderRegistry();
@@ -164,12 +162,12 @@ final class AlgoliaSearchLifecycleTest extends TestCase
 				'level' => Level::Debug,
 				'test'  => new NullLogger(),
 			]),
-			EditionFeatureService::class    => fn (): MockObject => $editionFeatures,
+			EditionFeatureService::class    => fn (): Stub => $editionFeatures,
 			SearchProviderRegistry::class   => fn (): SearchProviderRegistry => $registry,
 		]);
 		$container = $builder->build();
 
-		$validator = new ManifestValidator($this->createMock(EditionFeatureService::class));
+		$validator = new ManifestValidator($this->createStub(EditionFeatureService::class));
 
 		$flysystem    = new Filesystem(new LocalFilesystemAdapter($this->tmpRoot));
 		$storage      = new StorageFilesystemAdapter($flysystem);
@@ -177,7 +175,7 @@ final class AlgoliaSearchLifecycleTest extends TestCase
 
 		// Copy the state from the shared stateRepo (setUp creates it pointing to tmpRoot)
 		// by giving this manager the same tmpRoot-backed storage.
-		$settingsStore = $this->createMock(StorageFilesystemAdapter::class);
+		$settingsStore = $this->createStub(StorageFilesystemAdapter::class);
 		$settingsStore->method('fileExists')->willReturn(false);
 
 		$discovery = new ExtensionDiscovery($config, $validator, new NullLogger());

@@ -27,12 +27,12 @@ describe('MigrationMiddleware', function (): void {
 		$runner = test()->createMock(MigrationRunner::class);
 		$runner->expects(test()->once())->method('runPending');
 
-		$response = test()->createMock(ResponseInterface::class);
+		$response = test()->createStub(ResponseInterface::class);
 		$handler  = test()->createMock(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturn($response);
 
 		$middleware = new MigrationMiddleware($runner);
-		$result     = $middleware->process(test()->createMock(ServerRequestInterface::class), $handler);
+		$result     = $middleware->process(test()->createStub(ServerRequestInterface::class), $handler);
 
 		expect($result)->toBe($response);
 	});
@@ -42,23 +42,23 @@ describe('MigrationMiddleware', function (): void {
 		$runner->expects(test()->once())->method('runPending');
 
 		$handler = test()->createMock(RequestHandlerInterface::class);
-		$handler->method('handle')->willReturn(test()->createMock(ResponseInterface::class));
+		$handler->method('handle')->willReturn(test()->createStub(ResponseInterface::class));
 
 		$middleware = new MigrationMiddleware($runner);
-		$middleware->process(test()->createMock(ServerRequestInterface::class), $handler);
-		$middleware->process(test()->createMock(ServerRequestInterface::class), $handler);
-		$middleware->process(test()->createMock(ServerRequestInterface::class), $handler);
+		$middleware->process(test()->createStub(ServerRequestInterface::class), $handler);
+		$middleware->process(test()->createStub(ServerRequestInterface::class), $handler);
+		$middleware->process(test()->createStub(ServerRequestInterface::class), $handler);
 	});
 
 	test('always delegates to the next handler', function (): void {
 		$runner = test()->createMock(MigrationRunner::class);
 
-		$response = test()->createMock(ResponseInterface::class);
+		$response = test()->createStub(ResponseInterface::class);
 		$handler  = test()->createMock(RequestHandlerInterface::class);
 		$handler->expects(test()->exactly(2))->method('handle')->willReturn($response);
 
 		$middleware = new MigrationMiddleware($runner);
-		$middleware->process(test()->createMock(ServerRequestInterface::class), $handler);
-		$middleware->process(test()->createMock(ServerRequestInterface::class), $handler);
+		$middleware->process(test()->createStub(ServerRequestInterface::class), $handler);
+		$middleware->process(test()->createStub(ServerRequestInterface::class), $handler);
 	});
 });

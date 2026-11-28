@@ -44,20 +44,20 @@ final class DerivesImageDataTest extends TestCase
 		$logger->expects($this->atLeastOnce())->method('warning')
 			->with('Palette generation failed', $this->callback(fn (array $ctx): bool => $ctx['property'] === 'photo' && isset($ctx['error'])));
 
-		$storage = $this->createMock(PropertyRepository::class);
+		$storage = $this->createStub(PropertyRepository::class);
 		$storage->method('listPropertyFiles')->willReturn([['name' => 'not-an-image.jpg', 'path' => 'blog/post/photo/not-an-image.jpg']]);
 		$storage->method('fileSize')->willReturn(21);
 		$storage->method('mimeType')->willReturn('text/plain');
 
-		$config          = $this->createMock(Config::class);
+		$config          = $this->createStub(Config::class);
 		$config->datadir = $this->root;
 
 		$saver = new ImageSaver(
 			$storage,
-			$this->createMock(PropertyFetcher::class),
-			$this->createMock(ObjectSaver::class),
-			$this->createMock(ObjectPatcher::class),
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(PropertyFetcher::class),
+			$this->createStub(ObjectSaver::class),
+			$this->createStub(ObjectPatcher::class),
+			$this->createStub(ObjectFetcher::class),
 			new LoggerFactory(['test' => $logger, 'level' => Level::Debug]),
 			$config,
 		);

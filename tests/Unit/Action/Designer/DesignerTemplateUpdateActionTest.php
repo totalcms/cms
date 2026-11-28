@@ -21,7 +21,7 @@ final class DesignerTemplateUpdateActionTest extends TestCase
 {
 	public function testRefusesGitManagedTemplatesEvenWhenUnlocked(): void
 	{
-		$paths = $this->createMock(BuilderTemplatePaths::class);
+		$paths = $this->createStub(BuilderTemplatePaths::class);
 		$paths->method('isProjectManaged')->willReturn(true);
 		$paths->method('locked')->willReturn(false);
 

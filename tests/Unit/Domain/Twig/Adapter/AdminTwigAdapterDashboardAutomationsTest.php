@@ -85,10 +85,10 @@ final class AdminTwigAdapterDashboardAutomationsTest extends TestCase
 		// We need collectionExists() to return true for 'automations'.
 		// CollectionFetcher is not final — we can mock it.
 		$colFetcherMock = $this->createMock(CollectionFetcher::class);
-		$colFetcherMock->method('collectionExists')->with('automations')->willReturn(count($objects) > 0);
+		$colFetcherMock->expects($this->atLeastOnce())->method('collectionExists')->with('automations')->willReturn(count($objects) > 0);
 
 		// Build an IndexReader that returns our ids via fetchIndex.
-		$indexReaderMock = $this->createMock(IndexReader::class);
+		$indexReaderMock = $this->createStub(IndexReader::class);
 
 		$rows = array_map(
 			static fn (ObjectData $o): array => ['id' => $o->id, 'enabled' => true],
@@ -97,10 +97,10 @@ final class AdminTwigAdapterDashboardAutomationsTest extends TestCase
 
 		$indexData = new IndexData($rows);
 
-		$indexReaderMock->method('fetchIndex')->with('automations')->willReturn($indexData);
+		$indexReaderMock->method('fetchIndex')->willReturnMap([['automations', $indexData]]);
 
 		// Build an ObjectFetcher that maps ids back to our ObjectData stubs.
-		$objectFetcherMock = $this->createMock(ObjectFetcher::class);
+		$objectFetcherMock = $this->createStub(ObjectFetcher::class);
 		$byId              = [];
 		foreach ($objects as $obj) {
 			$byId[$obj->id] = $obj;

@@ -25,12 +25,12 @@ beforeEach(function (): void {
 	$this->config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$this->config->auth = ['collection' => 'auth'];
 
-	$parser = $this->createMock(RouteParserInterface::class);
+	$parser = $this->createStub(RouteParserInterface::class);
 	$parser->method('urlFor')->willReturnCallback(
 		static fn (string $name, array $data = []): string => '/admin/' . $name . (isset($data['collection']) ? '/' . $data['collection'] : ''),
 	);
 	$this->parser  = $parser;
-	$this->routing = $this->createMock(RoutingResults::class);
+	$this->routing = $this->createStub(RoutingResults::class);
 });
 
 describe('ResendVerificationAction', function (): void {
@@ -60,10 +60,10 @@ describe('ResendVerificationAction', function (): void {
 describe('ResendVerificationSubmitAction', function (): void {
 	/** @param array<string,mixed> $body */
 	$submit = function (array $body, array $args, EmailVerificationService $verification): ResponseInterface {
-		$translator = $this->createMock(TranslationService::class);
+		$translator = $this->createStub(TranslationService::class);
 		$translator->method('trans')->willReturnArgument(0);
 
-		$action = new ResendVerificationSubmitAction($verification, $this->createMock(AuthMailer::class), $this->config, new PhpSession(), $translator, testAuthThrottle());
+		$action = new ResendVerificationSubmitAction($verification, $this->createStub(AuthMailer::class), $this->config, new PhpSession(), $translator, testAuthThrottle());
 
 		$request = (new ServerRequestFactory())->createServerRequest('POST', 'https://example.test/admin/resend-verification')
 			->withParsedBody($body)

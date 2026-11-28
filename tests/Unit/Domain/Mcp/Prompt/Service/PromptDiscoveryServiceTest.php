@@ -36,13 +36,13 @@ final class PromptDiscoveryServiceTest extends TestCase
 
 	public function testReturnsEmptyListWhenCollectionEmpty(): void
 	{
-		$this->indexFilter->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([]);
+		$this->indexFilter->expects($this->atLeastOnce())->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([]);
 		$this->assertSame([], $this->svc->discover());
 	}
 
 	public function testDiscoversFromCollection(): void
 	{
-		$this->indexFilter->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
+		$this->indexFilter->expects($this->atLeastOnce())->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
 			['id' => 'draft_post', 'description' => 'd', 'body' => 'b'],
 		]);
 		$result = $this->svc->discover();
@@ -58,9 +58,9 @@ final class PromptDiscoveryServiceTest extends TestCase
 		// CollectionData::$mcp is array<string,mixed>; mcp.access is the field we read.
 		// The test accepts any valid access value — the exact value depends on what
 		// mcp-collection settings are stored on the real collection.
-		$this->collections->method('fetchCollection')->with('blog')->willReturn($collection);
+		$this->collections->expects($this->atLeastOnce())->method('fetchCollection')->with('blog')->willReturn($collection);
 
-		$this->indexFilter->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
+		$this->indexFilter->expects($this->atLeastOnce())->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
 			['id' => 'p', 'description' => 'd', 'body' => 'b', 'targetCollection' => 'blog', 'access' => ''],
 		]);
 		$result = $this->svc->discover();
@@ -71,7 +71,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 
 	public function testSiteWidePromptDefaultsToAdmin(): void
 	{
-		$this->indexFilter->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
+		$this->indexFilter->expects($this->atLeastOnce())->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
 			['id' => 'audit', 'description' => 'd', 'body' => 'b', 'targetCollection' => '', 'access' => ''],
 		]);
 		$result = $this->svc->discover();
@@ -80,7 +80,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 
 	public function testRespectsExplicitAccessOverride(): void
 	{
-		$this->indexFilter->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
+		$this->indexFilter->expects($this->atLeastOnce())->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
 			['id' => 'p', 'description' => 'd', 'body' => 'b', 'access' => 'public'],
 		]);
 		$result = $this->svc->discover();
@@ -89,7 +89,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 
 	public function testCollidesOnDuplicateName(): void
 	{
-		$this->indexFilter->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
+		$this->indexFilter->expects($this->atLeastOnce())->method('fetchFilteredIndex')->with('mcp-prompt')->willReturn([
 			['id' => 'dup', 'description' => 'd1', 'body' => 'b1'],
 			['id' => 'dup', 'description' => 'd2', 'body' => 'b2'],
 		]);
@@ -103,7 +103,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 		// the mcp-prompt collection — discovery should silently return [].
 		$indexFilter = $this->createMock(IndexFilter::class);
 		$indexFilter->expects($this->never())->method('fetchFilteredIndex');
-		$collections = $this->createMock(CollectionRepository::class);
+		$collections = $this->createStub(CollectionRepository::class);
 		$collections->method('collectionExists')->willReturn(false);
 
 		$svc = new PromptDiscoveryService($indexFilter, $collections, $this->resolver($collections), new NullLogger());
@@ -206,7 +206,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 		$portfolio->id            = 'portfolio';
 		$portfolio->mcp           = ['access' => 'public'];
 		$portfolio->ownerProperty = 'owner';
-		$this->collections->method('fetchCollection')->with('portfolio')->willReturn($portfolio);
+		$this->collections->expects($this->atLeastOnce())->method('fetchCollection')->with('portfolio')->willReturn($portfolio);
 
 		$this->indexFilter->method('fetchFilteredIndex')->willReturn([
 			['id' => 'p', 'body' => 'b', 'target' => 'portfolio'],

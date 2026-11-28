@@ -25,7 +25,7 @@ final class LoginServiceTest extends TestCase
 	/** @param array<string,mixed>|null $user null = identifier matches no account */
 	private function service(?array $user): LoginService
 	{
-		$validator = $this->createMock(UserValidationService::class);
+		$validator = $this->createStub(UserValidationService::class);
 		if ($user === null) {
 			$validator->method('validateUser')
 				->willThrowException(new \Exception('User not found with email: ghost@example.com'));
@@ -33,18 +33,18 @@ final class LoginServiceTest extends TestCase
 			$validator->method('validateUser')->willReturn($user);
 		}
 
-		$firstLogin = $this->createMock(FirstLoginChecker::class);
+		$firstLogin = $this->createStub(FirstLoginChecker::class);
 		$firstLogin->method('isNewInstallation')->willReturn(false);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-		$config       = $this->createMock(Config::class);
+		$config       = $this->createStub(Config::class);
 		$config->auth = ['collection' => 'users'];
 
 		return new LoginService(
 			$validator,
-			$this->createMock(LastLoginUpdateService::class),
+			$this->createStub(LastLoginUpdateService::class),
 			$firstLogin,
 			$loggerFactory,
 			$config,
@@ -131,20 +131,20 @@ final class LoginServiceTest extends TestCase
 	 */
 	private function serviceWith(array $users): LoginService
 	{
-		$validator = $this->createMock(UserValidationService::class);
+		$validator = $this->createStub(UserValidationService::class);
 		$validator->method('validateUser')->willReturnCallback(static function (string $email, string $collection) use ($users): array {
 			return $users[$collection][$email] ?? throw new \Exception('User not found');
 		});
 		$validator->method('isSuperAdmin')->willReturn(false);
 
-		$firstLogin = $this->createMock(FirstLoginChecker::class);
+		$firstLogin = $this->createStub(FirstLoginChecker::class);
 		$firstLogin->method('isNewInstallation')->willReturn(false);
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
-		$config       = $this->createMock(Config::class);
+		$config       = $this->createStub(Config::class);
 		$config->auth = ['collection' => 'auth'];
 
-		return new LoginService($validator, $this->createMock(LastLoginUpdateService::class), $firstLogin, $loggerFactory, $config, new EventDispatcher(new NullLogger()));
+		return new LoginService($validator, $this->createStub(LastLoginUpdateService::class), $firstLogin, $loggerFactory, $config, new EventDispatcher(new NullLogger()));
 	}
 
 	public function testFallbackSignsInAStaffMemberFromTheDefaultCollection(): void

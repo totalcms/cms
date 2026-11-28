@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Content;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -30,20 +31,20 @@ final class SearchCollectionsToolTest extends TestCase
 {
 	/** @var MockObject&SearchServiceInterface */
 	private MockObject $searchService;
-	private MockObject $objectFetcher;
-	private MockObject $collectionsRepo;
-	private MockObject $urls;
-	private MockObject $resolver;
+	private Stub $objectFetcher;
+	private Stub $collectionsRepo;
+	private Stub $urls;
+	private Stub $resolver;
 	private PersonaContext $persona;
 	private SearchCollectionsTool $tool;
 
 	protected function setUp(): void
 	{
 		$this->searchService   = $this->createMock(SearchServiceInterface::class);
-		$this->objectFetcher   = $this->createMock(ObjectFetcher::class);
-		$this->collectionsRepo = $this->createMock(CollectionRepository::class);
-		$this->urls            = $this->createMock(ObjectUrlBuilder::class);
-		$this->resolver        = $this->createMock(McpSchemaResolver::class);
+		$this->objectFetcher   = $this->createStub(ObjectFetcher::class);
+		$this->collectionsRepo = $this->createStub(CollectionRepository::class);
+		$this->urls            = $this->createStub(ObjectUrlBuilder::class);
+		$this->resolver        = $this->createStub(McpSchemaResolver::class);
 		// PersonaContext (Task 10b) needs CollectionFetcher + McpSchemaResolver
 		// to resolve canReadCollection()'s mcp.access:'public' carve-out for the
 		// handler's per-collection filter. Every call site passes the
@@ -89,7 +90,7 @@ final class SearchCollectionsToolTest extends TestCase
 	 */
 	private function objectDataMock(array $data): ObjectData
 	{
-		$mock = $this->createMock(ObjectData::class);
+		$mock = $this->createStub(ObjectData::class);
 		$mock->method('toArray')->willReturn($data);
 
 		return $mock;

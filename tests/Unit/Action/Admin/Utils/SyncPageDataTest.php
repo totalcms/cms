@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\Utils;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Utils\SyncPageData;
@@ -21,23 +22,23 @@ use TotalCMS\Support\Config;
 
 final class SyncPageDataTest extends TestCase
 {
-	private MockObject $templatePaths;
-	private MockObject $collectionLister;
-	private MockObject $collectionFetcher;
-	private MockObject $indexReader;
+	private Stub $templatePaths;
+	private Stub $collectionLister;
+	private Stub $collectionFetcher;
+	private Stub $indexReader;
 	private Config $config;
-	private MockObject $schemaLister;
+	private Stub $schemaLister;
 	private MockObject $templateLister;
 	private SyncPageData $builder;
 
 	protected function setUp(): void
 	{
-		$this->templatePaths     = $this->createMock(BuilderTemplatePaths::class);
-		$this->collectionLister  = $this->createMock(CollectionLister::class);
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->indexReader       = $this->createMock(IndexReader::class);
+		$this->templatePaths     = $this->createStub(BuilderTemplatePaths::class);
+		$this->collectionLister  = $this->createStub(CollectionLister::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->indexReader       = $this->createStub(IndexReader::class);
 		$this->config            = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
-		$this->schemaLister      = $this->createMock(SchemaLister::class);
+		$this->schemaLister      = $this->createStub(SchemaLister::class);
 		$this->templateLister    = $this->createMock(TemplateLister::class);
 		$this->builder           = new SyncPageData(
 			$this->templatePaths,
@@ -53,7 +54,7 @@ final class SyncPageDataTest extends TestCase
 
 	private function build(): array
 	{
-		return $this->builder->build($this->createMock(ServerRequestInterface::class), 'sync', '')['syncData'];
+		return $this->builder->build($this->createStub(ServerRequestInterface::class), 'sync', '')['syncData'];
 	}
 
 	// CollectionData's constructor takes no arguments (see OAuthPageDataTest),

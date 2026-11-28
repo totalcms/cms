@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Cache\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\Service\APCuService;
 use TotalCMS\Domain\Cache\Service\CacheBackends;
@@ -26,14 +27,14 @@ final class IdentityCacheTest extends TestCase
 
 	private APCuService&MockObject $apcu;
 	private RedisService&MockObject $redis;
-	private MemcachedService&MockObject $memcached;
+	private MemcachedService&Stub $memcached;
 	private FilesystemService&MockObject $filesystem;
 
 	protected function setUp(): void
 	{
 		$this->apcu       = $this->createMock(APCuService::class);
 		$this->redis      = $this->createMock(RedisService::class);
-		$this->memcached  = $this->createMock(MemcachedService::class);
+		$this->memcached  = $this->createStub(MemcachedService::class);
 		$this->filesystem = $this->createMock(FilesystemService::class);
 	}
 
@@ -63,7 +64,7 @@ final class IdentityCacheTest extends TestCase
 		$this->redis->method('isInstalled')->willReturn(true);
 		$this->redis->expects($this->never())->method('set');
 		$this->filesystem->expects($this->once())->method('setMandatory')
-			->with($key, $this->isType('array'), 99)
+			->with($key, $this->isArray(), 99)
 			->willReturn(true);
 
 		$this->assertTrue($this->cache()->storeLicense('license', $this->license(), 99));
@@ -81,7 +82,7 @@ final class IdentityCacheTest extends TestCase
 		$key = self::PREFIX . ':license';
 
 		$this->apcu->method('isInstalled')->willReturn(true);
-		$this->apcu->method('get')->with($key)->willReturn(null);
+		$this->apcu->expects($this->atLeastOnce())->method('get')->with($key)->willReturn(null);
 		$this->filesystem->expects($this->once())->method('getMandatory')->with($key)
 			->willReturn(['valid' => true, 'domain' => 'a.example.com', 'edition' => 'pro']);
 
@@ -135,9 +136,9 @@ final class IdentityCacheTest extends TestCase
 		$key = self::PREFIX . ':' . IdentityCache::PREFIX_PASSWORD_RESET . ':tok';
 
 		$this->apcu->method('isAvailable')->willReturn(true);
-		$this->apcu->method('get')->with($key)->willReturn(null);
+		$this->apcu->expects($this->atLeastOnce())->method('get')->with($key)->willReturn(null);
 		$this->filesystem->method('isAvailable')->willReturn(true);
-		$this->filesystem->method('get')->with($key)->willReturn(['email' => 'a@b.c']);
+		$this->filesystem->expects($this->atLeastOnce())->method('get')->with($key)->willReturn(['email' => 'a@b.c']);
 
 		$this->assertSame(['email' => 'a@b.c'], $this->cache()->getPasswordReset('tok'));
 	}

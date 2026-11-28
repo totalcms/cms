@@ -49,10 +49,10 @@ function orphanScannerFor(array $schemas, array $indexes, array $missingIndexes 
 		$collections[] = $c;
 	}
 
-	$repo = test()->createMock(CollectionRepository::class);
+	$repo = test()->createStub(CollectionRepository::class);
 	$repo->method('listAllCollections')->willReturn($collections);
 
-	$fetcher = test()->createMock(SchemaFetcher::class);
+	$fetcher = test()->createStub(SchemaFetcher::class);
 	$fetcher->method('fetchSchemaForCollection')->willReturnCallback(
 		function (string $collection) use ($schemas): SchemaData {
 			$schema             = new SchemaData();
@@ -62,7 +62,7 @@ function orphanScannerFor(array $schemas, array $indexes, array $missingIndexes 
 		}
 	);
 
-	$reader = test()->createMock(IndexReader::class);
+	$reader = test()->createStub(IndexReader::class);
 	$reader->method('fetchIndex')->willReturnCallback(
 		function (string $collection) use ($indexes, $missingIndexes): IndexData {
 			if (in_array($collection, $missingIndexes, true)) {
@@ -73,7 +73,7 @@ function orphanScannerFor(array $schemas, array $indexes, array $missingIndexes 
 		}
 	);
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return new OrphanScanner($repo, $fetcher, $reader, $loggerFactory);

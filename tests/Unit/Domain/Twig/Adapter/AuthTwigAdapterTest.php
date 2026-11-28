@@ -40,11 +40,11 @@ describe('AuthTwigAdapter', function (): void {
 		$this->accessManager    = $this->createMock(AccessManager::class);
 		$this->fileAccess       = $this->createMock(FileAccessManager::class);
 		$this->accessControl    = $this->createMock(AccessControlService::class);
-		$this->collectionLister = $this->createMock(CollectionLister::class);
-		$this->translator       = $this->createMock(TranslationService::class);
+		$this->collectionLister = $this->createStub(CollectionLister::class);
+		$this->translator       = $this->createStub(TranslationService::class);
 		$this->editionFeatures  = $this->createMock(EditionFeatureService::class);
-		$this->userValidation   = $this->createMock(UserValidationService::class);
-		$this->impersonation    = $this->createMock(ImpersonationServiceInterface::class);
+		$this->userValidation   = $this->createStub(UserValidationService::class);
+		$this->impersonation    = $this->createStub(ImpersonationServiceInterface::class);
 
 		$this->adapter = new AuthTwigAdapter(
 			$this->config,
@@ -282,8 +282,8 @@ describe('AuthTwigAdapter', function (): void {
 
 	describe('sessionData()', function (): void {
 		test('returns the stored value when the key exists', function (): void {
-			$this->session->method('has')->with('flash')->willReturn(true);
-			$this->session->method('get')->with('flash')->willReturn('saved');
+			$this->session->expects($this->atLeastOnce())->method('has')->with('flash')->willReturn(true);
+			$this->session->expects($this->atLeastOnce())->method('get')->with('flash')->willReturn('saved');
 
 			expect($this->adapter->sessionData('flash'))->toBe('saved');
 		});
@@ -292,7 +292,7 @@ describe('AuthTwigAdapter', function (): void {
 			// Reading an absent key straight off the session would raise in some
 			// session drivers; the has() guard is what keeps templates from
 			// blowing up on a first-visit page render.
-			$this->session->method('has')->with('flash')->willReturn(false);
+			$this->session->expects($this->atLeastOnce())->method('has')->with('flash')->willReturn(false);
 			$this->session->expects($this->never())->method('get');
 
 			expect($this->adapter->sessionData('flash'))->toBeNull();
@@ -309,7 +309,7 @@ describe('AuthTwigAdapter', function (): void {
 				->expects($this->once())
 				->method('loadFile')
 				->with('docs', 'guide', 'pdf');
-			$this->fileAccess->method('verfiyPasswordOnly')->with('hunter2')->willReturn(true);
+			$this->fileAccess->expects($this->atLeastOnce())->method('verfiyPasswordOnly')->with('hunter2')->willReturn(true);
 
 			expect($this->adapter->verifyFilePassword('hunter2', 'docs', 'guide', 'pdf'))->toBeTrue();
 		});

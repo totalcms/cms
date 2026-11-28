@@ -43,7 +43,7 @@ describe('S3Fields', function (): void {
 	]);
 
 	test('a schema that cannot be read has no s3 properties', function (): void {
-		$schemas = $this->createMock(SchemaFetcher::class);
+		$schemas = $this->createStub(SchemaFetcher::class);
 		$schemas->method('fetchSchemaForCollection')->willThrowException(new RuntimeException('gone'));
 
 		expect((new S3Fields($schemas))->forCollection('blog'))->toBe([]);

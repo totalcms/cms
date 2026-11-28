@@ -40,7 +40,7 @@ final class PropertyFileResolverTest extends TestCase
 		$this->resolver      = new PropertyFileResolver(
 			$this->fileFetcher,
 			$this->depotFetcher,
-			$this->createMock(PropertyFetcher::class),
+			$this->createStub(PropertyFetcher::class),
 			$this->objectUpdater,
 			$this->actors,
 		);
@@ -82,8 +82,8 @@ final class PropertyFileResolverTest extends TestCase
 
 	public function testADeckChildMultiSegmentPathIsANestedFile(): void
 	{
-		$this->fileFetcher->method('isNestedDirectory')->with('blog', 'post-1', 'mydeck', 'item-3/file')->willReturn(true);
-		$this->fileFetcher->method('fetchFile')->with('blog', 'post-1', 'mydeck', 'item-3/file')->willReturn(new FileData(['name' => 'deck-doc.pdf']));
+		$this->fileFetcher->expects($this->atLeastOnce())->method('isNestedDirectory')->with('blog', 'post-1', 'mydeck', 'item-3/file')->willReturn(true);
+		$this->fileFetcher->expects($this->atLeastOnce())->method('fetchFile')->with('blog', 'post-1', 'mydeck', 'item-3/file')->willReturn(new FileData(['name' => 'deck-doc.pdf']));
 		$this->fileFetcher->expects($this->once())->method('fileExists')->with('blog', 'post-1', 'mydeck', 'item-3/file')->willReturn(false);
 
 		$file = $this->resolver->depotOrNested('blog', 'post-1', 'mydeck', 'item-3/file', null);

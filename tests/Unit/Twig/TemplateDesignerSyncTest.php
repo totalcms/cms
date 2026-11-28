@@ -18,18 +18,18 @@ function createDesignerSync(
 	?TemplateDesignerRegistry $registry = null,
 	string $api = '',
 ): TemplateDesignerSync {
-	$config         = test()->createMock(Config::class);
+	$config         = test()->createStub(Config::class);
 	$config->domain = $currentDomain;
 	$config->api    = $api;
 
 	$editionFeatures = test()->createMock(EditionFeatureService::class);
-	$editionFeatures->method('can')->with(EditionFeature::TEMPLATES)->willReturn($featureEnabled);
+	$editionFeatures->expects(test()->atLeastOnce())->method('can')->with(EditionFeature::TEMPLATES)->willReturn($featureEnabled);
 
-	$templateSaver ??= test()->createMock(TemplateSaver::class);
+	$templateSaver ??= test()->createStub(TemplateSaver::class);
 	$registry ??= new TemplateDesignerRegistry();
 
 	// Not git-managed by default, so the designer sync path runs as before.
-	$paths = test()->createMock(BuilderTemplatePaths::class);
+	$paths = test()->createStub(BuilderTemplatePaths::class);
 	$paths->method('isProjectManaged')->willReturn(false);
 
 	return new TemplateDesignerSync($config, $templateSaver, $registry, $editionFeatures, $httpClient, $paths);

@@ -127,8 +127,8 @@ class PropertyRepositoryTest extends TestCase
 	{
 		// Renders carrying a logo are filed under .cache/mark-{version}/.
 		$cache = 'test-collection/test-object/test-property/.cache';
-		$this->mockFilesystem->method('directoryExists')->with($cache)->willReturn(true);
-		$this->mockFilesystem->method('listDirectories')->with($cache)
+		$this->mockFilesystem->expects($this->atLeastOnce())->method('directoryExists')->with($cache)->willReturn(true);
+		$this->mockFilesystem->expects($this->atLeastOnce())->method('listDirectories')->with($cache)
 			->willReturn([$cache . '/test-file.jpg', $cache . '/mark-1700000000', $cache . '/other.jpg']);
 
 		$deleted = [];
@@ -328,7 +328,7 @@ class PropertyRepositoryTest extends TestCase
 
 	public function testRenameFolderMovesTheDirectory(): void
 	{
-		$this->mockFilesystem->method('directoryExists')->with('c/o/depot/parent/Old')->willReturn(true);
+		$this->mockFilesystem->expects($this->atLeastOnce())->method('directoryExists')->with('c/o/depot/parent/Old')->willReturn(true);
 		$this->mockFilesystem
 			->expects($this->once())
 			->method('move')
@@ -595,7 +595,7 @@ class PropertyRepositoryTest extends TestCase
 			->with('test-collection/test-object/mycard/image/.cache');
 
 		$this->mockFilesystem
-			->method('fileExists')
+			->expects($this->atLeastOnce())->method('fileExists')
 			->with('test-collection/test-object/mycard/image/.cache')
 			->willReturn(false);
 

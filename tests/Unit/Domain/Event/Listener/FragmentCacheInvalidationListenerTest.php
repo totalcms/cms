@@ -11,7 +11,7 @@ use TotalCMS\Domain\Event\Payload\ObjectEventPayload;
 test('listener bumps the affected collection tag version on a content change', function (): void {
 	$stored = [];
 
-	$cache = test()->createMock(CacheManager::class);
+	$cache = test()->createStub(CacheManager::class);
 	$cache->method('getOperationalData')->willReturnCallback(function (string $k) use (&$stored) {
 		return $stored[$k] ?? null;
 	});
@@ -21,7 +21,7 @@ test('listener bumps the affected collection tag version on a content change', f
 		return true;
 	});
 
-	$fragmentCache = new FragmentCache($cache, test()->createMock(SessionInterface::class));
+	$fragmentCache = new FragmentCache($cache, test()->createStub(SessionInterface::class));
 	$listener      = new FragmentCacheInvalidationListener($fragmentCache);
 
 	$listener->onObjectChanged((new ObjectEventPayload('blog', 'post-1'))->toArray());

@@ -23,13 +23,13 @@ function singletonCollection(string $id = 'settings', bool $flag = true): Collec
  */
 function makeResolver(array $ids, ?ObjectCloner $cloner = null, ?ObjectRemover $remover = null): SingletonCollectionResolver
 {
-	$index = test()->createMock(IndexRepository::class);
+	$index = test()->createStub(IndexRepository::class);
 	$index->method('fetchObjectIds')->willReturn($ids);
 
 	return new SingletonCollectionResolver(
 		$index,
-		$cloner ?? test()->createMock(ObjectCloner::class),
-		$remover ?? test()->createMock(ObjectRemover::class),
+		$cloner ?? test()->createStub(ObjectCloner::class),
+		$remover ?? test()->createStub(ObjectRemover::class),
 	);
 }
 

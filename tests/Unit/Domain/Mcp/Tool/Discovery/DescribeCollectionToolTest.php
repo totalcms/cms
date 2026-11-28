@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Discovery;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\Auth\Data\UserAuthority;
@@ -20,15 +21,15 @@ use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 
 final class DescribeCollectionToolTest extends TestCase
 {
-	private MockObject $collections;
-	private MockObject $resolver;
+	private Stub $collections;
+	private Stub $resolver;
 	private PersonaContext $persona;
 	private DescribeCollectionTool $tool;
 
 	protected function setUp(): void
 	{
-		$this->collections = $this->createMock(CollectionFetcher::class);
-		$this->resolver    = $this->createMock(McpSchemaResolver::class);
+		$this->collections = $this->createStub(CollectionFetcher::class);
+		$this->resolver    = $this->createStub(McpSchemaResolver::class);
 		// PersonaContext (Task 10b) needs its OWN McpSchemaResolver for
 		// canReadCollection()'s mcp.access:'public' carve-out — deliberately NOT
 		// $this->resolver, whose forCollection() this file's existing tests

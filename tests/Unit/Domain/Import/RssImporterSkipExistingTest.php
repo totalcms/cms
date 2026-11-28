@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -22,15 +23,15 @@ use TotalCMS\Support\HttpResponse;
  */
 final class RssImporterSkipExistingTest extends TestCase
 {
-	private MockObject $collectionFetcher;
-	private MockObject $objectFetcher;
+	private Stub $collectionFetcher;
+	private Stub $objectFetcher;
 	private MockObject $jobQueuer;
 	private MockObject $httpClient;
 
 	protected function setUp(): void
 	{
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->objectFetcher     = $this->createMock(ObjectFetcher::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->objectFetcher     = $this->createStub(ObjectFetcher::class);
 		$this->jobQueuer         = $this->createMock(JobQueuer::class);
 		$this->httpClient        = $this->createMock(HttpClientInterface::class);
 
@@ -39,7 +40,7 @@ final class RssImporterSkipExistingTest extends TestCase
 
 	private function importer(): RssImporter
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		return new RssImporter(

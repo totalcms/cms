@@ -11,7 +11,7 @@ use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\Config;
 
 beforeEach(function (): void {
-	$this->session       = $this->createMock(SessionInterface::class);
+	$this->session       = $this->createStub(SessionInterface::class);
 	$this->accessControl = $this->createMock(AccessControlService::class);
 	$this->config        = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$this->config->auth  = ['enable' => true, 'collection' => 'auth'];
@@ -32,7 +32,7 @@ test('a session member carries their collection and authority', function (): voi
 		default                      => null,
 	});
 	$authority = new UserAuthority(isAdmin: false, groups: []);
-	$this->accessControl->method('authorityOf')->with('alex', 'members')->willReturn($authority);
+	$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('alex', 'members')->willReturn($authority);
 
 	$actor = $this->resolver->fromSession();
 
@@ -45,7 +45,7 @@ test('a session member carries their collection and authority', function (): voi
 
 test('a session without a collection is in the default auth collection', function (): void {
 	$this->session->method('get')->willReturnCallback(static fn (string $key): ?string => $key === SessionKeys::AUTH_USER ? 'admin' : null);
-	$this->accessControl->method('authorityOf')->with('admin', 'auth')->willReturn(new UserAuthority(isAdmin: true, groups: []));
+	$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('admin', 'auth')->willReturn(new UserAuthority(isAdmin: true, groups: []));
 
 	$actor = $this->resolver->fromSession();
 
@@ -55,7 +55,7 @@ test('a session without a collection is in the default auth collection', functio
 });
 
 test('a bearer subject names its collection and carries the token scopes', function (): void {
-	$this->accessControl->method('authorityOf')->with('alex', 'users')->willReturn(new UserAuthority(isAdmin: false, groups: []));
+	$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('alex', 'users')->willReturn(new UserAuthority(isAdmin: false, groups: []));
 
 	$actor = $this->resolver->fromBearer('users:alex', ['cms:read', 'mcp:tools']);
 
@@ -66,7 +66,7 @@ test('a bearer subject names its collection and carries the token scopes', funct
 });
 
 test('a bare bearer subject is in the default auth collection', function (): void {
-	$this->accessControl->method('authorityOf')->with('alex', 'auth')->willReturn(new UserAuthority(isAdmin: false, groups: []));
+	$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('alex', 'auth')->willReturn(new UserAuthority(isAdmin: false, groups: []));
 
 	expect($this->resolver->fromBearer('alex', [])->authCollection)->toBe('auth');
 });

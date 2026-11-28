@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,17 +21,17 @@ final class ImportJumpStartActionTest extends TestCase
 	private ImportJumpStartAction $action;
 	private MockObject $jumpStartImporter;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
-	private MockObject $access;
+	private Stub $request;
+	private Stub $response;
+	private Stub $access;
 
 	protected function setUp(): void
 	{
 		$this->jumpStartImporter = $this->createMock(JumpStartImporter::class);
 		$this->renderer          = $this->createMock(JsonRenderer::class);
-		$this->request           = $this->createMock(ServerRequestInterface::class);
-		$this->response          = $this->createMock(ResponseInterface::class);
-		$this->access            = $this->createMock(AccessManager::class);
+		$this->request           = $this->createStub(ServerRequestInterface::class);
+		$this->response          = $this->createStub(ResponseInterface::class);
+		$this->access            = $this->createStub(AccessManager::class);
 
 		// Default: anonymous / non-super-admin caller.
 		$this->access->method('sessionIsSuperAdmin')->willReturn(false);
@@ -71,10 +72,10 @@ final class ImportJumpStartActionTest extends TestCase
 		$definition  = ['name' => 'My Project', 'collections' => []];
 		$jsonContent = json_encode($definition);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn($jsonContent);
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 
@@ -101,15 +102,15 @@ final class ImportJumpStartActionTest extends TestCase
 		$definition  = ['name' => 'My Project', 'collections' => []];
 		$jsonContent = json_encode($definition);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn($jsonContent);
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 
 		// Super-admin session: get(AUTH_USER) returns an id, isSuperAdmin true.
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 		$access->method('sessionIsSuperAdmin')->willReturn(true);
 
 		$action = new ImportJumpStartAction($this->jumpStartImporter, $this->renderer, $access);
@@ -134,16 +135,16 @@ final class ImportJumpStartActionTest extends TestCase
 		$definition  = ['name' => 'My Project', 'collections' => []];
 		$jsonContent = json_encode($definition);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn($jsonContent);
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 
 		// A real, logged-in user who is NOT a super-admin — the likeliest
 		// real-world bypass attempt. Must resolve to allowSystemCollections=false.
-		$access = $this->createMock(AccessManager::class);
+		$access = $this->createStub(AccessManager::class);
 		$access->method('sessionIsSuperAdmin')->willReturn(false);
 
 		$action = new ImportJumpStartAction($this->jumpStartImporter, $this->renderer, $access);
@@ -176,7 +177,7 @@ final class ImportJumpStartActionTest extends TestCase
 
 	public function testThrowsExceptionWhenUploadHasError(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_NO_FILE);
 
 		$this->request->method('getQueryParams')->willReturn([]);
@@ -190,10 +191,10 @@ final class ImportJumpStartActionTest extends TestCase
 
 	public function testThrowsExceptionForInvalidJson(): void
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn('invalid json');
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 
@@ -208,10 +209,10 @@ final class ImportJumpStartActionTest extends TestCase
 
 	public function testThrowsExceptionForNonArrayJson(): void
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn('"string"');
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 

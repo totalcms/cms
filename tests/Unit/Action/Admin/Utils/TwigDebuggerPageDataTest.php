@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\Utils;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Utils\TwigDebuggerPageData;
@@ -15,7 +16,7 @@ use TotalCMS\Support\OperationResult;
 final class TwigDebuggerPageDataTest extends TestCase
 {
 	private MockObject $twigLintService;
-	private MockObject $request;
+	private Stub $request;
 	private Config $config;
 	private TwigDebuggerPageData $builder;
 	private string $docroot;
@@ -31,7 +32,7 @@ final class TwigDebuggerPageDataTest extends TestCase
 		file_put_contents($this->docroot . '-evil/steal.twig', '{{ no }}');
 
 		$this->twigLintService = $this->createMock(TwigLintService::class);
-		$this->request         = $this->createMock(ServerRequestInterface::class);
+		$this->request         = $this->createStub(ServerRequestInterface::class);
 		$this->config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->config->docroot = $this->docroot;
 		$this->builder         = new TwigDebuggerPageData($this->twigLintService, $this->config);

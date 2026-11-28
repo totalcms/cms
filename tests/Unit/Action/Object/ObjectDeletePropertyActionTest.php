@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Object;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,15 +18,15 @@ final class ObjectDeletePropertyActionTest extends TestCase
 	private ObjectDeletePropertyAction $action;
 	private MockObject $objectRemover;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->objectRemover = $this->createMock(ObjectRemover::class);
 		$this->renderer      = $this->createMock(JsonRenderer::class);
-		$this->request       = $this->createMock(ServerRequestInterface::class);
-		$this->response      = $this->createMock(ResponseInterface::class);
+		$this->request       = $this->createStub(ServerRequestInterface::class);
+		$this->response      = $this->createStub(ResponseInterface::class);
 
 		$this->action = new ObjectDeletePropertyAction($this->renderer, $this->objectRemover);
 	}
@@ -38,7 +39,7 @@ final class ObjectDeletePropertyActionTest extends TestCase
 			'property'   => 'image',
 		];
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectRemover->expects($this->once())
 			->method('deleteObjectProperty')
@@ -63,7 +64,7 @@ final class ObjectDeletePropertyActionTest extends TestCase
 			'property'   => 'featuredImage',
 		];
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectRemover->expects($this->once())
 			->method('deleteObjectProperty')
@@ -83,7 +84,7 @@ final class ObjectDeletePropertyActionTest extends TestCase
 			'property'   => 'prop',
 		];
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectRemover->method('deleteObjectProperty')->willReturn($objectData);
 
@@ -103,7 +104,7 @@ final class ObjectDeletePropertyActionTest extends TestCase
 			'property'   => 'gallery',
 		];
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->objectRemover->method('deleteObjectProperty')->willReturn($objectData);
 		$this->renderer->method('jsonItem')->willReturn($this->response);

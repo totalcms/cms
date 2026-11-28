@@ -43,29 +43,29 @@ use TotalCMS\Support\Config;
  */
 describe('CollectionMetaAccessMiddleware registration settings', function (): void {
 	beforeEach(function (): void {
-		$this->accessControl     = $this->createMock(AccessControlService::class);
-		$this->session           = $this->createMock(SessionInterface::class);
-		$this->operationDetector = $this->createMock(OperationDetector::class);
+		$this->accessControl     = $this->createStub(AccessControlService::class);
+		$this->session           = $this->createStub(SessionInterface::class);
+		$this->operationDetector = $this->createStub(OperationDetector::class);
 
 		$this->config        = Config::init();
 		$this->config->auth  = ['enable' => true, 'collection' => 'auth'];
 		$this->config->env   = 'prod';
 		$this->config->debug = false;
 
-		$responseFactory = $this->createMock(ResponseFactoryInterface::class);
-		$forbidden       = $this->createMock(ResponseInterface::class);
+		$responseFactory = $this->createStub(ResponseFactoryInterface::class);
+		$forbidden       = $this->createStub(ResponseInterface::class);
 		$forbidden->method('withStatus')->willReturnSelf();
 		$responseFactory->method('createResponse')->willReturn($forbidden);
 
-		$jsonRenderer = $this->createMock(JsonRenderer::class);
+		$jsonRenderer = $this->createStub(JsonRenderer::class);
 		$jsonRenderer->method('json')->willReturn($forbidden);
-		$twigRenderer = $this->createMock(TwigRenderer::class);
+		$twigRenderer = $this->createStub(TwigRenderer::class);
 		$twigRenderer->method('template')->willReturn($forbidden);
 
 		$this->forbidden = $forbidden;
-		$this->allowed   = $this->createMock(ResponseInterface::class);
+		$this->allowed   = $this->createStub(ResponseInterface::class);
 
-		$this->handler = $this->createMock(RequestHandlerInterface::class);
+		$this->handler = $this->createStub(RequestHandlerInterface::class);
 		$this->handler->method('handle')->willReturn($this->allowed);
 
 		$this->logged       = new \ArrayObject();
@@ -79,7 +79,7 @@ describe('CollectionMetaAccessMiddleware registration settings', function (): vo
 				$this->sink[] = ['level' => $level, 'message' => (string)$message, 'context' => $context];
 			}
 		};
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn($this->accessLogger);
 
 		// The stored `members` record: registration off, no groups.
@@ -88,7 +88,7 @@ describe('CollectionMetaAccessMiddleware registration settings', function (): vo
 		$members->schema = 'auth';
 		$this->stored    = $members;
 
-		$fetcher = $this->createMock(CollectionFetcher::class);
+		$fetcher = $this->createStub(CollectionFetcher::class);
 		$fetcher->method('fetchCollection')->willReturnCallback(fn (string $id): ?CollectionData => $id === 'members' ? $this->stored : null);
 
 		$this->middleware = new CollectionMetaAccessMiddleware(
@@ -105,16 +105,16 @@ describe('CollectionMetaAccessMiddleware registration settings', function (): vo
 		);
 
 		$this->requestFor = function (string $routeName, string $collection, mixed $body, array $attributes = []): ServerRequestInterface {
-			$route = $this->createMock(RouteInterface::class);
+			$route = $this->createStub(RouteInterface::class);
 			$route->method('getName')->willReturn($routeName);
 			$route->method('getArgument')->willReturnCallback(
 				static fn (string $name, $default = null) => $name === 'collection' && $collection !== '' ? $collection : $default,
 			);
 
-			$uri = $this->createMock(UriInterface::class);
+			$uri = $this->createStub(UriInterface::class);
 			$uri->method('getPath')->willReturn('/api/collections/' . $collection);
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('getUri')->willReturn($uri);
 			$request->method('getMethod')->willReturn('PATCH');
 			$request->method('getParsedBody')->willReturn($body);
@@ -124,8 +124,8 @@ describe('CollectionMetaAccessMiddleware registration settings', function (): vo
 			$request->method('getAttribute')->willReturnCallback(
 				fn (string $name, $default = null) => match ($name) {
 					RouteContext::ROUTE           => $route,
-					RouteContext::ROUTE_PARSER    => $this->createMock(RouteParserInterface::class),
-					RouteContext::ROUTING_RESULTS => $this->createMock(RoutingResults::class),
+					RouteContext::ROUTE_PARSER    => $this->createStub(RouteParserInterface::class),
+					RouteContext::ROUTING_RESULTS => $this->createStub(RoutingResults::class),
 					default                       => $attributes[$name] ?? $default,
 				},
 			);

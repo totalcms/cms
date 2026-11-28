@@ -15,11 +15,11 @@ final class ImportWordpressActionTest extends TestCase
 {
 	public function testReturnsBadRequestWhenNoFileUploaded(): void
 	{
-		$importer = $this->createMock(WordpressImporter::class);
+		$importer = $this->createStub(WordpressImporter::class);
 		$renderer = $this->createMock(JsonRenderer::class);
 
-		$request  = $this->createMock(ServerRequestInterface::class);
-		$response = $this->createMock(ResponseInterface::class);
+		$request  = $this->createStub(ServerRequestInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 
 		$request->method('getUploadedFiles')->willReturn([]);
 
@@ -40,16 +40,16 @@ final class ImportWordpressActionTest extends TestCase
 
 	public function testReturnsBadRequestWhenCollectionMissing(): void
 	{
-		$importer = $this->createMock(WordpressImporter::class);
+		$importer = $this->createStub(WordpressImporter::class);
 		$renderer = $this->createMock(JsonRenderer::class);
 
-		$request  = $this->createMock(ServerRequestInterface::class);
-		$response = $this->createMock(ResponseInterface::class);
+		$request  = $this->createStub(ServerRequestInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 
-		$uploadedFile = $this->createMock(UploadedFileInterface::class);
+		$uploadedFile = $this->createStub(UploadedFileInterface::class);
 		$uploadedFile->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn('<rss></rss>');
 		$uploadedFile->method('getStream')->willReturn($stream);
 

@@ -29,7 +29,7 @@ final class IndexFilterTest extends TestCase
 			['id' => '3', 'published' => false, 'draft' => false],
 		]);
 
-		$this->indexReader->method('fetchIndex')
+		$this->indexReader->expects($this->atLeastOnce())->method('fetchIndex')
 			->with('blog')
 			->willReturn($indexData);
 
@@ -49,7 +49,7 @@ final class IndexFilterTest extends TestCase
 			['id' => '2', 'title' => 'Post 2'],
 		]);
 
-		$this->indexReader->method('fetchIndex')
+		$this->indexReader->expects($this->atLeastOnce())->method('fetchIndex')
 			->with('blog')
 			->willReturn($indexData);
 
@@ -66,7 +66,7 @@ final class IndexFilterTest extends TestCase
 			['id' => '3', 'published' => true],
 		]);
 
-		$this->indexReader->method('fetchIndex')
+		$this->indexReader->expects($this->atLeastOnce())->method('fetchIndex')
 			->with('blog')
 			->willReturn($indexData);
 
@@ -434,7 +434,7 @@ final class IndexFilterTest extends TestCase
 			['id' => '3', 'title' => 'Cherry'],
 		]);
 
-		$this->indexReader->method('fetchIndex')
+		$this->indexReader->expects($this->atLeastOnce())->method('fetchIndex')
 			->with('blog')
 			->willReturn($indexData);
 
@@ -453,7 +453,7 @@ final class IndexFilterTest extends TestCase
 			['id' => '3', 'title' => 'Cherry'],
 		]);
 
-		$this->indexReader->method('fetchIndex')
+		$this->indexReader->expects($this->atLeastOnce())->method('fetchIndex')
 			->with('blog')
 			->willReturn($indexData);
 
@@ -472,7 +472,7 @@ final class IndexFilterTest extends TestCase
 			['id' => '2', 'title' => 'Banana'],
 		]);
 
-		$this->indexReader->method('fetchIndex')
+		$this->indexReader->expects($this->atLeastOnce())->method('fetchIndex')
 			->with('blog')
 			->willReturn($indexData);
 
@@ -491,7 +491,7 @@ final class IndexFilterTest extends TestCase
 			['id' => '3', 'title' => 'Banana', 'published' => true],
 		]);
 
-		$this->indexReader->method('fetchIndex')
+		$this->indexReader->expects($this->atLeastOnce())->method('fetchIndex')
 			->with('blog')
 			->willReturn($indexData);
 

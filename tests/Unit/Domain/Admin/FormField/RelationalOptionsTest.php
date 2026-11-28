@@ -35,7 +35,7 @@ describe('Relational Options', function (): void {
 	// --- Collection source (existing behavior) ---
 
 	test('builds options from collection', function (): void {
-		$this->form->method('propertiesForCollection')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForCollection')
 			->with(['title', 'id'], 'blog', [])
 			->willReturn([
 				['id' => 'post-1', 'title' => 'First Post'],
@@ -55,7 +55,7 @@ describe('Relational Options', function (): void {
 	});
 
 	test('builds options from collection with filters', function (): void {
-		$this->form->method('propertiesForCollection')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForCollection')
 			->with(
 				['title', 'id'],
 				'blog',
@@ -80,7 +80,7 @@ describe('Relational Options', function (): void {
 	// --- View source (new behavior) ---
 
 	test('builds options from DataView', function (): void {
-		$this->form->method('propertiesForView')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForView')
 			->with(['name', 'id'], 'my-dataview', [])
 			->willReturn([
 				['id' => 'item-1', 'name' => 'Alpha'],
@@ -100,7 +100,7 @@ describe('Relational Options', function (): void {
 	});
 
 	test('builds options from DataView with filters', function (): void {
-		$this->form->method('propertiesForView')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForView')
 			->with(
 				['title', 'id'],
 				'filtered-view',
@@ -164,7 +164,7 @@ describe('Relational Options', function (): void {
 	});
 
 	test('defaults label and value to id', function (): void {
-		$this->form->method('propertiesForCollection')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForCollection')
 			->with(['id'], 'items', [])
 			->willReturn([
 				['id' => 'a'],
@@ -182,7 +182,7 @@ describe('Relational Options', function (): void {
 	});
 
 	test('supports multi-field labels with join', function (): void {
-		$this->form->method('propertiesForView')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForView')
 			->with(['firstName', 'lastName', 'id'], 'people-view', [])
 			->willReturn([
 				['id' => '1', 'firstName' => 'John', 'lastName' => 'Doe'],
@@ -206,7 +206,7 @@ describe('Relational Options', function (): void {
 		// JSON-decoded objects yield int/float values. Options must carry string
 		// values so the strict selected-value match in HTMLUtils::options() works
 		// against the string-cast stored value.
-		$this->form->method('propertiesForCollection')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForCollection')
 			->with(['title', 'code'], 'items', [])
 			->willReturn([
 				['code' => 100, 'title' => 'First'],
@@ -245,7 +245,7 @@ describe('Relational Options', function (): void {
 	// --- Format template (new behavior) ---
 
 	test('format template renders with literal text around placeholders', function (): void {
-		$this->form->method('propertiesForCollection')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForCollection')
 			->with(['title', 'route', 'id'], 'builder-pages', [])
 			->willReturn([
 				['id' => 'about', 'title' => 'About Us', 'route' => '/about'],
@@ -316,7 +316,7 @@ describe('Relational Options', function (): void {
 	});
 
 	test('format template supports the same placeholder used multiple times', function (): void {
-		$this->form->method('propertiesForCollection')
+		$this->form->expects($this->atLeastOnce())->method('propertiesForCollection')
 			->with(['title', 'id'], 'items', [])
 			->willReturn([
 				['id' => '1', 'title' => 'Hello'],

@@ -213,7 +213,7 @@ test('a dry run asks the provider and says what it found, and changes nothing', 
 
 describe('tcms commerce:reconcile', function (): void {
 	beforeEach(function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 		$totalcms->method('container')->willReturn($this->c);
 
 		$app = new Application();
@@ -270,7 +270,7 @@ describe('tcms commerce:reconcile', function (): void {
 
 	test('refuses on a site without Commerce', function (): void {
 		bootCommerceStore(false);
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 		$totalcms->method('container')->willReturn($this->app->getContainer());
 		$app = new Application();
 		$app->addCommand(new CommerceReconcileCommand($totalcms));

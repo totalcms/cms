@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Template\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
 use TotalCMS\Domain\Template\Exception\TemplatesLockedException;
@@ -13,12 +14,12 @@ final class TemplateRemoverTest extends TestCase
 {
 	private TemplateRemover $remover;
 	private MockObject $storage;
-	private MockObject $paths;
+	private Stub $paths;
 
 	protected function setUp(): void
 	{
 		$this->storage = $this->createMock(TemplateRepository::class);
-		$this->paths   = $this->createMock(BuilderTemplatePaths::class);
+		$this->paths   = $this->createStub(BuilderTemplatePaths::class);
 		$this->paths->method('locked')->willReturn(false);
 		$this->remover = new TemplateRemover($this->storage, $this->paths);
 	}
@@ -26,7 +27,7 @@ final class TemplateRemoverTest extends TestCase
 	public function testDeleteThrowsWhenTemplatesLocked(): void
 	{
 		$storage = $this->createMock(TemplateRepository::class);
-		$paths   = $this->createMock(BuilderTemplatePaths::class);
+		$paths   = $this->createStub(BuilderTemplatePaths::class);
 		$paths->method('locked')->willReturn(true);
 
 		// Locked = templates are git-managed; the admin must not delete them.

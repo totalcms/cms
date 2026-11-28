@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Property\File;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,19 +21,19 @@ final class FileDeleteActionTest extends TestCase
 	private FileDeleteAction $action;
 	private MockObject $factory;
 	private MockObject $renderer;
-	private MockObject $fileFetcher;
-	private MockObject $objectRemover;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $fileFetcher;
+	private Stub $objectRemover;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->factory       = $this->createMock(RemoverFactory::class);
 		$this->renderer      = $this->createMock(JsonRenderer::class);
-		$this->fileFetcher   = $this->createMock(FileFetcher::class);
-		$this->objectRemover = $this->createMock(ObjectRemover::class);
-		$this->request       = $this->createMock(ServerRequestInterface::class);
-		$this->response      = $this->createMock(ResponseInterface::class);
+		$this->fileFetcher   = $this->createStub(FileFetcher::class);
+		$this->objectRemover = $this->createStub(ObjectRemover::class);
+		$this->request       = $this->createStub(ServerRequestInterface::class);
+		$this->response      = $this->createStub(ResponseInterface::class);
 
 		// Default: paths in these tests are filenames, not directories — so the
 		// action's filesystem dispatch falls through to the existing file delete.
@@ -64,7 +65,7 @@ final class FileDeleteActionTest extends TestCase
 			->with('products', 'documents')
 			->willReturn($remover);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$remover->expects($this->once())
 			->method('deleteFile')
@@ -96,7 +97,7 @@ final class FileDeleteActionTest extends TestCase
 
 		$this->factory->method('generateRemoverService')->willReturn($remover);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$remover->expects($this->once())
 			->method('deleteFile')
@@ -123,7 +124,7 @@ final class FileDeleteActionTest extends TestCase
 
 		$this->factory->method('generateRemoverService')->willReturn($remover);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$remover->expects($this->once())
 			->method('deleteFile')
@@ -153,7 +154,7 @@ final class FileDeleteActionTest extends TestCase
 			->with('products', 'gallery')
 			->willReturn($remover);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$remover->method('deleteFile')->willReturn($objectData);
 		$this->renderer->method('jsonItem')->willReturn($this->response);
@@ -176,7 +177,7 @@ final class FileDeleteActionTest extends TestCase
 
 		$this->factory->method('generateRemoverService')->willReturn($remover);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$remover->method('deleteFile')->willReturn($objectData);
 

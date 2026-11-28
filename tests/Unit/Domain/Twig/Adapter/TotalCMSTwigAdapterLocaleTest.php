@@ -17,7 +17,7 @@ final class TotalCMSTwigAdapterLocaleTest extends TestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$translator = $this->createMock(TranslationService::class);
+		$translator = $this->createStub(TranslationService::class);
 		// Per CLAUDE.md: mock Config via reflection (avoids the full settings array).
 		// These tests don't exercise the i18n bucket; the default empty values
 		// on the typed property are fine.

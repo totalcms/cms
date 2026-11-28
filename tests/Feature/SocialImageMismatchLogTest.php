@@ -17,7 +17,7 @@ beforeEach(function (): void {
 	$this->setUpApp(bootstrap());
 
 	$this->handler = new TestHandler();
-	$factory       = $this->createMock(LoggerFactory::class);
+	$factory       = $this->createStub(LoggerFactory::class);
 	$factory->method('channelLogger')->willReturn(new Logger('test', [$this->handler]));
 
 	$this->log = new SocialImageMismatchLog($factory, $this->app->getContainer()->get(CacheBackends::class));

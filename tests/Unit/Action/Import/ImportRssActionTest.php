@@ -36,8 +36,8 @@ final class ImportRssActionTest extends TestCase
 		$importer->expects($this->never())->method('analyze');
 
 		$renderer = $this->createMock(JsonRenderer::class);
-		$request  = $this->createMock(ServerRequestInterface::class);
-		$response = $this->createMock(ResponseInterface::class);
+		$request  = $this->createStub(ServerRequestInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 
 		$request->method('getParsedBody')->willReturn(['url' => 'not a url', 'collection' => 'blog']);
 
@@ -63,8 +63,8 @@ final class ImportRssActionTest extends TestCase
 	{
 		$importer = $this->createMock(RssImporter::class);
 		$renderer = $this->createMock(JsonRenderer::class);
-		$request  = $this->createMock(ServerRequestInterface::class);
-		$response = $this->createMock(ResponseInterface::class);
+		$request  = $this->createStub(ServerRequestInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 
 		$request->method('getParsedBody')->willReturn(['collection' => 'blog']);
 

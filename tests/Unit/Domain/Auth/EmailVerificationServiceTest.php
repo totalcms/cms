@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Auth;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Service\ActorContext;
@@ -23,19 +24,19 @@ final class EmailVerificationServiceTest extends TestCase
 	private MockObject $tokenService;
 	private MockObject $userValidator;
 	private MockObject $objectUpdater;
-	private MockObject $config;
+	private Stub $config;
 
 	protected function setUp(): void
 	{
 		$this->tokenService  = $this->createMock(AuthTokenService::class);
 		$this->userValidator = $this->createMock(UserValidationService::class);
 		$this->objectUpdater = $this->createMock(ObjectUpdater::class);
-		$this->config        = $this->createMock(Config::class);
+		$this->config        = $this->createStub(Config::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(
-			$this->createMock(LoggerInterface::class)
+			$this->createStub(LoggerInterface::class)
 		);
 
 		$this->service = new EmailVerificationService(
@@ -50,7 +51,7 @@ final class EmailVerificationServiceTest extends TestCase
 
 	private function userMock(string $id, bool $active): ObjectData
 	{
-		$user     = $this->createMock(ObjectData::class);
+		$user     = $this->createStub(ObjectData::class);
 		$user->id = $id;
 		$user->method('toArray')->willReturn([
 			'id'     => $id,
@@ -101,7 +102,7 @@ final class EmailVerificationServiceTest extends TestCase
 	{
 		$token = 'valid-token';
 
-		$this->tokenService->method('validateToken')
+		$this->tokenService->expects($this->atLeastOnce())->method('validateToken')
 			->with('verify', $token)
 			->willReturn(OperationResult::success('Token is valid.', [
 				'email'      => 'a@b.test',

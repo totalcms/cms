@@ -16,7 +16,7 @@ use TotalCMS\TotalCMS;
 
 describe('jumpstart:export', function (): void {
 	beforeEach(function (): void {
-		$this->totalcms = $this->createMock(TotalCMS::class);
+		$this->totalcms = $this->createStub(TotalCMS::class);
 
 		$jumpstart = new JumpStartData('Test', 'Test export');
 		$jumpstart->addSchema(['id' => 'products', 'properties' => ['name' => ['type' => 'string']]]);
@@ -24,7 +24,7 @@ describe('jumpstart:export', function (): void {
 		$jumpstart->addTemplate(['id' => 'post', 'template' => '<h1>Post</h1>']);
 		$jumpstart->addObject(['collection' => 'blog', 'id' => 'post-1', 'data' => ['title' => 'Hello']]);
 
-		$exporter = $this->createMock(JumpStartExporter::class);
+		$exporter = $this->createStub(JumpStartExporter::class);
 		$exporter->method('exportCurrentData')->willReturn($jumpstart);
 		$exporter->method('setMetadata');
 		$this->totalcms->method('jumpStartExporter')->willReturn($exporter);
@@ -80,9 +80,9 @@ describe('jumpstart:export', function (): void {
 
 describe('jumpstart:import', function (): void {
 	beforeEach(function (): void {
-		$this->totalcms = $this->createMock(TotalCMS::class);
+		$this->totalcms = $this->createStub(TotalCMS::class);
 
-		$importer = $this->createMock(JumpStartImporter::class);
+		$importer = $this->createStub(JumpStartImporter::class);
 		$importer->method('importFromFile')->willReturn(OperationResult::success('Import completed successfully', [
 			'results' => ['Schema products: created', 'Template post: created'],
 			'errors'  => [],
@@ -134,13 +134,13 @@ describe('jumpstart:import', function (): void {
 	});
 
 	it('shows errors from import', function (): void {
-		$importer = $this->createMock(JumpStartImporter::class);
+		$importer = $this->createStub(JumpStartImporter::class);
 		$importer->method('importFromFile')->willReturn(OperationResult::failure('Import completed with errors', null, [
 			'results' => [],
 			'errors'  => ['Schema bad: validation failed'],
 			'summary' => ['schemas_created' => 0, 'total_errors' => 1],
 		]));
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 		$totalcms->method('jumpStartImporter')->willReturn($importer);
 
 		$app     = new Application();

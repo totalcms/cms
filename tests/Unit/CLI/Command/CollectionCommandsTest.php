@@ -17,7 +17,7 @@ use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
 	$this->col1               = new CollectionData();
 	$this->col1->id           = 'blog';
@@ -33,7 +33,7 @@ beforeEach(function (): void {
 	$this->col2->category     = 'Commerce';
 	$this->col2->totalObjects = 5;
 
-	$collectionLister = $this->createMock(CollectionLister::class);
+	$collectionLister = $this->createStub(CollectionLister::class);
 	$collectionLister->method('listAllCollections')->willReturn([$this->col1, $this->col2]);
 	$collectionLister->method('listCollectionsWithSchema')->willReturnCallback(
 		fn (string $schema): array => match ($schema) {
@@ -44,7 +44,7 @@ beforeEach(function (): void {
 	);
 	$this->totalcms->method('collectionLister')->willReturn($collectionLister);
 
-	$collectionFetcher = $this->createMock(CollectionFetcher::class);
+	$collectionFetcher = $this->createStub(CollectionFetcher::class);
 	$collectionFetcher->method('collectionExists')->willReturnCallback(
 		fn (string $id): bool => in_array($id, ['blog', 'products'], true)
 	);
@@ -177,9 +177,9 @@ describe('collection:query', function (): void {
 	});
 
 	it('passes filter params to query service', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
-		$collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$collectionFetcher->method('collectionExists')->willReturn(true);
 		$totalcms->method('collectionFetcher')->willReturn($collectionFetcher);
 

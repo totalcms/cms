@@ -38,7 +38,7 @@ final class FileFetcherTest extends TestCase
 	/** @param array<string,mixed> $data */
 	private function stubObject(array $data): void
 	{
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArray')->willReturn($data);
 		$this->objectFetcher->method('fetchObject')->willReturn($object);
 	}

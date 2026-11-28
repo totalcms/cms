@@ -115,7 +115,7 @@ beforeEach(function (): void {
 	// Edition::PRO — SchemaDirectoriesStep::wire() skips entirely (never
 	// even calls getAllSchemaDirs()) below Pro, so nothing would be
 	// registered on a lesser edition and the assertion would fail.
-	$editions = $this->createMock(EditionFeatureService::class);
+	$editions = $this->createStub(EditionFeatureService::class);
 	$editions->method('can')->willReturn(true);
 	$editions->method('getEdition')->willReturn(Edition::PRO);
 	$this->container->set(EditionFeatureService::class, $editions);
@@ -149,15 +149,15 @@ function bootWiringManager(ContainerInterface $container): ExtensionManager
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->datadir = sys_get_temp_dir();
 
-	$storage = test()->createMock(StorageFilesystemAdapter::class);
+	$storage = test()->createStub(StorageFilesystemAdapter::class);
 	$storage->method('fileExists')->willReturn(false);
 	$stateRepo = new ExtensionStateRepository($storage);
 
-	$settingsStorage = test()->createMock(StorageFilesystemAdapter::class);
+	$settingsStorage = test()->createStub(StorageFilesystemAdapter::class);
 	$settingsStorage->method('fileExists')->willReturn(false);
 	$settingsManager = new ExtensionSettingsManager($settingsStorage);
 
-	$validator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+	$validator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 	$discovery = new ExtensionDiscovery($config, $validator, new NullLogger(), bundledExtensionsDir: $config->datadir . '/no-bundled-here');
 
 	return new ExtensionManager(

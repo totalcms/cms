@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Builder\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Data\RouteMatch;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
@@ -19,7 +20,7 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
 final class BuilderPreviewServiceTest extends TestCase
 {
 	private TwigEngine&MockObject $twig;
-	private BuilderConfigService&MockObject $config;
+	private BuilderConfigService&Stub $config;
 	private IndexReader&MockObject $indexReader;
 	private ObjectFetcher&MockObject $objectFetcher;
 	private PageRouter&MockObject $pageRouter;
@@ -28,7 +29,7 @@ final class BuilderPreviewServiceTest extends TestCase
 	protected function setUp(): void
 	{
 		$this->twig          = $this->createMock(TwigEngine::class);
-		$this->config        = $this->createMock(BuilderConfigService::class);
+		$this->config        = $this->createStub(BuilderConfigService::class);
 		$this->indexReader   = $this->createMock(IndexReader::class);
 		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
 		$this->pageRouter    = $this->createMock(PageRouter::class);
@@ -69,7 +70,7 @@ final class BuilderPreviewServiceTest extends TestCase
 	public function testPreviewUrlMatchingBuilderPageExposesPageVariable(): void
 	{
 		$pageData = ['id' => 'about', 'title' => 'About', 'template' => 'about'];
-		$this->pageRouter->method('match')
+		$this->pageRouter->expects($this->atLeastOnce())->method('match')
 			->with('/about')
 			->willReturn(new RouteMatch(
 				template: 'pages/about.twig',
@@ -96,7 +97,7 @@ final class BuilderPreviewServiceTest extends TestCase
 	public function testPreviewUrlMatchingCollectionExposesObjectVariable(): void
 	{
 		$objectData = ['id' => 'first-post', 'title' => 'First Post'];
-		$this->pageRouter->method('match')
+		$this->pageRouter->expects($this->atLeastOnce())->method('match')
 			->with('/blog/first-post')
 			->willReturn(new RouteMatch(
 				template: 'pages/blog.twig',
@@ -128,7 +129,7 @@ final class BuilderPreviewServiceTest extends TestCase
 		// so a page with that template still renders something useful.
 		$this->pageRouter->method('match')->willReturn(null);
 
-		$this->indexReader->method('fetchIndex')
+		$this->indexReader->expects($this->atLeastOnce())->method('fetchIndex')
 			->with('builder-pages')
 			->willReturn(new IndexData([
 				['id' => 'about', 'title' => 'About', 'template' => 'about'],

@@ -15,7 +15,7 @@ use TotalCMS\TotalCMS;
 
 describe('update:apply', function (): void {
 	it('reports already up to date', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$checker = $this->createMock(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
@@ -41,7 +41,7 @@ describe('update:apply', function (): void {
 	});
 
 	it('blocks when updates expired', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$checker = $this->createMock(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
@@ -69,7 +69,7 @@ describe('update:apply', function (): void {
 	});
 
 	it('downloads and applies with --force', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$checker = $this->createMock(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
@@ -110,7 +110,7 @@ describe('update:apply', function (): void {
 	// The previous version is kept unless --no-backup says otherwise, matching
 	// the Update Manager's checkbox default.
 	it('passes the backup preference through to the applier', function (array $options, bool $expected): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$checker = $this->createMock(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
@@ -147,7 +147,7 @@ describe('update:apply', function (): void {
 	]);
 
 	it('outputs JSON on success', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$checker = $this->createMock(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
@@ -181,7 +181,7 @@ describe('update:apply', function (): void {
 	});
 
 	it('handles download failure', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$checker = $this->createMock(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
@@ -211,7 +211,7 @@ describe('update:apply', function (): void {
 	});
 
 	it('handles apply failure', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
 		$checker = $this->createMock(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(

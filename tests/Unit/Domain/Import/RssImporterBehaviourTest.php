@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -28,15 +29,15 @@ use TotalCMS\Support\HttpResponse;
  */
 final class RssImporterBehaviourTest extends TestCase
 {
-	private MockObject $collectionFetcher;
-	private MockObject $objectFetcher;
+	private Stub $collectionFetcher;
+	private Stub $objectFetcher;
 	private MockObject $jobQueuer;
 	private MockObject $httpClient;
 
 	protected function setUp(): void
 	{
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->objectFetcher     = $this->createMock(ObjectFetcher::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
+		$this->objectFetcher     = $this->createStub(ObjectFetcher::class);
 		$this->jobQueuer         = $this->createMock(JobQueuer::class);
 		$this->httpClient        = $this->createMock(HttpClientInterface::class);
 
@@ -47,7 +48,7 @@ final class RssImporterBehaviourTest extends TestCase
 	/** @param array<string,list<string>> $dns host => addresses; the rest resolve public */
 	private function importer(array $dns = []): RssImporter
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		return new RssImporter(
@@ -182,10 +183,10 @@ final class RssImporterBehaviourTest extends TestCase
 
 	public function testRefusesToImportIntoACollectionThatDoesNotExist(): void
 	{
-		$fetcher = $this->createMock(CollectionFetcher::class);
+		$fetcher = $this->createStub(CollectionFetcher::class);
 		$fetcher->method('collectionExists')->willReturn(false);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		// And does not fetch the feed first — no point pulling a feed there is

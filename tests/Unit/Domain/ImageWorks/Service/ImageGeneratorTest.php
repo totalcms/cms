@@ -39,10 +39,10 @@ function imageWorksImage(string $name, bool $featured = false): ImageData
  */
 function imageWorksGenerator(mixed $property, ?string &$captured = null): ImageGenerator
 {
-	$fetcher = test()->createMock(PropertyFetcher::class);
+	$fetcher = test()->createStub(PropertyFetcher::class);
 	$fetcher->method('fetchProperty')->willReturn($property);
 
-	$glide = test()->createMock(GlideFactory::class);
+	$glide = test()->createStub(GlideFactory::class);
 	$glide->method('originalImage')->willReturnCallback(
 		function (string $path) use (&$captured): array {
 			$captured = $path;
@@ -56,7 +56,7 @@ function imageWorksGenerator(mixed $property, ?string &$captured = null): ImageG
 		}
 	);
 
-	$filesystem = test()->createMock(StorageAdapterInterface::class);
+	$filesystem = test()->createStub(StorageAdapterInterface::class);
 	// generateCacheHeaders() catches this and falls back to time(); we are not
 	// testing mtime propagation here.
 	$filesystem->method('flysystem')->willThrowException(new RuntimeException('no flysystem in test'));
@@ -65,15 +65,15 @@ function imageWorksGenerator(mixed $property, ?string &$captured = null): ImageG
 	$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->presets = [];
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return new ImageGenerator(
 		new ImageSourceResolver($fetcher),
-		new ImageRenderParams(test()->createMock(PropertyMetaResolver::class), $config, editionsFor(), imageFilterRegistry($config)),
+		new ImageRenderParams(test()->createStub(PropertyMetaResolver::class), $config, editionsFor(), imageFilterRegistry($config)),
 		new ImageResponder($filesystem, $glide),
 		$glide,
-		test()->createMock(WatermarkFactory::class),
+		test()->createStub(WatermarkFactory::class),
 		$config,
 	);
 }

@@ -26,7 +26,7 @@ final class AdminTwigAdapterLicenseRowTest extends TestCase
 	/** @return array<string,mixed> */
 	private function licenseRow(LicenseStatusData $status, Edition $edition = Edition::PRO, bool $simulating = false): array
 	{
-		$editionFeatures = $this->createMock(EditionFeatureService::class);
+		$editionFeatures = $this->createStub(EditionFeatureService::class);
 		$editionFeatures->method('getEdition')->willReturn($edition);
 		$editionFeatures->method('isSimulating')->willReturn($simulating);
 

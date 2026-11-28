@@ -52,7 +52,7 @@ function idProperty(): array
  */
 function makeLinter(array $store, array $flattened = [], ?SchemaValidator $validator = null): SchemaLinter
 {
-	$fetcher = test()->createMock(SchemaFetcher::class);
+	$fetcher = test()->createStub(SchemaFetcher::class);
 	$fetcher->method('fetchRawSchema')->willReturnCallback(
 		fn (string $id): SchemaData => $store[$id] ?? throw new \UnexpectedValueException("Schema not found: {$id}")
 	);
@@ -64,7 +64,7 @@ function makeLinter(array $store, array $flattened = [], ?SchemaValidator $valid
 	);
 
 	if ($validator === null) {
-		$validator = test()->createMock(SchemaValidator::class);
+		$validator = test()->createStub(SchemaValidator::class);
 		$validator->method('validateSchema')->willReturn(true);
 	}
 
@@ -150,7 +150,7 @@ it('warns on missing property help and schema description', function (): void {
 });
 
 it('surfaces meta-schema validation failures as errors', function (): void {
-	$validator = test()->createMock(SchemaValidator::class);
+	$validator = test()->createStub(SchemaValidator::class);
 	$validator->method('validateSchema')->willThrowException(new \DomainException('Schema Validation Failed. (/properties) invalid'));
 
 	$schema = makeSchema('invalid', ['id' => idProperty()], ['id'], ['id']);

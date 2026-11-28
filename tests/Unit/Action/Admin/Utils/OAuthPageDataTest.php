@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\Utils;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Utils\OAuthPageData;
@@ -33,10 +34,10 @@ final class OAuthPageDataTest extends TestCase
 	private OAuthClientRepository $oauthClientRepository;
 	private OAuthGrantRepository $oauthGrantRepository;
 	private OAuthScopeRegistry $oauthScopeRegistry;
-	private MockObject $collectionLister;
+	private Stub $collectionLister;
 	private MockObject $accessControlService;
-	private MockObject $mcpSchemaResolver;
-	private MockObject $request;
+	private Stub $mcpSchemaResolver;
+	private Stub $request;
 	private OAuthPageData $builder;
 
 	/** @var array<string,string> collection id => owner property, read by the guard */
@@ -49,19 +50,19 @@ final class OAuthPageDataTest extends TestCase
 		$this->oauthClientRepository = new OAuthClientRepository(...jsonStoreArgs($this->oauthClientsTmpFile));
 		$this->oauthGrantRepository  = new OAuthGrantRepository(...jsonStoreArgs($this->oauthGrantsTmpFile));
 		$this->oauthScopeRegistry    = new OAuthScopeRegistry();
-		$this->collectionLister      = $this->createMock(CollectionLister::class);
+		$this->collectionLister      = $this->createStub(CollectionLister::class);
 		$this->accessControlService  = $this->createMock(AccessControlService::class);
-		$this->mcpSchemaResolver     = $this->createMock(McpSchemaResolver::class);
-		$this->request               = $this->createMock(ServerRequestInterface::class);
+		$this->mcpSchemaResolver     = $this->createStub(McpSchemaResolver::class);
+		$this->request               = $this->createStub(ServerRequestInterface::class);
 
 		$config       = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->auth = ['collection' => 'auth'];
 
 		// A real AccessGuard, as the page asks it what a member may read.
-		$owners = $this->createMock(OwnerPropertyResolver::class);
+		$owners = $this->createStub(OwnerPropertyResolver::class);
 		$owners->method('resolve')->willReturnCallback(fn (string $collection): string => $this->ownerProperties[$collection] ?? '');
 		$owners->method('isOutsider')->willReturn(false);
-		$guard = new AccessGuard($this->createMock(SchemaFetcher::class), $this->createMock(ObjectFetcher::class), $owners, $config, $this->createMock(LoggerFactory::class));
+		$guard = new AccessGuard($this->createStub(SchemaFetcher::class), $this->createStub(ObjectFetcher::class), $owners, $config, $this->createStub(LoggerFactory::class));
 
 		$this->builder = new OAuthPageData(
 			$this->oauthClientRepository,

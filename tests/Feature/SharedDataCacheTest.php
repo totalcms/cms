@@ -50,29 +50,29 @@ final class SharedDataCacheTest extends TestCase
 		$config->cachedir = $this->root . '/' . $site . '/cache';
 		$config->cache    = ['filesystem' => true, 'domainScoped' => $domainScoped];
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')
-			->willReturn($this->createMock(LoggerInterface::class));
+			->willReturn($this->createStub(LoggerInterface::class));
 
 		// Filesystem is the only live backend: it is always present, so the test
 		// behaves the same whether or not APCu/Redis exist on the test machine.
-		$apcu      = $this->createMock(APCuService::class);
-		$redis     = $this->createMock(RedisService::class);
-		$memcached = $this->createMock(MemcachedService::class);
+		$apcu      = $this->createStub(APCuService::class);
+		$redis     = $this->createStub(RedisService::class);
+		$memcached = $this->createStub(MemcachedService::class);
 		$apcu->method('isAvailable')->willReturn(false);
 		$redis->method('isAvailable')->willReturn(false);
 		$memcached->method('isAvailable')->willReturn(false);
 
 		return new CacheManager(
 			new FilesystemService($config),
-			$this->createMock(OPcacheService::class),
+			$this->createStub(OPcacheService::class),
 			$redis,
 			$memcached,
 			$apcu,
-			$this->createMock(WatermarkCleanupService::class),
-			$this->createMock(DevModeManager::class),
-			$this->createMock(CacheInvalidationSignal::class),
-			new EventDispatcher($this->createMock(LoggerInterface::class)),
+			$this->createStub(WatermarkCleanupService::class),
+			$this->createStub(DevModeManager::class),
+			$this->createStub(CacheInvalidationSignal::class),
+			new EventDispatcher($this->createStub(LoggerInterface::class)),
 			$config,
 			$loggerFactory,
 		);

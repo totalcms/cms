@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Admin;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\Auth\Data\UserAuthority;
@@ -24,24 +25,24 @@ use TotalCMS\Domain\Schema\Service\SchemaSaver;
 
 final class SchemaToolsTest extends TestCase
 {
-	private MockObject $lister;
+	private Stub $lister;
 	private MockObject $fetcher;
 	private MockObject $saver;
 	private MockObject $remover;
 	private MockObject $objectSaver;
-	private MockObject $collectionFetcher;
+	private Stub $collectionFetcher;
 	private MockObject $collectionSaver;
 	private MockObject $personaContext;
 	private SchemaTools $tool;
 
 	protected function setUp(): void
 	{
-		$this->lister            = $this->createMock(SchemaLister::class);
+		$this->lister            = $this->createStub(SchemaLister::class);
 		$this->fetcher           = $this->createMock(SchemaFetcher::class);
 		$this->saver             = $this->createMock(SchemaSaver::class);
 		$this->remover           = $this->createMock(SchemaRemover::class);
 		$this->objectSaver       = $this->createMock(ObjectSaver::class);
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$this->collectionSaver   = $this->createMock(CollectionSaver::class);
 		$this->personaContext    = $this->createMock(PersonaContext::class);
 
@@ -207,7 +208,7 @@ final class SchemaToolsTest extends TestCase
 		$schema = $this->schema('blog', [
 			'title' => ['field' => 'text', 'label' => 'Title'],
 		]);
-		$this->fetcher->method('fetchSchema')->with('blog')->willReturn($schema);
+		$this->fetcher->expects($this->atLeastOnce())->method('fetchSchema')->with('blog')->willReturn($schema);
 
 		$result = $this->tool->getHandler(id: 'blog');
 

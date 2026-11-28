@@ -25,13 +25,13 @@ beforeEach(function (): void {
 	$collections->saveCollection(['id' => 'deploydocs', 'name' => 'Docs', 'schema' => 'blog', 'format' => 'markdown']);
 
 	$this->queued = [];
-	$queuer       = $this->createMock(JobQueuer::class);
+	$queuer       = $this->createStub(JobQueuer::class);
 	$queuer->method('queueBuildIndex')->willReturnCallback(function (string $collection): void {
 		$this->queued[] = $collection;
 	});
 	$container->set(JobQueuer::class, $queuer);
 
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 
 	$app = new Application();

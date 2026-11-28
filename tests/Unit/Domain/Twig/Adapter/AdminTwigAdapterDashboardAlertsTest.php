@@ -289,7 +289,7 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 	private function mockUpdateChecker(UpdateInfo $info): UpdateChecker
 	{
 		$mock = $this->createMock(UpdateChecker::class);
-		$mock->method('checkForUpdate')->with(false)->willReturn($info);
+		$mock->expects($this->atLeastOnce())->method('checkForUpdate')->with(false)->willReturn($info);
 
 		return $mock;
 	}
@@ -392,7 +392,7 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 
 	public function testFailedEmailsSinceYesterdayLinkToThoseActivityRows(): void
 	{
-		$activity = $this->createMock(ActivityRepository::class);
+		$activity = $this->createStub(ActivityRepository::class);
 		$activity->method('count')->willReturnCallback(function (ActivityFilter $filter): int {
 			$this->assertSame(MailActivity::SENT, $filter->event);
 			$this->assertSame('warning', $filter->level);

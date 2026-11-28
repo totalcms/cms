@@ -3,6 +3,7 @@
 namespace Tests\Unit\Middleware;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -13,13 +14,13 @@ use TotalCMS\Middleware\MaintenanceModeMiddleware;
 
 final class MaintenanceModeMiddlewareTest extends TestCase
 {
-	private MockObject $maintenanceMode;
+	private Stub $maintenanceMode;
 	private MockObject $handler;
 	private MaintenanceModeMiddleware $middleware;
 
 	protected function setUp(): void
 	{
-		$this->maintenanceMode = $this->createMock(MaintenanceMode::class);
+		$this->maintenanceMode = $this->createStub(MaintenanceMode::class);
 		$this->handler         = $this->createMock(RequestHandlerInterface::class);
 		$this->middleware      = new MaintenanceModeMiddleware($this->maintenanceMode);
 	}
@@ -29,7 +30,7 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 		$this->maintenanceMode->method('isEnabled')->willReturn(false);
 
 		$request          = $this->createRequest('/api/data');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -63,7 +64,7 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 		$this->maintenanceMode->method('isEnabled')->willReturn(true);
 
 		$request          = $this->createRequest('/admin/utils/update');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -79,7 +80,7 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 		$this->maintenanceMode->method('isEnabled')->willReturn(true);
 
 		$request          = $this->createRequest('/setup/environment');
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->handler->expects($this->once())
 			->method('handle')
@@ -105,10 +106,10 @@ final class MaintenanceModeMiddlewareTest extends TestCase
 
 	private function createRequest(string $path): ServerRequestInterface
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn($path);
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getUri')->willReturn($uri);
 
 		return $request;

@@ -23,7 +23,7 @@ use TotalCMS\Domain\Admin\TotalForm;
  */
 describe('Simple form fields', function (): void {
 	beforeEach(function (): void {
-		$this->form     = $this->createMock(TotalForm::class);
+		$this->form     = $this->createStub(TotalForm::class);
 		$this->form->id = '';
 		$this->form->method('isEditMode')->willReturn(false);
 	});
@@ -272,7 +272,7 @@ describe('Simple form fields', function (): void {
  */
 describe('FormField::hide()', function (): void {
 	beforeEach(function (): void {
-		$this->form     = $this->createMock(TotalForm::class);
+		$this->form     = $this->createStub(TotalForm::class);
 		$this->form->id = '';
 		$this->form->method('isEditMode')->willReturn(false);
 	});

@@ -3,7 +3,7 @@
 namespace Tests\Unit\Domain\Import;
 
 use Illuminate\Support\Collection;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -19,24 +19,24 @@ use TotalCMS\Factory\LoggerFactory;
 final class TotalCmsOneImporterTest extends TestCase
 {
 	private TotalCmsOneImporter $importer;
-	private MockObject $collectionFetcher;
-	private MockObject $collectionSaver;
-	private MockObject $collectionRepository;
-	private MockObject $indexReader;
-	private MockObject $jobQueuer;
-	private MockObject $logger;
+	private Stub $collectionFetcher;
+	private Stub $collectionSaver;
+	private Stub $collectionRepository;
+	private Stub $indexReader;
+	private Stub $jobQueuer;
+	private Stub $logger;
 	private string $testDataPath;
 
 	protected function setUp(): void
 	{
-		$this->collectionFetcher     = $this->createMock(CollectionFetcher::class);
+		$this->collectionFetcher     = $this->createStub(CollectionFetcher::class);
 		$this->collectionSaver       = $this->createMock(CollectionSaver::class);
 		$this->collectionRepository  = $this->createMock(CollectionRepository::class);
-		$this->indexReader           = $this->createMock(IndexReader::class);
+		$this->indexReader           = $this->createStub(IndexReader::class);
 		$this->jobQueuer             = $this->createMock(JobQueuer::class);
-		$this->logger                = $this->createMock(LoggerInterface::class);
+		$this->logger                = $this->createStub(LoggerInterface::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 
@@ -85,11 +85,11 @@ final class TotalCmsOneImporterTest extends TestCase
 				return in_array($id, $createdCollections, true);
 			});
 
-		$collection     = $this->createMock(CollectionData::class);
+		$collection     = $this->createStub(CollectionData::class);
 		$collection->id = 'test-id';
 
 		$this->collectionSaver->method('saveCollection')
-			->willReturnCallback(function (array $data) use ($collection, &$createdCollections): MockObject {
+			->willReturnCallback(function (array $data) use ($collection, &$createdCollections): Stub {
 				$collection->id       = $data['id'];
 				$createdCollections[] = $data['id'];
 
@@ -139,7 +139,7 @@ final class TotalCmsOneImporterTest extends TestCase
 			->with($this->callback(fn (array $data): bool => $data['id'] === 'myblog'
 					&& $data['schema'] === 'blog-legacy'
 					&& $data['name'] === 'Myblog'))
-			->willReturn($this->createMock(CollectionData::class));
+			->willReturn($this->createStub(CollectionData::class));
 
 		$this->importer->import($this->testDataPath);
 	}
@@ -149,7 +149,7 @@ final class TotalCmsOneImporterTest extends TestCase
 		$blogDir = $this->testDataPath . '/blog/myblog';
 		mkdir($blogDir, 0777, true);
 
-		$index          = $this->createMock(IndexData::class);
+		$index          = $this->createStub(IndexData::class);
 		$index->objects = new Collection(['post1']);
 
 		$this->setupCollectionMocking(['myblog']);
@@ -159,7 +159,7 @@ final class TotalCmsOneImporterTest extends TestCase
 		$this->collectionSaver->expects($this->once())
 			->method('saveCollection')
 			->with($this->callback(fn (array $data): bool => $data['id'] === 'myblog-one'))
-			->willReturn($this->createMock(CollectionData::class));
+			->willReturn($this->createStub(CollectionData::class));
 
 		$this->importer->import($this->testDataPath);
 	}
@@ -169,7 +169,7 @@ final class TotalCmsOneImporterTest extends TestCase
 		$blogDir = $this->testDataPath . '/blog/myblog';
 		mkdir($blogDir, 0777, true);
 
-		$index          = $this->createMock(IndexData::class);
+		$index          = $this->createStub(IndexData::class);
 		$index->objects = new Collection([]);
 
 		$this->setupCollectionMocking(['myblog']);
@@ -189,7 +189,7 @@ final class TotalCmsOneImporterTest extends TestCase
 		mkdir($blogDir, 0777, true);
 		file_put_contents($blogDir . '/myblog.posturl', '/blog/');
 
-		$collectionData = $this->createMock(CollectionData::class);
+		$collectionData = $this->createStub(CollectionData::class);
 		$collectionData->method('toArray')->willReturn([
 			'id'     => 'myblog',
 			'schema' => 'blog-legacy',
@@ -503,7 +503,7 @@ final class TotalCmsOneImporterTest extends TestCase
 		mkdir($blogDir, 0777, true);
 		file_put_contents($blogDir . '/myblog.posturl', '/index.php?permalink=blog');
 
-		$collectionData = $this->createMock(CollectionData::class);
+		$collectionData = $this->createStub(CollectionData::class);
 		$collectionData->method('toArray')->willReturn([
 			'id'     => 'myblog',
 			'schema' => 'blog-legacy',

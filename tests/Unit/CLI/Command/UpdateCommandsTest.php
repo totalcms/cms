@@ -13,9 +13,9 @@ use TotalCMS\TotalCMS;
 
 describe('update:check', function (): void {
 	it('shows available update', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: true,
 			version: '3.3.0',
@@ -40,9 +40,9 @@ describe('update:check', function (): void {
 	});
 
 	it('shows up to date message', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: false,
 			version: '3.2.2',
@@ -65,9 +65,9 @@ describe('update:check', function (): void {
 	});
 
 	it('outputs JSON with --json', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: true,
 			version: '3.3.0',
@@ -92,9 +92,9 @@ describe('update:check', function (): void {
 	});
 
 	it('handles check failure', function (): void {
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willThrowException(new \RuntimeException('Network error'));
 		$totalcms->method('updateChecker')->willReturn($checker);
 

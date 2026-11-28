@@ -18,9 +18,9 @@ use TotalCMS\Domain\Object\Service\ObjectRemover;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
-	$collectionFetcher = $this->createMock(CollectionFetcher::class);
+	$collectionFetcher = $this->createStub(CollectionFetcher::class);
 	$collectionFetcher->method('collectionExists')->willReturnCallback(
 		fn (string $id): bool => $id === 'blog'
 	);
@@ -35,7 +35,7 @@ describe('object:list', function (): void {
 			['id' => 'post-3', 'title' => 'Third'],
 		]);
 
-		$indexReader = $this->createMock(IndexReader::class);
+		$indexReader = $this->createStub(IndexReader::class);
 		$indexReader->method('fetchIndex')->willReturn($indexData);
 		$this->totalcms->method('indexReader')->willReturn($indexReader);
 
@@ -86,7 +86,7 @@ describe('object:list', function (): void {
 
 describe('object:get', function (): void {
 	beforeEach(function (): void {
-		$object     = $this->createMock(ObjectData::class);
+		$object     = $this->createStub(ObjectData::class);
 		$object->id = 'post-1';
 		$object->method('toArray')->willReturn([
 			'id'      => 'post-1',
@@ -95,7 +95,7 @@ describe('object:get', function (): void {
 			'content' => 'Hello world',
 		]);
 
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('existsObject')->willReturnCallback(
 			fn (string $col, string $id): bool => $col === 'blog' && $id === 'post-1'
 		);
@@ -132,7 +132,7 @@ describe('object:get', function (): void {
 
 describe('object:delete', function (): void {
 	beforeEach(function (): void {
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('existsObject')->willReturnCallback(
 			fn (string $col, string $id): bool => $col === 'blog' && $id === 'post-1'
 		);

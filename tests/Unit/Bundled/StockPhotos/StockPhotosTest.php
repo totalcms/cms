@@ -58,9 +58,9 @@ function stockPhotoSources(array $providers, bool $canReadGalleries = true): Pho
 	$config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->auth = ['enable' => true];
 
-	$access = test()->createMock(AccessManager::class);
+	$access = test()->createStub(AccessManager::class);
 	$access->method('userData')->willReturn(['id' => 'editor@example.com']);
-	$control = test()->createMock(AccessControlService::class);
+	$control = test()->createStub(AccessControlService::class);
 	$control->method('canAccessCollection')->willReturn($canReadGalleries);
 
 	return new PhotoSources($providers, $config, $access, $control);
@@ -69,7 +69,7 @@ function stockPhotoSources(array $providers, bool $canReadGalleries = true): Pho
 /** A gallery source whose gallery holds $images. */
 function libraryGallery(array $images, string $id = 'restaurant'): GalleryProvider
 {
-	$fetcher = test()->createMock(PropertyFetcher::class);
+	$fetcher = test()->createStub(PropertyFetcher::class);
 	$fetcher->method('fetchProperty')->willReturn(new GalleryData($images));
 
 	return new GalleryProvider($id, $fetcher, '');

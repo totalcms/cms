@@ -82,7 +82,7 @@ final class McpSubscriptionManagerTest extends TestCase
 	{
 		$uri = 'tcms://blog/';
 
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with('resource_subscriptions', [])
 			->willReturn([]);
 
@@ -103,7 +103,7 @@ final class McpSubscriptionManagerTest extends TestCase
 	{
 		$uri = 'tcms://blog/';
 
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with('resource_subscriptions', [])
 			->willReturn([]);
 		$this->session->method('set');
@@ -146,7 +146,7 @@ final class McpSubscriptionManagerTest extends TestCase
 		$this->index->add($uri, $this->sessionId);
 		$this->assertContains($this->sessionId, $this->index->subscribersOf($uri));
 
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with('resource_subscriptions', [])
 			->willReturn([$uri => true]);
 		$this->session->method('set');
@@ -166,7 +166,7 @@ final class McpSubscriptionManagerTest extends TestCase
 		$uri = 'tcms://blog/';
 
 		// The session says "subscribed"…
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with('resource_subscriptions', [])
 			->willReturn([$uri => true]);
 
@@ -180,7 +180,7 @@ final class McpSubscriptionManagerTest extends TestCase
 	{
 		$uri = 'tcms://blog/';
 
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with('resource_subscriptions', [])
 			->willReturn([]);
 
@@ -195,7 +195,7 @@ final class McpSubscriptionManagerTest extends TestCase
 	{
 		$uri = 'tcms://blog/';
 
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with('resource_subscriptions', [])
 			->willReturn([]);
 
@@ -214,7 +214,7 @@ final class McpSubscriptionManagerTest extends TestCase
 	{
 		$uri = 'tcms://blog/';
 
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with('resource_subscriptions', [])
 			->willReturn([$uri => true]);
 

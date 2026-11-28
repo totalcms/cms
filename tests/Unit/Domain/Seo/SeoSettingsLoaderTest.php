@@ -32,18 +32,18 @@ final class SeoSettingsLoaderTest extends TestCase
 	private function loader(bool $collectionExists, ?array $record, array $general = [], bool $resolveImages = false, string $url = 'https://example.com', ?RouteMatch $manifestMatch = null): SeoSettingsLoader
 	{
 		$collections = $this->createMock(CollectionFetcher::class);
-		$collections->method('collectionExists')->with('seo-site')->willReturn($collectionExists);
+		$collections->expects($this->atLeastOnce())->method('collectionExists')->with('seo-site')->willReturn($collectionExists);
 
 		$objects = $this->createMock(ObjectFetcher::class);
 		if ($record === null) {
 			$objects->method('fetchObject')->willThrowException(new \UnexpectedValueException('Unable to fetch object seo-site/seo-site'));
 		} else {
-			$object = $this->createMock(ObjectData::class);
+			$object = $this->createStub(ObjectData::class);
 			$object->method('toArray')->willReturn($record);
-			$objects->method('fetchObject')->with('seo-site', 'seo-site')->willReturn($object);
+			$objects->expects($this->atLeastOnce())->method('fetchObject')->with('seo-site', 'seo-site')->willReturn($object);
 		}
 
-		$media = $this->createMock(MediaTwigAdapter::class);
+		$media = $this->createStub(MediaTwigAdapter::class);
 		// The transform is per-property: a share image is cropped to Open Graph's
 		// 1.91:1, a logo is only bounded in width. Return a path that names the
 		// transform it was handed so the assertions can tell them apart.
@@ -68,8 +68,8 @@ final class SeoSettingsLoaderTest extends TestCase
 			},
 		);
 
-		$settings = $this->createMock(SettingsFetcher::class);
-		$settings->method('loadSection')->with('general')->willReturn($general);
+		$settings = $this->createStub(SettingsFetcher::class);
+		$settings->method('loadSection')->willReturnMap([['general', $general]]);
 
 		// Config has a heavy constructor — build the shell and inject.
 		/** @var Config $config */
@@ -78,7 +78,7 @@ final class SeoSettingsLoaderTest extends TestCase
 		$config->url    = $url;
 
 		$pages = $this->createMock(PageRouter::class);
-		$pages->method('match')->with('/manifest.webmanifest')->willReturn($manifestMatch);
+		$pages->expects($this->atLeastOnce())->method('match')->with('/manifest.webmanifest')->willReturn($manifestMatch);
 
 		return new SeoSettingsLoader($collections, $objects, $media, $settings, $config, $pages);
 	}

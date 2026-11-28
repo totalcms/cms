@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Auth\Service;
 
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Service\PasskeyService;
@@ -21,25 +22,25 @@ final class PasskeyServiceTest extends TestCase
 {
 	private PasskeyService $service;
 	private MockObject $session;
-	private MockObject $config;
+	private Stub $config;
 	private MockObject $objectFetcher;
 	private MockObject $objectPatcher;
-	private MockObject $indexReader;
-	private MockObject $loggerFactory;
+	private Stub $indexReader;
+	private Stub $loggerFactory;
 
 	protected function setUp(): void
 	{
 		$this->session       = $this->createMock(SessionInterface::class);
-		$this->config        = $this->createMock(Config::class);
+		$this->config        = $this->createStub(Config::class);
 		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
 		$this->objectPatcher = $this->createMock(ObjectPatcher::class);
-		$this->indexReader   = $this->createMock(IndexReader::class);
-		$this->loggerFactory = $this->createMock(LoggerFactory::class);
+		$this->indexReader   = $this->createStub(IndexReader::class);
+		$this->loggerFactory = $this->createStub(LoggerFactory::class);
 
 		// Mock logger factory chain
 		$this->loggerFactory->method('addFileHandler')->willReturnSelf();
 		$this->loggerFactory->method('createLogger')->willReturn(
-			$this->createMock(LoggerInterface::class)
+			$this->createStub(LoggerInterface::class)
 		);
 
 		// Configure config mock
@@ -63,7 +64,7 @@ final class PasskeyServiceTest extends TestCase
 		$userId     = 'admin';
 		$collection = 'auth';
 
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',
@@ -111,7 +112,7 @@ final class PasskeyServiceTest extends TestCase
 		$userId     = 'admin';
 		$collection = 'auth';
 
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',
@@ -160,7 +161,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testVerifyRegistrationThrowsWithoutSessionOptions(): void
 	{
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with(SessionKeys::WEBAUTHN_REGISTER_OPTIONS)
 			->willReturn(null);
 
@@ -172,7 +173,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testVerifyAuthenticationThrowsWithoutSessionOptions(): void
 	{
-		$this->session->method('get')
+		$this->session->expects($this->atLeastOnce())->method('get')
 			->with(SessionKeys::WEBAUTHN_AUTH_OPTIONS)
 			->willReturn(null);
 
@@ -184,13 +185,13 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testListPasskeysReturnsEmptyArrayWhenNoPasskeys(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'    => 'admin',
 			'email' => 'admin@test.com',
 		]);
 
-		$this->objectFetcher->method('fetchObjectFresh')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')
 			->with('auth', 'admin')
 			->willReturn($userData);
 
@@ -202,7 +203,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testListPasskeysReturnsSafeSubset(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',
@@ -221,7 +222,7 @@ final class PasskeyServiceTest extends TestCase
 			],
 		]);
 
-		$this->objectFetcher->method('fetchObjectFresh')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')
 			->with('auth', 'admin')
 			->willReturn($userData);
 
@@ -246,7 +247,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testDeletePasskeyRemovesCorrectCredential(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',
@@ -269,7 +270,7 @@ final class PasskeyServiceTest extends TestCase
 			],
 		]);
 
-		$this->objectFetcher->method('fetchObjectFresh')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')
 			->with('auth', 'admin')
 			->willReturn($userData);
 
@@ -301,7 +302,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testDeletePasskeyHandlesNoPasskeys(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'    => 'admin',
 			'email' => 'admin@test.com',
@@ -317,7 +318,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testDeletePasskeyHandlesNonexistentCredential(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',
@@ -336,14 +337,14 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testListPasskeysHandlesNonArrayPasskeys(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',
 			'passkeys' => 'invalid-string',
 		]);
 
-		$this->objectFetcher->method('fetchObjectFresh')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObjectFresh')
 			->with('auth', 'admin')
 			->willReturn($userData);
 
@@ -355,7 +356,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testGenerateRegistrationOptionsUsesEmailAsFallbackDisplayName(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',
@@ -374,7 +375,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testGenerateRegistrationOptionsHasRequiredPubKeyCredParams(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',
@@ -396,7 +397,7 @@ final class PasskeyServiceTest extends TestCase
 
 	public function testGenerateRegistrationOptionsRequiresResidentKey(): void
 	{
-		$userData = $this->createMock(ObjectData::class);
+		$userData = $this->createStub(ObjectData::class);
 		$userData->method('toArray')->willReturn([
 			'id'       => 'admin',
 			'email'    => 'admin@test.com',

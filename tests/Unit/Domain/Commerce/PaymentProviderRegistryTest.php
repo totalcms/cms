@@ -178,10 +178,10 @@ describe('wiring extensions\' providers at boot', function (): void {
 		/** @param array<string,list<PaymentProvider>> $providers */
 		$this->wire = function (array $providers, ?PaymentProviderRegistry $registry = null): void {
 			$registry ??= $this->registry;
-			$container = $this->createMock(ContainerInterface::class);
+			$container = $this->createStub(ContainerInterface::class);
 			$container->method('has')->willReturnCallback(static fn (string $id): bool => $id === PaymentProviderRegistry::class);
 			$container->method('get')->willReturn($registry);
-			$manager = $this->createMock(ExtensionManager::class);
+			$manager = $this->createStub(ExtensionManager::class);
 			$manager->method('getAllPaymentProviders')->willReturn($providers);
 			$manager->method('getAllCheckoutValidators')->willReturn([]);
 

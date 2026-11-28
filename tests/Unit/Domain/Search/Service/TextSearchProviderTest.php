@@ -15,8 +15,8 @@ final class TextSearchProviderTest extends TestCase
 	public function testIdAndLabel(): void
 	{
 		$provider = new TextSearchProvider(
-			$this->createMock(IndexFilter::class),
-			$this->createMock(ObjectSearcher::class),
+			$this->createStub(IndexFilter::class),
+			$this->createStub(ObjectSearcher::class),
 		);
 
 		$this->assertSame('text', $provider->id());
@@ -26,8 +26,8 @@ final class TextSearchProviderTest extends TestCase
 	public function testIsAvailableAlwaysTrue(): void
 	{
 		$provider = new TextSearchProvider(
-			$this->createMock(IndexFilter::class),
-			$this->createMock(ObjectSearcher::class),
+			$this->createStub(IndexFilter::class),
+			$this->createStub(ObjectSearcher::class),
 		);
 
 		$this->assertTrue($provider->isAvailable());

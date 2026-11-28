@@ -61,7 +61,7 @@ describe('SchemaFetcher', function (): void {
 	// --- schemaExists / isCustomSchema ---
 
 	test('schemaExists delegates to the repository', function (): void {
-		$this->storage->method('schemaExists')->with('blog')->willReturn(true);
+		$this->storage->expects($this->atLeastOnce())->method('schemaExists')->with('blog')->willReturn(true);
 		expect($this->fetcher->schemaExists('blog'))->toBeTrue();
 	});
 
@@ -83,7 +83,7 @@ describe('SchemaFetcher', function (): void {
 
 	test('fetchSchema returns the schema as-is when it has no inheritFrom', function (): void {
 		$schema = makeSchema('blog', ['title' => ['field' => 'text']]);
-		$this->storage->method('getSchema')->with('blog')->willReturn($schema);
+		$this->storage->expects($this->atLeastOnce())->method('getSchema')->with('blog')->willReturn($schema);
 
 		$result = $this->fetcher->fetchSchema('blog');
 
@@ -92,7 +92,7 @@ describe('SchemaFetcher', function (): void {
 
 	test('fetchRawSchema never resolves inheritance', function (): void {
 		$schema = makeSchema('blog-pro', ['extra' => ['field' => 'text']], inheritFrom: ['blog']);
-		$this->storage->method('getSchema')->with('blog-pro')->willReturn($schema);
+		$this->storage->expects($this->atLeastOnce())->method('getSchema')->with('blog-pro')->willReturn($schema);
 
 		$result = $this->fetcher->fetchRawSchema('blog-pro');
 
@@ -109,8 +109,8 @@ describe('SchemaFetcher', function (): void {
 
 		$schema = makeSchema('blog', ['title' => ['field' => 'text']]);
 
-		$this->collectionFetcher->method('fetchCollection')->with('posts')->willReturn($collection);
-		$this->storage->method('getSchema')->with('blog')->willReturn($schema);
+		$this->collectionFetcher->expects($this->atLeastOnce())->method('fetchCollection')->with('posts')->willReturn($collection);
+		$this->storage->expects($this->atLeastOnce())->method('getSchema')->with('blog')->willReturn($schema);
 
 		$result = $this->fetcher->fetchSchemaForCollection('posts');
 		expect($result)->toBe($schema);
@@ -312,10 +312,10 @@ describe('SchemaFetcher', function (): void {
 
 	test('resolveInheritance uses cached flattened data when present', function (): void {
 		$child = makeSchema('blog-pro', inheritFrom: ['blog']);
-		$this->storage->method('getSchema')->with('blog-pro')->willReturn($child);
+		$this->storage->expects($this->atLeastOnce())->method('getSchema')->with('blog-pro')->willReturn($child);
 
 		$this->cacheManager
-			->method('getComputedData')
+			->expects($this->atLeastOnce())->method('getComputedData')
 			->with('schema_flattened:v2:blog-pro')
 			->willReturn([
 				'id'          => 'blog-pro',
@@ -466,7 +466,7 @@ describe('SchemaFetcher', function (): void {
 
 	test('a cache hit returns the cached joined layout', function (): void {
 		$child = makeSchema('child', inheritFrom: ['base']);
-		$this->storage->method('getSchema')->with('child')->willReturn($child);
+		$this->storage->expects($this->atLeastOnce())->method('getSchema')->with('child')->willReturn($child);
 		$this->cacheManager->method('getComputedData')->willReturn([
 			'id'       => 'child',
 			'formgrid' => "id id\nsku",

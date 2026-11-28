@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mailer\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Service\MailActivity;
@@ -25,8 +26,8 @@ final class EmailServiceTest extends TestCase
 	private MockObject $mailerFetcher;
 	private MockObject $emailSender;
 	private MockObject $twigEngine;
-	private MockObject $config;
-	private MockObject $editionFeatures;
+	private Stub $config;
+	private Stub $editionFeatures;
 	private MockObject $activity;
 	private MockObject $logger;
 
@@ -35,14 +36,14 @@ final class EmailServiceTest extends TestCase
 		$this->mailerFetcher   = $this->createMock(MailerFetcher::class);
 		$this->emailSender     = $this->createMock(EmailSender::class);
 		$this->twigEngine      = $this->createMock(TwigEngine::class);
-		$this->config          = $this->createMock(Config::class);
-		$this->editionFeatures = $this->createMock(EditionFeatureService::class);
+		$this->config          = $this->createStub(Config::class);
+		$this->editionFeatures = $this->createStub(EditionFeatureService::class);
 		$this->activity        = $this->createMock(MailActivity::class);
 		// By default, allow mailer actions (can be overridden in individual tests)
 		$this->editionFeatures->method('can')->willReturn(true);
 		$this->logger          = $this->createMock(LoggerInterface::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn($this->logger);
 
 		$this->service = new EmailService(
@@ -98,7 +99,7 @@ final class EmailServiceTest extends TestCase
 	{
 		$mailerData = $this->createMailerData(active: true);
 
-		$this->mailerFetcher->method('fetchMailer')
+		$this->mailerFetcher->expects($this->atLeastOnce())->method('fetchMailer')
 			->with('welcome-email')
 			->willReturn($mailerData);
 
@@ -120,7 +121,7 @@ final class EmailServiceTest extends TestCase
 	{
 		$mailerData = $this->createMailerData(active: false);
 
-		$this->mailerFetcher->method('fetchMailer')
+		$this->mailerFetcher->expects($this->atLeastOnce())->method('fetchMailer')
 			->with('inactive-mailer')
 			->willReturn($mailerData);
 

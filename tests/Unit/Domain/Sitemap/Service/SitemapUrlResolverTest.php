@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Sitemap\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -27,17 +28,17 @@ final class SitemapUrlResolverTest extends TestCase
 {
 	private SitemapUrlResolver $resolver;
 	private MockObject $collections;
-	private MockObject $urls;
-	private MockObject $builderConfig;
+	private Stub $urls;
+	private Stub $builderConfig;
 
 	protected function setUp(): void
 	{
 		$this->collections   = $this->createMock(CollectionFetcher::class);
-		$this->urls          = $this->createMock(ObjectUrlBuilder::class);
-		$this->builderConfig = $this->createMock(BuilderConfigService::class);
+		$this->urls          = $this->createStub(ObjectUrlBuilder::class);
+		$this->builderConfig = $this->createStub(BuilderConfigService::class);
 		$this->builderConfig->method('getPagesCollectionId')->willReturn('builder-pages');
 
-		$seo = $this->createMock(SeoSettingsLoader::class);
+		$seo = $this->createStub(SeoSettingsLoader::class);
 		$seo->method('load')->willReturn(SeoSettings::fromArray(['baseUrl' => 'https://example.com'], 'example.com'));
 
 		$this->urls->method('buildUrl')->willReturnCallback(fn (CollectionData $c, array $o): string => '/blog/' . $o['id']);
@@ -46,7 +47,7 @@ final class SitemapUrlResolverTest extends TestCase
 		$this->resolver = new SitemapUrlResolver(
 			$this->collections,
 			$this->urls,
-			new IndexFilter($this->createMock(IndexReader::class), new ObjectFilter()),
+			new IndexFilter($this->createStub(IndexReader::class), new ObjectFilter()),
 			$seo,
 			$this->builderConfig,
 		);
@@ -58,7 +59,7 @@ final class SitemapUrlResolverTest extends TestCase
 		$c          = new CollectionData();
 		$c->id      = 'blog';
 		$c->sitemap = $sitemap;
-		$this->collections->method('fetchCollection')->with('blog')->willReturn($c);
+		$this->collections->expects($this->atLeastOnce())->method('fetchCollection')->with('blog')->willReturn($c);
 	}
 
 	public function testAnIncludedObjectResolvesToItsAbsoluteUrl(): void
@@ -101,12 +102,12 @@ final class SitemapUrlResolverTest extends TestCase
 	public function testAUrlWithAnEmptySegmentResolvesNothing(): void
 	{
 		$this->blog();
-		$urls = $this->createMock(ObjectUrlBuilder::class);
+		$urls = $this->createStub(ObjectUrlBuilder::class);
 		$urls->method('buildUrl')->willReturn('/blog//');
 		$urls->method('hasEmptySegments')->willReturn(true);
-		$seo = $this->createMock(SeoSettingsLoader::class);
+		$seo = $this->createStub(SeoSettingsLoader::class);
 		$seo->method('load')->willReturn(SeoSettings::fromArray([], 'example.com'));
-		$resolver = new SitemapUrlResolver($this->collections, $urls, new IndexFilter($this->createMock(IndexReader::class), new ObjectFilter()), $seo, $this->builderConfig);
+		$resolver = new SitemapUrlResolver($this->collections, $urls, new IndexFilter($this->createStub(IndexReader::class), new ObjectFilter()), $seo, $this->builderConfig);
 
 		$this->assertNull($resolver->urlFor('blog', ['id' => 'hello']));
 	}

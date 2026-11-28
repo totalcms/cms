@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Builder\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Data\RouteMatch;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
@@ -18,18 +19,18 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 final class PageRouterTest extends TestCase
 {
 	private PageRouter $router;
-	private MockObject $builderConfig;
-	private MockObject $indexReader;
-	private MockObject $collectionLister;
-	private MockObject $urlBuilder;
+	private Stub $builderConfig;
+	private Stub $indexReader;
+	private Stub $collectionLister;
+	private Stub $urlBuilder;
 	private MockObject $objectFetcher;
 
 	protected function setUp(): void
 	{
-		$this->builderConfig    = $this->createMock(BuilderConfigService::class);
-		$this->indexReader      = $this->createMock(IndexReader::class);
-		$this->collectionLister = $this->createMock(CollectionLister::class);
-		$this->urlBuilder       = $this->createMock(ObjectUrlBuilder::class);
+		$this->builderConfig    = $this->createStub(BuilderConfigService::class);
+		$this->indexReader      = $this->createStub(IndexReader::class);
+		$this->collectionLister = $this->createStub(CollectionLister::class);
+		$this->urlBuilder       = $this->createStub(ObjectUrlBuilder::class);
 		$this->objectFetcher    = $this->createMock(ObjectFetcher::class);
 
 		// Default normalizeUrlPattern behavior — returns the URL unchanged
@@ -573,9 +574,9 @@ final class PageRouterTest extends TestCase
 		$this->collectionLister->method('listAllCollections')->willReturn([$collection]);
 		$this->urlBuilder->method('isTemplateUrl')->willReturn(false);
 
-		$object = $this->createMock(ObjectData::class);
+		$object = $this->createStub(ObjectData::class);
 		$object->method('toArrayWithoutPasswords')->willReturn(['id' => 'my-post', 'title' => 'My Post']);
-		$this->objectFetcher->method('fetchObject')->with('blog', 'my-post')->willReturn($object);
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObject')->with('blog', 'my-post')->willReturn($object);
 
 		$match = $this->router->match('/blog/my-post');
 

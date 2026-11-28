@@ -90,7 +90,7 @@ describe('DebugOnCheck', function (): void {
 describe('DevModeOnCheck', function (): void {
 	function devMode(bool $active, int $remaining = 0): DevModeManager
 	{
-		$mock = test()->createMock(DevModeManager::class);
+		$mock = test()->createStub(DevModeManager::class);
 		$mock->method('isDevModeActive')->willReturn($active);
 		$mock->method('getRemainingTime')->willReturn($remaining);
 
@@ -221,7 +221,7 @@ describe('VersionBehindCheck', function (): void {
 	}
 
 	test('a newer version is a warning naming it', function (): void {
-		$checker = test()->createMock(UpdateChecker::class);
+		$checker = test()->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(updateInfo(true));
 		$f = (new VersionBehindCheck($checker))->run(settingsContext())[0];
 
@@ -232,7 +232,7 @@ describe('VersionBehindCheck', function (): void {
 	});
 
 	test('no update reported is ok, without claiming up to date', function (): void {
-		$checker = test()->createMock(UpdateChecker::class);
+		$checker = test()->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(updateInfo(false));
 		$f = (new VersionBehindCheck($checker))->run(settingsContext())[0];
 		expect($f->status)->toBe(FindingStatus::Ok)
@@ -240,14 +240,14 @@ describe('VersionBehindCheck', function (): void {
 	});
 
 	test('update check failure is skipped', function (): void {
-		$checker = test()->createMock(UpdateChecker::class);
+		$checker = test()->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willThrowException(new RuntimeException('offline'));
 		$f = (new VersionBehindCheck($checker))->run(settingsContext())[0];
 		expect($f->status)->toBe(FindingStatus::Skipped);
 	});
 
 	test('it counts as request-making (cold cache hits the network)', function (): void {
-		expect((new VersionBehindCheck(test()->createMock(UpdateChecker::class)))->makesRequests())->toBeTrue();
+		expect((new VersionBehindCheck(test()->createStub(UpdateChecker::class)))->makesRequests())->toBeTrue();
 	});
 });
 

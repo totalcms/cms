@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Auth;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Service\ActorContext;
@@ -21,21 +22,21 @@ final class PasswordResetServiceTest extends TestCase
 	private MockObject $tokenService;
 	private MockObject $userValidator;
 	private MockObject $objectUpdater;
-	private MockObject $config;
-	private MockObject $loggerFactory;
+	private Stub $config;
+	private Stub $loggerFactory;
 
 	protected function setUp(): void
 	{
 		$this->tokenService  = $this->createMock(AuthTokenService::class);
 		$this->userValidator = $this->createMock(UserValidationService::class);
 		$this->objectUpdater = $this->createMock(ObjectUpdater::class);
-		$this->config        = $this->createMock(Config::class);
-		$this->loggerFactory = $this->createMock(LoggerFactory::class);
+		$this->config        = $this->createStub(Config::class);
+		$this->loggerFactory = $this->createStub(LoggerFactory::class);
 
 		// Mock logger factory chain
 		$this->loggerFactory->method('addFileHandler')->willReturnSelf();
 		$this->loggerFactory->method('createLogger')->willReturn(
-			$this->createMock(LoggerInterface::class)
+			$this->createStub(LoggerInterface::class)
 		);
 
 		$this->service = new PasswordResetService(
@@ -196,7 +197,7 @@ final class PasswordResetServiceTest extends TestCase
 		$token       = 'valid-token';
 		$newPassword = 'newSecurePassword123!';
 
-		$this->tokenService->method('validateToken')
+		$this->tokenService->expects($this->atLeastOnce())->method('validateToken')
 			->with('reset', $token)
 			->willReturn(OperationResult::success('Token is valid.', [
 				'email'      => 'user@example.com',
@@ -204,7 +205,7 @@ final class PasswordResetServiceTest extends TestCase
 			]));
 
 		// Mock user fetch - create mock ObjectData with stubbed toArray()
-		$userData     = $this->createMock(ObjectData::class);
+		$userData     = $this->createStub(ObjectData::class);
 		$userData->id = 'user-123';
 		$userData->method('toArray')->willReturn([
 			'id'       => 'user-123',
@@ -293,7 +294,7 @@ final class PasswordResetServiceTest extends TestCase
 			]));
 
 		// Mock user fetch
-		$userData     = $this->createMock(ObjectData::class);
+		$userData     = $this->createStub(ObjectData::class);
 		$userData->id = 'user-123';
 		$userData->method('toArray')->willReturn([
 			'id'    => 'user-123',

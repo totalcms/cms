@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Admin;
 use Illuminate\Support\Collection;
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Auth\Data\Actor;
@@ -39,9 +40,9 @@ final class ObjectToolsTest extends TestCase
 	private MockObject $patcher;
 	private MockObject $schemaFetcher;
 	private MockObject $objectFetcher;
-	private MockObject $collectionFetcher;
-	private MockObject $personaContext;
-	private MockObject $schemaResolver;
+	private Stub $collectionFetcher;
+	private Stub $personaContext;
+	private Stub $schemaResolver;
 	private ObjectTools $tool;
 
 	// Final review fix (Critical #1/#1b) test knobs. schemaResolver/
@@ -88,10 +89,10 @@ final class ObjectToolsTest extends TestCase
 		// handling / error translation, not the exposure gate itself) keep
 		// behaving exactly as before. The exposure-gate / stripping tests below
 		// flip the knob properties above to exercise the gate/stripping directly.
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
 		$this->collectionFetcher->method('fetchCollection')
 			->willReturnCallback(fn (): ?CollectionData => $this->collectionExists ? new CollectionData() : null);
-		$this->personaContext = $this->createMock(PersonaContext::class);
+		$this->personaContext = $this->createStub(PersonaContext::class);
 		$this->personaContext->method('current')->willReturnCallback(fn (): McpPersona => $this->persona);
 		$this->personaContext->method('exposedCollection')->willReturnCallback(function (string $collection, string $hint = 'query'): CollectionData {
 			if (!$this->collectionExists) {
@@ -114,7 +115,7 @@ final class ObjectToolsTest extends TestCase
 		$this->personaContext->method('mayChangeObject')->willReturnCallback(
 			fn (string $collection, string $id): bool => $guard->ownerDecision($this->actors->current(), $collection, Operation::Update, $id) === Decision::Allow,
 		);
-		$this->schemaResolver = $this->createMock(McpSchemaResolver::class);
+		$this->schemaResolver = $this->createStub(McpSchemaResolver::class);
 		$this->schemaResolver->method('forCollection')->willReturnCallback(
 			static fn (CollectionData $c): array => ['access' => 'authenticated', 'owned' => $c->ownerProperty !== '', 'description' => null, 'resource' => false, 'titleProperty' => ''],
 		);
@@ -196,9 +197,9 @@ final class ObjectToolsTest extends TestCase
 	 */
 	private function guard(): AccessGuard
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
-		$owners = $this->createMock(OwnerPropertyResolver::class);
+		$owners = $this->createStub(OwnerPropertyResolver::class);
 		$owners->method('resolve')->willReturnCallback(fn (): string => $this->owned ? 'owner' : '');
 		$owners->method('isOutsider')->willReturn(false);
 		$config       = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
@@ -344,7 +345,7 @@ final class ObjectToolsTest extends TestCase
 
 	public function testCreateDispatchesToSaverAndReturnsObjectArray(): void
 	{
-		$this->schemaFetcher->method('fetchSchemaForCollection')
+		$this->schemaFetcher->expects($this->atLeastOnce())->method('fetchSchemaForCollection')
 			->with('blog')
 			->willReturn($this->textOnlySchema());
 
@@ -600,7 +601,7 @@ final class ObjectToolsTest extends TestCase
 			]));
 
 		$existingPoster = ['name' => 'poster.jpg', 'size' => 12345, 'mime' => 'image/jpeg'];
-		$this->objectFetcher->method('fetchObject')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObject')
 			->with('clips', 'one')
 			->willReturn($this->objectWith('one', [
 				'promo' => ['url' => 'https://youtu.be/old', 'poster' => $existingPoster],
@@ -630,7 +631,7 @@ final class ObjectToolsTest extends TestCase
 			]));
 
 		$existingPoster = ['name' => 'poster.jpg', 'size' => 12345, 'mime' => 'image/jpeg'];
-		$this->objectFetcher->method('fetchObject')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObject')
 			->with('clips', 'one')
 			->willReturn($this->objectWith('one', [
 				'promo' => ['url' => 'https://youtu.be/old', 'poster' => $existingPoster],
@@ -666,7 +667,7 @@ final class ObjectToolsTest extends TestCase
 			]));
 
 		$existingPoster = ['name' => 'poster.jpg', 'size' => 12345, 'mime' => 'image/jpeg'];
-		$this->objectFetcher->method('fetchObject')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObject')
 			->with('clips', 'one')
 			->willReturn($this->objectWith('one', [
 				'promo' => ['url' => 'https://youtu.be/old', 'poster' => $existingPoster],
@@ -695,7 +696,7 @@ final class ObjectToolsTest extends TestCase
 			]));
 
 		$existingPoster = ['name' => 'poster.jpg', 'size' => 12345, 'mime' => 'image/jpeg'];
-		$this->objectFetcher->method('fetchObject')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObject')
 			->with('clips', 'one')
 			->willReturn($this->objectWith('one', [
 				'promo' => ['url' => 'https://youtu.be/old', 'poster' => $existingPoster],

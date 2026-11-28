@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\ImageWorks\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
@@ -13,14 +14,14 @@ use TotalCMS\Support\Config;
 class ImageCacheServiceTest extends TestCase
 {
 	private ImageCacheService $service;
-	private MockObject $mockConfig;
-	private MockObject $mockCacheManager;
+	private Stub $mockConfig;
+	private Stub $mockCacheManager;
 	private string $testDataDir;
 
 	protected function setUp(): void
 	{
-		$this->mockConfig       = $this->createMock(Config::class);
-		$this->mockCacheManager = $this->createMock(CacheManager::class);
+		$this->mockConfig       = $this->createStub(Config::class);
+		$this->mockCacheManager = $this->createStub(CacheManager::class);
 
 		// Create a temporary directory for testing
 		$this->testDataDir = sys_get_temp_dir() . '/totalcms-test-' . uniqid();
@@ -146,8 +147,8 @@ class ImageCacheServiceTest extends TestCase
 	public function testConstructorAcceptsConfig(): void
 	{
 		// Test that constructor properly accepts Config and CacheManager dependencies
-		$config       = $this->createMock(Config::class);
-		$cacheManager = $this->createMock(CacheManager::class);
+		$config       = $this->createStub(Config::class);
+		$cacheManager = $this->createStub(CacheManager::class);
 		$service      = new ImageCacheService($config, $cacheManager);
 
 		$this->assertInstanceOf(ImageCacheService::class, $service);

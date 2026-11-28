@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Twig\Adapter;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Data\RouteMatch;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
@@ -16,18 +17,18 @@ use TotalCMS\Support\Config;
 final class BuilderTwigAdapterTest extends TestCase
 {
 	private BuilderTwigAdapter $adapter;
-	private MockObject $builderConfig;
+	private Stub $builderConfig;
 	private MockObject $indexReader;
 	private MockObject $orderService;
-	private MockObject $config;
+	private Stub $config;
 	private MockObject $router;
 
 	protected function setUp(): void
 	{
-		$this->builderConfig = $this->createMock(BuilderConfigService::class);
+		$this->builderConfig = $this->createStub(BuilderConfigService::class);
 		$this->indexReader   = $this->createMock(IndexReader::class);
 		$this->orderService  = $this->createMock(BuilderOrderService::class);
-		$this->config        = $this->createMock(Config::class);
+		$this->config        = $this->createStub(Config::class);
 		$this->router        = $this->createMock(PageRouter::class);
 
 		$this->builderConfig->method('getPagesCollectionId')->willReturn('builder-pages');

@@ -7,7 +7,7 @@ use TotalCMS\Support\Version;
 
 function createManifestValidator(): ManifestValidator
 {
-	$editionService = test()->createMock(EditionFeatureService::class);
+	$editionService = test()->createStub(EditionFeatureService::class);
 
 	return new ManifestValidator($editionService);
 }

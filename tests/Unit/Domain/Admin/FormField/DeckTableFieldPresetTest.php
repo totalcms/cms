@@ -16,10 +16,10 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 describe('DeckTableField preset resolution', function (): void {
 	beforeEach(function (): void {
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$this->metaResolver  = $this->createMock(PropertyMetaResolver::class);
 
-		$this->form             = $this->createMock(TotalForm::class);
+		$this->form             = $this->createStub(TotalForm::class);
 		$this->form->id         = 'post-1';
 		$this->form->collection = 'blog';
 		$this->form->api        = '/api';
@@ -171,12 +171,12 @@ describe('DeckTableField preset resolution', function (): void {
  */
 describe('DeckTableField nested path for upload cells', function (): void {
 	beforeEach(function (): void {
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$this->metaResolver  = $this->createMock(PropertyMetaResolver::class);
 		$this->metaResolver->method('resolvePreset')->willReturn([]);
 		$this->metaResolver->method('resolveTypePreset')->willReturn([]);
 
-		$this->form             = $this->createMock(TotalForm::class);
+		$this->form             = $this->createStub(TotalForm::class);
 		$this->form->id         = 'post-1';
 		$this->form->collection = 'blog';
 		$this->form->api        = '/api';

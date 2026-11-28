@@ -29,15 +29,15 @@ final class JumpStartExportStripsSensitiveFieldsTest extends TestCase
 {
 	private function makeExporter(SchemaFetcher $schemaFetcher, ObjectFetcher $objectFetcher, CollectionLister $collectionLister, IndexReader $indexReader): JumpStartExporter
 	{
-		$schemaLister    = $this->createMock(SchemaLister::class);
-		$templateLister  = $this->createMock(TemplateLister::class);
-		$templateFetcher = $this->createMock(TemplateFetcher::class);
-		$cacheManager    = $this->createMock(CacheManager::class);
-		$loggerFactory   = $this->createMock(LoggerFactory::class);
+		$schemaLister    = $this->createStub(SchemaLister::class);
+		$templateLister  = $this->createStub(TemplateLister::class);
+		$templateFetcher = $this->createStub(TemplateFetcher::class);
+		$cacheManager    = $this->createStub(CacheManager::class);
+		$loggerFactory   = $this->createStub(LoggerFactory::class);
 
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(
-			$this->createMock(LoggerInterface::class)
+			$this->createStub(LoggerInterface::class)
 		);
 
 		$schemaLister->method('listCustomSchemas')->willReturn([]);
@@ -53,7 +53,7 @@ final class JumpStartExportStripsSensitiveFieldsTest extends TestCase
 			$templateFetcher,
 			new JumpStartData(),
 			$cacheManager,
-			$this->createMock(BuilderOrderRepository::class),
+			$this->createStub(BuilderOrderRepository::class),
 			$loggerFactory,
 			new AccessGroupExport($this->createStub(AccessGroupLister::class)),
 		);
@@ -65,16 +65,16 @@ final class JumpStartExportStripsSensitiveFieldsTest extends TestCase
 		$collection->id     = 'members';
 		$collection->schema = 'auth';
 
-		$collectionLister = $this->createMock(CollectionLister::class);
+		$collectionLister = $this->createStub(CollectionLister::class);
 		$collectionLister->method('listAllCollections')->willReturn([$collection]);
 
 		$indexReader = $this->createMock(IndexReader::class);
-		$indexReader->method('fetchIndex')->with('members')->willReturn(
+		$indexReader->expects($this->atLeastOnce())->method('fetchIndex')->with('members')->willReturn(
 			new IndexData([['id' => 'user-1']])
 		);
 
 		// Object has email (safe) + password (sensitive) + a secret (sensitive)
-		$objectData     = $this->createMock(ObjectData::class);
+		$objectData     = $this->createStub(ObjectData::class);
 		$objectData->id = 'user-1';
 		$objectData->method('toArray')->willReturn([
 			'id'       => 'user-1',
@@ -85,7 +85,7 @@ final class JumpStartExportStripsSensitiveFieldsTest extends TestCase
 		]);
 
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
-		$objectFetcher->method('fetchObject')->with('members', 'user-1')->willReturn($objectData);
+		$objectFetcher->expects($this->atLeastOnce())->method('fetchObject')->with('members', 'user-1')->willReturn($objectData);
 
 		// Schema: email=email field, password=password field, apikey=secret field, name=text field
 		$schema             = new SchemaData();
@@ -98,7 +98,7 @@ final class JumpStartExportStripsSensitiveFieldsTest extends TestCase
 		];
 
 		$schemaFetcher = $this->createMock(SchemaFetcher::class);
-		$schemaFetcher->method('fetchSchema')->with('auth')->willReturn($schema);
+		$schemaFetcher->expects($this->atLeastOnce())->method('fetchSchema')->with('auth')->willReturn($schema);
 
 		$exporter = $this->makeExporter($schemaFetcher, $objectFetcher, $collectionLister, $indexReader);
 		$result   = $exporter->exportCurrentData();
@@ -127,15 +127,15 @@ final class JumpStartExportStripsSensitiveFieldsTest extends TestCase
 		$collection->id     = 'members';
 		$collection->schema = 'auth';
 
-		$collectionLister = $this->createMock(CollectionLister::class);
+		$collectionLister = $this->createStub(CollectionLister::class);
 		$collectionLister->method('listAllCollections')->willReturn([$collection]);
 
 		$indexReader = $this->createMock(IndexReader::class);
-		$indexReader->method('fetchIndex')->with('members')->willReturn(
+		$indexReader->expects($this->atLeastOnce())->method('fetchIndex')->with('members')->willReturn(
 			new IndexData([['id' => 'user-2']])
 		);
 
-		$objectData     = $this->createMock(ObjectData::class);
+		$objectData     = $this->createStub(ObjectData::class);
 		$objectData->id = 'user-2';
 		$objectData->method('toArray')->willReturn([
 			'id'   => 'user-2',

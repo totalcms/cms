@@ -14,9 +14,9 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 describe('DeckItem label', function (): void {
 	beforeEach(function (): void {
-		$this->form = $this->createMock(TotalForm::class);
-		$this->form->method('getSchemaFetcher')->willReturn($this->createMock(SchemaFetcher::class));
-		$this->form->method('getMetaResolver')->willReturn($this->createMock(PropertyMetaResolver::class));
+		$this->form = $this->createStub(TotalForm::class);
+		$this->form->method('getSchemaFetcher')->willReturn($this->createStub(SchemaFetcher::class));
+		$this->form->method('getMetaResolver')->willReturn($this->createStub(PropertyMetaResolver::class));
 	});
 
 	function deckLabel(TotalForm $form, array $data, string $pattern): string

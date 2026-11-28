@@ -31,7 +31,7 @@ beforeEach(function (): void {
 	$this->setupState = new SetupStateManager($this->session, $config, new SetupStateRepository($config));
 	$this->users      = [];
 
-	$checker = $this->createMock(FirstLoginChecker::class);
+	$checker = $this->createStub(FirstLoginChecker::class);
 	$checker->method('createFirstUser')->willReturnCallback(function (string $email, string $password, string $name): void {
 		if ($this->users !== []) {
 			throw new \DomainException('The first user already exists.');
@@ -42,7 +42,7 @@ beforeEach(function (): void {
 	$container = new Container();
 	$container->set(FirstLoginChecker::class, $checker);
 	$container->set(SetupStateManager::class, $this->setupState);
-	$totalcms = $this->createMock(TotalCMS::class);
+	$totalcms = $this->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn($container);
 
 	$console = new Application();
@@ -126,7 +126,7 @@ test('json output on error', function (): void {
 });
 
 test('the password is not an option', function (): void {
-	$command = new SetupAdminCommand($this->createMock(TotalCMS::class));
+	$command = new SetupAdminCommand($this->createStub(TotalCMS::class));
 
 	expect($command->getDefinition()->hasOption('password'))->toBeFalse();
 });

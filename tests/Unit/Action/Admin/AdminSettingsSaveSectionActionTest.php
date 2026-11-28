@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,22 +21,22 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 	private MockObject $renderer;
 	private MockObject $saver;
 	private MockObject $validator;
-	private MockObject $emailSender;
-	private MockObject $twigRenderer;
-	private MockObject $editionFeatures;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $emailSender;
+	private Stub $twigRenderer;
+	private Stub $editionFeatures;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer        = $this->createMock(JsonRenderer::class);
 		$this->saver           = $this->createMock(SettingsSaver::class);
 		$this->validator       = $this->createMock(SettingsValidator::class);
-		$this->emailSender     = $this->createMock(EmailSender::class);
-		$this->twigRenderer    = $this->createMock(TwigRenderer::class);
-		$this->editionFeatures = $this->createMock(EditionFeatureService::class);
-		$this->request         = $this->createMock(ServerRequestInterface::class);
-		$this->response        = $this->createMock(ResponseInterface::class);
+		$this->emailSender     = $this->createStub(EmailSender::class);
+		$this->twigRenderer    = $this->createStub(TwigRenderer::class);
+		$this->editionFeatures = $this->createStub(EditionFeatureService::class);
+		$this->request         = $this->createStub(ServerRequestInterface::class);
+		$this->response        = $this->createStub(ResponseInterface::class);
 
 		$this->action = new AdminSettingsSaveSectionAction(
 			$this->renderer,
@@ -63,7 +64,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 			->method('saveSection')
 			->with($section, $formData);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -92,7 +93,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 
 		$this->saver->expects($this->never())->method('saveSection');
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -126,7 +127,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 			->method('saveSection')
 			->with($section, $expectedData);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		($this->action)($this->request, $this->response, ['section' => $section]);
@@ -141,7 +142,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -165,7 +166,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		$result = ($this->action)($this->request, $this->response, []);
@@ -180,7 +181,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 		$this->validator->method('isValidSection')->willReturn(true);
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -199,7 +200,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 		$this->validator->method('isValidSection')->willReturn(true);
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -222,7 +223,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 			->method('saveSection')
 			->with($section, []);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		$result = ($this->action)($this->request, $this->response, ['section' => $section]);
@@ -251,7 +252,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 			->method('saveSection')
 			->with($section, $expectedData);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		($this->action)($this->request, $this->response, ['section' => $section]);
@@ -272,7 +273,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 				$this->equalTo($formData)
 			);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		($this->action)($this->request, $this->response, ['section' => $section]);
@@ -291,7 +292,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 
 		$this->saver->expects($this->never())->method('saveSection');
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		($this->action)($this->request, $this->response, ['section' => $section]);
@@ -304,7 +305,7 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 		$this->validator->method('isValidSection')->willReturn(true);
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		$result = ($this->action)($this->request, $this->response, ['section' => $section]);

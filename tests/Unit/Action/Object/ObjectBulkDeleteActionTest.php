@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Object;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,16 +16,16 @@ final class ObjectBulkDeleteActionTest extends TestCase
 {
 	private MockObject $bulk;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 	private ObjectBulkDeleteAction $action;
 
 	protected function setUp(): void
 	{
 		$this->bulk     = $this->createMock(BulkObjectService::class);
 		$this->renderer = $this->createMock(JsonRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 		$this->action   = new ObjectBulkDeleteAction($this->renderer, $this->bulk);
 	}
 

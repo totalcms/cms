@@ -43,7 +43,7 @@ function publicRouteGenerator(string $root, ?RenderSlots $slots = null, array $i
 	];
 	$config->presets = [];
 
-	$fetcher = test()->createMock(PropertyFetcher::class);
+	$fetcher = test()->createStub(PropertyFetcher::class);
 	$fetcher->method('fetchProperty')->willReturn(new ImageData([
 		'name'   => 'photo.jpg',
 		'width'  => PUBLIC_ROUTE_SOURCE_W,
@@ -51,13 +51,13 @@ function publicRouteGenerator(string $root, ?RenderSlots $slots = null, array $i
 		'mime'   => 'image/jpeg',
 	]));
 
-	$meta = test()->createMock(PropertyMetaResolver::class);
+	$meta = test()->createStub(PropertyMetaResolver::class);
 	$meta->method('resolveSettings')->willReturn([]);
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-	$watermarks = test()->createMock(WatermarkFactory::class);
+	$watermarks = test()->createStub(WatermarkFactory::class);
 	$watermarks->method('prepare')->willReturn([]);
 
 	$glide = new GlideFactory($storage, $config, imageFilterRegistry($config), $loggerFactory);

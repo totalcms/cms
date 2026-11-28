@@ -49,7 +49,7 @@ function makeAdapter(string $api = '/api', ?string $base = null, bool $xmlrpcEna
 
 	// assetsBody() emits the translation catalog ahead of the forms feature.
 	$localeProp = $ref->getProperty('locale');
-	$localeProp->setValue($adapter, test()->createMock(LocaleTwigAdapter::class));
+	$localeProp->setValue($adapter, test()->createStub(LocaleTwigAdapter::class));
 
 	// The cart's assets are left out on a site without Commerce, which is what this adapter is.
 	$ref->getProperty('commerce')->setValue($adapter, commerceWithoutTheAddOn());

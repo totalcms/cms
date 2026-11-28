@@ -24,13 +24,13 @@ use TotalCMS\Factory\LoggerFactory;
  */
 describe('CsvImporter extra coverage', function (): void {
 	beforeEach(function (): void {
-		$this->collectionFetcher  = $this->createMock(CollectionFetcher::class);
+		$this->collectionFetcher  = $this->createStub(CollectionFetcher::class);
 		$this->objectFetcher      = $this->createMock(ObjectFetcher::class);
 		$this->objectImporter     = $this->createMock(ObjectImporter::class);
 		$this->jobQueuer          = $this->createMock(JobQueuer::class);
-		$this->logger             = $this->createMock(LoggerInterface::class);
+		$this->logger             = $this->createStub(LoggerInterface::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 
@@ -52,10 +52,10 @@ describe('CsvImporter extra coverage', function (): void {
 	// Helpers bound to $this so they can access protected createMock() safely.
 	beforeEach(function (): void {
 		$this->uploadedFileFrom = function (string $content): UploadedFileInterface {
-			$stream = $this->createMock(StreamInterface::class);
+			$stream = $this->createStub(StreamInterface::class);
 			$stream->method('__toString')->willReturn($content);
 
-			$file = $this->createMock(UploadedFileInterface::class);
+			$file = $this->createStub(UploadedFileInterface::class);
 			$file->method('getStream')->willReturn($stream);
 
 			return $file;
@@ -204,7 +204,7 @@ describe('CsvImporter extra coverage', function (): void {
 
 	test('a failing row does not abort the import — subsequent rows still processed', function (): void {
 		// Build a separate mock so we can override the global `willReturn` stub
-		$failingImporter = $this->createMock(ObjectImporter::class);
+		$failingImporter = $this->createStub(ObjectImporter::class);
 
 		$calls = 0;
 		$failingImporter
@@ -219,7 +219,7 @@ describe('CsvImporter extra coverage', function (): void {
 			});
 
 		// Rebuild the importer with the failing mock
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 		$importer = new CsvImporter(

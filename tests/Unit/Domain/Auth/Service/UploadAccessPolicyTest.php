@@ -24,15 +24,15 @@ final class UploadAccessPolicyTest extends TestCase
 		$collection         = new CollectionData();
 		$collection->id     = 'members';
 		$collection->groups = $groups;
-		$collections        = $this->createMock(CollectionFetcher::class);
+		$collections        = $this->createStub(CollectionFetcher::class);
 		$collections->method('fetchCollection')->willReturn($collection);
 
 		$schema             = new SchemaData();
 		$schema->properties = ['doc' => ['field' => 'file', 'settings' => $settings]];
-		$schemas            = $this->createMock(SchemaFetcher::class);
+		$schemas            = $this->createStub(SchemaFetcher::class);
 		$schemas->method('fetchSchemaForCollection')->willReturn($schema);
 
-		$validator = $this->createMock(UserValidationService::class);
+		$validator = $this->createStub(UserValidationService::class);
 		$validator->method('isSuperAdmin')->willReturn($superAdmin);
 		$validator->method('validateFileAccess')->willReturn($hasAccess);
 

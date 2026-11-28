@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Mailer;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -28,35 +29,35 @@ final class SendEmailActionTest extends TestCase
 	private SendEmailAction $action;
 	private MockObject $emailService;
 	private MockObject $renderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->emailService = $this->createMock(EmailService::class);
 		$this->renderer     = $this->createMock(JsonRenderer::class);
-		$this->request      = $this->createMock(ServerRequestInterface::class);
+		$this->request      = $this->createStub(ServerRequestInterface::class);
 		$this->response     = $this->createMock(ResponseInterface::class);
 
-		$accessManager = $this->createMock(AccessManager::class);
+		$accessManager = $this->createStub(AccessManager::class);
 		$accessManager->method('userData')->willReturn([]);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
-		$apiKeys = $this->createMock(ApiKeyAuthenticator::class);
+		$apiKeys = $this->createStub(ApiKeyAuthenticator::class);
 		$apiKeys->method('hasApiKeyHeader')->willReturn(false);
 		$gate = new BotSubmissionGate(
 			new BotProtection('test-key'),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(ObjectFactory::class),
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(ObjectFactory::class),
+			$this->createStub(ObjectFetcher::class),
 			$apiKeys,
 			null,
 			$loggerFactory,
 		);
 
 		// No template requires bot protection here; SendEmailActionBotProtectionTest covers that.
-		$mailers = $this->createMock(MailerFetcher::class);
+		$mailers = $this->createStub(MailerFetcher::class);
 		$mailers->method('exists')->willReturn(false);
 
 		$this->action = new SendEmailAction($this->emailService, $this->renderer, $accessManager, $gate, $mailers);
@@ -78,7 +79,7 @@ final class SendEmailActionTest extends TestCase
 			->with('welcome-email', ['name' => 'John Doe'])
 			->willReturn($opResult);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with($this->response, $opResult->toArray())
@@ -93,13 +94,13 @@ final class SendEmailActionTest extends TestCase
 	{
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$response400 = $this->createMock(ResponseInterface::class);
+		$response400 = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(400)
 			->willReturn($response400);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -118,10 +119,10 @@ final class SendEmailActionTest extends TestCase
 	{
 		$this->request->method('getParsedBody')->willReturn(['mailerId' => '']);
 
-		$response400 = $this->createMock(ResponseInterface::class);
-		$this->response->method('withStatus')->with(400)->willReturn($response400);
+		$response400 = $this->createStub(ResponseInterface::class);
+		$this->response->expects($this->atLeastOnce())->method('withStatus')->with(400)->willReturn($response400);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		($this->action)($this->request, $this->response);
@@ -187,10 +188,10 @@ final class SendEmailActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($postData);
 
-		$response400 = $this->createMock(ResponseInterface::class);
-		$this->response->method('withStatus')->with(400)->willReturn($response400);
+		$response400 = $this->createStub(ResponseInterface::class);
+		$this->response->expects($this->atLeastOnce())->method('withStatus')->with(400)->willReturn($response400);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with(
@@ -214,13 +215,13 @@ final class SendEmailActionTest extends TestCase
 		$this->emailService->method('sendEmail')
 			->willReturn($opResult);
 
-		$response500 = $this->createMock(ResponseInterface::class);
+		$response500 = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withStatus')
 			->with(500)
 			->willReturn($response500);
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('json')
 			->with($response500, $opResult->toArray())
@@ -266,7 +267,7 @@ final class SendEmailActionTest extends TestCase
 		$this->emailService->method('sendEmail')
 			->willReturn(OperationResult::success('Sent'));
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('json')->willReturn($jsonResponse);
 
 		$result = ($this->action)($this->request, $this->response);

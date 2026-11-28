@@ -30,22 +30,22 @@ final class RenderTwigAdapterFragmentUrlTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$config      = $this->createMock(Config::class);
+		$config      = $this->createStub(Config::class);
 		$config->api = '/tcms';
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(new NullLogger());
 
 		$this->adapter = buildRenderTwigAdapter(
-			$this->createMock(HtmxRenderer::class),
+			$this->createStub(HtmxRenderer::class),
 			$config,
-			$this->createMock(DataTwigAdapter::class),
-			$this->createMock(MediaTwigAdapter::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(SchemaFetcher::class),
-			$this->createMock(GridRenderer::class),
+			$this->createStub(DataTwigAdapter::class),
+			$this->createStub(MediaTwigAdapter::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(SchemaFetcher::class),
+			$this->createStub(GridRenderer::class),
 			$loggerFactory,
 		);
 	}

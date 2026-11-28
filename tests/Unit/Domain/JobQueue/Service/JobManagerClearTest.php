@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\JobQueue\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
@@ -17,13 +18,13 @@ use TotalCMS\Domain\Seo\IndexNow\IndexNowOutbox;
  */
 final class JobManagerClearTest extends TestCase
 {
-	private MockObject $repository;
+	private Stub $repository;
 	private MockObject $outbox;
 	private JobManager $manager;
 
 	protected function setUp(): void
 	{
-		$this->repository = $this->createMock(JobRepository::class);
+		$this->repository = $this->createStub(JobRepository::class);
 		$this->outbox     = $this->createMock(IndexNowOutbox::class);
 		$this->manager    = new JobManager($this->repository, $this->outbox);
 	}
@@ -56,7 +57,7 @@ final class JobManagerClearTest extends TestCase
 
 	public function testTheManagerStillWorksWithoutAnOutbox(): void
 	{
-		$repository = $this->createMock(JobRepository::class);
+		$repository = $this->createStub(JobRepository::class);
 		$repository->method('clearQueue')->willReturn(true);
 
 		$this->assertTrue((new JobManager($repository))->clearQueue());

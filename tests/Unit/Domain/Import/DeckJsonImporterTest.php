@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Import;
 
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
@@ -24,18 +25,18 @@ use TotalCMS\Factory\LoggerFactory;
 final class DeckJsonImporterTest extends TestCase
 {
 	private DeckJsonImporter $importer;
-	private MockObject $objectFetcher;
+	private Stub $objectFetcher;
 	private MockObject $objectUpdater;
-	private MockObject $schemaFetcher;
+	private Stub $schemaFetcher;
 
 	protected function setUp(): void
 	{
-		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher = $this->createStub(ObjectFetcher::class);
 		$this->objectUpdater = $this->createMock(ObjectUpdater::class);
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
 
-		$logger        = $this->createMock(LoggerInterface::class);
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$logger        = $this->createStub(LoggerInterface::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($logger);
 
@@ -47,10 +48,10 @@ final class DeckJsonImporterTest extends TestCase
 
 	public function testImportDictionaryFormat(): void
 	{
-		$deckData       = $this->createMock(DeckData::class);
+		$deckData       = $this->createStub(DeckData::class);
 		$deckData->deck = [];
 
-		$object             = $this->createMock(ObjectData::class);
+		$object             = $this->createStub(ObjectData::class);
 		$object->properties = new Collection(['items' => $deckData]);
 		$object->method('toArray')->willReturn(['id' => 'obj-1', 'items' => []]);
 
@@ -69,10 +70,10 @@ final class DeckJsonImporterTest extends TestCase
 
 	public function testImportArrayFormat(): void
 	{
-		$deckData       = $this->createMock(DeckData::class);
+		$deckData       = $this->createStub(DeckData::class);
 		$deckData->deck = [];
 
-		$object             = $this->createMock(ObjectData::class);
+		$object             = $this->createStub(ObjectData::class);
 		$object->properties = new Collection(['items' => $deckData]);
 		$object->method('toArray')->willReturn(['id' => 'obj-1', 'items' => []]);
 
@@ -91,10 +92,10 @@ final class DeckJsonImporterTest extends TestCase
 
 	public function testSkipsExistingItemsWithoutUpdateFlag(): void
 	{
-		$deckData       = $this->createMock(DeckData::class);
+		$deckData       = $this->createStub(DeckData::class);
 		$deckData->deck = ['item_a' => ['id' => 'item_a', 'name' => 'Existing']];
 
-		$object             = $this->createMock(ObjectData::class);
+		$object             = $this->createStub(ObjectData::class);
 		$object->properties = new Collection(['items' => $deckData]);
 		$object->method('toArray')->willReturn(['id' => 'obj-1', 'items' => $deckData->deck]);
 
@@ -114,10 +115,10 @@ final class DeckJsonImporterTest extends TestCase
 
 	public function testUpdatesExistingItemsWithUpdateFlag(): void
 	{
-		$deckData       = $this->createMock(DeckData::class);
+		$deckData       = $this->createStub(DeckData::class);
 		$deckData->deck = ['item_a' => ['id' => 'item_a', 'name' => 'Old']];
 
-		$object             = $this->createMock(ObjectData::class);
+		$object             = $this->createStub(ObjectData::class);
 		$object->properties = new Collection(['items' => $deckData]);
 		$object->method('toArray')->willReturn(['id' => 'obj-1', 'items' => $deckData->deck]);
 
@@ -135,10 +136,10 @@ final class DeckJsonImporterTest extends TestCase
 
 	public function testReturnsZeroForEmptyData(): void
 	{
-		$deckData       = $this->createMock(DeckData::class);
+		$deckData       = $this->createStub(DeckData::class);
 		$deckData->deck = [];
 
-		$object             = $this->createMock(ObjectData::class);
+		$object             = $this->createStub(ObjectData::class);
 		$object->properties = new Collection(['items' => $deckData]);
 
 		$this->objectFetcher->method('fetchObject')->willReturn($object);
@@ -151,7 +152,7 @@ final class DeckJsonImporterTest extends TestCase
 
 	public function testThrowsForNonDeckProperty(): void
 	{
-		$object             = $this->createMock(ObjectData::class);
+		$object             = $this->createStub(ObjectData::class);
 		$object->properties = new Collection(['title' => 'not a deck']);
 
 		$this->objectFetcher->method('fetchObject')->willReturn($object);
@@ -164,10 +165,10 @@ final class DeckJsonImporterTest extends TestCase
 
 	public function testThrowsForInvalidJson(): void
 	{
-		$deckData       = $this->createMock(DeckData::class);
+		$deckData       = $this->createStub(DeckData::class);
 		$deckData->deck = [];
 
-		$object             = $this->createMock(ObjectData::class);
+		$object             = $this->createStub(ObjectData::class);
 		$object->properties = new Collection(['items' => $deckData]);
 
 		$this->objectFetcher->method('fetchObject')->willReturn($object);
@@ -180,10 +181,10 @@ final class DeckJsonImporterTest extends TestCase
 
 	private function createFile(string $content): UploadedFileInterface
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('__toString')->willReturn($content);
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getStream')->willReturn($stream);
 
 		return $file;

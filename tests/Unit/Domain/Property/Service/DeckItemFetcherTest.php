@@ -14,7 +14,7 @@ use TotalCMS\Domain\Property\Service\DeckItemFetcher;
  */
 describe('DeckItemFetcher', function (): void {
 	beforeEach(function (): void {
-		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher = $this->createStub(ObjectFetcher::class);
 		$this->fetcher       = new DeckItemFetcher($this->objectFetcher);
 	});
 

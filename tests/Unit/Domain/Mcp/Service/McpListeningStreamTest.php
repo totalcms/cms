@@ -23,7 +23,7 @@ final class McpListeningStreamTest extends TestCase
 	/** A CacheManager double backed by an array, so the counter is observable. */
 	private function cache(array &$store): CacheManager
 	{
-		$cache = $this->createMock(CacheManager::class);
+		$cache = $this->createStub(CacheManager::class);
 		$cache->method('getData')->willReturnCallback(static function (string $key) use (&$store): mixed {
 			return $store[$key] ?? null;
 		});

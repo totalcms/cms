@@ -31,7 +31,7 @@ final class IndexQueryActionTest extends TestCase
 	{
 		$captured = ['', [], null];
 
-		$service = $this->createMock(IndexQueryService::class);
+		$service = $this->createStub(IndexQueryService::class);
 		$service->method('query')->willReturnCallback(
 			function (string $collection, array $params, ?ReadScope $scope = null) use (&$captured): QueryResult {
 				$captured = [$collection, $params, $scope];
@@ -40,19 +40,19 @@ final class IndexQueryActionTest extends TestCase
 			},
 		);
 
-		$renderer = $this->createMock(QueryActionRenderer::class);
-		$renderer->method('render')->willReturn($this->createMock(ResponseInterface::class));
+		$renderer = $this->createStub(QueryActionRenderer::class);
+		$renderer->method('render')->willReturn($this->createStub(ResponseInterface::class));
 
 		$config      = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->api = '';
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getQueryParams')->willReturn($params);
 		$request->method('getAttribute')->willReturnCallback(
 			static fn (string $name, $default = null) => $name === 'readScope' ? $scope : $default,
 		);
 
-		(new IndexQueryAction($service, $renderer, $config))($request, $this->createMock(ResponseInterface::class), ['collection' => 'showcase']);
+		(new IndexQueryAction($service, $renderer, $config))($request, $this->createStub(ResponseInterface::class), ['collection' => 'showcase']);
 
 		return $captured;
 	}

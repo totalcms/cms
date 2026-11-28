@@ -14,21 +14,21 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
-	$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
+	$this->collectionFetcher = $this->createStub(CollectionFetcher::class);
 	$this->collectionFetcher->method('collectionExists')->willReturnCallback(
 		fn (string $id): bool => $id === 'blog'
 	);
 	$this->totalcms->method('collectionFetcher')->willReturn($this->collectionFetcher);
 
-	$this->objectFetcher = $this->createMock(ObjectFetcher::class);
+	$this->objectFetcher = $this->createStub(ObjectFetcher::class);
 	$this->objectFetcher->method('existsObject')->willReturnCallback(
 		fn (string $collection, string $id): bool => $id === 'taken'
 	);
 	$this->totalcms->method('objectFetcher')->willReturn($this->objectFetcher);
 
-	$this->objectSaver = $this->createMock(ObjectSaver::class);
+	$this->objectSaver = $this->createStub(ObjectSaver::class);
 	$this->objectSaver->method('saveObject')->willReturnCallback(
 		// ObjectData wants PropertyData values; an empty property set keeps the
 		// mock honest enough for toArray() while exercising the command path.
@@ -104,9 +104,9 @@ describe('object:create', function (): void {
 	});
 
 	it('surfaces saver failures as command errors', function (): void {
-		$saver = $this->createMock(ObjectSaver::class);
+		$saver = $this->createStub(ObjectSaver::class);
 		$saver->method('saveObject')->willThrowException(new \DomainException('Schema Validation Failed.'));
-		$totalcms = $this->createMock(TotalCMS::class);
+		$totalcms = $this->createStub(TotalCMS::class);
 		$totalcms->method('collectionFetcher')->willReturn($this->collectionFetcher);
 		$totalcms->method('objectFetcher')->willReturn($this->objectFetcher);
 		$totalcms->method('objectSaver')->willReturn($saver);

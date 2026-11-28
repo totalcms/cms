@@ -26,14 +26,14 @@ function makeImpersonationService(array $session, callable $configure, array $co
 {
 	$sess      = new InMemorySession($session);
 	$login     = test()->createMock(SessionLogin::class);
-	$users     = test()->createMock(UserValidationService::class);
-	$fetch     = test()->createMock(ObjectFetcher::class);
+	$users     = test()->createStub(UserValidationService::class);
+	$fetch     = test()->createStub(ObjectFetcher::class);
 	$cfg       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$cfg->auth = ['collection' => 'auth', 'publicRegistration' => ['members']];
-	$lf        = test()->createMock(LoggerFactory::class);
+	$lf        = test()->createStub(LoggerFactory::class);
 	$lf->method('channelLogger')->willReturn(new NullLogger());
 
-	$fetcher = test()->createMock(CollectionFetcher::class);
+	$fetcher = test()->createStub(CollectionFetcher::class);
 	$fetcher->method('fetchCollection')->willReturnCallback(static function (string $id) use ($collections): CollectionData {
 		foreach ($collections as $collection) {
 			if ($collection->id === $id) {

@@ -56,7 +56,7 @@ describe('CollectionForm registration fields', function (): void {
 			return $schema;
 		});
 
-		$collectionFetcher = $this->createMock(CollectionFetcher::class);
+		$collectionFetcher = $this->createStub(CollectionFetcher::class);
 		if ($collection !== null) {
 			$data = new CollectionData();
 			foreach ($collection as $key => $value) {

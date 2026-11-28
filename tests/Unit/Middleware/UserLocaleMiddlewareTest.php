@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Middleware;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,16 +16,16 @@ use TotalCMS\Middleware\UserLocaleMiddleware;
 
 final class UserLocaleMiddlewareTest extends TestCase
 {
-	private MockObject $accessManager;
+	private Stub $accessManager;
 	private MockObject $translationService;
-	private MockObject $handler;
+	private Stub $handler;
 	private UserLocaleMiddleware $middleware;
 
 	protected function setUp(): void
 	{
-		$this->accessManager      = $this->createMock(AccessManager::class);
+		$this->accessManager      = $this->createStub(AccessManager::class);
 		$this->translationService = $this->createMock(TranslationService::class);
-		$this->handler            = $this->createMock(RequestHandlerInterface::class);
+		$this->handler            = $this->createStub(RequestHandlerInterface::class);
 
 		$this->middleware = new UserLocaleMiddleware($this->accessManager, $this->translationService);
 	}
@@ -34,8 +35,8 @@ final class UserLocaleMiddlewareTest extends TestCase
 	{
 		$this->accessManager->method('userData')->willReturn($userData);
 
-		$request  = $this->createMock(ServerRequestInterface::class);
-		$expected = $this->createMock(ResponseInterface::class);
+		$request  = $this->createStub(ServerRequestInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($expected);
 
 		$result = $this->middleware->process($request, $this->handler);

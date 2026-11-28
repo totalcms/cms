@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Property\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -25,7 +26,7 @@ class FileSaverTest extends TestCase
 	private MockObject $mockObjectSaver;
 	private MockObject $mockObjectPatcher;
 	private MockObject $mockObjectFetcher;
-	private MockObject $mockLoggerFactory;
+	private Stub $mockLoggerFactory;
 
 	protected function setUp(): void
 	{
@@ -34,7 +35,7 @@ class FileSaverTest extends TestCase
 		$this->mockObjectSaver   = $this->createMock(ObjectSaver::class);
 		$this->mockObjectPatcher = $this->createMock(ObjectPatcher::class);
 		$this->mockObjectFetcher = $this->createMock(ObjectFetcher::class);
-		$this->mockLoggerFactory = $this->createMock(LoggerFactory::class);
+		$this->mockLoggerFactory = $this->createStub(LoggerFactory::class);
 
 		$this->fileSaver = new FileSaver(
 			$this->mockStorage,
@@ -43,7 +44,7 @@ class FileSaverTest extends TestCase
 			$this->mockObjectPatcher,
 			$this->mockObjectFetcher,
 			$this->mockLoggerFactory,
-			$this->createMock(Config::class),
+			$this->createStub(Config::class),
 		);
 	}
 

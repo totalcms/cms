@@ -16,8 +16,8 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 describe('DeckField', function (): void {
 	beforeEach(function (): void {
-		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
-		$this->metaResolver  = $this->createMock(PropertyMetaResolver::class);
+		$this->schemaFetcher = $this->createStub(SchemaFetcher::class);
+		$this->metaResolver  = $this->createStub(PropertyMetaResolver::class);
 		$this->metaResolver->method('resolvePreset')->willReturnArgument(0);
 		$this->metaResolver->method('resolveTypePreset')->willReturn([]);
 
@@ -31,7 +31,7 @@ describe('DeckField', function (): void {
 		];
 		$this->schemaFetcher->method('fetchSchema')->willReturn($this->deckSchema);
 
-		$this->form             = $this->createMock(TotalForm::class);
+		$this->form             = $this->createStub(TotalForm::class);
 		$this->form->id         = 'post-1';
 		$this->form->collection = 'blog';
 		$this->form->api        = '/api';

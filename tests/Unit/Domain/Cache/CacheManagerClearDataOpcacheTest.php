@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Cache;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Cache\CacheManager;
@@ -29,18 +30,18 @@ use TotalCMS\Support\Config;
 final class CacheManagerClearDataOpcacheTest extends TestCase
 {
 	private MockObject $opcacheService;
-	private MockObject $filesystemService;
+	private Stub $filesystemService;
 	private CacheManager $cacheManager;
 
 	protected function setUp(): void
 	{
-		$this->filesystemService = $this->createMock(FilesystemService::class);
+		$this->filesystemService = $this->createStub(FilesystemService::class);
 		$this->opcacheService    = $this->createMock(OPcacheService::class);
-		$redis                   = $this->createMock(RedisService::class);
-		$memcached               = $this->createMock(MemcachedService::class);
-		$apcu                    = $this->createMock(APCuService::class);
-		$config                  = $this->createMock(Config::class);
-		$loggerFactory           = $this->createMock(LoggerFactory::class);
+		$redis                   = $this->createStub(RedisService::class);
+		$memcached               = $this->createStub(MemcachedService::class);
+		$apcu                    = $this->createStub(APCuService::class);
+		$config                  = $this->createStub(Config::class);
+		$loggerFactory           = $this->createStub(LoggerFactory::class);
 
 		$config->domain = 'test.example.com';
 
@@ -53,7 +54,7 @@ final class CacheManagerClearDataOpcacheTest extends TestCase
 		$apcu->method('isAvailable')->willReturn(false);
 
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
-		$loggerFactory->method('createLogger')->willReturn($this->createMock(LoggerInterface::class));
+		$loggerFactory->method('createLogger')->willReturn($this->createStub(LoggerInterface::class));
 
 		$this->cacheManager = new CacheManager(
 			$this->filesystemService,
@@ -61,10 +62,10 @@ final class CacheManagerClearDataOpcacheTest extends TestCase
 			$redis,
 			$memcached,
 			$apcu,
-			$this->createMock(WatermarkCleanupService::class),
-			$this->createMock(DevModeManager::class),
-			$this->createMock(CacheInvalidationSignal::class),
-			new EventDispatcher($this->createMock(LoggerInterface::class)),
+			$this->createStub(WatermarkCleanupService::class),
+			$this->createStub(DevModeManager::class),
+			$this->createStub(CacheInvalidationSignal::class),
+			new EventDispatcher($this->createStub(LoggerInterface::class)),
 			$config,
 			$loggerFactory,
 		);

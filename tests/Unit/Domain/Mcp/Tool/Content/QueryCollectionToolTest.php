@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Content;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Data\ReadScope;
 use TotalCMS\Domain\Auth\Service\ActorContext;
@@ -27,7 +28,7 @@ use TotalCMS\Domain\Twig\Markdown\TiptapToMarkdownConverter;
 final class QueryCollectionToolTest extends TestCase
 {
 	private MockObject $indexQuery;
-	private MockObject $collections;
+	private Stub $collections;
 	private MockObject $urls;
 	private MockObject $resolver;
 	private PersonaContext $persona;
@@ -36,7 +37,7 @@ final class QueryCollectionToolTest extends TestCase
 	protected function setUp(): void
 	{
 		$this->indexQuery  = $this->createMock(IndexQueryService::class);
-		$this->collections = $this->createMock(CollectionFetcher::class);
+		$this->collections = $this->createStub(CollectionFetcher::class);
 		$this->urls        = $this->createMock(ObjectUrlBuilder::class);
 		$this->resolver    = $this->createMock(McpSchemaResolver::class);
 		// PersonaContext's constructor deps (Task 10b) are unused by this
@@ -92,7 +93,7 @@ final class QueryCollectionToolTest extends TestCase
 
 	public function testDescriptionBuilderComposesBaseTextWithResolverCatalog(): void
 	{
-		$this->resolver->method('renderCatalog')
+		$this->resolver->expects($this->atLeastOnce())->method('renderCatalog')
 			->with(McpPersona::PUBLIC_, McpSchemaResolver::DEFAULT_CATALOG_CAP)
 			->willReturn("Available collections and filterable fields:\n- blog — title (text)");
 
@@ -252,7 +253,7 @@ final class QueryCollectionToolTest extends TestCase
 		$item = ['id' => 'hello', 'title' => 'Hello'];
 		$this->indexQuery->method('query')
 			->willReturn(new QueryResult(items: [$item], total: 1, limit: 10, offset: 0));
-		$this->urls->method('buildUrl')->with($blog, $item)->willReturn('/blog/hello');
+		$this->urls->expects($this->atLeastOnce())->method('buildUrl')->with($blog, $item)->willReturn('/blog/hello');
 
 		$result = $this->tool->handler(collection: 'blog');
 

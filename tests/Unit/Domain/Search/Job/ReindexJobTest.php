@@ -23,7 +23,7 @@ final class ReindexJobTest extends TestCase
 	{
 		$job = new ReindexJob(
 			new SearchProviderRegistry(),
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(ObjectFetcher::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'text']),
 		);
@@ -38,7 +38,7 @@ final class ReindexJobTest extends TestCase
 	{
 		$job = new ReindexJob(
 			new SearchProviderRegistry(),
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(ObjectFetcher::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia']),
 		);
@@ -66,9 +66,9 @@ final class ReindexJobTest extends TestCase
 		$registry = new SearchProviderRegistry();
 		$registry->register($provider);
 
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturn(true);
-		$objData = $this->createMock(ObjectData::class);
+		$objData = $this->createStub(ObjectData::class);
 		$objData->method('toArray')->willReturn(['id' => 'post-1', 'title' => 'X']);
 		$fetcher->method('fetchObject')->willReturn($objData);
 
@@ -101,7 +101,7 @@ final class ReindexJobTest extends TestCase
 		$registry = new SearchProviderRegistry();
 		$registry->register($provider);
 
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturn(false);
 
 		$job = new ReindexJob(
@@ -132,7 +132,7 @@ final class ReindexJobTest extends TestCase
 
 		$job = new ReindexJob(
 			$registry,
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(ObjectFetcher::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia'])
 		);
@@ -151,9 +151,9 @@ final class ReindexJobTest extends TestCase
 		$registry = new SearchProviderRegistry();
 		$registry->register($provider);
 
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturn(true);
-		$objData = $this->createMock(ObjectData::class);
+		$objData = $this->createStub(ObjectData::class);
 		$objData->method('toArray')->willReturn(['id' => 'post-1']);
 		$fetcher->method('fetchObject')->willReturn($objData);
 

@@ -12,7 +12,7 @@ use TotalCMS\Domain\Session\SessionKeys;
  */
 function makeFragmentCache(array &$store, bool $authed = false, bool $disabled = false): FragmentCache
 {
-	$cache = test()->createMock(CacheManager::class);
+	$cache = test()->createStub(CacheManager::class);
 	$cache->method('isCacheDisabled')->willReturn($disabled);
 	$cache->method('applyDomainPrefix')->willReturnCallback(fn (string $k): string => 'dom:' . $k);
 	$cache->method('getData')->willReturnCallback(function (string $k) use (&$store) {
@@ -27,7 +27,7 @@ function makeFragmentCache(array &$store, bool $authed = false, bool $disabled =
 		return true;
 	});
 
-	$session = test()->createMock(SessionInterface::class);
+	$session = test()->createStub(SessionInterface::class);
 	$session->method('get')->willReturnCallback(
 		fn (string $k) => ($authed && $k === SessionKeys::AUTH_USER) ? 'user-1' : null
 	);

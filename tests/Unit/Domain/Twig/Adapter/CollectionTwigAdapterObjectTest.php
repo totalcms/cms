@@ -25,19 +25,19 @@ final class CollectionTwigAdapterObjectTest extends TestCase
 {
 	private function makeAdapter(ObjectFetcher $objectFetcher): CollectionTwigAdapter
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 		return new CollectionTwigAdapter(
-			$this->createMock(Config::class),
-			$this->createMock(CollectionLister::class),
-			$this->createMock(CollectionFetcher::class),
-			$this->createMock(CollectionEditionService::class),
-			$this->createMock(IndexReader::class),
-			$this->createMock(IndexSearcher::class),
+			$this->createStub(Config::class),
+			$this->createStub(CollectionLister::class),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(CollectionEditionService::class),
+			$this->createStub(IndexReader::class),
+			$this->createStub(IndexSearcher::class),
 			$objectFetcher,
-			$this->createMock(ObjectUrlBuilder::class),
-			$this->createMock(TemplateQuery::class),
+			$this->createStub(ObjectUrlBuilder::class),
+			$this->createStub(TemplateQuery::class),
 			$loggerFactory,
 		);
 	}

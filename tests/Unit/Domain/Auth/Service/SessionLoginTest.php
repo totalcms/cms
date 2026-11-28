@@ -14,7 +14,7 @@ final class SessionLoginTest extends TestCase
 {
 	public function testEstablishWritesAllFourSessionKeys(): void
 	{
-		$session = $this->createMock(SessionInterface::class);
+		$session = $this->createStub(SessionInterface::class);
 
 		$captured = [];
 		$session->method('set')
@@ -34,7 +34,7 @@ final class SessionLoginTest extends TestCase
 
 	public function testPersistentFlagPassesThrough(): void
 	{
-		$session  = $this->createMock(SessionInterface::class);
+		$session  = $this->createStub(SessionInterface::class);
 		$captured = [];
 		$session->method('set')
 			->willReturnCallback(static function (string $key, mixed $value) use (&$captured): void {

@@ -25,23 +25,23 @@ use TotalCMS\Support\Config;
 describe('Form AddOnly Security Feature', function (): void {
 	beforeEach(function (): void {
 		// Mock dependencies
-		$this->objectFetcher            = $this->createMock(ObjectFetcher::class);
-		$this->collectionFetcher        = $this->createMock(CollectionFetcher::class);
-		$this->collectionLister         = $this->createMock(CollectionLister::class);
-		$this->indexReader              = $this->createMock(IndexReader::class);
-		$this->indexFilter              = $this->createMock(IndexFilter::class);
-		$this->schemaFetcher            = $this->createMock(SchemaFetcher::class);
-		$this->schemaLister             = $this->createMock(SchemaLister::class);
-		$this->accessGroupLister        = $this->createMock(AccessGroupLister::class);
-		$this->collectionEditionService = $this->createMock(CollectionEditionService::class);
-		$this->editionFeatures          = $this->createMock(EditionFeatureService::class);
-		$this->csrfManager              = $this->createMock(CSRFTokenManager::class);
+		$this->objectFetcher            = $this->createStub(ObjectFetcher::class);
+		$this->collectionFetcher        = $this->createStub(CollectionFetcher::class);
+		$this->collectionLister         = $this->createStub(CollectionLister::class);
+		$this->indexReader              = $this->createStub(IndexReader::class);
+		$this->indexFilter              = $this->createStub(IndexFilter::class);
+		$this->schemaFetcher            = $this->createStub(SchemaFetcher::class);
+		$this->schemaLister             = $this->createStub(SchemaLister::class);
+		$this->accessGroupLister        = $this->createStub(AccessGroupLister::class);
+		$this->collectionEditionService = $this->createStub(CollectionEditionService::class);
+		$this->editionFeatures          = $this->createStub(EditionFeatureService::class);
+		$this->csrfManager              = $this->createStub(CSRFTokenManager::class);
 		$this->config                   = Config::init();
-		$this->metaResolver             = $this->createMock(PropertyMetaResolver::class);
-		$this->dataViewFilter           = $this->createMock(DataViewFilter::class);
+		$this->metaResolver             = $this->createStub(PropertyMetaResolver::class);
+		$this->dataViewFilter           = $this->createStub(DataViewFilter::class);
 
 		// Mock existing object
-		$this->existingObject = $this->createMock(ObjectData::class);
+		$this->existingObject = $this->createStub(ObjectData::class);
 		$this->existingObject->method('toArray')->willReturn(['id' => 'existing-123', 'name' => 'Existing Object']);
 
 		$this->services = formServices([

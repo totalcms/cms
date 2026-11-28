@@ -71,35 +71,35 @@ final class McpServerFactoryTest extends TestCase
 		// for tests since they don't exercise subscription dispatch.
 		// SchemaToolRegistrar is constructed with a mocked CollectionRepository
 		// that returns an empty collection list — no filesystem access needed.
-		$collectionRepoMock = $this->createMock(CollectionRepository::class);
+		$collectionRepoMock = $this->createStub(CollectionRepository::class);
 		$collectionRepoMock->method('listAllCollections')->willReturn([]);
 
 		// SavedQueryToolFactory is final — construct a real one with a no-op
 		// container. It is never called when listAllCollections returns [].
 		$savedQueryFactory = new SavedQueryToolFactory(
-			$this->createMock(ContainerInterface::class),
+			$this->createStub(ContainerInterface::class),
 		);
 		$schemaRegistrar = new SchemaToolRegistrar(
 			$collectionRepoMock,
 			$this->createStub(McpSchemaResolver::class),
 			$savedQueryFactory,
-			$this->createMock(LoggerInterface::class),
+			$this->createStub(LoggerInterface::class),
 		);
 
 		// PromptDiscoveryService with a no-op IndexFilter (no prompts in test context).
-		$indexFilterMock = $this->createMock(IndexFilter::class);
+		$indexFilterMock = $this->createStub(IndexFilter::class);
 		$indexFilterMock->method('fetchFilteredIndex')->willReturn([]);
 		$promptDiscovery = new PromptDiscoveryService(
 			$indexFilterMock,
-			$this->createMock(CollectionRepository::class),
+			$this->createStub(CollectionRepository::class),
 			$this->createStub(McpSchemaResolver::class),
 			new NullLogger(),
 		);
 
-		$promptRenderer  = new PromptRenderer($this->createMock(TwigEngine::class));
+		$promptRenderer  = new PromptRenderer($this->createStub(TwigEngine::class));
 		$promptRegistrar = new PromptRegistrar($promptRenderer);
 
-		$extensionManager = $this->createMock(ExtensionManager::class);
+		$extensionManager = $this->createStub(ExtensionManager::class);
 		$extensionManager->method('getAllMcpPrompts')->willReturn([]);
 
 		return new McpServerFactory(

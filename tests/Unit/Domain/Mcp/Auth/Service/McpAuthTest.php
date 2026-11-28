@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Auth\Service;
 
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
@@ -26,14 +27,14 @@ final class McpAuthTest extends TestCase
 {
 	private MockObject $authenticator;
 	private MockObject $accessControl;
-	private MockObject $accessManager;
+	private Stub $accessManager;
 	private Config $config;
 
 	protected function setUp(): void
 	{
 		$this->authenticator = $this->createMock(ApiKeyAuthenticator::class);
 		$this->accessControl = $this->createMock(AccessControlService::class);
-		$this->accessManager = $this->createMock(AccessManager::class);
+		$this->accessManager = $this->createStub(AccessManager::class);
 
 		// Config can't be createMock'd reliably because its constructor expects
 		// a fully-populated settings array; bypass it.
@@ -48,7 +49,7 @@ final class McpAuthTest extends TestCase
 	 */
 	private function auth(array $denied = []): McpAuth
 	{
-		$editions = $this->createMock(EditionFeatureService::class);
+		$editions = $this->createStub(EditionFeatureService::class);
 		$editions->method('can')->willReturnCallback(
 			static fn (EditionFeature $f): bool => !in_array($f, $denied, true),
 		);
@@ -178,7 +179,7 @@ final class McpAuthTest extends TestCase
 		// include `*` is the operator's admin key.
 		$request = $this->createMock(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
-		$this->authenticator->method('authenticateIgnoringMethod')->with($request)->willReturn($this->makeApiKey());
+		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn($this->makeApiKey());
 
 		$persona = $this->auth()->resolvePersona($request);
 
@@ -247,7 +248,7 @@ final class McpAuthTest extends TestCase
 		// they're functionally identical for the caller.
 		$request = $this->createMock(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
-		$this->authenticator->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
+		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
 
 		$this->expectException(McpAuthException::class);
 		$this->expectExceptionMessage('insufficient permissions for MCP access');
@@ -279,7 +280,7 @@ final class McpAuthTest extends TestCase
 		// fails inside the standard pipeline.
 		$request = $this->createMock(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
-		$this->authenticator->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
+		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
 
 		$this->expectException(McpAuthException::class);
 
@@ -308,7 +309,7 @@ final class McpAuthTest extends TestCase
 	{
 		$request = $this->createMock(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
-		$this->authenticator->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
+		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
 
 		try {
 			$this->auth()->resolvePersona($request);
@@ -324,7 +325,7 @@ final class McpAuthTest extends TestCase
 		$this->config->mcp = ['publicAccess' => false];
 		$request           = $this->createMock(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
-		$this->authenticator->method('authenticateIgnoringMethod')->with($request)->willReturn($this->makeApiKey());
+		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn($this->makeApiKey());
 
 		$persona = $this->auth()->resolvePersona($request);
 
@@ -364,7 +365,7 @@ final class McpAuthTest extends TestCase
 
 	public function testBearerElevatesToAdminForAdminGroupUserWithCmsAdminScope(): void
 	{
-		$this->accessControl->method('isAdmin')->with('joe')->willReturn(true);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('joe')->willReturn(true);
 
 		$persona = $this->auth()->resolvePersona($this->bearerRequest(['cms:admin', 'mcp:tools'], 'joe'));
 
@@ -384,7 +385,7 @@ final class McpAuthTest extends TestCase
 
 	public function testBearerStaysAuthenticatedForNonAdminUserWithCmsAdminScope(): void
 	{
-		$this->accessControl->method('isAdmin')->with('member')->willReturn(false);
+		$this->accessControl->expects($this->atLeastOnce())->method('isAdmin')->with('member')->willReturn(false);
 
 		$persona = $this->auth()->resolvePersona($this->bearerRequest(['cms:admin', 'mcp:tools'], 'member'));
 
@@ -396,7 +397,7 @@ final class McpAuthTest extends TestCase
 		// A valid OAuth token that carries only non-MCP scopes must be rejected
 		// with insufficient_scope — it reached the server but isn't authorised.
 		$request = $this->createMock(ServerRequestInterface::class);
-		$request->method('getAttribute')
+		$request->expects($this->atLeastOnce())->method('getAttribute')
 			->with('oauth_scopes')
 			->willReturn(['cms:read']);
 
@@ -416,7 +417,7 @@ final class McpAuthTest extends TestCase
 		// An empty scopes list from the middleware means the token carries no
 		// scopes at all — should be rejected with insufficient_scope.
 		$request = $this->createMock(ServerRequestInterface::class);
-		$request->method('getAttribute')
+		$request->expects($this->atLeastOnce())->method('getAttribute')
 			->with('oauth_scopes')
 			->willReturn([]);
 
@@ -436,7 +437,7 @@ final class McpAuthTest extends TestCase
 		// When oauth_scopes is null (no Bearer header / middleware didn't run),
 		// McpAuth falls through to the existing API key + public flow unchanged.
 		$request = $this->createMock(ServerRequestInterface::class);
-		$request->method('getAttribute')
+		$request->expects($this->atLeastOnce())->method('getAttribute')
 			->with('oauth_scopes')
 			->willReturn(null);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(false);

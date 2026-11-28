@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Property\Deck;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,14 +18,14 @@ final class DeckItemUpdateActionTest extends TestCase
 	private DeckItemUpdateAction $action;
 	private MockObject $deckItemUpdater;
 	private MockObject $renderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->deckItemUpdater = $this->createMock(DeckItemUpdater::class);
 		$this->renderer        = $this->createMock(JsonRenderer::class);
-		$this->request         = $this->createMock(ServerRequestInterface::class);
+		$this->request         = $this->createStub(ServerRequestInterface::class);
 		$this->response        = $this->createMock(ResponseInterface::class);
 
 		$this->action = new DeckItemUpdateAction($this->renderer, $this->deckItemUpdater);
@@ -43,7 +44,7 @@ final class DeckItemUpdateActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemUpdater->expects($this->once())
 			->method('updateDeckItem')
@@ -76,7 +77,7 @@ final class DeckItemUpdateActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemUpdater->expects($this->once())
 			->method('updateDeckItem')
@@ -104,7 +105,7 @@ final class DeckItemUpdateActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn($data);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemUpdater->expects($this->once())
 			->method('updateDeckItem')
@@ -130,7 +131,7 @@ final class DeckItemUpdateActionTest extends TestCase
 		$this->deckItemUpdater->method('updateDeckItem')
 			->willThrowException(new \InvalidArgumentException('Item not found'));
 
-		$statusResponse = $this->createMock(ResponseInterface::class);
+		$statusResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('json')
@@ -158,7 +159,7 @@ final class DeckItemUpdateActionTest extends TestCase
 
 		$this->request->method('getParsedBody')->willReturn([]);
 
-		$objectData = $this->createMock(ObjectData::class);
+		$objectData = $this->createStub(ObjectData::class);
 
 		$this->deckItemUpdater->method('updateDeckItem')->willReturn($objectData);
 

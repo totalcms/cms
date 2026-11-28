@@ -30,7 +30,7 @@ function makeRegistrationCollections(array $configured = [], string $globalGroup
 	$config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->auth = ['collection' => 'auth', 'publicRegistration' => $configured, 'publicRegistrationGroup' => $globalGroup];
 
-	$fetcher = test()->createMock(CollectionFetcher::class);
+	$fetcher = test()->createStub(CollectionFetcher::class);
 	if ($fetchThrows !== null) {
 		$fetcher->method('fetchCollection')->willThrowException($fetchThrows);
 	} else {

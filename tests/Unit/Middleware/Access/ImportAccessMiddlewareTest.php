@@ -37,19 +37,19 @@ use TotalCMS\Support\Config;
 describe('ImportAccessMiddleware', function (): void {
 	beforeEach(function (): void {
 		$this->accessControl      = $this->createMock(AccessControlService::class);
-		$this->session            = $this->createMock(SessionInterface::class);
-		$this->jsonRenderer       = $this->createMock(JsonRenderer::class);
-		$this->twigRenderer       = $this->createMock(TwigRenderer::class);
-		$this->responseFactory    = $this->createMock(ResponseFactoryInterface::class);
+		$this->session            = $this->createStub(SessionInterface::class);
+		$this->jsonRenderer       = $this->createStub(JsonRenderer::class);
+		$this->twigRenderer       = $this->createStub(TwigRenderer::class);
+		$this->responseFactory    = $this->createStub(ResponseFactoryInterface::class);
 		$this->config             = Config::init();
-		$this->operationDetector  = $this->createMock(OperationDetector::class);
-		$this->loggerFactory      = $this->createMock(LoggerFactory::class);
+		$this->operationDetector  = $this->createStub(OperationDetector::class);
+		$this->loggerFactory      = $this->createStub(LoggerFactory::class);
 		// OAuthActivityLogger is final readonly — construct a real instance
 		// backed by a NullLogger instead of createMock().
 		$this->oauthActivityLogger = new OAuthActivityLogger(new NullLogger());
 
 		$this->handler             = $this->createMock(RequestHandlerInterface::class);
-		$this->passthroughResponse = $this->createMock(ResponseInterface::class);
+		$this->passthroughResponse = $this->createStub(ResponseInterface::class);
 		$this->handler->method('handle')->willReturn($this->passthroughResponse);
 
 		$this->config->auth              = ['enable' => true, 'collection' => 'auth'];
@@ -75,10 +75,10 @@ describe('ImportAccessMiddleware', function (): void {
 		);
 
 		$this->requestFor = function (string $method = 'POST', string $path = '/api/import/totalcms-one'): ServerRequestInterface {
-			$uri = $this->createMock(UriInterface::class);
+			$uri = $this->createStub(UriInterface::class);
 			$uri->method('getPath')->willReturn($path);
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('getUri')->willReturn($uri);
 			$request->method('getMethod')->willReturn($method);
 
@@ -86,10 +86,10 @@ describe('ImportAccessMiddleware', function (): void {
 		};
 
 		$this->bearerRequestFor = function (UserAuthority $authority, string $method = 'POST', string $path = '/api/import/totalcms-one'): ServerRequestInterface {
-			$uri = $this->createMock(UriInterface::class);
+			$uri = $this->createStub(UriInterface::class);
 			$uri->method('getPath')->willReturn($path);
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('getUri')->willReturn($uri);
 			$request->method('getMethod')->willReturn($method);
 			$request->method('getAttribute')->willReturnMap([
@@ -112,7 +112,7 @@ describe('ImportAccessMiddleware', function (): void {
 		$this->session->method('get')->willReturnCallback(
 			static fn (string $key): mixed => $key === SessionKeys::AUTH_USER ? 'viewer-user' : null,
 		);
-		$this->accessControl->method('authorityOf')->with('viewer-user')->willReturn($this->deniedAuthority);
+		$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('viewer-user')->willReturn($this->deniedAuthority);
 
 		$this->handler->expects($this->never())->method('handle');
 		$this->forbiddenResponse->expects($this->once())->method('withStatus')->with(403);
@@ -124,7 +124,7 @@ describe('ImportAccessMiddleware', function (): void {
 		$this->session->method('get')->willReturnCallback(
 			static fn (string $key): mixed => $key === SessionKeys::AUTH_USER ? 'importer' : null,
 		);
-		$this->accessControl->method('authorityOf')->with('importer')->willReturn($this->grantedAuthority);
+		$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('importer')->willReturn($this->grantedAuthority);
 
 		$this->handler->expects($this->once())->method('handle');
 
@@ -135,7 +135,7 @@ describe('ImportAccessMiddleware', function (): void {
 		$this->session->method('get')->willReturnCallback(
 			static fn (string $key): mixed => $key === SessionKeys::AUTH_USER ? 'admin-id' : null,
 		);
-		$this->accessControl->method('authorityOf')->with('admin-id')->willReturn(new UserAuthority(isAdmin: true, groups: []));
+		$this->accessControl->expects($this->atLeastOnce())->method('authorityOf')->with('admin-id')->willReturn(new UserAuthority(isAdmin: true, groups: []));
 
 		$this->handler->expects($this->once())->method('handle');
 

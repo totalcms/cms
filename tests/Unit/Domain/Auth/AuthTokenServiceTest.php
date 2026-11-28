@@ -20,10 +20,10 @@ final class AuthTokenServiceTest extends TestCase
 	{
 		$this->cacheManager = $this->createMock(CacheManager::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn(
-			$this->createMock(LoggerInterface::class)
+			$this->createStub(LoggerInterface::class)
 		);
 
 		$this->service = new AuthTokenService($this->cacheManager, $loggerFactory);
@@ -114,7 +114,7 @@ final class AuthTokenServiceTest extends TestCase
 	{
 		$token = 'tok-abc';
 
-		$this->cacheManager->method('getPasswordResetData')
+		$this->cacheManager->expects($this->atLeastOnce())->method('getPasswordResetData')
 			->with("verify:token:{$token}")
 			->willReturn([
 				'email'      => 'a@b.test',

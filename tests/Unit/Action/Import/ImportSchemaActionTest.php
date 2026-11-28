@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,15 +20,15 @@ final class ImportSchemaActionTest extends TestCase
 	private ImportSchemaAction $action;
 	private MockObject $schemaSaver;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->schemaSaver = $this->createMock(SchemaSaver::class);
 		$this->renderer    = $this->createMock(JsonRenderer::class);
-		$this->request     = $this->createMock(ServerRequestInterface::class);
-		$this->response    = $this->createMock(ResponseInterface::class);
+		$this->request     = $this->createStub(ServerRequestInterface::class);
+		$this->response    = $this->createStub(ResponseInterface::class);
 
 		$this->action = new ImportSchemaAction($this->schemaSaver, $this->renderer);
 	}
@@ -37,16 +38,16 @@ final class ImportSchemaActionTest extends TestCase
 		$schemaArray = ['id' => 'blog', 'name' => 'Blog', 'properties' => []];
 		$jsonContent = json_encode($schemaArray);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn($jsonContent);
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 
 		$this->request->method('getUploadedFiles')->willReturn(['schema' => $file]);
 
-		$schemaData = $this->createMock(SchemaData::class);
+		$schemaData = $this->createStub(SchemaData::class);
 		$schemaData->method('toArray')->willReturn($schemaArray);
 
 		$this->schemaSaver->expects($this->once())
@@ -76,7 +77,7 @@ final class ImportSchemaActionTest extends TestCase
 
 	public function testThrowsExceptionWhenUploadHasError(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_CANT_WRITE);
 
 		$this->request->method('getUploadedFiles')->willReturn(['schema' => $file]);
@@ -89,10 +90,10 @@ final class ImportSchemaActionTest extends TestCase
 
 	public function testThrowsExceptionForInvalidJson(): void
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn('invalid json');
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 
@@ -106,10 +107,10 @@ final class ImportSchemaActionTest extends TestCase
 
 	public function testThrowsExceptionForInvalidSchemaData(): void
 	{
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn('{"invalid": "schema"}');
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 
@@ -129,16 +130,16 @@ final class ImportSchemaActionTest extends TestCase
 		$schemaArray = ['id' => 'product', 'name' => 'Product'];
 		$jsonContent = json_encode($schemaArray);
 
-		$stream = $this->createMock(StreamInterface::class);
+		$stream = $this->createStub(StreamInterface::class);
 		$stream->method('getContents')->willReturn($jsonContent);
 
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 		$file->method('getStream')->willReturn($stream);
 
 		$this->request->method('getUploadedFiles')->willReturn(['schema' => $file]);
 
-		$schemaData = $this->createMock(SchemaData::class);
+		$schemaData = $this->createStub(SchemaData::class);
 		$schemaData->method('toArray')->willReturn($schemaArray);
 
 		$this->schemaSaver->method('saveSchema')->willReturn($schemaData);

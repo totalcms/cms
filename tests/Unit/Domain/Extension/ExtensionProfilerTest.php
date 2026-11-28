@@ -27,7 +27,7 @@ function profCacheWithStore(): array
 {
 	$store = [];
 
-	$mock = test()->createMock(CacheManager::class);
+	$mock = test()->createStub(CacheManager::class);
 	$mock->method('getData')->willReturnCallback(
 		function (string $key) use (&$store): mixed {
 			return $store[$key] ?? null;

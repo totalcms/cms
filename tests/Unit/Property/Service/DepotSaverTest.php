@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Property\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -20,21 +21,21 @@ use TotalCMS\Support\Config;
 
 class DepotSaverTest extends TestCase
 {
-	private MockObject $mockStorage;
-	private MockObject $mockPropFetcher;
-	private MockObject $mockObjectSaver;
-	private MockObject $mockObjectPatcher;
-	private MockObject $mockObjectFetcher;
-	private MockObject $mockLoggerFactory;
+	private Stub $mockStorage;
+	private Stub $mockPropFetcher;
+	private Stub $mockObjectSaver;
+	private Stub $mockObjectPatcher;
+	private Stub $mockObjectFetcher;
+	private Stub $mockLoggerFactory;
 
 	protected function setUp(): void
 	{
-		$this->mockStorage       = $this->createMock(PropertyRepository::class);
-		$this->mockPropFetcher   = $this->createMock(PropertyFetcher::class);
-		$this->mockObjectSaver   = $this->createMock(ObjectSaver::class);
-		$this->mockObjectPatcher = $this->createMock(ObjectPatcher::class);
-		$this->mockObjectFetcher = $this->createMock(ObjectFetcher::class);
-		$this->mockLoggerFactory = $this->createMock(LoggerFactory::class);
+		$this->mockStorage       = $this->createStub(PropertyRepository::class);
+		$this->mockPropFetcher   = $this->createStub(PropertyFetcher::class);
+		$this->mockObjectSaver   = $this->createStub(ObjectSaver::class);
+		$this->mockObjectPatcher = $this->createStub(ObjectPatcher::class);
+		$this->mockObjectFetcher = $this->createStub(ObjectFetcher::class);
+		$this->mockLoggerFactory = $this->createStub(LoggerFactory::class);
 	}
 
 	public function testHasDepotType(): void
@@ -154,7 +155,7 @@ class DepotSaverTest extends TestCase
 			$this->mockObjectPatcher,
 			$this->mockObjectFetcher,
 			$this->mockLoggerFactory,
-			$this->createMock(Config::class),
+			$this->createStub(Config::class),
 		);
 	}
 }

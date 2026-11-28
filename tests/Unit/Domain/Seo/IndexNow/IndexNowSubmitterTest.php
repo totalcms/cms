@@ -32,7 +32,7 @@ final class IndexNowSubmitterTest extends TestCase
 
 	private function submitter(array $settings, int $status = 200, string $body = ''): IndexNowSubmitter
 	{
-		$loader = $this->createMock(SeoSettingsLoader::class);
+		$loader = $this->createStub(SeoSettingsLoader::class);
 		$loader->method('load')->willReturn(SeoSettings::fromArray($settings, 'example.com'));
 
 		$requests = &$this->requests;
@@ -82,7 +82,7 @@ final class IndexNowSubmitterTest extends TestCase
 	 */
 	public function testTheJsonContentTypeReachesTheWire(): void
 	{
-		$loader = $this->createMock(SeoSettingsLoader::class);
+		$loader = $this->createStub(SeoSettingsLoader::class);
 		$loader->method('load')->willReturn(SeoSettings::fromArray(self::ON, 'example.com'));
 
 		$sent  = [];

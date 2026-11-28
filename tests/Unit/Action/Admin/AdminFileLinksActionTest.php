@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -13,21 +14,21 @@ final class AdminFileLinksActionTest extends TestCase
 {
 	private AdminFileLinksAction $action;
 	private MockObject $renderer;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->renderer = $this->createMock(TwigRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
-		$this->response = $this->createMock(ResponseInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
+		$this->response = $this->createStub(ResponseInterface::class);
 
 		$this->action = new AdminFileLinksAction($this->renderer, mediaToolAccessAuthOff());
 	}
 
 	public function testRendersFileLinksTemplate(): void
 	{
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('template')
@@ -41,7 +42,7 @@ final class AdminFileLinksActionTest extends TestCase
 
 	public function testDoesNotRequireUrlData(): void
 	{
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('template')
@@ -59,7 +60,7 @@ final class AdminFileLinksActionTest extends TestCase
 
 	public function testReturnsResponseFromRenderer(): void
 	{
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->method('template')->willReturn($expectedResponse);
 
@@ -70,8 +71,8 @@ final class AdminFileLinksActionTest extends TestCase
 
 	public function testAcceptsRequestParameter(): void
 	{
-		$request          = $this->createMock(ServerRequestInterface::class);
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$request          = $this->createStub(ServerRequestInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->method('template')->willReturn($expectedResponse);
 
@@ -83,8 +84,8 @@ final class AdminFileLinksActionTest extends TestCase
 
 	public function testAcceptsResponseParameter(): void
 	{
-		$response         = $this->createMock(ResponseInterface::class);
-		$expectedResponse = $this->createMock(ResponseInterface::class);
+		$response         = $this->createStub(ResponseInterface::class);
+		$expectedResponse = $this->createStub(ResponseInterface::class);
 
 		$this->renderer->expects($this->once())
 			->method('template')

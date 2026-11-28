@@ -4,6 +4,7 @@ namespace Tests\Unit\Domain\Index\Service;
 
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexReader;
@@ -18,11 +19,11 @@ use TotalCMS\Domain\Query\Service\ObjectSearcher;
 final class IndexSearcherTest extends TestCase
 {
 	private IndexSearcher $searcher;
-	private MockObject $indexReader;
+	private Stub $indexReader;
 
 	protected function setUp(): void
 	{
-		$this->indexReader = $this->createMock(IndexReader::class);
+		$this->indexReader = $this->createStub(IndexReader::class);
 		$this->searcher    = new IndexSearcher($this->indexReader, new ObjectSearcher());
 	}
 

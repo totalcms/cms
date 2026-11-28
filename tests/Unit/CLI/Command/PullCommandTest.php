@@ -13,7 +13,7 @@ use TotalCMS\TotalCMS;
 require_once __DIR__ . '/helpers.php';
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 
 	$this->tmpDir = sys_get_temp_dir() . '/tcms-pull-test-' . uniqid();
 	mkdir($this->tmpDir . '/.system', 0755, true);

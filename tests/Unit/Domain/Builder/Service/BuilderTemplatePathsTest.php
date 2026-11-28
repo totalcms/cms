@@ -44,7 +44,7 @@ final class BuilderTemplatePathsTest extends TestCase
 
 	private function makePaths(string $env = 'prod'): BuilderTemplatePaths
 	{
-		$config          = $this->createMock(Config::class);
+		$config          = $this->createStub(Config::class);
 		$config->env     = $env;
 		$config->root    = $this->projectRoot;
 		$config->datadir = $this->tmpRoot . '/tcms-data';

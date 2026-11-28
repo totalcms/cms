@@ -24,7 +24,7 @@ final class IndexNowKeyActionTest extends TestCase
 	/** @param array<string,mixed> $settings */
 	private function action(array $settings): IndexNowKeyAction
 	{
-		$loader = $this->createMock(SeoSettingsLoader::class);
+		$loader = $this->createStub(SeoSettingsLoader::class);
 		$loader->method('load')->willReturn(SeoSettings::fromArray($settings, 'example.com'));
 
 		return new IndexNowKeyAction($loader);

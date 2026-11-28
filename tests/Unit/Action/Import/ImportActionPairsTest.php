@@ -53,9 +53,9 @@ final class ImportActionPairsTest extends TestCase
 		$importer->expects($this->never())->method('import');
 		$importer->expects($this->never())->method('analyze');
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn(['blog' => '/b', 'image_uploads' => '/i', 'embeds' => '/e']);
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 
 		$renderer = $this->createMock(JsonRenderer::class);
 		$renderer->expects($this->once())->method('json')
@@ -80,13 +80,13 @@ final class ImportActionPairsTest extends TestCase
 	#[DataProvider('deckActions')]
 	public function testADeckImportWithoutObjectAndPropertyIsRejected(string $actionClass, string $importerClass): void
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn(['object' => 'post-1']);
 
-		$action = new $actionClass($this->createMock($importerClass), $this->createMock(JsonRenderer::class));
+		$action = new $actionClass($this->createStub($importerClass), $this->createStub(JsonRenderer::class));
 
 		$this->expectException(HttpBadRequestException::class);
 		$this->expectExceptionMessage('Object and property are required');
-		$action($request, $this->createMock(ResponseInterface::class), ['collection' => 'blog']);
+		$action($request, $this->createStub(ResponseInterface::class), ['collection' => 'blog']);
 	}
 }

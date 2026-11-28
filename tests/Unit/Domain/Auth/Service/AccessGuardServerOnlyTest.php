@@ -35,24 +35,24 @@ beforeEach(function (): void {
 			'flag'   => ['serverOnly' => false],
 		];
 
-		$schemas = $this->createMock(SchemaFetcher::class);
+		$schemas = $this->createStub(SchemaFetcher::class);
 		$schemas->method('fetchSchemaForCollection')->willReturn($schema);
 
-		$objects = $this->createMock(ObjectFetcher::class);
+		$objects = $this->createStub(ObjectFetcher::class);
 		$objects->method('existsObject')->willReturn($existing !== null);
 		if ($existing !== null) {
-			$object = $this->createMock(ObjectData::class);
+			$object = $this->createStub(ObjectData::class);
 			$object->method('toArray')->willReturn($existing);
 			$objects->method('fetchObject')->willReturn($object);
 		}
 
-		$owners = $this->createMock(OwnerPropertyResolver::class);
+		$owners = $this->createStub(OwnerPropertyResolver::class);
 		$owners->method('resolve')->willReturn('');
 
 		$config       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$config->auth = ['enable' => $authEnabled, 'collection' => 'auth'];
 
-		$loggers = $this->createMock(LoggerFactory::class);
+		$loggers = $this->createStub(LoggerFactory::class);
 		$loggers->method('channelLogger')->willReturn(new NullLogger());
 
 		return new AccessGuard($schemas, $objects, $owners, $config, $loggers);

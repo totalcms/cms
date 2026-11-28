@@ -53,10 +53,10 @@ use TotalCMS\Support\Config;
  */
 describe('CollectionAccessMiddleware owner scoping', function (): void {
 	beforeEach(function (): void {
-		$this->accessControl     = $this->createMock(AccessControlService::class);
-		$this->session           = $this->createMock(SessionInterface::class);
-		$this->operationDetector = $this->createMock(OperationDetector::class);
-		$this->ownerProperties   = $this->createMock(OwnerPropertyResolver::class);
+		$this->accessControl     = $this->createStub(AccessControlService::class);
+		$this->session           = $this->createStub(SessionInterface::class);
+		$this->operationDetector = $this->createStub(OperationDetector::class);
+		$this->ownerProperties   = $this->createStub(OwnerPropertyResolver::class);
 		// The real outsider rule over whatever ownerCollection() a test stubs.
 		$this->ownerProperties->method('isOutsider')->willReturnCallback(function (string $collection, string $actorCollection, string $default): bool {
 			$required = $this->ownerProperties->ownerCollection($collection);
@@ -70,23 +70,23 @@ describe('CollectionAccessMiddleware owner scoping', function (): void {
 		$this->config->env   = 'prod';
 		$this->config->debug = false;
 
-		$responseFactory = $this->createMock(ResponseFactoryInterface::class);
-		$forbidden       = $this->createMock(ResponseInterface::class);
+		$responseFactory = $this->createStub(ResponseFactoryInterface::class);
+		$forbidden       = $this->createStub(ResponseInterface::class);
 		$forbidden->method('withStatus')->willReturnSelf();
 		$responseFactory->method('createResponse')->willReturn($forbidden);
 
-		$jsonRenderer = $this->createMock(JsonRenderer::class);
+		$jsonRenderer = $this->createStub(JsonRenderer::class);
 		$jsonRenderer->method('json')->willReturn($forbidden);
-		$twigRenderer = $this->createMock(TwigRenderer::class);
+		$twigRenderer = $this->createStub(TwigRenderer::class);
 		$twigRenderer->method('template')->willReturn($forbidden);
 
 		$this->forbidden = $forbidden;
-		$this->allowed   = $this->createMock(ResponseInterface::class);
+		$this->allowed   = $this->createStub(ResponseInterface::class);
 
 		// The handler records the request it was handed, so a test can read the
 		// attributes the middleware attached.
 		$this->handled = new \ArrayObject();
-		$this->handler = $this->createMock(RequestHandlerInterface::class);
+		$this->handler = $this->createStub(RequestHandlerInterface::class);
 		$this->handler->method('handle')->willReturnCallback(function (ServerRequestInterface $request): ResponseInterface {
 			$this->handled[] = $request;
 
@@ -104,13 +104,13 @@ describe('CollectionAccessMiddleware owner scoping', function (): void {
 				$this->sink[] = ['level' => $level, 'message' => (string)$message, 'context' => $context];
 			}
 		};
-		$this->loggerFactory = $this->createMock(LoggerFactory::class);
+		$this->loggerFactory = $this->createStub(LoggerFactory::class);
 		$this->loggerFactory->method('channelLogger')->willReturn($this->accessLogger);
 
 		// The guard runs for real over a stubbed schema. Tests that need
 		// protected properties replace the definitions here.
 		$this->schemaProperties = new \ArrayObject(['title' => [], 'owner' => []]);
-		$schemaFetcher          = $this->createMock(SchemaFetcher::class);
+		$schemaFetcher          = $this->createStub(SchemaFetcher::class);
 		$schemaFetcher->method('fetchSchemaForCollection')->willReturnCallback(function (): SchemaData {
 			$schema             = new SchemaData();
 			$schema->id         = 'showcase';
@@ -137,7 +137,7 @@ describe('CollectionAccessMiddleware owner scoping', function (): void {
 		// A routed request. Attributes set with withAttribute() are kept, so the
 		// request the handler receives carries anything the middleware attached.
 		$this->requestFor = function (string $routeName, string $collection, ?string $id = null, string $method = 'GET', array $attributes = []): ServerRequestInterface {
-			$route = $this->createMock(RouteInterface::class);
+			$route = $this->createStub(RouteInterface::class);
 			$route->method('getName')->willReturn($routeName);
 			$route->method('getArgument')->willReturnCallback(
 				static fn (string $name, $default = null) => match ($name) {
@@ -148,14 +148,14 @@ describe('CollectionAccessMiddleware owner scoping', function (): void {
 				},
 			);
 
-			$uri = $this->createMock(UriInterface::class);
+			$uri = $this->createStub(UriInterface::class);
 			$uri->method('getPath')->willReturn('/api/collections/' . $collection . ($id !== null ? '/' . $id : ''));
 
 			$attributes[RouteContext::ROUTE]           = $route;
 			$attributes[RouteContext::ROUTE_PARSER]    = $this->createMock(RouteParserInterface::class);
 			$attributes[RouteContext::ROUTING_RESULTS] = $this->createMock(RoutingResults::class);
 
-			$request = $this->createMock(ServerRequestInterface::class);
+			$request = $this->createStub(ServerRequestInterface::class);
 			$request->method('getUri')->willReturn($uri);
 			$request->method('getMethod')->willReturn($method);
 			$request->method('getParsedBody')->willReturn($attributes['__body'] ?? null);
@@ -194,7 +194,7 @@ describe('CollectionAccessMiddleware owner scoping', function (): void {
 		$this->storedObject = function (?array $data): void {
 			$this->objectFetcher->method('existsObject')->willReturn($data !== null);
 			if ($data !== null) {
-				$object = $this->createMock(ObjectData::class);
+				$object = $this->createStub(ObjectData::class);
 				$object->method('toArray')->willReturn($data);
 				$this->objectFetcher->method('fetchObject')->willReturn($object);
 			}

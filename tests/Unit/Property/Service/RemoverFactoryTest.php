@@ -56,16 +56,16 @@ class RemoverFactoryTest extends TestCase
 		$schema             = new SchemaData();
 		$schema->properties = ['p' => $property];
 
-		$schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$schemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
 		return new RemoverFactory(
-			$this->createMock(PropertyRepository::class),
-			$this->createMock(PropertyFetcher::class),
-			$this->createMock(ObjectPatcher::class),
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(PropertyRepository::class),
+			$this->createStub(PropertyFetcher::class),
+			$this->createStub(ObjectPatcher::class),
+			$this->createStub(ObjectFetcher::class),
 			$schemaFetcher,
-			$this->createMock(FileBackupStore::class),
+			$this->createStub(FileBackupStore::class),
 		);
 	}
 }

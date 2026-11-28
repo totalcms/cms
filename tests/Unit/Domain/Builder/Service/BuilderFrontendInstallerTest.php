@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Builder\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Data\FrontendInstallOptions;
 use TotalCMS\Domain\Builder\Service\BuilderFrontendBuild;
@@ -146,7 +147,7 @@ final class BuilderFrontendInstallerTest extends TestCase
 		$this->assertSame($before, $this->snapshot());
 	}
 
-	/** @dataProvider manifestLocations */
+	#[DataProvider('manifestLocations')]
 	public function testBuildOutputInPublicAssetsIsNotARefusal(string $manifest): void
 	{
 		mkdir(dirname($this->project . '/public/assets/' . $manifest), 0755, true);
@@ -376,7 +377,7 @@ final class BuilderFrontendInstallerTest extends TestCase
 		$this->assertSame(['node -v'], $this->build->commands);
 	}
 
-	/** @dataProvider rejectedNodeVersions */
+	#[DataProvider('rejectedNodeVersions')]
 	public function testUnsupportedNodeInstallsButDoesNotBuild(string $version): void
 	{
 		$this->installer = $this->installerWith(new ScriptedFrontendBuild(
@@ -397,7 +398,7 @@ final class BuilderFrontendInstallerTest extends TestCase
 		return ['18' => ['v18.20.0'], '20.18' => ['v20.18.3'], '21' => ['v21.7.0'], '22.11' => ['v22.11.0']];
 	}
 
-	/** @dataProvider nodeVersions */
+	#[DataProvider('nodeVersions')]
 	public function testSupportedNodeVersions(string $version, bool $supported): void
 	{
 		$this->assertSame($supported, BuilderFrontendBuild::isSupported($version));

@@ -24,7 +24,7 @@ function packagerFixture(array $extraFiles = [], string $version = '1.2.0'): str
 
 function packager(): ExtensionPackager
 {
-	return new ExtensionPackager(new ManifestValidator(test()->createMock(EditionFeatureService::class)));
+	return new ExtensionPackager(new ManifestValidator(test()->createStub(EditionFeatureService::class)));
 }
 
 function zipNames(string $zipPath): array
@@ -124,7 +124,7 @@ describe('ExtensionPackager', function (): void {
 
 	test('round-trips through ExtensionArchive::inspect', function (): void {
 		$dir       = packagerFixture(['src/Foo.php' => '<?php']);
-		$validator = new ManifestValidator(test()->createMock(EditionFeatureService::class));
+		$validator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 
 		$plan = (new ExtensionArchive($validator))->inspect(packager()->package($dir)->zipPath);
 

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Export;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,13 +16,13 @@ final class ExportSchemaActionTest extends TestCase
 {
 	private ExportSchemaAction $action;
 	private MockObject $schemaFetcher;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
-		$this->request       = $this->createMock(ServerRequestInterface::class);
+		$this->request       = $this->createStub(ServerRequestInterface::class);
 		$this->response      = $this->createMock(ResponseInterface::class);
 
 		$this->action = new ExportSchemaAction($this->schemaFetcher);
@@ -117,7 +118,7 @@ final class ExportSchemaActionTest extends TestCase
 
 		$this->response->method('withHeader')->willReturnSelf();
 
-		$responseWithBody = $this->createMock(ResponseInterface::class);
+		$responseWithBody = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withBody')
 			->with($this->isInstanceOf(StreamInterface::class))

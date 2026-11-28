@@ -24,13 +24,13 @@ use TotalCMS\Support\Config;
  */
 describe('AdminNavRegistry', function (): void {
 	beforeEach(function (): void {
-		$translator = $this->createMock(TranslationService::class);
+		$translator = $this->createStub(TranslationService::class);
 		$translator->method('trans')->willReturnCallback(fn (string $key): string => 'T:' . $key);
 
 		$this->config            = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->config->dashboard = [];
 
-		$this->extensions = $this->createMock(ExtensionManager::class);
+		$this->extensions = $this->createStub(ExtensionManager::class);
 		$this->extensions->method('getAllAdminNavItems')->willReturn([]);
 
 		$this->registry = new AdminNavRegistry(
@@ -46,11 +46,11 @@ describe('AdminNavRegistry', function (): void {
 	});
 
 	test('extension items sit between Playground and Utils, where the rail has always put them', function (): void {
-		$extensions = $this->createMock(ExtensionManager::class);
+		$extensions = $this->createStub(ExtensionManager::class);
 		$extensions->method('getAllAdminNavItems')->willReturn([
 			new AdminNavItem(label: 'Hello', url: '/ext/test-vendor/hello', extensionId: 'test-vendor/hello'),
 		]);
-		$translator = $this->createMock(TranslationService::class);
+		$translator = $this->createStub(TranslationService::class);
 		$translator->method('trans')->willReturnArgument(0);
 		$registry = new AdminNavRegistry(
 			(new ReflectionClass(AuthTwigAdapter::class))->newInstanceWithoutConstructor(),
@@ -78,7 +78,7 @@ describe('AdminNavRegistry', function (): void {
 	});
 
 	test('a site with a store has Orders first, above Collections, and a site without has no such entry', function (): void {
-		$translator = $this->createMock(TranslationService::class);
+		$translator = $this->createStub(TranslationService::class);
 		$translator->method('trans')->willReturnArgument(0);
 		$store = new AdminNavRegistry(
 			(new ReflectionClass(AuthTwigAdapter::class))->newInstanceWithoutConstructor(),
@@ -136,14 +136,14 @@ describe('AdminNavRegistry', function (): void {
 	});
 
 	test('lists a Quick Navigation entry for each extension settings page, for admins only', function (bool $admin, int $count): void {
-		$auth = $this->createMock(AuthTwigAdapter::class);
+		$auth = $this->createStub(AuthTwigAdapter::class);
 		$auth->method('isAdmin')->willReturn($admin);
-		$extensions = $this->createMock(ExtensionManager::class);
+		$extensions = $this->createStub(ExtensionManager::class);
 		$extensions->method('listSettingsPages')->willReturn(['totalcms/stock-photos' => 'Stock Photos']);
 		$registry = new AdminNavRegistry(
 			$auth,
 			(new ReflectionClass(EditionTwigAdapter::class))->newInstanceWithoutConstructor(),
-			$this->createMock(TranslationService::class),
+			$this->createStub(TranslationService::class),
 			$this->config,
 			$extensions,
 			(new ReflectionClass(CollectionLister::class))->newInstanceWithoutConstructor(),

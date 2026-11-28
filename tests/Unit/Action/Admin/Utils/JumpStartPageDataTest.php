@@ -15,13 +15,13 @@ final class JumpStartPageDataTest extends TestCase
 {
 	public function testListsCustomSchemasAndAllCollections(): void
 	{
-		$schemas     = $this->createMock(SchemaLister::class);
-		$collections = $this->createMock(CollectionLister::class);
+		$schemas     = $this->createStub(SchemaLister::class);
+		$collections = $this->createStub(CollectionLister::class);
 		$schemas->method('listCustomSchemas')->willReturn(['custom']);
 		$collections->method('listAllCollections')->willReturn([$this->collection('blog', 'Blog')]);
 
 		$data = (new JumpStartPageData($schemas, $collections))
-			->build($this->createMock(ServerRequestInterface::class), 'jumpstart', '');
+			->build($this->createStub(ServerRequestInterface::class), 'jumpstart', '');
 
 		$this->assertSame(['custom'], $data['jumpstartData']['schemas']);
 		$this->assertSame(['blog'], array_map(static fn (CollectionData $c): string => $c->id, $data['jumpstartData']['collections']));
@@ -29,8 +29,8 @@ final class JumpStartPageDataTest extends TestCase
 
 	public function testCollectionsAreSortedByDisplayedNameNotId(): void
 	{
-		$schemas     = $this->createMock(SchemaLister::class);
-		$collections = $this->createMock(CollectionLister::class);
+		$schemas     = $this->createStub(SchemaLister::class);
+		$collections = $this->createStub(CollectionLister::class);
 		$schemas->method('listCustomSchemas')->willReturn([]);
 		// The lister returns id order; the picker shows names, so it must
 		// not come out as [Zebra, Apples, mid].
@@ -41,7 +41,7 @@ final class JumpStartPageDataTest extends TestCase
 		]);
 
 		$data = (new JumpStartPageData($schemas, $collections))
-			->build($this->createMock(ServerRequestInterface::class), 'jumpstart', '');
+			->build($this->createStub(ServerRequestInterface::class), 'jumpstart', '');
 
 		$this->assertSame(
 			['Apples', 'mid', 'Zebra'],

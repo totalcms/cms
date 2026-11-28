@@ -79,7 +79,7 @@ final class IndexReaderTest extends TestCase
 		$storage = $this->createMock(IndexRepository::class);
 		$storage->expects($this->once())->method('find')->with('orders', $query)->willReturn($result);
 
-		$reader = new IndexReader($storage, $this->createMock(IndexBuilder::class));
+		$reader = new IndexReader($storage, $this->createStub(IndexBuilder::class));
 
 		$this->assertSame($result, $reader->find('orders', $query));
 	}

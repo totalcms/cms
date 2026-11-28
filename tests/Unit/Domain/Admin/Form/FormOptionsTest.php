@@ -66,7 +66,7 @@ it('is what a form is built from', function (): void {
 });
 
 it('keeps the subclass default: a collection form redirects to the new record', function (): void {
-	$schemaFetcher = $this->createMock(SchemaFetcher::class);
+	$schemaFetcher = $this->createStub(SchemaFetcher::class);
 	$schemaFetcher->method('fetchSchema')->willReturn(new SchemaData());
 
 	$form = new CollectionForm(formServices(['schemaFetcher' => $schemaFetcher]), new FormOptions(api: '/api'));
@@ -76,14 +76,14 @@ it('keeps the subclass default: a collection form redirects to the new record', 
 });
 
 it('keeps the subclass default: a deck item form is a deck form', function (): void {
-	$objects = $this->createMock(ObjectFetcher::class);
+	$objects = $this->createStub(ObjectFetcher::class);
 	$objects->method('existsObject')->willReturn(false);
 	$collection         = new CollectionData();
 	$collection->id     = 'widgets';
 	$collection->schema = 'widgets';
-	$collections        = $this->createMock(CollectionFetcher::class);
+	$collections        = $this->createStub(CollectionFetcher::class);
 	$collections->method('fetchCollection')->willReturn($collection);
-	$schemaFetcher = $this->createMock(SchemaFetcher::class);
+	$schemaFetcher = $this->createStub(SchemaFetcher::class);
 	$schemaFetcher->method('fetchSchema')->willReturn(new SchemaData());
 
 	$form = new DeckItemForm(

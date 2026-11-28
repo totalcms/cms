@@ -6,6 +6,7 @@ namespace Tests\Unit\Action\Setup;
 
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,17 +20,17 @@ use TotalCMS\Support\Config;
 final class SetupCompleteActionTest extends TestCase
 {
 	private MockObject $twigRenderer;
-	private MockObject $config;
+	private Stub $config;
 	private MockObject $session;
-	private MockObject $licenseValidator;
+	private Stub $licenseValidator;
 	private SetupCompleteAction $action;
 
 	protected function setUp(): void
 	{
 		$this->twigRenderer     = $this->createMock(TwigRenderer::class);
-		$this->config           = $this->createMock(Config::class);
+		$this->config           = $this->createStub(Config::class);
 		$this->session          = $this->createMock(SessionInterface::class);
-		$this->licenseValidator = $this->createMock(LicenseValidator::class);
+		$this->licenseValidator = $this->createStub(LicenseValidator::class);
 
 		$this->config->datadir = '/var/www/tcms-data';
 
@@ -53,9 +54,9 @@ final class SetupCompleteActionTest extends TestCase
 			updatesValid: true,
 		);
 		$this->licenseValidator->method('validateLicense')->willReturn($license);
-		$this->session->method('get')->with('setup_admin_email', '')->willReturn('admin@example.com');
+		$this->session->expects($this->atLeastOnce())->method('get')->with('setup_admin_email', '')->willReturn('admin@example.com');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -72,7 +73,7 @@ final class SetupCompleteActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		$result = ($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		$result = ($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 		$this->assertSame($expected, $result);
 	}
 
@@ -82,7 +83,7 @@ final class SetupCompleteActionTest extends TestCase
 			->willThrowException(new \RuntimeException('License error'));
 		$this->session->method('get')->willReturn('');
 
-		$expected = $this->createMock(ResponseInterface::class);
+		$expected = $this->createStub(ResponseInterface::class);
 		$this->twigRenderer->expects($this->once())
 			->method('template')
 			->with(
@@ -96,15 +97,15 @@ final class SetupCompleteActionTest extends TestCase
 			)
 			->willReturn($expected);
 
-		($this->action)($this->createRequest(), $this->createMock(ResponseInterface::class));
+		($this->action)($this->createRequest(), $this->createStub(ResponseInterface::class));
 	}
 
 	private function createRequest(): ServerRequestInterface
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getPath')->willReturn('/setup/complete');
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getUri')->willReturn($uri);
 
 		return $request;

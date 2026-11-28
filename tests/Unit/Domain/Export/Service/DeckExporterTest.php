@@ -23,16 +23,16 @@ final class DeckExporterTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher = $this->createStub(ObjectFetcher::class);
 		$this->exporter      = new DeckExporter($this->objectFetcher);
 	}
 
 	/** @param array<string,mixed> $objectData */
 	private function objectWithDeck(array $objectData, bool $isDeck = true): ObjectData
 	{
-		$object             = $this->createMock(ObjectData::class);
+		$object             = $this->createStub(ObjectData::class);
 		$object->properties = collect([
-			'items' => $isDeck ? $this->createMock(DeckData::class) : 'not-a-deck',
+			'items' => $isDeck ? $this->createStub(DeckData::class) : 'not-a-deck',
 		]);
 		$object->method('toArray')->willReturn($objectData);
 

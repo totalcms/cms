@@ -5,6 +5,7 @@ namespace Tests\Unit\Action\Export;
 use Odan\Session\FlashInterface;
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -16,18 +17,18 @@ final class ExportCsvActionTest extends TestCase
 {
 	private ExportCsvAction $action;
 	private MockObject $objectExporter;
-	private MockObject $session;
-	private MockObject $request;
+	private Stub $session;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->objectExporter = $this->createMock(ObjectExporter::class);
-		$this->session        = $this->createMock(SessionInterface::class);
-		$this->request        = $this->createMock(ServerRequestInterface::class);
+		$this->session        = $this->createStub(SessionInterface::class);
+		$this->request        = $this->createStub(ServerRequestInterface::class);
 		$this->response       = $this->createMock(ResponseInterface::class);
 
-		$flash = $this->createMock(FlashInterface::class);
+		$flash = $this->createStub(FlashInterface::class);
 		$this->session->method('getFlash')->willReturn($flash);
 
 		$this->action = new ExportCsvAction($this->objectExporter, $this->session);
@@ -46,7 +47,7 @@ final class ExportCsvActionTest extends TestCase
 			->with('users')
 			->willReturn(['data' => $csvData, 'errors' => []]);
 
-		$responseWithHeaders = $this->createMock(ResponseInterface::class);
+		$responseWithHeaders = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->exactly(2))
 			->method('withHeader')
 			->willReturnSelf();
@@ -126,7 +127,7 @@ final class ExportCsvActionTest extends TestCase
 
 		$this->response->method('withHeader')->willReturnSelf();
 
-		$responseWithBody = $this->createMock(ResponseInterface::class);
+		$responseWithBody = $this->createStub(ResponseInterface::class);
 		$this->response->expects($this->once())
 			->method('withBody')
 			->with($this->isInstanceOf(StreamInterface::class))

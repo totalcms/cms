@@ -36,7 +36,7 @@ final class ObjectBackupListenerTest extends TestCase
 		$this->dispatcher = new EventDispatcher(new NullLogger());
 
 		// Two collections: "posts" on a schema of the site's own, and a store's carts.
-		$collections = $this->createMock(CollectionFetcher::class);
+		$collections = $this->createStub(CollectionFetcher::class);
 		$collections->method('fetchCollection')->willReturnCallback(static function (string $id): ?CollectionData {
 			$collection         = new CollectionData();
 			$collection->id     = $id;

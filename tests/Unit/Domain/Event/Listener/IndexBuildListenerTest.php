@@ -60,15 +60,15 @@ final class IndexBuildListenerTest extends TestCase
 
 	public function testSchemaSavedSyncsTheTableOfEachCollectionThatUsesIt(): void
 	{
-		$collection1         = $this->createMock(CollectionData::class);
+		$collection1         = $this->createStub(CollectionData::class);
 		$collection1->id     = 'posts';
 		$collection1->schema = 'blog';
 
-		$collection2         = $this->createMock(CollectionData::class);
+		$collection2         = $this->createStub(CollectionData::class);
 		$collection2->id     = 'team';
 		$collection2->schema = 'team-member';
 
-		$collection3         = $this->createMock(CollectionData::class);
+		$collection3         = $this->createStub(CollectionData::class);
 		$collection3->id     = 'news';
 		$collection3->schema = 'blog';
 
@@ -95,12 +95,12 @@ final class IndexBuildListenerTest extends TestCase
 
 	public function testSchemaSavedReachesACollectionWhoseSchemaInheritsTheSavedOne(): void
 	{
-		$child         = $this->createMock(CollectionData::class);
+		$child         = $this->createStub(CollectionData::class);
 		$child->id     = 'recipes';
 		$child->schema = 'recipe';   // inherits from blog
 
 		$this->collectionLister->method('listAllCollections')->willReturn([$child]);
-		$this->schemaFetcher->method('isOrInherits')->with('recipe', 'blog')->willReturn(true);
+		$this->schemaFetcher->expects($this->atLeastOnce())->method('isOrInherits')->with('recipe', 'blog')->willReturn(true);
 		$this->indexBuilder->method('rebuildsFromFiles')->willReturn(true);
 
 		$this->indexBuilder->expects($this->once())->method('schemaChanged')->with('recipes');
@@ -113,7 +113,7 @@ final class IndexBuildListenerTest extends TestCase
 
 	public function testSchemaSavedQueuesNoRebuildForACollectionThatHasNoFilesToReadAgain(): void
 	{
-		$orders         = $this->createMock(CollectionData::class);
+		$orders         = $this->createStub(CollectionData::class);
 		$orders->id     = 'orders';
 		$orders->schema = 'blog';
 

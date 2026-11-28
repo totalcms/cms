@@ -10,7 +10,7 @@ use TotalCMS\CLI\Command\CacheClearCommand;
 use TotalCMS\TotalCMS;
 
 beforeEach(function (): void {
-	$this->totalcms = $this->createMock(TotalCMS::class);
+	$this->totalcms = $this->createStub(TotalCMS::class);
 	$this->totalcms->method('clearCache')->willReturn([
 		'filesystem' => ['cleared' => true],
 		'opcache'    => ['cleared' => false],

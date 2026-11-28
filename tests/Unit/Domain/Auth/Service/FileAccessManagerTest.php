@@ -4,6 +4,7 @@ namespace Tests\Unit\Domain\Auth\Service;
 
 use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Service\FileAccessManager;
@@ -21,25 +22,25 @@ use TotalCMS\Factory\LoggerFactory;
 final class FileAccessManagerTest extends TestCase
 {
 	private FileAccessManager $fileAccessManager;
-	private MockObject $session;
+	private Stub $session;
 	private MockObject $userValidator;
 	private MockObject $loggerFactory;
 	private MockObject $propertyFetcher;
 	private MockObject $collectionFetcher;
-	private MockObject $fileFetcher;
+	private Stub $fileFetcher;
 
 	protected function setUp(): void
 	{
-		$this->session            = $this->createMock(SessionInterface::class);
+		$this->session            = $this->createStub(SessionInterface::class);
 		$this->userValidator      = $this->createMock(UserValidationService::class);
 		$this->loggerFactory      = $this->createMock(LoggerFactory::class);
 		$this->propertyFetcher    = $this->createMock(PropertyFetcher::class);
 		$this->collectionFetcher  = $this->createMock(CollectionFetcher::class);
-		$this->fileFetcher        = $this->createMock(FileFetcher::class);
+		$this->fileFetcher        = $this->createStub(FileFetcher::class);
 
 		// Mock logger factory chain
-		$logger = $this->createMock(LoggerInterface::class);
-		$this->loggerFactory->method('channelLogger')
+		$logger = $this->createStub(LoggerInterface::class);
+		$this->loggerFactory->expects($this->atLeastOnce())->method('channelLogger')
 			->with(LogChannel::FileAccess)
 			->willReturn($logger);
 

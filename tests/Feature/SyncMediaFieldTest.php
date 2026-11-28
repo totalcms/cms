@@ -38,7 +38,7 @@ beforeEach(function (): void {
 	imagejpeg($image);
 	$jpeg = (string)ob_get_clean();
 
-	$httpClient = test()->createMock(HttpClientInterface::class);
+	$httpClient = test()->createStub(HttpClientInterface::class);
 	$httpClient->method('request')->willReturn(new HttpResponse(200, $jpeg));
 	FakerPicsum::setHttpClient($httpClient);
 

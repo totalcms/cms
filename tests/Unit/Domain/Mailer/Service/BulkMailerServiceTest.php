@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mailer\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Service\MailActivity;
@@ -26,26 +27,26 @@ use TotalCMS\Factory\LoggerFactory;
 final class BulkMailerServiceTest extends TestCase
 {
 	private BulkMailerService $service;
-	private MockObject $mailerFetcher;
+	private Stub $mailerFetcher;
 	private MockObject $indexFilter;
 	private MockObject $objectFetcher;
 	private MockObject $jobQueuer;
 	private MockObject $editionFeatures;
 	private MockObject $twigEngine;
-	private MockObject $logger;
+	private Stub $logger;
 	private MockObject $bulkMailerRepository;
 	private MockObject $activity;
 	private MockObject $unsubscribe;
 
 	protected function setUp(): void
 	{
-		$this->mailerFetcher   = $this->createMock(MailerFetcher::class);
+		$this->mailerFetcher   = $this->createStub(MailerFetcher::class);
 		$this->indexFilter     = $this->createMock(IndexFilter::class);
 		$this->objectFetcher   = $this->createMock(ObjectFetcher::class);
 		$this->jobQueuer       = $this->createMock(JobQueuer::class);
 		$this->editionFeatures = $this->createMock(EditionFeatureService::class);
 		$this->twigEngine      = $this->createMock(TwigEngine::class);
-		$this->logger          = $this->createMock(LoggerInterface::class);
+		$this->logger          = $this->createStub(LoggerInterface::class);
 
 		$this->bulkMailerRepository = $this->createMock(BulkMailerRepository::class);
 		$this->activity             = $this->createMock(MailActivity::class);
@@ -54,7 +55,7 @@ final class BulkMailerServiceTest extends TestCase
 		// By default, allow bulk mailer actions
 		$this->editionFeatures->method('can')->willReturn(true);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 
@@ -77,11 +78,11 @@ final class BulkMailerServiceTest extends TestCase
 	public function testReturnsErrorWhenEditionCheckFails(): void
 	{
 		$this->editionFeatures = $this->createMock(EditionFeatureService::class);
-		$this->editionFeatures->method('can')
+		$this->editionFeatures->expects($this->atLeastOnce())->method('can')
 			->with(EditionFeature::BULK_MAILER)
 			->willReturn(false);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
 		$loggerFactory->method('createLogger')->willReturn($this->logger);
 
@@ -93,8 +94,8 @@ final class BulkMailerServiceTest extends TestCase
 			$this->editionFeatures,
 			$this->twigEngine,
 			$this->bulkMailerRepository,
-			$this->createMock(MailActivity::class),
-			$this->createMock(BulkUnsubscribe::class),
+			$this->createStub(MailActivity::class),
+			$this->createStub(BulkUnsubscribe::class),
 			$loggerFactory,
 		);
 
@@ -160,7 +161,7 @@ final class BulkMailerServiceTest extends TestCase
 			['id' => 'obj-3'],
 		]);
 
-		$jobData = $this->createMock(JobData::class);
+		$jobData = $this->createStub(JobData::class);
 		$this->jobQueuer->expects($this->exactly(3))
 			->method('queueEmail')
 			->willReturn($jobData);
@@ -176,7 +177,7 @@ final class BulkMailerServiceTest extends TestCase
 	{
 		$this->mailerFetcher->method('fetchMailer')->willReturn($this->createMailerData());
 		$this->indexFilter->method('fetchFilteredIndex')->willReturn([['id' => 'obj-1'], ['id' => 'obj-2']]);
-		$this->jobQueuer->method('queueEmail')->willReturn($this->createMock(JobData::class));
+		$this->jobQueuer->method('queueEmail')->willReturn($this->createStub(JobData::class));
 
 		$this->activity->expects($this->once())->method('bulkQueued')->with('test-mailer', 'subscribers', 2, null);
 
@@ -189,7 +190,7 @@ final class BulkMailerServiceTest extends TestCase
 		$this->mailerFetcher->method('fetchMailer')->willReturn($mailer);
 		$this->indexFilter->method('fetchFilteredIndex')->willReturn([['id' => 'obj-1']]);
 
-		$jobData = $this->createMock(JobData::class);
+		$jobData = $this->createStub(JobData::class);
 		$this->jobQueuer->expects($this->once())
 			->method('queueEmail')
 			->with(
@@ -214,7 +215,7 @@ final class BulkMailerServiceTest extends TestCase
 			$this->jobQueuer->expects($this->once())
 				->method('queueEmail')
 				->with($this->anything(), '2026-03-01 17:00:00')
-				->willReturn($this->createMock(JobData::class));
+				->willReturn($this->createStub(JobData::class));
 
 			$this->service->queueBulkSend('test-mailer', 'subscribers', '', '', '2026-03-01T12:00');
 		} finally {
@@ -261,7 +262,7 @@ final class BulkMailerServiceTest extends TestCase
 			['name' => 'no-id'],
 		]);
 
-		$jobData = $this->createMock(JobData::class);
+		$jobData = $this->createStub(JobData::class);
 		$this->jobQueuer->expects($this->once())
 			->method('queueEmail')
 			->willReturn($jobData);
@@ -278,7 +279,7 @@ final class BulkMailerServiceTest extends TestCase
 		$this->mailerFetcher->method('fetchMailer')->willReturn($mailer);
 		$this->indexFilter->method('fetchFilteredIndex')->willReturn([['id' => 'obj-1']]);
 
-		$jobData = $this->createMock(JobData::class);
+		$jobData = $this->createStub(JobData::class);
 		$this->jobQueuer->method('queueEmail')->willReturn($jobData);
 
 		$result = $this->service->queueBulkSend('test-mailer', 'subscribers');
@@ -371,7 +372,7 @@ final class BulkMailerServiceTest extends TestCase
 		$this->mailerFetcher->method('fetchMailer')->willReturn($this->createMailerData());
 		$this->indexFilter->method('fetchFilteredIndex')->willReturn([['id' => 'obj-1', 'unsubscribed' => true]]);
 		$this->unsubscribe->expects($this->never())->method('isUnsubscribed');
-		$this->jobQueuer->expects($this->once())->method('queueEmail')->willReturn($this->createMock(JobData::class));
+		$this->jobQueuer->expects($this->once())->method('queueEmail')->willReturn($this->createStub(JobData::class));
 
 		$this->assertTrue($this->service->queueBulkSend('test-mailer', 'subscribers', '', '', null, 'me@example.com')->success);
 	}
@@ -381,7 +382,7 @@ final class BulkMailerServiceTest extends TestCase
 		$this->mailerFetcher->method('fetchMailer')->willReturn($this->createMailerData());
 		$this->indexFilter->method('fetchFilteredIndex')->willReturn([['id' => 'obj-1']]);
 		$this->bulkMailerRepository->expects($this->never())->method('fetchDeliveredObjectIds');
-		$this->jobQueuer->expects($this->once())->method('queueEmail')->willReturn($this->createMock(JobData::class));
+		$this->jobQueuer->expects($this->once())->method('queueEmail')->willReturn($this->createStub(JobData::class));
 
 		$result = $this->service->queueBulkSend('test-mailer', 'subscribers', '', '', null, 'me@example.com');
 
@@ -396,7 +397,7 @@ final class BulkMailerServiceTest extends TestCase
 		// IndexFilter should NOT be called when objectIds are provided
 		$this->indexFilter->expects($this->never())->method('fetchFilteredIndex');
 
-		$jobData = $this->createMock(JobData::class);
+		$jobData = $this->createStub(JobData::class);
 		$this->jobQueuer->expects($this->exactly(2))
 			->method('queueEmail')
 			->willReturn($jobData);
@@ -413,7 +414,7 @@ final class BulkMailerServiceTest extends TestCase
 		$this->mailerFetcher->method('fetchMailer')->willReturn($mailer);
 
 		$capturedIds = [];
-		$jobData     = $this->createMock(JobData::class);
+		$jobData     = $this->createStub(JobData::class);
 		$this->jobQueuer->method('queueEmail')
 			->willReturnCallback(function (array $data) use (&$capturedIds, $jobData): JobData {
 				$capturedIds[] = $data['objectId'];
@@ -435,7 +436,7 @@ final class BulkMailerServiceTest extends TestCase
 			->method('fetchFilteredIndex')
 			->willReturn([['id' => 'obj-1']]);
 
-		$jobData = $this->createMock(JobData::class);
+		$jobData = $this->createStub(JobData::class);
 		$this->jobQueuer->method('queueEmail')->willReturn($jobData);
 
 		$result = $this->service->queueBulkSend('test-mailer', 'subscribers', '', '', null, null, []);
@@ -453,7 +454,7 @@ final class BulkMailerServiceTest extends TestCase
 			->method('fetchFilteredIndex')
 			->willReturn([['id' => 'obj-1']]);
 
-		$jobData = $this->createMock(JobData::class);
+		$jobData = $this->createStub(JobData::class);
 		$this->jobQueuer->method('queueEmail')->willReturn($jobData);
 
 		$result = $this->service->queueBulkSend('test-mailer', 'subscribers');
@@ -467,7 +468,7 @@ final class BulkMailerServiceTest extends TestCase
 		$this->mailerFetcher->method('fetchMailer')->willReturn($mailer);
 		$this->indexFilter->method('fetchFilteredIndex')->willReturn([['id' => 'obj-1']]);
 
-		$jobData = $this->createMock(JobData::class);
+		$jobData = $this->createStub(JobData::class);
 		$this->jobQueuer->expects($this->once())
 			->method('queueEmail')
 			->with(
@@ -505,7 +506,7 @@ final class BulkMailerServiceTest extends TestCase
 			'name'  => 'John',
 			'email' => 'john@example.com',
 		]);
-		$this->objectFetcher->method('fetchObject')
+		$this->objectFetcher->expects($this->atLeastOnce())->method('fetchObject')
 			->with('subscribers', 'obj-1')
 			->willReturn($objectData);
 

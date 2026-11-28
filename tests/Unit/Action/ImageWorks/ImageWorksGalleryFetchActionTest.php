@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\ImageWorks;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,8 +18,8 @@ final class ImageWorksGalleryFetchActionTest extends TestCase
 {
 	private ImageWorksGalleryFetchAction $action;
 	private MockObject $imageGenerator;
-	private MockObject $request;
-	private MockObject $response;
+	private Stub $request;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
@@ -26,8 +27,8 @@ final class ImageWorksGalleryFetchActionTest extends TestCase
 		// The public routes render through forPublicRoute(); the clone it
 		// hands back is the generator itself here.
 		$this->imageGenerator->method('forPublicRoute')->willReturnSelf();
-		$this->request        = $this->createMock(ServerRequestInterface::class);
-		$this->response       = $this->createMock(ResponseInterface::class);
+		$this->request        = $this->createStub(ServerRequestInterface::class);
+		$this->response       = $this->createStub(ResponseInterface::class);
 
 		$this->action = new ImageWorksGalleryFetchAction($this->imageGenerator);
 	}
@@ -46,7 +47,7 @@ final class ImageWorksGalleryFetchActionTest extends TestCase
 
 		$this->request->method('getQueryParams')->willReturn($queryParams);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 
 		$this->imageGenerator->expects($this->once())
 			->method('generateGalleryImage')
@@ -70,7 +71,7 @@ final class ImageWorksGalleryFetchActionTest extends TestCase
 
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 
 		$this->imageGenerator->expects($this->once())
 			->method('generateGalleryImage')
@@ -90,7 +91,7 @@ final class ImageWorksGalleryFetchActionTest extends TestCase
 
 		$this->request->method('getQueryParams')->willReturn(['w' => '100']);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 
 		$this->imageGenerator->expects($this->once())
 			->method('generateGalleryImage')
@@ -136,7 +137,7 @@ final class ImageWorksGalleryFetchActionTest extends TestCase
 
 		$this->request->method('getQueryParams')->willReturn($queryParams);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 
 		$this->imageGenerator->expects($this->once())
 			->method('generateGalleryImage')
@@ -160,7 +161,7 @@ final class ImageWorksGalleryFetchActionTest extends TestCase
 
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$imageResponse = $this->createMock(ResponseInterface::class);
+		$imageResponse = $this->createStub(ResponseInterface::class);
 
 		$this->imageGenerator->expects($this->once())
 			->method('generateGalleryImage')

@@ -20,43 +20,43 @@ use TotalCMS\Support\RemoteFileDownloader;
 
 function createFileSaveAction(HttpClientInterface $httpClient, ?Config $config = null): FileSaveAction
 {
-	$renderer = test()->createMock(JsonRenderer::class);
+	$renderer = test()->createStub(JsonRenderer::class);
 	$renderer->method('json')->willReturnArgument(0);
 	$renderer->method('jsonItem')->willReturnArgument(0);
 
-	$factory = test()->createMock(SaverFactory::class);
+	$factory = test()->createStub(SaverFactory::class);
 
-	$heicConverter = test()->createMock(HeicConverter::class);
+	$heicConverter = test()->createStub(HeicConverter::class);
 	$heicConverter->method('isHeicFile')->willReturn(false);
 
 	if (!$config instanceof Config) {
-		$config                  = test()->createMock(Config::class);
+		$config                  = test()->createStub(Config::class);
 		$config->tmpdir          = sys_get_temp_dir() . '/totalcms-test-' . uniqid();
 		$config->maxDownloadSize = 2048;
 	}
 
-	$store = new PropertyFileStore($factory, $config, $heicConverter, new RemoteFileDownloader($config, stubPublicHttp($httpClient)), new FileUploadValidator(), test()->createMock(ObjectPatcher::class));
+	$store = new PropertyFileStore($factory, $config, $heicConverter, new RemoteFileDownloader($config, stubPublicHttp($httpClient)), new FileUploadValidator(), test()->createStub(ObjectPatcher::class));
 
-	return new FileSaveAction($renderer, $store, new ChunkedUploadAssembler($config), test()->createMock(PublicUploadPolicy::class), test()->createMock(ObjectFetcher::class), new FileLock($config->tmpdir));
+	return new FileSaveAction($renderer, $store, new ChunkedUploadAssembler($config), test()->createStub(PublicUploadPolicy::class), test()->createStub(ObjectFetcher::class), new FileLock($config->tmpdir));
 }
 
 /** The URL fetch FileSaveAction hands to PropertyFileStore, with the same downloader. */
 function fetchThroughStore(HttpClientInterface $httpClient, string $url, ?Config $config = null): string
 {
 	if (!$config instanceof Config) {
-		$config                  = test()->createMock(Config::class);
+		$config                  = test()->createStub(Config::class);
 		$config->tmpdir          = sys_get_temp_dir() . '/totalcms-test-' . uniqid();
 		$config->maxDownloadSize = 2048;
 	}
 
-	$store = new PropertyFileStore(test()->createMock(SaverFactory::class), $config, test()->createMock(HeicConverter::class), new RemoteFileDownloader($config, stubPublicHttp($httpClient)), new FileUploadValidator(), test()->createMock(ObjectPatcher::class));
+	$store = new PropertyFileStore(test()->createStub(SaverFactory::class), $config, test()->createStub(HeicConverter::class), new RemoteFileDownloader($config, stubPublicHttp($httpClient)), new FileUploadValidator(), test()->createStub(ObjectPatcher::class));
 
 	return $store->fetch($url);
 }
 
 function createDownloadRequest(string $url): ServerRequestInterface
 {
-	$request = test()->createMock(ServerRequestInterface::class);
+	$request = test()->createStub(ServerRequestInterface::class);
 	$request->method('getUploadedFiles')->willReturn([]);
 	$request->method('getParsedBody')->willReturn(['testfile' => $url]);
 	$request->method('getQueryParams')->willReturn([]);
@@ -140,7 +140,7 @@ describe('FileSaveAction URL Download', function (): void {
 		$httpClient->method('request')
 			->willReturn(new HttpResponse(200, str_repeat('x', 1024 * 1024 + 1)));
 
-		$config                  = test()->createMock(Config::class);
+		$config                  = test()->createStub(Config::class);
 		$config->tmpdir          = sys_get_temp_dir() . '/totalcms-test-' . uniqid();
 		$config->maxDownloadSize = 1;
 
@@ -161,7 +161,7 @@ describe('FileSaveAction URL Download', function (): void {
 			)
 			->willReturn(new HttpResponse(200, 'content'));
 
-		$config                  = test()->createMock(Config::class);
+		$config                  = test()->createStub(Config::class);
 		$config->tmpdir          = sys_get_temp_dir() . '/totalcms-test-' . uniqid();
 		$config->maxDownloadSize = 50;
 

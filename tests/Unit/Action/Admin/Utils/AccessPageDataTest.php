@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\Utils;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Utils\AccessPageData;
@@ -17,20 +18,20 @@ use TotalCMS\Domain\Schema\Service\SchemaLister;
 
 final class AccessPageDataTest extends TestCase
 {
-	private MockObject $apiKeyFetcher;
+	private Stub $apiKeyFetcher;
 	private MockObject $accessGroupLister;
-	private MockObject $collectionLister;
-	private MockObject $schemaLister;
-	private MockObject $extensionManager;
+	private Stub $collectionLister;
+	private Stub $schemaLister;
+	private Stub $extensionManager;
 	private AccessPageData $builder;
 
 	protected function setUp(): void
 	{
-		$this->apiKeyFetcher     = $this->createMock(ApiKeyFetcher::class);
+		$this->apiKeyFetcher     = $this->createStub(ApiKeyFetcher::class);
 		$this->accessGroupLister = $this->createMock(AccessGroupLister::class);
-		$this->collectionLister  = $this->createMock(CollectionLister::class);
-		$this->schemaLister      = $this->createMock(SchemaLister::class);
-		$this->extensionManager  = $this->createMock(ExtensionManager::class);
+		$this->collectionLister  = $this->createStub(CollectionLister::class);
+		$this->schemaLister      = $this->createStub(SchemaLister::class);
+		$this->extensionManager  = $this->createStub(ExtensionManager::class);
 		$this->builder           = new AccessPageData(
 			$this->apiKeyFetcher,
 			$this->accessGroupLister,
@@ -42,7 +43,7 @@ final class AccessPageDataTest extends TestCase
 
 	public function testApiKeysPageListsKeysExceptOnTheNewForm(): void
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$this->apiKeyFetcher->method('getAllKeys')->willReturn([['id' => 'k1']]);
 
 		$this->assertSame([['id' => 'k1']], $this->builder->build($request, 'api-keys', '')['apiKeys']);
@@ -52,7 +53,7 @@ final class AccessPageDataTest extends TestCase
 
 	public function testAccessGroupsPageEnsuresTheDefaultGroupAndListsEverything(): void
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$this->accessGroupLister->expects($this->once())->method('ensureDefaultGroupExists');
 		$this->accessGroupLister->method('listAll')->willReturn(['g']);
 		$this->collectionLister->method('listAllCollections')->willReturn(['c']);
@@ -71,9 +72,9 @@ final class AccessPageDataTest extends TestCase
 
 	public function testAccessGroupsEditActionLoadsTheGroup(): void
 	{
-		$request   = $this->createMock(ServerRequestInterface::class);
+		$request   = $this->createStub(ServerRequestInterface::class);
 		$groupData = new AccessGroup(['id' => 'editors']);
-		$this->accessGroupLister->method('findById')->with('editors')->willReturn($groupData);
+		$this->accessGroupLister->expects($this->atLeastOnce())->method('findById')->with('editors')->willReturn($groupData);
 
 		$data = $this->builder->build($request, 'access-groups', 'editors')['accessGroupsData'];
 
@@ -83,7 +84,7 @@ final class AccessPageDataTest extends TestCase
 
 	public function testAccessGroupsNewActionIsNotAnEdit(): void
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$this->accessGroupLister->expects($this->never())->method('findById');
 
 		$data = $this->builder->build($request, 'access-groups', 'new')['accessGroupsData'];

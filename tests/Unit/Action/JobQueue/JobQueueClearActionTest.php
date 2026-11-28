@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\JobQueue;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,14 +16,14 @@ final class JobQueueClearActionTest extends TestCase
 	private JobQueueClearAction $action;
 	private MockObject $manager;
 	private MockObject $renderer;
-	private MockObject $request;
+	private Stub $request;
 	private MockObject $response;
 
 	protected function setUp(): void
 	{
 		$this->manager  = $this->createMock(JobManager::class);
 		$this->renderer = $this->createMock(JsonRenderer::class);
-		$this->request  = $this->createMock(ServerRequestInterface::class);
+		$this->request  = $this->createStub(ServerRequestInterface::class);
 		$this->response = $this->createMock(ResponseInterface::class);
 
 		$this->action = new JobQueueClearAction($this->renderer, $this->manager);
@@ -60,7 +61,7 @@ final class JobQueueClearActionTest extends TestCase
 	{
 		$this->manager->method('clearQueue')->willReturn(false);
 
-		$response500 = $this->createMock(ResponseInterface::class);
+		$response500 = $this->createStub(ResponseInterface::class);
 
 		$this->response->expects($this->once())
 			->method('withStatus')

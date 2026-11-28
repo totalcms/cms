@@ -94,20 +94,20 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			['groups', 'active', 'expiration', 'maxLoginCount', 'passkeys', 'name', 'email', 'password'],
 			[],
 		);
-		$schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$schemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 		// The collections here use the `auth` schema, so the toggle counts.
 		$schemaFetcher->method('isOrInherits')->willReturnCallback(static fn (string $schemaId, string $target): bool => $schemaId === $target);
-		$policyLoggerFactory = $this->createMock(LoggerFactory::class);
+		$policyLoggerFactory = $this->createStub(LoggerFactory::class);
 		$policyLoggerFactory->method('channelLogger')->willReturn(new NullLogger());
-		$ownerProperties = $this->createMock(OwnerPropertyResolver::class);
+		$ownerProperties = $this->createStub(OwnerPropertyResolver::class);
 		$ownerProperties->method('resolve')->willReturn('');
 		$this->schemaFetcher   = $schemaFetcher;
 		$this->objectFactory   = $this->createMock(ObjectFactory::class);
 		$this->actors          = new ActorContext();
 		$this->guard           = new AccessGuard(
 			$schemaFetcher,
-			$this->createMock(ObjectFetcher::class),
+			$this->createStub(ObjectFetcher::class),
 			$ownerProperties,
 			$this->config,
 			$policyLoggerFactory,
@@ -119,9 +119,9 @@ final class AuthRegisterSubmitActionTest extends TestCase
 	/** The action, with a real BotSubmissionGate over the given session (null: anonymous). */
 	private function makeAction(?SessionInterface $session = null): AuthRegisterSubmitAction
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
-		$apiKeys = $this->createMock(ApiKeyAuthenticator::class);
+		$apiKeys = $this->createStub(ApiKeyAuthenticator::class);
 		$apiKeys->method('hasApiKeyHeader')->willReturn(false);
 
 		return new AuthRegisterSubmitAction(
@@ -133,7 +133,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			$this->actors,
 			$this->collectionFetcher,
 			$this->verificationService,
-			new AuthMailer($this->emailService, $this->emailSender, $this->twigEngine, $this->createMock(UserValidationService::class), $this->config),
+			new AuthMailer($this->emailService, $this->emailSender, $this->twigEngine, $this->createStub(UserValidationService::class), $this->config),
 			$this->config,
 			// RegistrationCollections is final, so it cannot be mocked: a real one
 			// over the same Config and fetcher mock. The gate and the groups then
@@ -143,7 +143,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 				new BotProtection('test-key'),
 				$this->collectionFetcher,
 				$this->objectFactory,
-				$this->createMock(ObjectFetcher::class),
+				$this->createStub(ObjectFetcher::class),
 				$apiKeys,
 				$session,
 				$loggerFactory,
@@ -164,7 +164,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		($this->action)(
 			$this->createRequest([]),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'admin'],
 		);
 	}
@@ -193,7 +193,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 		$this->verificationService->expects($this->never())->method('createVerificationToken');
 
 		// Response shape mirrors ObjectSaveAction.
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonItem')
 			->with($this->anything(), $saved, $this->isInstanceOf(ObjectMetaTransformer::class))
@@ -201,7 +201,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		$result = ($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 
@@ -238,7 +238,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			});
 
 		$this->loginService->method('authenticate')->willReturn(['id' => 'alice']);
-		$this->renderer->method('jsonItem')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('jsonItem')->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action)(
 			$this->createRequest([
@@ -250,7 +250,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 				'maxLoginCount' => 999,
 				'passkeys'      => [['id' => 'forged']],
 			]),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -271,11 +271,11 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			->willReturn($saved);
 
 		$this->loginService->method('authenticate')->willReturn(['id' => 'alice']);
-		$this->renderer->method('jsonItem')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('jsonItem')->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123', 'groups' => ['admin']]),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -297,7 +297,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		($this->action)(
 			$this->createRequest(['email' => 'taken@b.test', 'password' => 'sekret123']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -317,7 +317,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		$this->sessionLogin->expects($this->never())->method('establish');
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonItem')
 			->with($this->anything(), $saved, $this->isInstanceOf(ObjectMetaTransformer::class))
@@ -325,7 +325,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		$result = ($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 
@@ -372,7 +372,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 		$this->sessionLogin->expects($this->never())->method('establish');
 
 		// Response carries the requiresVerification meta flag.
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonItem')
 			->with(
@@ -385,7 +385,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		$result = ($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123', 'active' => true]),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 
@@ -416,12 +416,12 @@ final class AuthRegisterSubmitActionTest extends TestCase
 		$this->twigEngine->expects($this->never())->method('render');
 		$this->emailSender->expects($this->never())->method('send');
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('jsonItem')->willReturn($jsonResponse);
 
 		$result = ($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 
@@ -448,7 +448,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 		$this->emailSender->expects($this->never())->method('send');
 		$this->emailService->expects($this->never())->method('sendEmail');
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonItem')
 			->with($this->anything(), $saved, $this->anything(), ['requiresVerification' => true])
@@ -456,7 +456,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		($this->action)(
 			$this->createRequest(['username' => 'alice', 'password' => 'sekret']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -477,12 +477,12 @@ final class AuthRegisterSubmitActionTest extends TestCase
 		$this->twigEngine->expects($this->never())->method('render');
 		$this->emailSender->expects($this->never())->method('send');
 
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('jsonItem')->willReturn($jsonResponse);
 
 		$result = ($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 
@@ -508,11 +508,11 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			->with('a@b.test', 'members', '/welcome')
 			->willReturn(OperationResult::failure('skip the email'));
 
-		$this->renderer->method('jsonItem')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('jsonItem')->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123', 'verifyRedirect' => '/welcome']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -529,11 +529,11 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			->with('a@b.test', 'members', 'https://example.test/welcome')
 			->willReturn(OperationResult::failure('skip the email'));
 
-		$this->renderer->method('jsonItem')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('jsonItem')->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123', 'verifyRedirect' => 'https://example.test/welcome']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -555,11 +555,11 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			->with('a@b.test', 'members', '')
 			->willReturn(OperationResult::failure('skip the email'));
 
-		$this->renderer->method('jsonItem')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('jsonItem')->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123', 'verifyRedirect' => 'https://evil.example/phish']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -575,11 +575,11 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			->willReturn($saved);
 
 		$this->loginService->method('authenticate')->willReturn(['id' => 'alice']);
-		$this->renderer->method('jsonItem')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('jsonItem')->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123', 'verifyRedirect' => '/welcome']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -597,12 +597,12 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			->willReturn($saved);
 
 		$this->loginService->method('authenticate')->willReturn(['id' => 'alice']);
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->method('jsonItem')->willReturn($jsonResponse);
 
 		$result = ($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 
@@ -621,7 +621,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -642,11 +642,11 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			->willReturn($saved);
 
 		$this->loginService->method('authenticate')->willReturn(['id' => 'alice']);
-		$this->renderer->method('jsonItem')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('jsonItem')->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123', 'groups' => ['admin']]),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -673,7 +673,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 		$this->objectFactory->expects($this->never())->method('generateObject');
 
 		$this->loginService->method('authenticate')->willReturn(['id' => 'alice']);
-		$jsonResponse = $this->createMock(ResponseInterface::class);
+		$jsonResponse = $this->createStub(ResponseInterface::class);
 		$this->renderer->expects($this->once())
 			->method('jsonItem')
 			->with($this->anything(), $saved, $this->isInstanceOf(ObjectMetaTransformer::class))
@@ -681,7 +681,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		$result = ($this->action)(
 			$this->createRequest($this->botBody(time() - 10)),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 
@@ -695,7 +695,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		($this->action)(
 			$this->createRequest($this->botBody(time() - 10, honeypot: 'https://spam.example')),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -707,7 +707,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		($this->action)(
 			$this->createRequest($this->botBody(time() - 10, honeypot: 'https://spam.example')),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -738,7 +738,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		($this->action)(
 			$this->createRequest($this->botBody(time())),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -754,11 +754,11 @@ final class AuthRegisterSubmitActionTest extends TestCase
 		$this->renderer->expects($this->once())
 			->method('jsonItem')
 			->with($this->anything(), $saved, $this->isInstanceOf(ObjectMetaTransformer::class))
-			->willReturn($this->createMock(ResponseInterface::class));
+			->willReturn($this->createStub(ResponseInterface::class));
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -770,7 +770,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 
 		($this->action)(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -779,7 +779,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 	{
 		$this->withCollection('members', requireVerification: false, requireBotProtection: true);
 
-		$session = $this->createMock(SessionInterface::class);
+		$session = $this->createStub(SessionInterface::class);
 		$session->method('get')->willReturnCallback(static fn (string $key): ?string => $key === SessionKeys::AUTH_USER ? 'admin-user' : null);
 		$action = $this->makeAction($session);
 
@@ -790,12 +790,12 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			->willReturn($saved);
 		$this->objectFactory->expects($this->never())->method('generateObject');
 		$this->loginService->method('authenticate')->willReturn(['id' => 'alice']);
-		$this->renderer->method('jsonItem')->willReturn($this->createMock(ResponseInterface::class));
+		$this->renderer->method('jsonItem')->willReturn($this->createStub(ResponseInterface::class));
 
 		// No timestamp, and a filled honeypot that is still stripped.
 		$action(
 			$this->createRequest(['email' => 'a@b.test', 'password' => 'sekret123', BotProtection::HONEYPOT_FIELD => 'x']),
-			$this->createMock(ResponseInterface::class),
+			$this->createStub(ResponseInterface::class),
 			['collection' => 'members'],
 		);
 	}
@@ -864,7 +864,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 		$collection->registrationGroups       = $registrationGroups;
 		$collection->requireBotProtection     = $requireBotProtection;
 
-		$this->collectionFetcher->method('fetchCollection')
+		$this->collectionFetcher->expects($this->atLeastOnce())->method('fetchCollection')
 			->with($id)
 			->willReturn($collection);
 	}
@@ -874,10 +874,10 @@ final class AuthRegisterSubmitActionTest extends TestCase
 	 */
 	private function createRequest(array $body, string $host = 'example.test'): ServerRequestInterface
 	{
-		$uri = $this->createMock(UriInterface::class);
+		$uri = $this->createStub(UriInterface::class);
 		$uri->method('getHost')->willReturn($host);
 
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getParsedBody')->willReturn($body);
 		$request->method('getUri')->willReturn($uri);
 

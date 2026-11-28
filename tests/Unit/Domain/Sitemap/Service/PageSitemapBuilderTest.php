@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Sitemap\Service;
 
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Index\Data\IndexData;
@@ -23,15 +24,15 @@ use TotalCMS\Domain\Sitemap\Service\PageSitemapBuilder;
 final class PageSitemapBuilderTest extends TestCase
 {
 	private PageSitemapBuilder $builder;
-	private MockObject $mockBuilderConfig;
-	private MockObject $mockIndexReader;
-	private MockObject $mockSeoSettings;
+	private Stub $mockBuilderConfig;
+	private Stub $mockIndexReader;
+	private Stub $mockSeoSettings;
 
 	protected function setUp(): void
 	{
-		$this->mockBuilderConfig = $this->createMock(BuilderConfigService::class);
-		$this->mockIndexReader   = $this->createMock(IndexReader::class);
-		$this->mockSeoSettings   = $this->createMock(SeoSettingsLoader::class);
+		$this->mockBuilderConfig = $this->createStub(BuilderConfigService::class);
+		$this->mockIndexReader   = $this->createStub(IndexReader::class);
+		$this->mockSeoSettings   = $this->createStub(SeoSettingsLoader::class);
 
 		$this->mockBuilderConfig->method('getPagesCollectionId')->willReturn('builder-pages');
 		$this->mockBuilderConfig->method('pagesCollectionExists')->willReturn(true);
@@ -46,7 +47,7 @@ final class PageSitemapBuilderTest extends TestCase
 
 	public function testReturnsEmptySitemapWhenPagesCollectionMissing(): void
 	{
-		$mockBuilderConfig = $this->createMock(BuilderConfigService::class);
+		$mockBuilderConfig = $this->createStub(BuilderConfigService::class);
 		$mockBuilderConfig->method('pagesCollectionExists')->willReturn(false);
 		$mockBuilderConfig->method('getPagesCollectionId')->willReturn('builder-pages');
 
@@ -271,7 +272,7 @@ final class PageSitemapBuilderTest extends TestCase
 	{
 		// The canonical tags read Site SEO → Base URL; the sitemap has to
 		// agree with them or the two disagree on `www.` vs the apex domain.
-		$seoSettings = $this->createMock(SeoSettingsLoader::class);
+		$seoSettings = $this->createStub(SeoSettingsLoader::class);
 		$seoSettings->method('load')->willReturn(SeoSettings::fromArray(['baseUrl' => 'https://www.example.com/'], 'example.com'));
 
 		$this->setIndexObjects([

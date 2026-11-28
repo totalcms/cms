@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Settings\Services;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Settings\Repository\SettingsRepository;
 use TotalCMS\Domain\Settings\Services\SettingsFetcher;
@@ -11,13 +12,13 @@ use TotalCMS\Domain\Settings\Services\SettingsSchemaFetcher;
 final class SettingsFetcherTest extends TestCase
 {
 	private SettingsFetcher $fetcher;
-	private MockObject $settingsRepository;
-	private MockObject $schemaFetcher;
+	private Stub $settingsRepository;
+	private Stub $schemaFetcher;
 
 	protected function setUp(): void
 	{
-		$this->settingsRepository     = $this->createMock(SettingsRepository::class);
-		$this->schemaFetcher          = $this->createMock(SettingsSchemaFetcher::class);
+		$this->settingsRepository     = $this->createStub(SettingsRepository::class);
+		$this->schemaFetcher          = $this->createStub(SettingsSchemaFetcher::class);
 
 		// SettingsFetcher derives the general section's field list from
 		// SettingsSchemaFetcher::getProperties('general'). Mock to return the

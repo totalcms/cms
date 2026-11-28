@@ -76,7 +76,7 @@ class SuperAdminCrossCollectionTest extends TestCase
 		// 3. AuthLoginSubmitAction stores the correct collection in session (_authenticated_collection)
 		// 4. AccessManager works normally - no special logic needed since session is correct
 
-		$userValidationService = $this->createMock(UserValidationService::class);
+		$userValidationService = $this->createStub(UserValidationService::class);
 
 		// The UserValidationService::isSuperAdmin method should only check the default collection
 		// This is the correct behavior - SuperAdmins are defined in the default auth collection
@@ -140,7 +140,7 @@ class SuperAdminCrossCollectionTest extends TestCase
 
 		// Simulate UserValidationService::isSuperAdmin() returning false
 		// (user123 is NOT admin in default collection)
-		$userValidator->method('isSuperAdmin')
+		$userValidator->expects($this->atLeastOnce())->method('isSuperAdmin')
 			->with('user123')
 			->willReturn(false);
 
@@ -152,14 +152,13 @@ class SuperAdminCrossCollectionTest extends TestCase
 		$userValidator2 = $this->createMock(UserValidationService::class);
 
 		// User 'superadmin' IS admin in default collection
-		$userValidator2->method('isSuperAdmin')
+		$userValidator2->expects($this->atLeastOnce())->method('isSuperAdmin')
 			->with('superadmin')
 			->willReturn(true);
 
 		// User can also be validated in default collection
 		$userValidator2->method('validateUserById')
-			->with('superadmin')
-			->willReturn(['id' => 'superadmin', 'groups' => ['admin']]);
+			->willReturnMap([['superadmin', ['id' => 'superadmin', 'groups' => ['admin']]]]);
 
 		$result2 = $userValidator2->isSuperAdmin('superadmin');
 		$this->assertTrue($result2, 'Legitimate SuperAdmin should be identified correctly');

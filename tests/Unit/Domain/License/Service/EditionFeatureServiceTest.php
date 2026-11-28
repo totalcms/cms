@@ -24,13 +24,12 @@ function createEditionFeatureService(string $edition, ?array $licenseSettings = 
 		trialDaysRemaining : $edition === 'trial' ? 14 : null,
 	);
 
-	$licenseValidator = test()->createMock(LicenseValidator::class);
+	$licenseValidator = test()->createStub(LicenseValidator::class);
 	$licenseValidator->method('validateLicense')->willReturn($licenseData);
 
-	$settingsFetcher = test()->createMock(SettingsFetcher::class);
+	$settingsFetcher = test()->createStub(SettingsFetcher::class);
 	$settingsFetcher->method('loadSection')
-		->with('license')
-		->willReturn($licenseSettings ?? ['simulateEdition' => 'pro']);
+		->willReturnMap([['license', $licenseSettings ?? ['simulateEdition' => 'pro']]]);
 
 	return new EditionFeatureService($licenseValidator, $settingsFetcher);
 }

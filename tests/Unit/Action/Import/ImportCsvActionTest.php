@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Import;
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,24 +19,24 @@ final class ImportCsvActionTest extends TestCase
 	private MockObject $csvImporter;
 	private MockObject $renderer;
 	private MockObject $request;
-	private MockObject $response;
+	private Stub $response;
 
 	protected function setUp(): void
 	{
 		$this->csvImporter = $this->createMock(CsvImporter::class);
 		$this->renderer    = $this->createMock(JsonRenderer::class);
 		$this->request     = $this->createMock(ServerRequestInterface::class);
-		$this->response    = $this->createMock(ResponseInterface::class);
+		$this->response    = $this->createStub(ResponseInterface::class);
 
 		$this->action = new ImportCsvAction($this->csvImporter, $this->renderer);
 	}
 
 	public function testImportsCsvSuccessfully(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getUploadedFiles')->willReturn(['csv' => $file]);
 
@@ -56,7 +57,7 @@ final class ImportCsvActionTest extends TestCase
 
 	public function testThrowsExceptionWhenFileNotUploaded(): void
 	{
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getUploadedFiles')->willReturn([]);
 
@@ -68,10 +69,10 @@ final class ImportCsvActionTest extends TestCase
 
 	public function testThrowsExceptionWhenUploadHasError(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_PARTIAL);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getUploadedFiles')->willReturn(['csv' => $file]);
 
@@ -83,10 +84,10 @@ final class ImportCsvActionTest extends TestCase
 
 	public function testSupportsUpdateMode(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn(['update' => 'yes']);
 		$this->request->method('getUploadedFiles')->willReturn(['csv' => $file]);
 
@@ -102,10 +103,10 @@ final class ImportCsvActionTest extends TestCase
 
 	public function testSupportsQueueMode(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn(['queue' => '1']);
 		$this->request->method('getUploadedFiles')->willReturn(['csv' => $file]);
 
@@ -123,10 +124,10 @@ final class ImportCsvActionTest extends TestCase
 
 	public function testReturnsImportCount(): void
 	{
-		$file = $this->createMock(UploadedFileInterface::class);
+		$file = $this->createStub(UploadedFileInterface::class);
 		$file->method('getError')->willReturn(UPLOAD_ERR_OK);
 
-		$this->request->method('getAttribute')->with('collection')->willReturn('products');
+		$this->request->expects($this->atLeastOnce())->method('getAttribute')->with('collection')->willReturn('products');
 		$this->request->method('getParsedBody')->willReturn([]);
 		$this->request->method('getUploadedFiles')->willReturn(['csv' => $file]);
 

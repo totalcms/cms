@@ -9,6 +9,7 @@ use Mcp\Server\Resource\SubscriptionManagerInterface;
 use Mcp\Server\Session\SessionInterface;
 use Mcp\Server\Session\SessionManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\Uid\Uuid;
@@ -24,7 +25,7 @@ final class McpNotificationServiceTest extends TestCase
 	private MockObject $subscriptionManager;
 
 	/** @var MockObject&Protocol */
-	private MockObject $protocol;
+	private Stub $protocol;
 
 	/** @var MockObject&SessionManagerInterface */
 	private MockObject $sessionManager;
@@ -37,7 +38,7 @@ final class McpNotificationServiceTest extends TestCase
 	{
 		$this->index               = $this->createMock(SubscriptionIndex::class);
 		$this->subscriptionManager = $this->createMock(SubscriptionManagerInterface::class);
-		$this->protocol            = $this->createMock(Protocol::class);
+		$this->protocol            = $this->createStub(Protocol::class);
 		$this->sessionManager      = $this->createMock(SessionManagerInterface::class);
 		$this->logger              = new NotificationTestLogger();
 
@@ -59,7 +60,7 @@ final class McpNotificationServiceTest extends TestCase
 		$uri = 'tcms://blog/';
 
 		$this->index
-			->method('subscribersOf')
+			->expects($this->atLeastOnce())->method('subscribersOf')
 			->with($uri)
 			->willReturn([]);
 
@@ -80,10 +81,10 @@ final class McpNotificationServiceTest extends TestCase
 	{
 		$uri       = 'tcms://blog/';
 		$sessionId = Uuid::v7()->toRfc4122();
-		$session   = $this->createMock(SessionInterface::class);
+		$session   = $this->createStub(SessionInterface::class);
 
 		$this->index
-			->method('subscribersOf')
+			->expects($this->atLeastOnce())->method('subscribersOf')
 			->with($uri)
 			->willReturn([$sessionId]);
 
@@ -117,14 +118,14 @@ final class McpNotificationServiceTest extends TestCase
 		];
 
 		$this->index
-			->method('subscribersOf')
+			->expects($this->atLeastOnce())->method('subscribersOf')
 			->with($uri)
 			->willReturn($sessionIds);
 
 		$this->sessionManager
 			->expects($this->exactly(3))
 			->method('createWithId')
-			->willReturn($this->createMock(SessionInterface::class));
+			->willReturn($this->createStub(SessionInterface::class));
 
 		$this->subscriptionManager
 			->expects($this->exactly(3))
@@ -146,11 +147,11 @@ final class McpNotificationServiceTest extends TestCase
 		$uri            = 'tcms://gallery/';
 		$failingId      = Uuid::v7()->toRfc4122();
 		$succeedingId   = Uuid::v7()->toRfc4122();
-		$succeedSession = $this->createMock(SessionInterface::class);
+		$succeedSession = $this->createStub(SessionInterface::class);
 		$exception      = new \RuntimeException('stale session');
 
 		$this->index
-			->method('subscribersOf')
+			->expects($this->atLeastOnce())->method('subscribersOf')
 			->with($uri)
 			->willReturn([$failingId, $succeedingId]);
 
@@ -192,10 +193,10 @@ final class McpNotificationServiceTest extends TestCase
 	{
 		$uri       = 'tcms://my-collection/some/path?query=1';
 		$sessionId = Uuid::v7()->toRfc4122();
-		$session   = $this->createMock(SessionInterface::class);
+		$session   = $this->createStub(SessionInterface::class);
 
 		$this->index
-			->method('subscribersOf')
+			->expects($this->atLeastOnce())->method('subscribersOf')
 			->with($uri)
 			->willReturn([$sessionId]);
 

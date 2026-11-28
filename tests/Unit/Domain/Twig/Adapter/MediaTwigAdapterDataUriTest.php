@@ -34,10 +34,10 @@ final class MediaTwigAdapterDataUriTest extends TestCase
 
 	private function adapter(): MediaTwigAdapter
 	{
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-		return new MediaTwigAdapter($this->createMock(ObjectFetcher::class), $this->createMock(Config::class), $this->generator, $loggerFactory);
+		return new MediaTwigAdapter($this->createStub(ObjectFetcher::class), $this->createStub(Config::class), $this->generator, $loggerFactory);
 	}
 
 	private function imageResponse(string $body, string $type = 'image/webp', int $status = 200): Response

@@ -44,7 +44,7 @@ final class TemplateMigrationServiceTest extends TestCase
 
 	private function makeService(): TemplateMigrationService
 	{
-		$config          = $this->createMock(Config::class);
+		$config          = $this->createStub(Config::class);
 		$config->root    = $this->tmpRoot . '/project';
 		$config->datadir = $this->tmpRoot . '/tcms-data';
 		$config->builder = [];
@@ -52,7 +52,7 @@ final class TemplateMigrationServiceTest extends TestCase
 		// importDirectory does native I/O via the resolver; the storage adapter
 		// is only used by migrateFromLegacyTemplates, which these tests don't hit.
 		return new TemplateMigrationService(
-			$this->createMock(StorageAdapterInterface::class),
+			$this->createStub(StorageAdapterInterface::class),
 			new BuilderTemplatePaths($config),
 		);
 	}

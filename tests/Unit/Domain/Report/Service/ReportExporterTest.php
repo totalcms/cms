@@ -23,12 +23,12 @@ use TotalCMS\Factory\LoggerFactory;
 describe('ReportExporter', function (): void {
 	beforeEach(function (): void {
 		$this->storage       = $this->createMock(IndexRepository::class);
-		$this->objectFetcher = $this->createMock(ObjectFetcher::class);
+		$this->objectFetcher = $this->createStub(ObjectFetcher::class);
 		$this->indexFilter   = $this->createMock(IndexFilter::class);
 
-		$loggerFactory = $this->createMock(LoggerFactory::class);
+		$loggerFactory = $this->createStub(LoggerFactory::class);
 		$loggerFactory->method('addFileHandler')->willReturnSelf();
-		$loggerFactory->method('createLogger')->willReturn($this->createMock(LoggerInterface::class));
+		$loggerFactory->method('createLogger')->willReturn($this->createStub(LoggerInterface::class));
 
 		$this->exporter = new ReportExporter(
 			$this->storage,

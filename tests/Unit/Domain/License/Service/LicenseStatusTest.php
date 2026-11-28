@@ -20,11 +20,11 @@ function createLicenseStatus(string $edition = 'pro', bool $valid = true, bool $
 		trialDaysRemaining : $trial ? 14 : null,
 	);
 
-	$licenseValidator = test()->createMock(LicenseValidator::class);
+	$licenseValidator = test()->createStub(LicenseValidator::class);
 	$licenseValidator->method('validateLicense')->willReturn($licenseData);
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
-	$logger        = test()->createMock(LoggerInterface::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
+	$logger        = test()->createStub(LoggerInterface::class);
 	$loggerFactory->method('addFileHandler')->willReturnSelf();
 	$loggerFactory->method('createLogger')->willReturn($logger);
 
@@ -33,11 +33,11 @@ function createLicenseStatus(string $edition = 'pro', bool $valid = true, bool $
 
 function createLicenseStatusWithException(): LicenseStatus
 {
-	$licenseValidator = test()->createMock(LicenseValidator::class);
+	$licenseValidator = test()->createStub(LicenseValidator::class);
 	$licenseValidator->method('validateLicense')->willThrowException(new Exception('License expired'));
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
-	$logger        = test()->createMock(LoggerInterface::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
+	$logger        = test()->createStub(LoggerInterface::class);
 	$loggerFactory->method('addFileHandler')->willReturnSelf();
 	$loggerFactory->method('createLogger')->willReturn($logger);
 
@@ -46,11 +46,11 @@ function createLicenseStatusWithException(): LicenseStatus
 
 function createLicenseStatusWithData(LicenseData $licenseData): LicenseStatus
 {
-	$licenseValidator = test()->createMock(LicenseValidator::class);
+	$licenseValidator = test()->createStub(LicenseValidator::class);
 	$licenseValidator->method('validateLicense')->willReturn($licenseData);
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
-	$logger        = test()->createMock(LoggerInterface::class);
+	$loggerFactory = test()->createStub(LoggerFactory::class);
+	$logger        = test()->createStub(LoggerInterface::class);
 	$loggerFactory->method('addFileHandler')->willReturnSelf();
 	$loggerFactory->method('createLogger')->willReturn($logger);
 
@@ -173,11 +173,11 @@ describe('LicenseStatus::isUnregisteredTrial', function (): void {
  */
 function sidebarStatusWith(callable $configure): LicenseStatus
 {
-	$licenseValidator = test()->createMock(LicenseValidator::class);
+	$licenseValidator = test()->createStub(LicenseValidator::class);
 	$configure($licenseValidator);
 
-	$loggerFactory = test()->createMock(LoggerFactory::class);
-	$loggerFactory->method('channelLogger')->willReturn(test()->createMock(LoggerInterface::class));
+	$loggerFactory = test()->createStub(LoggerFactory::class);
+	$loggerFactory->method('channelLogger')->willReturn(test()->createStub(LoggerInterface::class));
 
 	return new LicenseStatus($licenseValidator, $loggerFactory);
 }
