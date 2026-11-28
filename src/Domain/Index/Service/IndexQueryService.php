@@ -10,6 +10,8 @@ use TotalCMS\Domain\Collection\Data\OwnerScope;
 use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\Domain\Query\Service\CollectionTables;
 use TotalCMS\Domain\Query\Service\QueryPipeline;
+use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
+use TotalCMS\Domain\Storage\Sqlite\Condition;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\RowResult;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
@@ -79,8 +81,7 @@ readonly class IndexQueryService
 				$layout,
 				$params,
 				$cachePrefix,
-				$scope instanceof ReadScope ? $scope->matches(...) : null,
-				$scope instanceof ReadScope ? self::scopeColumns($scope) : [],
+				$scope instanceof ReadScope ? self::scopeQuery($scope, $layout) : null,
 			);
 			if ($result instanceof QueryResult) {
 				return $result;
@@ -91,13 +92,32 @@ readonly class IndexQueryService
 	}
 
 	/**
-	 * The properties a read scope looks at: whether the object is a draft,
-	 * and who owns it.
+	 * The rows a read scope lets through, as a query on the table.
 	 *
-	 * @return list<string>
+	 * Most callers have no owner to match and may see what is published:
+	 * that is one test of the `draft` column, which SQLite answers by itself.
+	 * A scope with an owner is ReadScope::matches() itself, called for each
+	 * row with the two properties it looks at.
 	 */
-	private static function scopeColumns(ReadScope $scope): array
+	private static function scopeQuery(ReadScope $scope, TableLayout $layout): RowQuery
 	{
-		return $scope->owner instanceof OwnerScope ? ['draft', $scope->owner->property] : ['draft'];
+		$rows    = RowQuery::all();
+		$hasFlag = in_array('draft', $layout->listed, true);
+
+		if (!$scope->owner instanceof OwnerScope && (!$hasFlag || $layout->kind('draft') === ColumnKind::Bool)) {
+			// Without a draft property in the listing nothing is a draft.
+			$sees = match (true) {
+				!$hasFlag          => $scope->published ? null : Condition::none(),
+				$scope->published  => Condition::compare('draft', '!=', true),
+				$scope->drafts     => Condition::compare('draft', '=', true),
+				default            => Condition::none(),
+			};
+
+			return $sees instanceof Condition ? $rows->whereCondition($sees) : $rows;
+		}
+
+		$reads = $scope->owner instanceof OwnerScope ? ['draft', $scope->owner->property] : ['draft'];
+
+		return $rows->matching(array_values(array_intersect($layout->listed, $reads)), $scope->matches(...));
 	}
 }

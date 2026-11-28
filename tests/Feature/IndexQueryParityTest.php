@@ -45,6 +45,10 @@ function indexParityParams(): array
 		'include, not listed'      => ['include' => 'notes:contains:note'],
 		'include, no such field'   => ['include' => 'nope:x'],
 		'exclude a boolean'        => ['exclude' => 'draft'],
+		'exclude false'            => ['exclude' => 'draft:false'],
+		'include true'             => ['include' => 'draft:true'],
+		'include, text as boolean' => ['include' => 'title:true'],
+		'exclude, text as boolean' => ['exclude' => 'category:false'],
 		'exclude, not equal'       => ['exclude' => 'category:ne:a'],
 		'include and exclude'      => ['include' => 'draft:false', 'exclude' => 'tags:old'],
 		'empty include'            => ['include' => ' '],
@@ -86,7 +90,7 @@ beforeEach(function (): void {
 
 	/** An IndexQueryService whose reader counts what is asked of it. */
 	$this->counted = function (): array {
-		$calls  = new ArrayObject(['fetchIndex' => 0, 'find' => 0, 'totals' => []]);
+		$calls  = new ArrayObject(['fetchIndex' => 0, 'find' => 0, 'totals' => [], 'tests' => []]);
 		$reader = new readonly class($this->c->get(IndexRepository::class), $this->c->get(IndexBuilder::class), $calls) extends IndexReader {
 			public function __construct(IndexRepository $storage, IndexBuilder $builder, private ArrayObject $calls)
 			{
@@ -105,6 +109,8 @@ beforeEach(function (): void {
 				++$this->calls['find'];
 				// What the query says it already knows of the total.
 				$this->calls['totals'] = [...$this->calls['totals'], $query->total];
+				// How many PHP row tests the query carries.
+				$this->calls['tests'] = [...$this->calls['tests'], count($query->matchers)];
 
 				return parent::find($collection, $query);
 			}
@@ -275,3 +281,23 @@ it('counts the matches once for every page of the same query', function (): void
 	$service->query('parity', ['filter' => 'hello', 'limit' => '5', 'offset' => '5']);
 	expect(array_slice($calls['totals'], 3))->toBe([null, null, null]);
 });
+
+it('asks SQLite alone for the commonest questions: published only, and a boolean filter', function (array $params, ?ReadScope $scope, int $tests): void {
+	[$service, $calls] = ($this->counted)();
+
+	$service->query('parity', $params + ['limit' => '5'], $scope);
+
+	expect($calls['tests'])->toBe([$tests]);
+})->with([
+	'published only'                 => [[], ReadScope::publishedOnly(), 0],
+	'nothing at all'                 => [[], ReadScope::none(), 0],
+	'include a boolean'              => [['include' => 'draft:false'], null, 0],
+	'include a bare boolean'         => [['include' => 'draft'], null, 0],
+	'exclude a boolean'              => [['exclude' => 'draft'], null, 0],
+	'published, and a boolean'       => [['include' => 'draft:false', 'sort' => 'date:desc'], ReadScope::publishedOnly(), 0],
+	'a list value needs PHP'         => [['include' => 'tags:news'], null, 1],
+	'one clause of two needs PHP'    => [['include' => 'draft:false,tags:news'], null, 1],
+	'text is not a boolean'          => [['include' => 'title:true'], null, 1],
+	'an owner needs PHP'             => [[], new ReadScope(new OwnerScope('category', 'a'), published: true, drafts: false), 1],
+	'an owner and a list, two tests' => [['include' => 'tags:news'], new ReadScope(new OwnerScope('category', 'a'), published: false, drafts: false), 2],
+]);

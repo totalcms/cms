@@ -8,6 +8,8 @@ use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Utilities\CollectionSorter;
 use TotalCMS\Domain\Collection\Utilities\SortRuleParser;
 use TotalCMS\Domain\Query\Data\QueryResult;
+use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
+use TotalCMS\Domain\Storage\Sqlite\Condition;
 use TotalCMS\Domain\Storage\Sqlite\RowMatchers;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\RowResult;
@@ -148,16 +150,16 @@ readonly class QueryPipeline
 	 * and the page run in SQLite, and only the page's rows are read. The
 	 * result, the limit and the cache are those of execute().
 	 *
-	 * @param \Closure(RowQuery): RowResult               $find        runs a query on the collection's table
-	 * @param array<string,string>                        $params      as for execute()
-	 * @param (\Closure(array<string,mixed>): bool)|null  $also        one more test every row must pass, whatever the
-	 *                                                                 parameters say: the caller's read scope
-	 * @param list<string>                                $alsoColumns the properties $also reads
+	 * @param \Closure(RowQuery): RowResult $find   runs a query on the collection's table
+	 * @param array<string,string>          $params as for execute()
+	 * @param RowQuery|null                 $within the rows the caller may see at all (its read scope), which
+	 *                                              nothing in the parameters can widen: their tests are added
+	 *                                              to it
 	 *
 	 * @return QueryResult|null null when the query is PHP's to answer: it has a search, or its test reads more
 	 *                          properties of a row than SQLite passes to a function
 	 */
-	public function executeSql(\Closure $find, TableLayout $layout, array $params, string $cachePrefix, ?\Closure $also = null, array $alsoColumns = []): ?QueryResult
+	public function executeSql(\Closure $find, TableLayout $layout, array $params, string $cachePrefix, ?RowQuery $within = null): ?QueryResult
 	{
 		$limit  = $this->clampInt($params['limit'] ?? '', 1, self::MAX_LIMIT, self::DEFAULT_LIMIT);
 		$offset = max(0, (int)($params['offset'] ?? 0));
@@ -170,7 +172,7 @@ readonly class QueryPipeline
 			return null;
 		}
 
-		$query = $this->tableQuery($layout, $params, $also, $alsoColumns);
+		$query = $this->tableQuery($layout, $params, $within);
 		if (!$query instanceof RowQuery) {
 			return null;
 		}
@@ -213,45 +215,75 @@ readonly class QueryPipeline
 	}
 
 	/**
-	 * The parameters' test, and the caller's own, as a query on the table.
-	 * Null when the two together read more columns than a row test can be
-	 * given.
+	 * The parameters' test as a query on the table, within the rows the
+	 * caller may see. Null when the test reads more columns than a row test
+	 * can be given.
 	 *
-	 * A test is handed only the properties it reads, and only those a
+	 * SQLite answers by itself what it can: a short list of ids, and an
+	 * include/exclude made only of boolean tests (`draft:false`, the
+	 * commonest filter there is). Anything else is the PHP test of
+	 * matcher(), handed only the properties it reads, and only those a
 	 * listing row holds: that is all it could see in a row of the listing.
 	 *
-	 * @param array<string,string>                        $params
-	 * @param (\Closure(array<string,mixed>): bool)|null  $also
-	 * @param list<string>                                $alsoColumns
+	 * @param array<string,string> $params
 	 */
-	private function tableQuery(TableLayout $layout, array $params, ?\Closure $also, array $alsoColumns): ?RowQuery
+	private function tableQuery(TableLayout $layout, array $params, ?RowQuery $within): ?RowQuery
 	{
-		$query   = RowQuery::all();
-		$matcher = $this->matcher($params);
-		$reads   = $alsoColumns;
-		$wanted  = ($params['ids'] ?? '') !== '' ? self::wantedIds($params['ids']) : null;
+		$query  = $within ?? RowQuery::all();
+		$ids    = $params['ids'] ?? '';
+		$wanted = $ids !== '' ? self::wantedIds($ids) : null;
 
 		if ($wanted !== null && count($wanted) <= self::MAX_IDS_IN_SQL) {
-			// A short list of ids is a lookup SQLite does by itself.
-			$query   = $query->where(TableLayout::ID, $wanted, 'in');
-			$matcher = null;
-		} elseif ($matcher instanceof \Closure) {
-			$reads = [...$reads, ...$this->matcherColumns($layout, $params)];
+			return $query->where(TableLayout::ID, $wanted, 'in');
 		}
 
-		if (!$also instanceof \Closure && !$matcher instanceof \Closure) {
+		$matcher = $this->matcher($params);
+		if (!$matcher instanceof \Closure) {
 			return $query;
 		}
 
-		$columns = array_values(array_intersect($layout->listed, $reads));
-		if (count($columns) > RowMatchers::MAX_COLUMNS) {
-			return null;
+		$plain = $ids === '' && ($params['filter'] ?? '') === '' ? $this->booleanClauses($layout, $params) : null;
+		if ($plain !== null) {
+			foreach ($plain as $condition) {
+				$query = $query->whereCondition($condition);
+			}
+
+			return $query;
 		}
 
-		return $query->matching(
-			$columns,
-			static fn (array $item): bool => (!$also instanceof \Closure || $also($item)) && (!$matcher instanceof \Closure || $matcher($item)),
-		);
+		$columns = array_values(array_intersect($layout->listed, $this->matcherColumns($layout, $params)));
+
+		return count($columns) > RowMatchers::MAX_COLUMNS ? null : $query->matching($columns, $matcher);
+	}
+
+	/**
+	 * The include/exclude filters as SQL, when every clause of them tests a
+	 * boolean property for true or false; null otherwise.
+	 *
+	 * ObjectFilter includes an object whose property is exactly the boolean
+	 * asked for (a property with no value is neither), and excludes one whose
+	 * property is exactly it (so one with no value stays).
+	 *
+	 * @param array<string,string> $params
+	 *
+	 * @return list<Condition>|null
+	 */
+	private function booleanClauses(TableLayout $layout, array $params): ?array
+	{
+		$conditions = [];
+
+		foreach ($this->objectFilter->extractFilterOptions($params) as $kind => $clauses) {
+			foreach ($this->objectFilter->parseFilterString($clauses) as $clause) {
+				$field = $clause['field'];
+				if ($clause['op'] !== 'eq' || !is_bool($clause['value']) || !in_array($field, $layout->listed, true) || $layout->kind($field) !== ColumnKind::Bool) {
+					return null;
+				}
+
+				$conditions[] = Condition::compare($field, $kind === 'include' ? '=' : '!=', $clause['value']);
+			}
+		}
+
+		return $conditions;
 	}
 
 	/**
