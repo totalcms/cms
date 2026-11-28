@@ -170,3 +170,30 @@ it('gives the same rows from the query as from the filter', function (array $rul
 	'ignored rule'       => [[['property' => 'title', 'operator' => 'equal', 'value' => '']]],
 	'no property'        => [[['operator' => 'equal', 'value' => 'x']]],
 ]);
+
+it('knows when a rule changes the order of the rows it keeps', function (array $rule, bool $reorders): void {
+	expect(RulePushdown::plan($this->layout, [$rule])->reorders)->toBe($reorders);
+})->with([
+	'several values, or'      => [['property' => 'title', 'value' => ['a', 'b']], true],
+	'several values, and'     => [['property' => 'title', 'value' => ['a', 'b'], 'logic' => 'and'], false],
+	'one value'               => [['property' => 'title', 'value' => ['a']], false],
+	'no values'               => [['property' => 'title', 'value' => []], false],
+	'a plain value'           => [['property' => 'title', 'value' => 'a'], false],
+	'several values, no name' => [['value' => ['a', 'b']], false],
+]);
+
+it('puts rows in the order the filter leaves them in', function (): void {
+	// "One of these values" keeps the rows of the first value before the
+	// rows of the second, whatever order they came in.
+	$rules = [['property' => 'title', 'value' => ['World', 'Hello']], ['property' => 'draft', 'operator' => 'isfalse']];
+	$rows  = [
+		['id' => 'a', 'title' => 'Hello', 'draft' => false],
+		['id' => 'b', 'title' => 'World', 'draft' => false],
+		['id' => 'c', 'title' => 'Hello', 'draft' => false],
+	];
+
+	$plan = RulePushdown::plan($this->layout, $rules);
+
+	expect(array_column($plan->reorder($rows), 'id'))->toBe(['b', 'a', 'c']);
+	expect(array_column($plan->reorder($rows), 'id'))->toBe(array_column((new CollectionRefiner($rows))->filter($rules), 'id'));
+});

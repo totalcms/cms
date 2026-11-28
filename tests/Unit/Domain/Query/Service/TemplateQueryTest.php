@@ -8,6 +8,7 @@ use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Index\Service\IndexSearcher;
 use TotalCMS\Domain\Query\Data\QueryResult;
+use TotalCMS\Domain\Query\Service\CollectionTables;
 use TotalCMS\Domain\Query\Service\ObjectSearcher;
 use TotalCMS\Domain\Query\Service\TemplateQuery;
 
@@ -64,7 +65,7 @@ beforeEach(function (): void {
 		};
 	});
 
-	$this->query = new TemplateQuery($reader, new IndexSearcher($reader, new ObjectSearcher()), $views, $cache);
+	$this->query = new TemplateQuery($reader, new IndexSearcher($reader, new ObjectSearcher()), $views, $cache, $this->createMock(CollectionTables::class));
 });
 
 test('it filters with filterCollection rules, sorts and returns one page with the total', function (): void {
@@ -211,7 +212,7 @@ test('searchPriority ranks a match in an earlier field first when there is no so
 	]));
 	$cache = $this->createMock(CacheManager::class);
 	$cache->method('queryVersion')->willReturn('v1');
-	$query = new TemplateQuery($reader, new IndexSearcher($reader, new ObjectSearcher()), $this->createMock(DataViewFetcher::class), $cache);
+	$query = new TemplateQuery($reader, new IndexSearcher($reader, new ObjectSearcher()), $this->createMock(DataViewFetcher::class), $cache, $this->createMock(CollectionTables::class));
 
 	expect(array_column($query->collection('dinners', ['search' => 'pasta', 'searchPriority' => 'title, body'])->items, 'id'))->toBe(['title', 'body']);
 });

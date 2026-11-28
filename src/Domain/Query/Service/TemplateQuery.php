@@ -13,6 +13,7 @@ use TotalCMS\Domain\DataView\Service\DataViewQueryService;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Index\Service\IndexSearcher;
 use TotalCMS\Domain\Query\Data\QueryResult;
+use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
 /**
  * cms.collection.query() and cms.view.query() in Twig: one page of a
@@ -51,6 +52,7 @@ readonly class TemplateQuery
 		private IndexSearcher $searcher,
 		private DataViewFetcher $dataViews,
 		private CacheManager $cacheManager,
+		private CollectionTables $tables,
 	) {
 	}
 
@@ -59,7 +61,7 @@ readonly class TemplateQuery
 	{
 		$key = 'collection-template-query:' . $collection . '@' . $this->cacheManager->queryVersion('collection:' . $collection);
 
-		return $this->page($key, $options, fn (): array => $this->indexReader->fetchIndex($collection)->objects->toArray());
+		return $this->page($key, $options, fn (): array => $this->indexReader->fetchIndex($collection)->objects->toArray(), $collection);
 	}
 
 	/**
@@ -79,9 +81,10 @@ readonly class TemplateQuery
 
 	/**
 	 * @param array<string,mixed>                          $options
-	 * @param \Closure(): array<int,array<string,mixed>>  $load    runs only on a cache miss
+	 * @param \Closure(): array<int,array<string,mixed>>  $load       runs only on a cache miss
+	 * @param string|null                                 $collection the collection whose table may answer instead of $load
 	 */
-	private function page(string $key, array $options, \Closure $load): QueryResult
+	private function page(string $key, array $options, \Closure $load, ?string $collection = null): QueryResult
 	{
 		$filter   = is_array($options['filter'] ?? null) ? array_values(array_filter($options['filter'], is_array(...))) : [];
 		$sort     = $options['sort'] ?? '';
@@ -103,12 +106,18 @@ readonly class TemplateQuery
 			$match += ['search' => $search, 'searchPriority' => $priority];
 		}
 
+		// The collection's table answers when it can: then only the rows that
+		// match, or only the page, are read. A search ranks its matches in
+		// PHP, so it reads the listing as before. The cache keys are the same
+		// either way: both paths give the same answer.
+		$table = $collection !== null && $search === '' ? $this->table($collection, $filter) : null;
+
 		// A shuffle must differ on every request, so only the matches are
 		// cached; the order and the page are made fresh each time.
 		if ($this->shuffles($rules)) {
 			$items = $this->cacheManager->getApiResponse($key . ':matches', $match);
 			if (!is_array($items)) {
-				$items = $this->match($load(), $search, $priority, $filter);
+				$items = $table instanceof TableQuery ? $table->matches() : $this->match($load(), $search, $priority, $filter);
 				$this->cacheManager->storeApiResponse($key . ':matches', $match, $items);
 			}
 
@@ -121,14 +130,36 @@ readonly class TemplateQuery
 			return $cached;
 		}
 
-		$items = $this->match($load(), $search, $priority, $filter);
-		if ($rules !== []) {
-			$items = array_values((new CollectionSorter($items))->sortByRules($rules));
+		$result = $table?->page($rules, $limit, $offset);
+		if (!$result instanceof QueryResult) {
+			$items = $table instanceof TableQuery ? $table->matches() : $this->match($load(), $search, $priority, $filter);
+			if ($rules !== []) {
+				$items = array_values((new CollectionSorter($items))->sortByRules($rules));
+			}
+			$result = $this->result($items, $limit, $offset);
 		}
-		$result = $this->result($items, $limit, $offset);
 		$this->cacheManager->storeApiResponse($key, $params, $result);
 
 		return $result;
+	}
+
+	/**
+	 * The collection's table with the filter in place, or null when the
+	 * query is PHP's to answer: SQL queries are off, or the filter reads
+	 * more properties than a row test can be given.
+	 *
+	 * @param list<array<mixed>> $filter
+	 */
+	private function table(string $collection, array $filter): ?TableQuery
+	{
+		$layout = $this->tables->layout($collection);
+		if (!$layout instanceof TableLayout) {
+			return null;
+		}
+
+		$filters = RulePushdown::plan($layout, $filter);
+
+		return $filters->fits() ? new TableQuery($this->tables, $collection, $layout, $filters) : null;
 	}
 
 	/**

@@ -32,14 +32,18 @@ final readonly class RulePushdown
 	private const string NOT = 'not-';
 
 	/**
-	 * @param list<Condition>           $conditions the rules written as SQL
-	 * @param list<array<string,mixed>> $rest       the rules the callback applies
-	 * @param list<string>              $columns    the listed columns the rest reads
+	 * @param list<Condition>             $conditions the rules written as SQL
+	 * @param list<array<string,mixed>>   $rest       the rules the callback applies
+	 * @param list<string>                $columns    the listed columns the rest reads
+	 * @param bool                        $reorders   a rule changes the order of the rows it keeps (see reorder())
+	 * @param array<array<string,mixed>>  $rules      every rule, as given
 	 */
 	private function __construct(
 		public array $conditions,
 		public array $rest,
 		public array $columns,
+		public bool $reorders = false,
+		private array $rules = [],
 	) {
 	}
 
@@ -51,8 +55,11 @@ final readonly class RulePushdown
 		$conditions = [];
 		$rest       = [];
 		$columns    = [];
+		$reorders   = false;
 
 		foreach ($rules as $rule) {
+			$reorders = $reorders || self::reordersRows($rule);
+
 			$condition = self::condition($layout, $rule);
 			if ($condition instanceof Condition) {
 				$conditions[] = $condition;
@@ -69,7 +76,7 @@ final readonly class RulePushdown
 			}
 		}
 
-		return new self($conditions, $rest, $columns);
+		return new self($conditions, $rest, $columns, $reorders, $rules);
 	}
 
 	/**
@@ -95,6 +102,35 @@ final readonly class RulePushdown
 		$rest = $this->rest;
 
 		return $query->matching($this->columns, static fn (array $record): bool => CollectionRefiner::matchesRecord($record, $rest));
+	}
+
+	/**
+	 * The matching rows in the order the filter leaves them in.
+	 *
+	 * A rule with several values and "or" between them does not keep the
+	 * order it was given: CollectionRefiner returns the rows that match the
+	 * first value, then those that match the second. A query returns its
+	 * rows in the table's order, so when $reorders is true the caller fetches
+	 * every match and passes them through here before it sorts or pages:
+	 * the rows already match, so nothing is dropped, only moved.
+	 *
+	 * @param array<int,array<string,mixed>> $rows
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function reorder(array $rows): array
+	{
+		return $this->reorders ? array_values((new CollectionRefiner($rows))->filter($this->rules)) : $rows;
+	}
+
+	/**
+	 * @param array<string,mixed> $rule
+	 */
+	private static function reordersRows(array $rule): bool
+	{
+		$value = $rule['value'] ?? '';
+
+		return isset($rule['property']) && is_array($value) && count($value) > 1 && ($rule['logic'] ?? 'or') !== 'and';
 	}
 
 	/**

@@ -633,6 +633,16 @@ $settings['xmlrpc'] = [
 	'ratePerIp' => 60,
 ];
 
+// Collection queries (cms.collection.query(), the REST query endpoint, MCP
+// query_collection, the admin table) are answered by the collection's SQLite
+// table: the filter, the sort and the page run there, and only the page's
+// rows are read. `false` goes back to reading the whole listing into PHP and
+// filtering it there. Both give the same result; this is the way back if a
+// site ever finds a query where they do not.
+$settings['query'] = [
+	'sql' => true,
+];
+
 // Demo mode: a public, read-only showroom of the admin, such as an online copy
 // of a starter. Sign-in is off, every admin page opens, and every request that
 // would change something (anything but GET, HEAD or OPTIONS) is refused with a

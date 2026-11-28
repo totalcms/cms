@@ -5,6 +5,7 @@ use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use Psr\Container\ContainerInterface;
 use Mcp\Schema\RequestMeta;
 use Mcp\Schema\Wire\McpHeader;
 use Monolog\Level;
@@ -1995,4 +1996,14 @@ function closedCommerceNav(): CommerceNav
 		(new ReflectionClass(OrderQuery::class))->newInstanceWithoutConstructor(),
 		(new ReflectionClass(SubscriptionQuery::class))->newInstanceWithoutConstructor(),
 	);
+}
+
+/**
+ * Turn the SQL path of collection queries on or off (the `query.sql`
+ * setting) for the app a test has booted, so one test can ask the same
+ * question down both paths.
+ */
+function setQuerySql(ContainerInterface $container, bool $on): void
+{
+	$container->get(Config::class)->query = ['sql' => $on];
 }
