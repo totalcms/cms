@@ -259,7 +259,7 @@ readonly class CollectionTwigAdapter
 	{
 		$collection = $this->indexReader->fetchIndex($collection);
 
-		return $collection->objects->pluck($property)->flatten()->unique()->toArray();
+		return $collection->objects->pluck($property)->flatten()->unique()->values()->toArray();
 	}
 
 	// Get an object from a collection
