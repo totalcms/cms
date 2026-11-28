@@ -117,6 +117,40 @@ final class CollectionDatabase
 	}
 
 	/**
+	 * The rows that match a query, and how many match in all.
+	 *
+	 * @throws \InvalidArgumentException for a column the layout does not hold or may not filter or sort on
+	 */
+	public function find(RowQuery $query): RowResult
+	{
+		[$where, $values] = $query->whereSql($this->layout);
+		$where            = $where === '' ? '' : ' WHERE ' . $where;
+
+		$sql = sprintf(
+			'SELECT %s FROM %s%s ORDER BY %s',
+			$this->select($query->whole ? $this->allColumns() : $this->layout->listed),
+			TableSync::TABLE,
+			$where,
+			$query->orderSql($this->layout),
+		);
+
+		$paged = $query->limit !== null;
+		$rows  = $this->connection->rows(
+			$paged ? $sql . ' LIMIT ? OFFSET ?' : $sql,
+			$paged ? [...$values, $query->limit, $query->offset] : $values,
+		);
+		$rows = array_map($this->layout->toObject(...), $rows);
+
+		if (!$paged) {
+			return new RowResult($rows, count($rows));
+		}
+
+		$total = $this->connection->value(sprintf('SELECT COUNT(*) FROM %s%s', TableSync::TABLE, $where), $values);
+
+		return new RowResult($rows, is_numeric($total) ? (int)$total : 0);
+	}
+
+	/**
 	 * A rebuild has finished at least once.
 	 */
 	public function isBuilt(): bool
