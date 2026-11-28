@@ -103,7 +103,7 @@ An update that changes the extension's source is treated like any other extensio
     "name": "acme/seo-pro",
     "type": "totalcms-extension",
     "license": "MIT",
-    "require": { "php": ">=8.2" },
+    "require": { "php": ">=8.4" },
     "autoload": { "psr-4": { "Acme\\SeoPro\\": "src/" } }
 }
 ```

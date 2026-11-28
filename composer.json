@@ -34,7 +34,7 @@
   ],
   "license": "proprietary",
   "require": {
-    "php": "^8.2",
+    "php": "^8.4",
     "ext-fileinfo": "*",
     "composer-plugin-api": "^2.4",
     "algolia/algoliasearch-client-php": "^4.43",
@@ -126,7 +126,7 @@
       "php-http/discovery": true
     },
     "platform": {
-      "php": "8.2.0"
+      "php": "8.4.0"
     }
   },
   "bin": ["resources/bin/tcms"],

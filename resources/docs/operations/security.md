@@ -765,7 +765,7 @@ When disabled, errors are still logged locally on your server — see the log fi
 ### Keep Software Updated
 
 1. **Total CMS**: Regularly check for and install updates
-2. **PHP**: Keep PHP version current (8.2+ recommended)
+2. **PHP**: Keep PHP version current (8.4 or higher is required)
 3. **Web Server**: Update Apache/Nginx/Caddy regularly
 4. **Dependencies**: Run `composer update` regularly (test first!)
 

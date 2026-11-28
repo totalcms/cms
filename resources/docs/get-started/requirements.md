@@ -8,7 +8,7 @@ related:
 
 # System Requirements
 
-Total CMS runs on any server with **PHP 8.2 or higher**. The setup wizard checks everything for you on first load — so you only really need this page if you want to verify your server *before* you install.
+Total CMS runs on any server with **PHP 8.4 or higher**. The setup wizard checks everything for you on first load — so you only really need this page if you want to verify your server *before* you install.
 
 ## Quick check
 
@@ -34,7 +34,7 @@ A `✗` (or `MISSING`) next to anything means you'll need to install that extens
 
 ## PHP
 
-Total CMS supports **PHP 8.2+**. Earlier versions are not supported.
+Total CMS supports **PHP 8.4+**. Earlier versions are not supported.
 
 ### Required extensions
 

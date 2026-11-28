@@ -43,7 +43,7 @@ class ServerChecker
 		'redis',
 		'memcached',
 	];
-	private const PHP_VERSION = '8.2.0';
+	private const PHP_VERSION = '8.4.0';
 
 	public function __construct(
 		private readonly BundleChecker $bundleChecker,

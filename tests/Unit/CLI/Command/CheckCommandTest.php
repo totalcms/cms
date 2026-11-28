@@ -34,7 +34,7 @@ function checkCommandTester(object $test, array $overrides = [], ?SecurityReport
 			'licenseInfo'                => ['License Status' => 'Valid', 'License Edition' => 'Pro', 'Licensed Domain' => 'example.com'],
 			'serverInfo'                 => ['Total CMS Version' => '3.6.2', 'PHP Version' => '8.3.0', 'Memory Limit' => '256M', 'License Status' => 'Valid', 'License Edition' => 'Pro', 'Licensed Domain' => 'example.com'],
 			'checkPermissions'           => ['tcms-data' => true, 'cache' => true, 'logs' => true, 'tmp' => true],
-			'checkRequiredSoftware'      => ['PHP 8.2.0+' => true, 'PHP Extension: gd' => true],
+			'checkRequiredSoftware'      => ['PHP 8.4.0+' => true, 'PHP Extension: gd' => true],
 			'getOptionalSoftwareDetails' => [
 				'intl'    => ['name' => 'PHP Extension: intl', 'available' => true, 'description' => '', 'recommendation' => 'Recommended for multilingual sites', 'performance_impact' => ''],
 				'imagick' => ['name' => 'PHP Extension: imagick', 'available' => false, 'description' => '', 'recommendation' => 'Recommended for heavy image processing', 'performance_impact' => ''],
@@ -105,7 +105,7 @@ it('says the values are the command line PHP, not the web server', function (): 
 });
 
 it('fails when a required extension is missing', function (): void {
-	$tester = checkCommandTester($this, ['checkRequiredSoftware' => ['PHP 8.2.0+' => true, 'PHP Extension: gd' => false]]);
+	$tester = checkCommandTester($this, ['checkRequiredSoftware' => ['PHP 8.4.0+' => true, 'PHP Extension: gd' => false]]);
 	$tester->execute([]);
 
 	expect($tester->getStatusCode())->toBe(1);

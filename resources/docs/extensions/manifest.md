@@ -20,7 +20,7 @@ Every extension requires an `extension.json` manifest file in its root directory
     "icon": "icon.svg",
     "requires": {
         "totalcms": ">=3.5.0",
-        "php": ">=8.2",
+        "php": ">=8.4",
         "extensions": {
             "acme/analytics": ">=1.0.0"
         }
@@ -91,7 +91,7 @@ Version constraints for Total CMS, PHP, and other extensions.
 ```json
 "requires": {
     "totalcms": ">=3.5.0",
-    "php": ">=8.2",
+    "php": ">=8.4",
     "extensions": {
         "acme/analytics": ">=1.0.0"
     }

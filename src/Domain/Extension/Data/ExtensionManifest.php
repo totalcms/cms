@@ -158,7 +158,7 @@ final readonly class ExtensionManifest
 
 	public function requiresPhpVersion(): string
 	{
-		return (string)($this->requires['php'] ?? '>=8.2');
+		return (string)($this->requires['php'] ?? '>=8.4');
 	}
 
 	/**

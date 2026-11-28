@@ -21,7 +21,7 @@
 
 ## About
 
-Total CMS is a content management system built on PHP 8.2+ and Slim 4 that stores content as
+Total CMS is a content management system built on PHP 8.4+ and Slim 4 that stores content as
 flat JSON files instead of in a database. There is no MySQL to provision, no migrations to run,
 and no plugin ecosystem to keep patched &mdash; content lives on disk, so it version-controls,
 backs up, and deploys like the rest of your code.
@@ -43,7 +43,7 @@ polished admin for their clients, on any commodity PHP host.
 
 ## Requirements
 
-- PHP 8.2+ (8.4 supported)
+- PHP 8.4+
 - Composer 2.0+
 - Apache or Nginx with URL rewriting
 - PHP extensions: GD or ImageMagick, JSON, Fileinfo, OpenSSL

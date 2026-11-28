@@ -536,7 +536,7 @@ Core emits the five nodes above and stops there. A page that needs an FAQ, a pro
         {
             '@type'         : 'Question',
             'name'          : 'Can I host it myself?',
-            'acceptedAnswer': { '@type': 'Answer', 'text': 'Yes — any PHP 8.2 host with a writable data directory.' }
+            'acceptedAnswer': { '@type': 'Answer', 'text': 'Yes — any PHP 8.4 host with a writable data directory.' }
         }
     ]
 } %}

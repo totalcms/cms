@@ -26,7 +26,7 @@ Older code comments cite `docs/planning/...`; those paths now mean the `planning
 
 ## Technology Stack
 
-- **Backend**: PHP 8.2+, Slim 4, Twig 3, PHP-DI 7, PSR-7/PSR-15
+- **Backend**: PHP 8.4+, Slim 4, Twig 3, PHP-DI 7, PSR-7/PSR-15
 - **Frontend**: ESBuild, Sass/SCSS, TypeScript/ES6+, HTMX 4.x, Node.js with pnpm via Vite+ (`vp`)
 - **Rich Text**: Tiptap editor (replaced Froala)
 - **Search**: `SearchProvider` abstraction — built-in `text` provider by default, optional Algolia (`algolia/algoliasearch-client-php`)
@@ -204,7 +204,7 @@ local run for code CI then failed, so the local gate now always recomputes.
 
 - **Storage**: Flat-file JSON storage (no traditional database)
 - **Caching**: Multi-backend Twig caching with APCu-first priority (APCu, Redis, Memcached, filesystem, OPcache)
-- **Modern PHP**: Strict typing, PSR standards, PHP 8.2+ features with PHP 8.4 compatibility
+- **Modern PHP**: Strict typing, PSR standards, PHP 8.4+ features
 - **Distribution**: Public Packagist via `totalcms/cms` (the library). Installed with `composer create-project totalcms/totalcms` (the project skeleton)
 - **Extensions**: Third-party extensions in `tcms-data/extensions/{vendor}/{name}/` with auto-detected capability permissions
 - **Enhanced Libraries**: Custom couleur fork with OKLCH improvements ([joeworkman-forks/couleur](https://github.com/joeworkman-forks/couleur))
