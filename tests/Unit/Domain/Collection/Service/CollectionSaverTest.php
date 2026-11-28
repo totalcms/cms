@@ -18,6 +18,7 @@ use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
+use TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck;
 
 final class CollectionSaverTest extends TestCase
 {
@@ -64,6 +65,8 @@ final class CollectionSaverTest extends TestCase
 			$this->editionFeatures,
 			new EventDispatcher(new NullLogger()),
 			$this->schemaFetcher,
+			// Asked only when a collection is created as sqlite.
+			new SqliteSupportCheck(sys_get_temp_dir()),
 		);
 	}
 

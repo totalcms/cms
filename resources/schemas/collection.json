@@ -51,12 +51,13 @@
         "format": {
 			"type"    : "string",
 			"label"   : "Storage Format",
-			"help"    : "How each object is stored on disk. JSON is the default. Markdown writes {id}.md with YAML frontmatter and the content property as the body, for content managed in a text editor or git. Fixed after creation: change it with tcms collection:convert.",
+			"help"    : "How each object is stored on disk. JSON is the default. Markdown writes {id}.md with YAML frontmatter and the content property as the body, for content managed in a text editor or git. SQLite keeps every object in one database file in the collection's folder, with no file per object. For records that code writes and nobody edits by hand, such as orders. Objects cannot be edited as files or kept in git. Fixed after creation: change it with tcms collection:convert.",
 			"field"   : "select",
 			"default" : "json",
 			"options" : [
 				{ "value" : "json",     "label" : "JSON" },
-				{ "value" : "markdown", "label" : "Markdown" }
+				{ "value" : "markdown", "label" : "Markdown" },
+				{ "value" : "sqlite",   "label" : "SQLite" }
 			]
         },
         "description": {

@@ -15,9 +15,14 @@ use TotalCMS\Domain\Property\Data\DateData;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
+use TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck;
 
 /**
- * Service.
+ * Creates and updates collections, and checks every rule about what a
+ * collection may be where it is made: its schema, its owner property, its
+ * edition, its storage format.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects") One collaborator over the limit, each answering one of those rules; the newest is whether the data folder can hold a database before a collection is created as sqlite.
  */
 readonly class CollectionSaver
 {
@@ -29,6 +34,7 @@ readonly class CollectionSaver
 		private EditionFeatureService $editionFeatures,
 		private EventDispatcher $eventDispatcher,
 		private SchemaFetcher $schemaFetcher,
+		private SqliteSupportCheck $sqliteSupport,
 	) {
 	}
 
@@ -70,6 +76,7 @@ readonly class CollectionSaver
 
 		$data           = $this->normalizeSubmittedData($data);
 		$data['format'] = $this->normalizeFormat($data['format'] ?? CollectionData::FORMAT_JSON);
+		$this->assertFormatSupported($data['format']);
 
 		$data['count'] = $this->initializeCount($data['id'], $data);
 
@@ -630,6 +637,25 @@ readonly class CollectionSaver
 
 		if (!$this->schemaFetcher->isOrInherits($collection->schema, 'auth')) {
 			throw new \DomainException($message);
+		}
+	}
+
+	/**
+	 * A sqlite collection has only its database: there are no object files
+	 * to rebuild it from. So the data folder is checked before the first
+	 * record can go in, when the answer can still be "use JSON".
+	 *
+	 * @throws \DomainException with the reason, when the folder cannot hold a database
+	 */
+	private function assertFormatSupported(string $format): void
+	{
+		if ($format !== CollectionData::FORMAT_SQLITE) {
+			return;
+		}
+
+		$failure = $this->sqliteSupport->failure();
+		if ($failure !== null) {
+			throw new \DomainException('This site cannot use the SQLite storage format. ' . $failure);
 		}
 	}
 

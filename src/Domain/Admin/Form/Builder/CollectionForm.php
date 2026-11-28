@@ -227,7 +227,7 @@ class CollectionForm extends TotalForm
 		if ($name === 'format' && $this->collectionData instanceof CollectionData) {
 			$options['disabled'] = true;
 			$options['readonly'] = true;
-			$options['help']     = sprintf('Fixed after creation. Change it with `tcms collection:convert %s --to=%s`.', $this->collectionData->id, $this->collectionData->isMarkdown() ? 'json' : 'markdown');
+			$options['help']     = sprintf('Fixed after creation. Change it with `tcms collection:convert %s --to=%s`.', $this->collectionData->id, $this->collectionData->format === CollectionData::FORMAT_JSON ? 'markdown' : 'json');
 		}
 
 		return $options;

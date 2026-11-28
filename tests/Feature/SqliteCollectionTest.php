@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
+use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\CLI\Command\Maintenance\RepairIndexCommand;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -21,6 +22,7 @@ use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
+use TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck;
 use TotalCMS\TotalCMS;
 
 use function TotalCMS\Slim\Pest\deleteJson;
@@ -301,4 +303,52 @@ it('writes each row to disk before the save returns', function (): void {
 
 	expect($connection->getValue($this->index->database('records'))->value('PRAGMA synchronous'))->toBe(2);
 	expect($connection->getValue($this->index->database('jsonrecords'))->value('PRAGMA synchronous'))->toBe(1);
+});
+
+describe('choosing the format', function (): void {
+	it('creates a sqlite collection through the API when the data folder can hold a database', function (): void {
+		postJson('/api/collections', ['id' => 'apirecords', 'schema' => 'record', 'name' => 'API Records', 'format' => 'sqlite'])->assertOk();
+
+		expect($this->c->get(CollectionFetcher::class)->fetchCollection('apirecords')->isSqlite())->toBeTrue();
+		expect(glob(cmsDataDir() . '.sqlite-check*'))->toBe([]);
+	});
+
+	it('refuses to create one when the data folder cannot hold a database, naming the reason', function (): void {
+		$this->c->set(SqliteSupportCheck::class, new SqliteSupportCheck('/nonexistent/folder'));
+		$saver = $this->c->make(CollectionSaver::class);
+
+		expect(fn () => $saver->saveCollection(['id' => 'norecords', 'schema' => 'record', 'name' => 'No', 'format' => 'sqlite']))
+			->toThrow(DomainException::class, 'could not');
+		expect($this->c->get(CollectionRepository::class)->collectionExists('norecords'))->toBeFalse();
+
+		// The other formats do not need a database to hold objects.
+		expect($saver->saveCollection(['id' => 'yesrecords', 'schema' => 'record', 'name' => 'Yes'])->format)->toBe('json');
+	});
+
+	it('answers 400 from the API when the check fails', function (): void {
+		$this->c->set(SqliteSupportCheck::class, new SqliteSupportCheck('/nonexistent/folder'));
+		$this->c->set(CollectionSaver::class, $this->c->make(CollectionSaver::class));
+
+		$response = postJson('/api/collections', ['id' => 'norecords', 'schema' => 'record', 'name' => 'No', 'format' => 'sqlite']);
+
+		$response->assertStatus(400);
+		expect((string)$response->getBody())->toContain('could not');
+	});
+
+	it('offers SQLite on the collection form', function (): void {
+		$html = $this->c->get(TotalFormFactory::class)->collection();
+
+		expect($html)->toContain('value="sqlite"')->toContain('SQLite');
+		expect($html)->toContain('no file per object');
+	});
+
+	it('fixes the format after creation, as for the other formats, and names a format to convert to', function (): void {
+		$html = $this->c->get(TotalFormFactory::class)->collection(['id' => 'records']);
+
+		expect($html)->toContain('tcms collection:convert records --to=json');
+
+		$saver = $this->c->get(CollectionSaver::class);
+		expect(fn () => $saver->updateCollection('records', ['id' => 'records', 'name' => 'Records', 'schema' => 'record', 'format' => 'json']))
+			->toThrow(DomainException::class, 'tcms collection:convert');
+	});
 });

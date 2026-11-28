@@ -263,6 +263,7 @@ use TotalCMS\Domain\Skill\Service\SkillInstaller;
 use TotalCMS\Domain\Storage\AtomicJsonStore;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
+use TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
@@ -484,6 +485,11 @@ return [
 		// services depend, through the collection repository, on this.
 		static fn (string $collection): TableLayout => $container->get(TableLayoutFactory::class)->forCollection($collection),
 		static fn (string $collection): bool => $container->get(CollectionFetcher::class)->fetchCollection($collection)?->isSqlite() ?? false,
+	),
+
+	// Checks the real data folder, so it needs the datadir.
+	SqliteSupportCheck::class => fn (ContainerInterface $container): SqliteSupportCheck => new SqliteSupportCheck(
+		(string)$container->get(Config::class)->datadir,
 	),
 
 	// Read-modify-write for the `.system` JSON documents (extension state,
