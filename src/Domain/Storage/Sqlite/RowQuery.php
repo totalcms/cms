@@ -86,31 +86,31 @@ final readonly class RowQuery
 
 		foreach ($this->conditions as $condition) {
 			$kind   = self::usable($layout, $condition['column'], 'filter');
-			$column = Connection::quote($condition['column']);
+			$column = TableSync::column($condition['column']);
 			$value  = $condition['value'];
+			$op     = $condition['op'];
 
-			if ($condition['op'] === 'in') {
+			if ($op === 'in') {
 				if (!is_array($value)) {
 					throw new \InvalidArgumentException('The "in" operator takes a list of values.');
 				}
-				if ($value === []) {
-					$parts[] = '0';
-
-					continue;
-				}
-				$parts[] = sprintf('%s IN (%s)', $column, implode(', ', array_fill(0, count($value), '?')));
-				array_push($values, ...array_map($kind->toSql(...), array_values($value)));
+				[$part, $bound] = self::anyOf($column, array_map($kind->toSql(...), array_values($value)));
+				$parts[]        = $part;
+				array_push($values, ...$bound);
 
 				continue;
 			}
 
 			if (is_array($value)) {
-				throw new \InvalidArgumentException(sprintf('The "%s" operator takes one value.', $condition['op']));
+				throw new \InvalidArgumentException(sprintf('The "%s" operator takes one value.', $op));
 			}
 
 			$bound = $kind->toSql($value);
 
-			if ($condition['op'] === 'prefix') {
+			if ($op === 'prefix') {
+				if ($kind !== ColumnKind::Text) {
+					throw new \InvalidArgumentException(sprintf('The property "%s" is not text: it has no prefix to match.', $condition['column']));
+				}
 				// Not LIKE: LIKE ignores ASCII case and reads % and _ as wildcards.
 				$parts[] = sprintf('substr(%s, 1, length(?)) = ?', $column);
 				array_push($values, $bound, $bound);
@@ -118,12 +118,12 @@ final readonly class RowQuery
 				continue;
 			}
 
-			if (!in_array($condition['op'], self::COMPARISONS, true)) {
-				throw new \InvalidArgumentException(sprintf('Unknown operator "%s".', $condition['op']));
+			if (!in_array($op, self::COMPARISONS, true)) {
+				throw new \InvalidArgumentException(sprintf('Unknown operator "%s".', $op));
 			}
 
 			if ($bound === null) {
-				$parts[] = match ($condition['op']) {
+				$parts[] = match ($op) {
 					'='     => $column . ' IS NULL',
 					'!='    => $column . ' IS NOT NULL',
 					default => '0',
@@ -134,9 +134,9 @@ final readonly class RowQuery
 
 			// A row with no value is "not equal" to any value, as it is in PHP.
 			// In SQL a NULL is neither equal nor unequal to anything.
-			$parts[] = $condition['op'] === '!='
+			$parts[] = $op === '!='
 				? sprintf('(%1$s IS NULL OR %1$s != ?)', $column)
-				: sprintf('%s %s ?', $column, $condition['op']);
+				: sprintf('%s %s ?', $column, $op);
 			$values[] = $bound;
 		}
 
@@ -156,15 +156,42 @@ final readonly class RowQuery
 
 		foreach ($this->order as $order) {
 			self::usable($layout, $order['column'], 'sort');
-			$parts[] = Connection::quote($order['column']) . ($order['desc'] ? ' DESC' : ' ASC');
+			$parts[] = TableSync::column($order['column']) . ($order['desc'] ? ' DESC' : ' ASC');
 			$byId    = $byId || $order['column'] === TableLayout::ID;
 		}
 
 		if (!$byId) {
-			$parts[] = '"id" ASC';
+			$parts[] = TableSync::column(TableLayout::ID) . ' ASC';
 		}
 
 		return implode(', ', $parts);
+	}
+
+	/**
+	 * "One of these values", with a null in the list matching a row that has
+	 * no value, as `= null` does. An empty list matches nothing.
+	 *
+	 * @param list<string|int|float|null> $values
+	 *
+	 * @return array{0:string,1:list<string|int|float>}
+	 */
+	private static function anyOf(string $column, array $values): array
+	{
+		$bound = array_values(array_filter($values, static fn (mixed $value): bool => $value !== null));
+		$parts = [];
+
+		if ($bound !== []) {
+			$parts[] = sprintf('%s IN (%s)', $column, implode(', ', array_fill(0, count($bound), '?')));
+		}
+		if (count($bound) < count($values)) {
+			$parts[] = $column . ' IS NULL';
+		}
+
+		return match (count($parts)) {
+			0       => ['0', []],
+			1       => [$parts[0], $bound],
+			default => ['(' . implode(' OR ', $parts) . ')', $bound],
+		};
 	}
 
 	private static function usable(TableLayout $layout, string $column, string $purpose): ColumnKind

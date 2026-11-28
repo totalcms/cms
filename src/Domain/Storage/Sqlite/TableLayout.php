@@ -28,12 +28,17 @@ final readonly class TableLayout
 	 * @param list<string>             $listed  id first, then the schema's index list, or every column when that list is empty; never a password
 	 * @param list<string>             $indexed the columns that get a SQL index
 	 * @param list<string>             $secret  the password columns
+	 * @param array<string,mixed>      $empty   property => the value an object has for it when its stored copy holds none
+	 *                                          (`''`, `false`, `[]`, the schema's default). A column added to a table
+	 *                                          that already has rows is filled with it, so a listing shows what reading
+	 *                                          the object shows. Not part of the hash: it changes no column
 	 */
 	public function __construct(
 		public array $columns,
 		public array $listed,
 		public array $indexed,
 		public array $secret = [],
+		public array $empty = [],
 	) {
 		$this->hash = sha1((string)json_encode([
 			self::VERSION,
@@ -93,10 +98,18 @@ final readonly class TableLayout
 	 * @param array<string,mixed> $object
 	 *
 	 * @return array<string,string|int|float|null> column => SQL value, id included
+	 *
+	 * @throws \InvalidArgumentException for an object with no id
 	 */
 	public function toRow(array $object): array
 	{
-		$row = [self::ID => ColumnKind::Text->toSql($object[self::ID] ?? null)];
+		$id = ColumnKind::Text->toSql($object[self::ID] ?? null);
+		if ($id === null || $id === '') {
+			// SQLite accepts any number of rows whose primary key is NULL.
+			throw new \InvalidArgumentException('An object needs an id to be stored.');
+		}
+
+		$row = [self::ID => $id];
 
 		foreach ($this->columns as $column => $kind) {
 			$row[$column] = $kind->toSql($object[$column] ?? null);

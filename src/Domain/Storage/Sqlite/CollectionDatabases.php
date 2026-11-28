@@ -132,16 +132,18 @@ final class CollectionDatabases
 	}
 
 	/**
-	 * Delete the collection's database, with its WAL and shared-memory
-	 * files. Only ever right for a copy of object files: the caller knows
+	 * Delete the collection's database, with its journal, WAL and
+	 * shared-memory files. Only ever right for a copy of object files: the caller knows
 	 * the collection is not a sqlite collection.
 	 */
 	public function destroy(string $collection): void
 	{
 		$this->forget($collection);
 
+		// The journal files first: a journal left beside a new database is
+		// read as that database's own.
 		$path = $this->path($collection);
-		foreach ([$path, $path . '-wal', $path . '-shm'] as $file) {
+		foreach ([$path . '-journal', $path . '-wal', $path . '-shm', $path] as $file) {
 			if (is_file($file)) {
 				unlink($file);
 			}

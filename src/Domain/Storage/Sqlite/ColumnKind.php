@@ -22,7 +22,12 @@ enum ColumnKind: string
 	case Bool   = 'bool';
 	case Json   = 'json';
 
-	private const JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
+	/**
+	 * Text that is not valid UTF-8 (a Markdown file saved as Windows-1252) is
+	 * stored with the bad bytes replaced, not refused: one such value must
+	 * not make a save or a whole rebuild fail.
+	 */
+	private const int JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
 
 	/**
 	 * The kind of a property class, from the return type of its transform().
@@ -73,6 +78,8 @@ enum ColumnKind: string
 	 * one) is stored as the nearest thing the column can hold, never refused:
 	 * the table of a file-format collection is a copy, and a copy must not make
 	 * a save fail.
+	 *
+	 * @throws \InvalidArgumentException for a value JSON cannot hold
 	 */
 	public function toSql(mixed $value): string|int|float|null
 	{
@@ -81,11 +88,11 @@ enum ColumnKind: string
 		}
 
 		return match ($this) {
-			self::Text   => is_scalar($value) ? (string)$value : json_encode($value, self::JSON_FLAGS),
+			self::Text   => is_scalar($value) ? (string)$value : self::encode($value),
 			self::Bool   => (bool)$value ? 1 : 0,
 			self::Real   => is_numeric($value) ? (float)$value : 0.0,
 			self::Number => is_int($value) || is_float($value) ? $value : (is_numeric($value) ? $value + 0 : 0),
-			self::Json   => json_encode($value, self::JSON_FLAGS),
+			self::Json   => self::encode($value),
 		};
 	}
 
@@ -105,6 +112,18 @@ enum ColumnKind: string
 			self::Number => is_int($value) || is_float($value) ? $value : (is_numeric($value) ? $value + 0 : 0),
 			self::Json   => self::decode((string)$value),
 		};
+	}
+
+	/**
+	 * @throws \InvalidArgumentException for a value JSON cannot hold (INF, NAN, a structure nested too deep)
+	 */
+	private static function encode(mixed $value): string
+	{
+		try {
+			return json_encode($value, self::JSON_FLAGS);
+		} catch (\JsonException $exception) {
+			throw new \InvalidArgumentException('The value cannot be stored: ' . $exception->getMessage(), 0, $exception);
+		}
 	}
 
 	/**

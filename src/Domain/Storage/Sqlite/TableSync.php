@@ -9,15 +9,19 @@ namespace TotalCMS\Domain\Storage\Sqlite;
  *
  * Three tables: `objects` (a row per object, a column per property),
  * `columns` (the kind each column's values were stored with) and `meta`
- * (the layout the table was last synced to, and when it was last built).
+ * (the layout the table was last synced to, whether it is built, and when).
  *
  * What a schema change costs:
- *  - a new property: one ALTER TABLE ADD COLUMN;
+ *  - a new property: one ALTER TABLE ADD COLUMN, and one UPDATE that gives
+ *    existing rows the property's empty value;
  *  - a changed index list: SQL indexes created or dropped;
  *  - a removed property: nothing, its column stays and is ignored;
- *  - a property whose kind changed: the values in the column are of the old
- *    kind and cannot be converted in place, so sync() reports it and the
- *    caller rebuilds the table.
+ *  - a property whose kind changed, or whose name changed by case only: the
+ *    values in the column cannot be converted in place, so the table is
+ *    marked as not built and the caller rebuilds it.
+ *
+ * "Not built" is stored in the database, not kept in memory, so every
+ * process sees it and a later open does not have to work it out again.
  */
 final readonly class TableSync
 {
@@ -32,35 +36,53 @@ final readonly class TableSync
 	}
 
 	/**
+	 * A column of the live table, written so SQLite cannot mistake it.
+	 *
+	 * SQLite reads a double-quoted name that matches no column as a string
+	 * literal: `SELECT "legacy"` from a table without that column returns
+	 * the text "legacy" for every row, and a filter on it compares against
+	 * that text. With the table in front, a missing column is an error.
+	 */
+	public static function column(string $name): string
+	{
+		return self::TABLE . '.' . Connection::quote($name);
+	}
+
+	/**
 	 * Bring the tables in step with the layout. A table already in step
 	 * costs one query and no write.
-	 *
-	 * @return bool true when a column changed kind and the table needs a rebuild
 	 */
-	public function sync(Connection $connection): bool
+	public function sync(Connection $connection): void
 	{
-		if ($this->storedLayout($connection) === $this->layout->hash()) {
-			return false;
+		if ($this->storedLayout($connection) !== $this->layout->hash()) {
+			$this->repair($connection);
 		}
+	}
 
-		return $connection->transaction(function () use ($connection): bool {
+	/**
+	 * Bring the tables in step with the layout whatever the stored layout
+	 * says. For a statement that found a column missing: another process,
+	 * with an older schema, rebuilt the table after this one synced.
+	 */
+	public function repair(Connection $connection): void
+	{
+		$connection->transaction(function () use ($connection): void {
 			$connection->exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
 			$connection->exec('CREATE TABLE IF NOT EXISTS columns (name TEXT PRIMARY KEY, kind TEXT)');
 
 			if (!$this->tableExists($connection, self::TABLE)) {
 				$this->createTable($connection, self::TABLE);
 				$this->recordColumns($connection);
-				$kindChanged = false;
-			} else {
-				$kindChanged = $this->addMissingColumns($connection);
+			} elseif ($this->addMissingColumns($connection) || $this->meta($connection, 'version') !== (string)TableLayout::VERSION) {
+				// The rows no longer match the layout. Say so where every
+				// process reads it; the `columns` table keeps the kinds the
+				// values were stored with until the rebuild replaces it.
+				$this->setMeta($connection, 'built', '0');
 			}
 
-			if (!$kindChanged) {
-				$this->syncIndexes($connection);
-				$this->setMeta($connection, 'layout', $this->layout->hash());
-			}
-
-			return $kindChanged;
+			$this->syncIndexes($connection);
+			$this->setMeta($connection, 'layout', $this->layout->hash());
+			$this->setMeta($connection, 'version', (string)TableLayout::VERSION);
 		});
 	}
 
@@ -69,7 +91,9 @@ final readonly class TableSync
 	 */
 	public function createTable(Connection $connection, string $table): void
 	{
-		$columns = ['"id" TEXT PRIMARY KEY'];
+		// NOT NULL: SQLite alone among databases lets a primary key be NULL,
+		// any number of times.
+		$columns = ['"id" TEXT PRIMARY KEY NOT NULL'];
 
 		foreach ($this->layout->columns as $column => $kind) {
 			$columns[] = Connection::quote($column) . ' ' . $kind->sqlType();
@@ -132,6 +156,11 @@ final readonly class TableSync
 		$connection->run('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [$key, $value]);
 	}
 
+	public function clearMeta(Connection $connection, string $key): void
+	{
+		$connection->run('DELETE FROM meta WHERE key = ?', [$key]);
+	}
+
 	private function storedLayout(Connection $connection): ?string
 	{
 		return $this->tableExists($connection, 'meta') ? $this->meta($connection, 'layout') : null;
@@ -143,20 +172,23 @@ final readonly class TableSync
 	}
 
 	/**
-	 * Add a column for each property the table does not have yet.
+	 * Add a column for each property the table does not have yet, and give
+	 * existing rows the property's empty value: reading an object returns
+	 * `false` for a toggle its file does not hold, and a listing that
+	 * returned NULL would drop the object from every "not featured" filter.
 	 *
 	 * Names are compared without case, as SQLite compares them. A column the
 	 * layout no longer has keeps its entry in `columns`: its values are still
 	 * in the table, and a property that comes back with another kind must be
 	 * noticed.
 	 *
-	 * @return bool true when a column holds values of another kind than the layout gives it
+	 * @return bool true when a column's values no longer fit the layout: its kind changed, or its name changed by case only
 	 */
 	private function addMissingColumns(Connection $connection): bool
 	{
 		$physical = [];
 		foreach ($connection->rows(sprintf('PRAGMA table_info(%s)', self::TABLE)) as $info) {
-			$physical[strtolower((string)$info['name'])] = true;
+			$physical[strtolower((string)$info['name'])] = (string)$info['name'];
 		}
 
 		$stored = [];
@@ -164,7 +196,7 @@ final readonly class TableSync
 			$stored[strtolower((string)$row['name'])] = (string)$row['kind'];
 		}
 
-		$kindChanged = false;
+		$stale = false;
 
 		foreach ($this->layout->columns as $column => $kind) {
 			$key = strtolower($column);
@@ -173,14 +205,21 @@ final readonly class TableSync
 				$connection->exec(sprintf('ALTER TABLE %s ADD COLUMN %s %s', self::TABLE, Connection::quote($column), $kind->sqlType()));
 				$connection->run('INSERT OR REPLACE INTO columns (name, kind) VALUES (?, ?)', [$column, $kind->value]);
 
+				$empty = $kind->toSql($this->layout->empty[$column] ?? null);
+				if ($empty !== null) {
+					$connection->run(sprintf('UPDATE %s SET %s = ?', self::TABLE, Connection::quote($column)), [$empty]);
+				}
+
 				continue;
 			}
 
-			if (($stored[$key] ?? null) !== $kind->value) {
-				$kindChanged = true;
+			// `Title` renamed to `title` is another property to PHP and the
+			// same column to SQLite: the old values are not the new property's.
+			if (($stored[$key] ?? null) !== $kind->value || $physical[$key] !== $column) {
+				$stale = true;
 			}
 		}
 
-		return $kindChanged;
+		return $stale;
 	}
 }

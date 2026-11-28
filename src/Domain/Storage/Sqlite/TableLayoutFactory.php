@@ -49,6 +49,7 @@ final class TableLayoutFactory
 	{
 		$columns = [];
 		$secret  = [];
+		$empty   = [];
 
 		foreach ($schema->properties as $name => $definition) {
 			$name = (string)$name;
@@ -56,8 +57,10 @@ final class TableLayoutFactory
 				continue;
 			}
 
-			$class          = $this->propertyFactory->propertyClass(PropertyDefinition::fromArray($definition), $name);
+			$property       = PropertyDefinition::fromArray($definition);
+			$class          = $this->propertyFactory->propertyClass($property, $name);
 			$columns[$name] = ColumnKind::ofClass($class);
+			$empty[$name]   = $this->emptyValue($property, $name);
 
 			if (is_a($class, PasswordData::class, true)) {
 				$secret[] = $name;
@@ -81,7 +84,22 @@ final class TableLayoutFactory
 
 		$indexed = array_values(array_filter($named, static fn (string $name): bool => $columns[$name] !== ColumnKind::Json));
 
-		return new TableLayout($columns, [TableLayout::ID, ...$listed], $indexed, $secret);
+		return new TableLayout($columns, [TableLayout::ID, ...$listed], $indexed, $secret, $empty);
+	}
+
+	/**
+	 * What an object has for a property its stored copy does not hold: the
+	 * value the factory builds from nothing, with the schema's default.
+	 * Null when the property cannot be built (a card whose own schema is
+	 * missing): the column then stays empty, which is what it would be.
+	 */
+	private function emptyValue(PropertyDefinition $property, string $name): mixed
+	{
+		try {
+			return $this->propertyFactory->generateProperty($property, null, $name)->transform();
+		} catch (\Throwable) {
+			return null;
+		}
 	}
 
 	/**

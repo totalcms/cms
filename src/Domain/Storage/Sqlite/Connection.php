@@ -52,20 +52,6 @@ final class Connection
 	}
 
 	/**
-	 * A statement of its own, executed. For a result the caller walks while
-	 * it runs other statements on this connection.
-	 *
-	 * @param list<string|int|float|null> $values
-	 */
-	public function cursor(string $sql, array $values = []): \PDOStatement
-	{
-		$statement = $this->prepare($sql);
-		$this->execute($statement, $values);
-
-		return $statement;
-	}
-
-	/**
 	 * Every row of a query.
 	 *
 	 * @param list<string|int|float|null> $values
@@ -74,7 +60,24 @@ final class Connection
 	 */
 	public function rows(string $sql, array $values = []): array
 	{
-		return array_values($this->run($sql, $values)->fetchAll(\PDO::FETCH_ASSOC));
+		$statement = $this->run($sql, $values);
+		$rows      = [];
+
+		// Row by row, not fetchAll(): when a later page of the file cannot be
+		// read, fetchAll() returns the rows before it and reports nothing. A
+		// short answer given as a whole one is worse than an error: "no such
+		// order", "no duplicate".
+		try {
+			while (is_array($row = $statement->fetch(\PDO::FETCH_ASSOC))) {
+				$rows[] = $row;
+			}
+		} catch (\PDOException $exception) {
+			throw $this->translated($exception);
+		} finally {
+			$statement->closeCursor();
+		}
+
+		return $rows;
 	}
 
 	/**
@@ -253,15 +256,19 @@ final class Connection
 		};
 	}
 
+	/**
+	 * SQLite's "damaged" and "not a database" as the exception callers
+	 * already handle for a damaged JSON file. By result code only: an error
+	 * about a property that happens to be named `malformed` is not damage,
+	 * and the answer to damage is to delete the file.
+	 *
+	 * The connection is left open. Closing it here, inside a transaction,
+	 * made the rollback reopen the file and wait out the busy timeout on the
+	 * handle that was just dropped.
+	 */
 	private function translated(\PDOException $exception): \Throwable
 	{
-		$code = $exception->errorInfo[1] ?? null;
-
-		if (in_array($code, self::CORRUPT_CODES, true)
-			|| str_contains($exception->getMessage(), 'not a database')
-			|| str_contains($exception->getMessage(), 'malformed')) {
-			$this->close();
-
+		if (in_array($exception->errorInfo[1] ?? null, self::CORRUPT_CODES, true)) {
 			return CorruptedStorageFileException::database($this->path, $exception);
 		}
 

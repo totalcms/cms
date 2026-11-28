@@ -23,38 +23,43 @@ namespace TotalCMS\Domain\Storage\Sqlite;
  * Row writes are the caller's to serialize: every write happens under the
  * collection's index lock (IndexRepository::withIndexLock()), so two writers
  * never depend on SQLite's own locks, which a network mount cannot be
- * trusted with.
+ * trusted with. A rebuild is the caller's to serialize too: one at a time
+ * per collection (IndexRepository::withRebuildLock()). A rebuild that is
+ * overtaken by another all the same notices and gives up.
  *
  * @SuppressWarnings("PHPMD.TooManyPublicMethods") One object per collection is the point: readers, writers and the rebuild share the one connection and the one layout.
  */
 final class CollectionDatabase
 {
+	/** Rows a rebuild writes in one transaction. */
+	private const int REBUILD_BATCH = 500;
+
+	/** Bytes of text a rebuild holds before it writes, however few rows that is. */
+	private const int REBUILD_BATCH_BYTES = 8 * 1024 * 1024;
+
 	private readonly Connection $connection;
 
 	private readonly TableSync $sync;
 
-	/** Rows a rebuild writes in one transaction. */
-	private const int REBUILD_BATCH = 500;
-
-	/** A column holds values of another kind than the layout gives it. */
-	private bool $kindChanged = false;
-
 	/**
-	 * Objects waiting to be written to the rebuild table; null when no
-	 * rebuild is under way.
+	 * Rows waiting to be written to the rebuild table; null when no rebuild
+	 * is under way.
 	 *
-	 * @var list<array<string,mixed>>|null
+	 * @var list<array<string,string|int|float|null>>|null
 	 */
 	private ?array $rebuild = null;
+
+	private int $rebuildBytes = 0;
+
+	/** Marks the rebuild table as this rebuild's own. */
+	private string $rebuildToken = '';
 
 	public function __construct(
 		string $path,
 		private readonly TableLayout $layout,
 	) {
 		$this->sync       = new TableSync($layout);
-		$this->connection = new Connection($path, function (Connection $connection): void {
-			$this->kindChanged = $this->sync->sync($connection);
-		});
+		$this->connection = new Connection($path, $this->sync->sync(...));
 	}
 
 	public function layout(): TableLayout
@@ -71,10 +76,14 @@ final class CollectionDatabase
 	 * Insert the object's row, or replace the row with its id.
 	 *
 	 * @param array<string,mixed> $object
+	 *
+	 * @throws \InvalidArgumentException for an object with no id
 	 */
 	public function upsert(array $object): void
 	{
-		$this->insertInto(TableSync::TABLE, $object);
+		$row = $this->layout->toRow($object);
+
+		$this->withColumns(fn () => $this->insertInto(TableSync::TABLE, $row));
 	}
 
 	public function delete(string $id): void
@@ -89,10 +98,10 @@ final class CollectionDatabase
 	 */
 	public function get(string $id): ?array
 	{
-		$rows = $this->connection->rows(
-			sprintf('SELECT %s FROM %s WHERE "id" = ?', $this->select($this->allColumns()), TableSync::TABLE),
+		$rows = $this->withColumns(fn (): array => $this->connection->rows(
+			sprintf('SELECT %s FROM %s WHERE %s = ?', $this->select($this->allColumns()), TableSync::TABLE, TableSync::column(TableLayout::ID)),
 			[$id],
-		);
+		));
 
 		return isset($rows[0]) ? $this->layout->toObject($rows[0]) : null;
 	}
@@ -121,15 +130,20 @@ final class CollectionDatabase
 	/**
 	 * The listed columns of every row, ordered by id.
 	 *
-	 * @return \Generator<int,array<string,mixed>>
+	 * An array, not a cursor: a statement left half read keeps a read lock
+	 * on the table, and a rebuild's table swap on the same connection is
+	 * then refused.
+	 *
+	 * @return list<array<string,mixed>>
 	 */
-	public function listed(): \Generator
+	public function listed(): array
 	{
-		$cursor = $this->connection->cursor(sprintf('SELECT %s FROM %s ORDER BY "id"', $this->select($this->layout->listed), TableSync::TABLE));
-
-		while (is_array($row = $cursor->fetch(\PDO::FETCH_ASSOC))) {
-			yield $this->layout->toObject($row);
-		}
+		return $this->objects(sprintf(
+			'SELECT %s FROM %s ORDER BY %s',
+			$this->select($this->layout->listed),
+			TableSync::TABLE,
+			TableSync::column(TableLayout::ID),
+		));
 	}
 
 	/**
@@ -151,23 +165,22 @@ final class CollectionDatabase
 		);
 
 		$paged = $query->limit !== null;
-		$rows  = $this->connection->rows(
+		$rows  = $this->objects(
 			$paged ? $sql . ' LIMIT ? OFFSET ?' : $sql,
 			$paged ? [...$values, $query->limit, $query->offset] : $values,
 		);
-		$rows = array_map($this->layout->toObject(...), $rows);
 
 		if (!$paged) {
 			return new RowResult($rows, count($rows));
 		}
 
-		$total = $this->connection->value(sprintf('SELECT COUNT(*) FROM %s%s', TableSync::TABLE, $where), $values);
+		$total = $this->withColumns(fn (): mixed => $this->connection->value(sprintf('SELECT COUNT(*) FROM %s%s', TableSync::TABLE, $where), $values));
 
 		return new RowResult($rows, is_numeric($total) ? (int)$total : 0);
 	}
 
 	/**
-	 * A rebuild has finished at least once.
+	 * A rebuild has finished, and nothing since has made the rows stale.
 	 */
 	public function isBuilt(): bool
 	{
@@ -175,11 +188,13 @@ final class CollectionDatabase
 	}
 
 	/**
-	 * The table was never built, or a column changed kind.
+	 * The table was never built, or a schema change left its rows not
+	 * matching the layout (a property changed kind). Read from the database
+	 * each time, so every process agrees.
 	 */
 	public function needsRebuild(): bool
 	{
-		return !$this->isBuilt() || $this->kindChanged;
+		return !$this->isBuilt();
 	}
 
 	/**
@@ -197,15 +212,25 @@ final class CollectionDatabase
 	 * Readers and writers keep using the live table until finishRebuild().
 	 * A database file is never replaced: another process may have it open
 	 * with a WAL file, and a new database beside an old WAL file is corrupt.
+	 *
+	 * The caller makes sure only one rebuild of a collection runs at a time.
+	 * Should another one start all the same, it drops this rebuild's table,
+	 * and this rebuild then throws instead of swapping in a table that is
+	 * not its own.
 	 */
 	public function beginRebuild(): void
 	{
-		$this->connection->transaction(function (): void {
+		$token = bin2hex(random_bytes(8));
+
+		$this->connection->transaction(function () use ($token): void {
 			$this->connection->exec('DROP TABLE IF EXISTS ' . TableSync::REBUILD_TABLE);
 			$this->sync->createTable($this->connection, TableSync::REBUILD_TABLE);
+			$this->sync->setMeta($this->connection, 'rebuild', $token);
 		});
 
-		$this->rebuild = [];
+		$this->rebuild      = [];
+		$this->rebuildBytes = 0;
+		$this->rebuildToken = $token;
 	}
 
 	/**
@@ -213,7 +238,12 @@ final class CollectionDatabase
 	 * short transaction of its own: the write lock is held while rows are
 	 * inserted, never while the caller reads the next object file.
 	 *
+	 * An object that cannot be stored throws here, at its own call, and
+	 * nothing of it is kept: the caller skips it and goes on.
+	 *
 	 * @param array<string,mixed> $object
+	 *
+	 * @throws \InvalidArgumentException for an object with no id
 	 */
 	public function addToRebuild(array $object): void
 	{
@@ -221,9 +251,14 @@ final class CollectionDatabase
 			throw new \LogicException('addToRebuild() needs beginRebuild() first.');
 		}
 
-		$this->rebuild[] = $object;
+		$row             = $this->layout->toRow($object);
+		$this->rebuild[] = $row;
 
-		if (count($this->rebuild) >= self::REBUILD_BATCH) {
+		foreach ($row as $value) {
+			$this->rebuildBytes += is_string($value) ? strlen($value) : 8;
+		}
+
+		if (count($this->rebuild) >= self::REBUILD_BATCH || $this->rebuildBytes >= self::REBUILD_BATCH_BYTES) {
 			$this->flushRebuild();
 		}
 	}
@@ -244,24 +279,31 @@ final class CollectionDatabase
 	 * records the layout, so a reader sees the old rows or the new ones and
 	 * nothing in between.
 	 *
+	 * When this throws, nothing was swapped and the rows already added are
+	 * kept: calling it again finishes the same rebuild.
+	 *
 	 * @return int the number of rows in the table
+	 *
+	 * @throws \RuntimeException when another rebuild has taken over
 	 */
 	public function finishRebuild(): int
 	{
 		$this->flushRebuild();
 
 		$this->connection->transaction(function (): void {
+			$this->requireOwnRebuild();
 			$this->connection->exec('DROP TABLE ' . TableSync::TABLE);
 			$this->connection->exec(sprintf('ALTER TABLE %s RENAME TO %s', TableSync::REBUILD_TABLE, TableSync::TABLE));
 			$this->sync->syncIndexes($this->connection);
 			$this->sync->recordColumns($this->connection);
+			$this->sync->clearMeta($this->connection, 'rebuild');
 			$this->sync->setMeta($this->connection, 'layout', $this->layout->hash());
+			$this->sync->setMeta($this->connection, 'version', (string)TableLayout::VERSION);
 			$this->sync->setMeta($this->connection, 'built', '1');
 			$this->sync->setMeta($this->connection, 'builtAt', (string)time());
 		});
 
-		$this->rebuild     = null;
-		$this->kindChanged = false;
+		$this->rebuild = null;
 
 		return $this->count();
 	}
@@ -281,13 +323,47 @@ final class CollectionDatabase
 		Connection::requireDriver($loaded);
 	}
 
-	/**
-	 * @param array<string,mixed> $object
-	 */
-	private function insertInto(string $table, array $object): void
+	private function flushRebuild(): void
 	{
-		$row = $this->layout->toRow($object);
+		if ($this->rebuild === null) {
+			throw new \LogicException('No rebuild is under way: call beginRebuild() first.');
+		}
+		if ($this->rebuild === []) {
+			return;
+		}
 
+		$rows = $this->rebuild;
+
+		$this->connection->transaction(function () use ($rows): void {
+			$this->requireOwnRebuild();
+			foreach ($rows as $row) {
+				$this->insertInto(TableSync::REBUILD_TABLE, $row);
+			}
+		});
+
+		// Only now: a batch whose write failed is still here to write again.
+		$this->rebuild      = [];
+		$this->rebuildBytes = 0;
+	}
+
+	/**
+	 * Inside a write transaction: the rebuild table is still the one this
+	 * rebuild created.
+	 */
+	private function requireOwnRebuild(): void
+	{
+		if ($this->sync->meta($this->connection, 'rebuild') !== $this->rebuildToken) {
+			$this->rebuild = null;
+
+			throw new \RuntimeException('This rebuild was abandoned: another rebuild of the same collection started while it ran.');
+		}
+	}
+
+	/**
+	 * @param array<string,string|int|float|null> $row
+	 */
+	private function insertInto(string $table, array $row): void
+	{
 		$this->connection->run(
 			sprintf(
 				'INSERT OR REPLACE INTO %s (%s) VALUES (%s)',
@@ -299,23 +375,50 @@ final class CollectionDatabase
 		);
 	}
 
-	private function flushRebuild(): void
+	/**
+	 * The rows of a query as objects.
+	 *
+	 * @param list<string|int|float|null> $values
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private function objects(string $sql, array $values = []): array
 	{
-		if ($this->rebuild === null) {
-			throw new \LogicException('No rebuild is under way: call beginRebuild() first.');
-		}
-		if ($this->rebuild === []) {
-			return;
+		$rows = $this->withColumns(fn (): array => $this->connection->rows($sql, $values));
+
+		// In place: a large listing is not held twice.
+		foreach ($rows as $index => $row) {
+			$rows[$index] = $this->layout->toObject($row);
 		}
 
-		$objects       = $this->rebuild;
-		$this->rebuild = [];
+		return $rows;
+	}
 
-		$this->connection->transaction(function () use ($objects): void {
-			foreach ($objects as $object) {
-				$this->insertInto(TableSync::REBUILD_TABLE, $object);
+	/**
+	 * Run a statement that names the layout's columns. When the table turns
+	 * out to lack one (another process, with an older schema, rebuilt the
+	 * table after this connection opened), add the column and try once more.
+	 *
+	 * @template T
+	 *
+	 * @param \Closure(): T $work
+	 *
+	 * @return T
+	 */
+	private function withColumns(\Closure $work): mixed
+	{
+		try {
+			return $work();
+		} catch (\PDOException $exception) {
+			$message = $exception->getMessage();
+			if (!str_contains($message, 'no such column') && !str_contains($message, 'has no column named')) {
+				throw $exception;
 			}
-		});
+
+			$this->sync->repair($this->connection);
+
+			return $work();
+		}
 	}
 
 	/** @return list<string> id, then every column of the layout */
@@ -334,7 +437,7 @@ final class CollectionDatabase
 	private function select(array $columns): string
 	{
 		return implode(', ', array_map(
-			static fn (string $column): string => Connection::quote($column) . ' AS ' . Connection::quote($column),
+			static fn (string $column): string => TableSync::column($column) . ' AS ' . Connection::quote($column),
 			$columns,
 		));
 	}

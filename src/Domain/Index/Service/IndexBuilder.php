@@ -7,6 +7,7 @@ use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 
@@ -201,11 +202,7 @@ class IndexBuilder
 
 		$read = 0;
 		foreach ($objectIds as $id) {
-			$object = $this->readStored($collection, $id);
-			if ($object !== null) {
-				$database->addToRebuild($object);
-			}
-			unset($object);
+			$this->addStored($collection, $id, $database);
 
 			if (++$read % self::GC_BATCH_SIZE === 0) {
 				gc_collect_cycles();
@@ -225,13 +222,8 @@ class IndexBuilder
 			// be read now.
 			foreach (array_keys($changed) as $id) {
 				unset($this->skippedIds[$id]);
-				$object = $this->readStored($collection, (string)$id);
-				if ($object === null) {
-					$database->removeFromRebuild((string)$id);
-
-					continue;
-				}
-				$database->addToRebuild($object);
+				$database->removeFromRebuild((string)$id);
+				$this->addStored($collection, (string)$id, $database);
 			}
 
 			$count = $database->finishRebuild();
@@ -292,27 +284,41 @@ class IndexBuilder
 	}
 
 	/**
-	 * One object as its file holds it, with every property, or null when it
-	 * cannot be read (recorded in skippedIds).
-	 *
-	 * @return array<string,mixed>|null
+	 * Read one object as its file holds it, with every property, and add it
+	 * to the rebuild. An object that cannot be read or cannot be stored is
+	 * left out and recorded in skippedIds: one bad file must not stop the
+	 * build of a whole collection.
 	 */
-	private function readStored(string $collection, string $id): ?array
+	private function addStored(string $collection, string $id, CollectionDatabase $database): void
 	{
 		try {
-			return $this->objectFetcher->fetchStored($collection, $id);
+			$object = $this->objectFetcher->fetchStored($collection, $id);
 		} catch (\Throwable $e) {
-			// Skip objects that fail to load (e.g., type mismatches after schema changes)
-			// Log the error but continue building with the remaining valid objects
-			$this->skippedIds[$id] = true;
-			$this->logger->warning('Skipping object during index build due to error', [
-				'collection' => $collection,
-				'object_id'  => $id,
-				'error'      => $e->getMessage(),
-				'exception'  => $e::class,
-			]);
+			$this->skip($collection, $id, $e);
 
-			return null;
+			return;
 		}
+
+		// Only what is wrong with this object is caught here. A database that
+		// cannot be written, or a rebuild that another one overtook, is not
+		// this object's fault and ends the build.
+		try {
+			$database->addToRebuild($object);
+		} catch (\InvalidArgumentException $e) {
+			$this->skip($collection, $id, $e);
+		}
+	}
+
+	private function skip(string $collection, string $id, \Throwable $e): void
+	{
+		// Skip objects that fail to load (e.g., type mismatches after schema changes)
+		// Log the error but continue building with the remaining valid objects
+		$this->skippedIds[$id] = true;
+		$this->logger->warning('Skipping object during index build due to error', [
+			'collection' => $collection,
+			'object_id'  => $id,
+			'error'      => $e->getMessage(),
+			'exception'  => $e::class,
+		]);
 	}
 }
