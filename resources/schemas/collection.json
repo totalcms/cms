@@ -4,7 +4,7 @@
     "id"          : "collection",
     "type"        : "object",
     "description" : "A schema for a Total CMS Collection meta data file.",
-	"formgrid"    : "name name\nid id\nschema schema\nformat format\ndescription description\nsingleton .\nqueueRebuildOnSave .\n---URL Setup---\nurl url\nprettyUrl prettyUrl\n---Dashboard Setup---\ncategory labelPlural\nsortBy labelSingular\n---Public Registration---\npublicRegistration publicRegistration\nregistrationGroups registrationGroups\nrequireEmailVerification requireEmailVerification\n---Access Controls---\npublicOperations publicOperations\nrequireBotProtection requireBotProtection\n---\ngroups accessCollection\nownerProperty ownerCollection\n---SEO---\nseo seo\n---Sitemap---\nsitemap sitemap\n---RSS Feed---\nfeed feed\n---MCP Server---\nmcp mcp\n---Overrides---\nformSettings formSettings\nmanualSort manualSort\nproperties properties\ncustomProperties customProperties\n---\ntotalObjects count\nlastUpdated lastUpdated",
+	"formgrid"    : "name name\nid id\nschema schema\nformat format\ndescription description\nsingleton .\n---URL Setup---\nurl url\nprettyUrl prettyUrl\n---Dashboard Setup---\ncategory labelPlural\nsortBy labelSingular\n---Public Registration---\npublicRegistration publicRegistration\nregistrationGroups registrationGroups\nrequireEmailVerification requireEmailVerification\n---Access Controls---\npublicOperations publicOperations\nrequireBotProtection requireBotProtection\n---\ngroups accessCollection\nownerProperty ownerCollection\n---SEO---\nseo seo\n---Sitemap---\nsitemap sitemap\n---RSS Feed---\nfeed feed\n---MCP Server---\nmcp mcp\n---Overrides---\nformSettings formSettings\nmanualSort manualSort\nproperties properties\ncustomProperties customProperties\n---\ntotalObjects count\nlastUpdated lastUpdated",
     "properties"  : {
         "name": {
 			"type"        : "string",
@@ -71,12 +71,6 @@
 			"type"  : "boolean",
 			"label" : "Single Object Collection",
 			"help"  : "This collection holds exactly one object. Clicking it opens that object directly for editing.",
-			"field" : "checkbox"
-        },
-        "queueRebuildOnSave": {
-			"type"  : "boolean",
-			"label" : "Queue Rebuild Index on Save",
-			"help"  : "When enabled, saving objects will no longer trigger a rebuild of the index. This is useful for large collections.",
 			"field" : "checkbox"
         },
         "url": {

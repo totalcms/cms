@@ -261,6 +261,7 @@ use TotalCMS\Domain\Skill\Service\SkillInstaller;
 use TotalCMS\Domain\Storage\AtomicJsonStore;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
+use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
@@ -477,7 +478,9 @@ return [
 	// datadir, and every service must share the one open connection.
 	CollectionDatabases::class => fn (ContainerInterface $container): CollectionDatabases => new CollectionDatabases(
 		(string)$container->get(Config::class)->datadir,
-		$container->get(TableLayoutFactory::class),
+		// Resolved on first use: the factory reads schemas, and the schema
+		// services depend, through the collection repository, on this.
+		static fn (string $collection): TableLayout => $container->get(TableLayoutFactory::class)->forCollection($collection),
 	),
 
 	// Read-modify-write for the `.system` JSON documents (extension state,
@@ -487,6 +490,20 @@ return [
 	AtomicJsonStore::class => fn (ContainerInterface $container): AtomicJsonStore => new AtomicJsonStore(
 		$container->get(StorageAdapterInterface::class),
 		(string)$container->get(Config::class)->datadir,
+		$container->get(LoggerFactory::class)->channelLogger(LogChannel::App),
+	),
+
+	// Explicit for the build closure: IndexBuilder needs ObjectRepository,
+	// which needs this repository, so the builder cannot be injected. It is
+	// resolved the first time a table has to be built.
+	IndexRepository::class => fn (ContainerInterface $container): IndexRepository => new IndexRepository(
+		$container->get(StorageAdapterInterface::class),
+		$container->get(CacheManager::class),
+		$container->get(FileLock::class),
+		$container->get(CollectionDatabases::class),
+		static function (string $collection) use ($container): void {
+			$container->get(IndexBuilder::class)->syncLayout($collection);
+		},
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::App),
 	),
 
@@ -848,14 +865,13 @@ return [
 		$dispatcher->listen(CoreEvent::EXTENSION_ENABLED, $lazy(ExtensionSkillListener::class, 'onExtensionToggled'), -100);
 		$dispatcher->listen(CoreEvent::EXTENSION_DISABLED, $lazy(ExtensionSkillListener::class, 'onExtensionToggled'), -100);
 
-		// IndexBuildListener
-		$dispatcher->listen('object.created', $lazy(IndexBuildListener::class, 'onObjectCreated'), -100);
-		$dispatcher->listen('object.updated', $lazy(IndexBuildListener::class, 'onObjectUpdated'), -100);
-		$dispatcher->listen('object.deleted', $lazy(IndexBuildListener::class, 'onObjectDeleted'), -100);
+		// IndexBuildListener. No object.created, object.updated or
+		// object.deleted: a save and a delete write their own row in
+		// ObjectRepository, before any event fires.
 		$dispatcher->listen('schema.saved', $lazy(IndexBuildListener::class, 'onSchemaSaved'), -100);
 		$dispatcher->listen('import.completed', $lazy(IndexBuildListener::class, 'onImportCompleted'), -100);
-		// bulk.deleted — single index rebuild after a bulk delete batch (the
-		// per-object object.deleted rebuilds are suspended for the duration).
+		// bulk.deleted — one build after a bulk delete batch, which also
+		// puts the collection's object count right.
 		$dispatcher->listen('bulk.deleted', $lazy(IndexBuildListener::class, 'onBulkDeleted'), -100);
 
 		// DataViewListener

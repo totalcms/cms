@@ -224,8 +224,6 @@ return [
 	'collection.upgrade'            => 'Upgrade für erneuten Zugriff',
 
 	// ── Collection Index ────────────────────────────────────────────────────
-	'collection.perf_recommendation' => 'Leistungsempfehlung',
-	'collection.perf_message'        => 'Diese Collection enthält <strong>{count}</strong> {label}. Erwägen Sie, <strong>„Index-Neuaufbau beim Speichern in Warteschlange"</strong> in den <a href="collections/{collection}/edit">Collection-Einstellungen</a> zu aktivieren, um langsames Speichern zu vermeiden.',
 	'collection.empty'               => 'Noch keine {label} in dieser Collection.',
 
 	// ── Collection Export ───────────────────────────────────────────────────

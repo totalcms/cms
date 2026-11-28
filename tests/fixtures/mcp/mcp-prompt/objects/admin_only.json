@@ -5,5 +5,5 @@
     "body": "secret",
     "access": "admin",
     "targetCollection": "",
-    "args": []
+    "args": {}
 }

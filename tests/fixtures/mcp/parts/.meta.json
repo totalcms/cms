@@ -1,6 +1,6 @@
 {
     "id": "parts",
-    "schema": "text",
+    "schema": "mcp-part",
     "name": "Parts",
     "description": "Parts inventory fixture for cross-collection schema tool collision test.",
     "url": "/parts/{id}",

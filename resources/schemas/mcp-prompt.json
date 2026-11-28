@@ -8,7 +8,7 @@
 	"description" : "A templated AI-agent workflow exposed via the MCP server's prompts/list and prompts/get endpoints.",
 	"formgrid"    : "id\ndescription\ntarget\naccess\nargs\nbody",
 	"required"    : ["id", "description", "body"],
-	"index"       : ["id", "description", "target", "access"],
+	"index"       : ["id", "description", "target", "access", "args", "body"],
 	"properties"  : {
 		"id": {
 			"$ref"      : "https://www.totalcms.co/schemas/properties/slug.json",

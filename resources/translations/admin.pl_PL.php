@@ -224,8 +224,6 @@ return [
 	'collection.upgrade'            => 'Ulepsz, aby odzyskać dostęp',
 
 	// ── Collection Index ────────────────────────────────────────────────────
-	'collection.perf_recommendation' => 'Zalecenie dotyczące wydajności',
-	'collection.perf_message'        => 'Ta collection zawiera <strong>{count}</strong> {label}. Rozważ włączenie opcji <strong>„Queue Rebuild on Save"</strong> w <a href="collections/{collection}/edit">ustawieniach collection</a>, aby zapobiec wolnemu zapisywaniu.',
 	'collection.empty'               => 'W tej collection nie ma jeszcze żadnych {label}.',
 
 	// ── Collection Export ───────────────────────────────────────────────────

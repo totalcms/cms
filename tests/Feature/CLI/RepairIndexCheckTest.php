@@ -11,6 +11,7 @@ use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\TotalCMS;
 
 /*
@@ -65,15 +66,21 @@ beforeEach(function (): void {
 	$totalcms->method('indexBuilder')->willReturn($container->get(IndexBuilder::class));
 	$totalcms->method('objectFetcher')->willReturn($container->get(ObjectFetcher::class));
 
+	// A collection's table is built the first time it is listed. Build both
+	// here, so each test starts from a collection whose index is in step.
+	foreach (['checknotes', 'checkdocs'] as $collection) {
+		$container->get(IndexBuilder::class)->buildIndex($collection);
+	}
+
 	$app = new Application();
 	$app->addCommand(new RepairIndexCommand($totalcms));
 	$this->repair    = new CommandTester($app->find('repair:index'));
-	$this->indexFile = collectionPath('checknotes') . '.index.json';
+	$this->indexFile = indexPath('checknotes');
 });
 
-test('a rebuild reports the real count for a collection large enough to stream', function (): void {
-	// Past 500 objects the index is streamed straight to disk, and the
-	// rebuild used to report the empty IndexData it got back: "0 object(s)".
+test('a rebuild reports the real count for a large collection', function (): void {
+	// Past 500 objects a build returns an empty IndexData rather than the
+	// listing, and the rebuild used to report that: "0 object(s)".
 	for ($i = 0; $i < 600; $i++) {
 		file_put_contents(collectionPath('checknotes') . "bulk-{$i}.json", (string)json_encode(['id' => "bulk-{$i}", 'title' => "Bulk {$i}"]));
 	}
@@ -98,14 +105,14 @@ test('a markdown collection is read the way core reads it', function (): void {
 });
 
 test('reports a torn object file and leaves the index alone', function (): void {
-	$before = file_get_contents($this->indexFile);
+	$before = indexRowsOnDisk('checknotes');
 	file_put_contents(collectionPath('checknotes') . 'b.json', '{"id":"b","tit');
 
 	$code = $this->repair->execute(['collection' => 'checknotes', '--check' => true]);
 
 	expect($code)->toBe(1);
 	expect($this->repair->getDisplay())->toContain('Unreadable object: b');
-	expect(file_get_contents($this->indexFile))->toBe($before);
+	expect(indexRowsOnDisk('checknotes'))->toBe($before)->toHaveCount(3);
 });
 
 test('reports index entries with no file and files missing from the index', function (): void {
@@ -120,22 +127,36 @@ test('reports index entries with no file and files missing from the index', func
 	expect($display)->toContain('File not in the index: d');
 });
 
-test('reports an unreadable index', function (): void {
-	file_put_contents($this->indexFile, '{"objects":[');
+test('reports an unreadable index, and leaves the damaged file for the rebuild', function (): void {
+	CollectionDatabases::resetAll();
+	array_map(unlink(...), glob($this->indexFile . '-*') ?: []);
+	file_put_contents($this->indexFile, str_repeat('not a database ', 100));
 
 	$code = $this->repair->execute(['collection' => 'checknotes', '--check' => true]);
 
 	expect($code)->toBe(1);
-	expect($this->repair->getDisplay())->toContain('The index file is unreadable');
+	expect($this->repair->getDisplay())->toContain('The index database is unreadable');
+	expect(file_get_contents($this->indexFile))->toStartWith('not a database');
 });
 
-test('reports a missing index', function (): void {
-	unlink($this->indexFile);
+test('a rebuild replaces an unreadable index', function (): void {
+	CollectionDatabases::resetAll();
+	array_map(unlink(...), glob($this->indexFile . '-*') ?: []);
+	file_put_contents($this->indexFile, str_repeat('not a database ', 100));
+
+	expect($this->repair->execute(['collection' => 'checknotes']))->toBe(0);
+	expect($this->repair->execute(['collection' => 'checknotes', '--check' => true]))->toBe(0);
+	expect(indexIdsOnDiskOf('checknotes'))->toBe(['a', 'b', 'c']);
+});
+
+test('reports an index that was never built', function (): void {
+	CollectionDatabases::resetAll();
+	array_map(unlink(...), glob($this->indexFile . '*') ?: []);
 
 	$code = $this->repair->execute(['collection' => 'checknotes', '--check' => true]);
 
 	expect($code)->toBe(1);
-	expect($this->repair->getDisplay())->toContain('There is no index file');
+	expect($this->repair->getDisplay())->toContain('The index has not been built');
 });
 
 test('--json gives the problems per collection', function (): void {

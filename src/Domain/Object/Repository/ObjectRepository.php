@@ -6,7 +6,6 @@ use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
-use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Exception\UniqueValueException;
@@ -15,6 +14,7 @@ use TotalCMS\Domain\Object\Service\ObjectFileCodec;
 use TotalCMS\Domain\Property\Service\ExternalFieldStore;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaValidator;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
 use TotalCMS\Domain\Storage\StorageRepository;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
@@ -99,6 +99,12 @@ class ObjectRepository extends StorageRepository
 		// Invalidate object cache when saved (data has changed)
 		$cacheKey = "object:{$collection}:{$object->id}";
 		$this->invalidateObjectCache($cacheKey, $collection);
+
+		// The row holds exactly what the file holds. The file is written
+		// first: it is the truth, and a row without its file would list an
+		// object that cannot be read. A row that cannot be written throws
+		// IndexWriteException with the file already holding $data.
+		$this->indexRepository->putObject($collection, $data);
 	}
 
 	public function existsObject(string $collection, string $id): bool
@@ -150,6 +156,21 @@ class ObjectRepository extends StorageRepository
 		$contents = $this->readContents($collection, $id);
 
 		return $contents === null ? null : $this->buildObject($collection, $contents);
+	}
+
+	/**
+	 * The object as its file holds it, with every property: built by the
+	 * factory (so a property the file lacks has its empty value), bypassing
+	 * all caches, and not hydrated with external fields, which stay blank as
+	 * they are in the file. This is the row the collection's table holds.
+	 *
+	 * @return array<string,mixed>|null null when the file is missing or unparseable
+	 */
+	public function fetchStored(string $collection, string $id): ?array
+	{
+		$contents = $this->readContents($collection, $id);
+
+		return $contents === null ? null : $this->factory->generateObject($collection, $contents)->toArray();
 	}
 
 	/**
@@ -206,6 +227,9 @@ class ObjectRepository extends StorageRepository
 			$cacheKey = "object:{$collection}:{$id}";
 			$this->invalidateObjectCache($cacheKey, $collection);
 		}
+
+		// Whether or not a file was there: a row with no file must go too.
+		$this->indexRepository->removeObject($collection, $id);
 
 		return $deleted;
 	}
@@ -281,15 +305,19 @@ class ObjectRepository extends StorageRepository
 	}
 
 	/**
-	 * Validate unique property constraints using cached index data.
+	 * Validate unique property constraints against the collection's table.
+	 *
+	 * One indexed lookup per unique property, whatever the size of the
+	 * collection. The property does not have to be in the schema's index
+	 * list: the table has a column for every property. The lookup builds the
+	 * table first when it is not built, because "no table yet" must never be
+	 * read as "no duplicate".
 	 *
 	 * NOTE: This validation is placed in the Repository (not in a separate validator service)
 	 * to avoid circular dependency issues. ObjectRepository is part of IndexSearcher's
 	 * dependency chain, so we cannot use IndexSearcher or any service that depends on it.
-	 * Instead, we use IndexRepository and SchemaRepository directly, which leverage caching
-	 * for better performance and don't create any circular dependencies.
 	 *
-	 * @throws \DomainException if duplicate value found
+	 * @throws UniqueValueException if duplicate value found
 	 */
 	private function validateUniqueProperties(ObjectData $object, CollectionData $collectionInfo, string $collection): void
 	{
@@ -304,50 +332,28 @@ class ObjectRepository extends StorageRepository
 				continue;
 			}
 
-			// Verify property is in the index (required for uniqueness checking)
-			if (!in_array($property, $schema->index, true)) {
+			// Skip if property not set (isset returns false for null too),
+			// and anything that is not one plain value
+			$value = $objectData[$property] ?? null;
+			if (!is_scalar($value) || (string)$value === '') {
+				continue;
+			}
+
+			// A value stored as JSON, or a password, has no column to compare.
+			if (!$this->indexRepository->database($collection)->layout()->isFilterable($property)) {
+				continue;
+			}
+
+			// Any other object holding the value is a duplicate. The object
+			// itself is left out, so saving it again with its own value passes.
+			$others = $this->indexRepository->find(
+				$collection,
+				RowQuery::all()->where($property, $value)->where('id', $object->id, '!=')->limit(1),
+			);
+
+			if ($others->rows !== []) {
 				$label = $propertyConfig['label'] ?? $property;
-				throw new \DomainException("Property '{$label}' is marked as unique but is not included in the schema index. Add '{$property}' to the index array in the schema.");
-			}
-
-			// Skip if property not set (isset returns false for null too)
-			if (!isset($objectData[$property])) {
-				continue;
-			}
-
-			$value = $objectData[$property];
-
-			// Skip empty values
-			if ($value === '' || $value === []) {
-				continue;
-			}
-
-			// Convert to string for comparison
-			$searchValue = is_scalar($value) ? (string)$value : '';
-			if ($searchValue === '') {
-				continue;
-			}
-
-			// Use IndexRepository to leverage caching
-			$indexData = $this->indexRepository->fetchIndex($collection);
-			if (!$indexData instanceof IndexData || $indexData->objects->isEmpty()) {
-				continue; // No index yet, no duplicates possible
-			}
-
-			// Use Collection's first() method to efficiently find duplicates (stops at first match)
-			$duplicate = $indexData->objects->first(function (array $existingObject) use ($property, $searchValue, $object): bool {
-				// Skip current object when editing
-				if (($existingObject['id'] ?? '') === $object->id) {
-					return false;
-				}
-
-				// Check if property value matches
-				return isset($existingObject[$property]) && (string)$existingObject[$property] === $searchValue;
-			});
-
-			if ($duplicate !== null) {
-				$label = $propertyConfig['label'] ?? $property;
-				throw new UniqueValueException((string)$label, $searchValue);
+				throw new UniqueValueException((string)$label, (string)$value);
 			}
 		}
 	}

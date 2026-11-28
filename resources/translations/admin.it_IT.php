@@ -224,8 +224,6 @@ return [
 	'collection.upgrade'            => 'Aggiorna per ripristinare l\'accesso',
 
 	// ── Collection Index ────────────────────────────────────────────────────
-	'collection.perf_recommendation' => 'Raccomandazione sulle prestazioni',
-	'collection.perf_message'        => 'Questa raccolta contiene <strong>{count}</strong> {label}. Considera di abilitare <strong>"Accoda ricostruzione al salvataggio"</strong> nelle <a href="collections/{collection}/edit">impostazioni della raccolta</a> per evitare salvataggi lenti.',
 	'collection.empty'               => 'Nessun {label} in questa raccolta.',
 
 	// ── Collection Export ───────────────────────────────────────────────────

@@ -1,0 +1,44 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://www.totalcms.co/schemas/custom/mcp-listing.json",
+    "type": "object",
+    "id": "mcp-listing",
+    "description": "MCP test fixture schema.",
+    "properties": {
+        "id": {
+            "$ref": "https://www.totalcms.co/schemas/properties/slug.json",
+            "field": "id"
+        },
+        "city": {
+            "type": "string",
+            "field": "text"
+        },
+        "price": {
+            "type": "number",
+            "field": "number"
+        },
+        "status": {
+            "type": "string",
+            "field": "text"
+        },
+        "draft": {
+            "type": "boolean",
+            "field": "toggle"
+        },
+        "title": {
+            "type": "string",
+            "field": "text"
+        }
+    },
+    "required": [
+        "id"
+    ],
+    "index": [
+        "id",
+        "city",
+        "price",
+        "status",
+        "draft",
+        "title"
+    ]
+}

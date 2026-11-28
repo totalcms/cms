@@ -14,18 +14,6 @@
 {% set sortField = firstRule[0] %}
 {% set sortDir = firstRule[1] %}
 
-{# Performance warning for large collections without queue rebuild enabled #}
-{% set performanceThreshold = 2500 %}
-
-{% if actualObjectCount >= performanceThreshold and not collection.queueRebuildOnSave %}
-	<div class="performance-warning">
-		<div>
-			<h4>{{ t('collection.perf_recommendation') }}</h4>
-			<p>{{ t('collection.perf_message', {'{count}': actualObjectCount | number_format, '{label}': labelPlural | lower, '{collection}': url.collection}) }}</p>
-		</div>
-	</div>
-{% endif %}
-
 {% if actualObjectCount > 0 %}
 
 	{% set canBulkDelete = cms.admin.collectionTable.canBulkDelete(url.collection) %}

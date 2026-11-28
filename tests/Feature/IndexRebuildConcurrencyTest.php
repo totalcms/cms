@@ -4,22 +4,19 @@ declare(strict_types=1);
 
 use Psr\Container\ContainerInterface;
 use Tests\Fakes\PausingObjectFetcher;
-use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
-use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
-use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Factory\LoggerFactory;
 
 /*
- * A full rebuild reads every object file. With Queue Rebuild on Save that
- * runs from cron while saves keep coming, so it must not hold the index lock
- * while it reads (every save's append would wait the whole rebuild out), and
- * it must not write back what it read if a file changed in the meantime.
- * Each test acts once, right after the build's first read.
+ * A full rebuild reads every object file. It runs while saves keep coming
+ * (from cron, a deploy, the Rebuild Index button), so it must not hold the
+ * index lock while it reads: every save's row write would wait the whole
+ * rebuild out. And it must not write back what it read if a file changed in
+ * the meantime. Each test acts once, right after the build's first read.
  */
 
 function rebuildCollectionDir(): string
@@ -45,13 +42,12 @@ function writeOldRebuildNotes(int $count): void
 	}
 }
 
-/** @return array<string,string> id => title, from the index on disk */
+/** @return array<string,string> id => title, from the table on disk */
 function rebuiltTitles(): array
 {
-	$index  = json_decode((string)file_get_contents(rebuildCollectionDir() . '.index.json'), true);
 	$titles = [];
-	foreach ($index['objects'] as $entry) {
-		$titles[(string)$entry['id']] = (string)($entry['title'] ?? '');
+	foreach (indexRowsOnDisk('rebuildnotes') as $row) {
+		$titles[(string)$row['id']] = (string)($row['title'] ?? '');
 	}
 
 	return $titles;
@@ -74,10 +70,7 @@ function pausingIndexBuilder(ContainerInterface $container, Closure $afterFirstR
 	return new IndexBuilder(
 		$container->get(IndexRepository::class),
 		$fetcher,
-		$container->get(SchemaFetcher::class),
-		$container->get(CollectionFetcher::class),
 		$container->get(CollectionSaver::class),
-		$container->get(JobQueuer::class),
 		$container->get(LoggerFactory::class),
 	);
 }
@@ -107,15 +100,17 @@ afterEach(function (): void {
 	}
 });
 
+// 520 is past the size at which a build stops returning the listing and
+// writes more than one batch of rows.
 dataset('collection sizes', [
-	'standard build' => [3],
-	'streamed build' => [520],
+	'small collection' => [3],
+	'large collection' => [520],
 ]);
 
 test('a rebuild does not hold the index lock while it reads the files', function (int $size): void {
 	writeOldRebuildNotes($size);
 	$probes = [];
-	$lock   = rebuildCollectionDir() . '.index.json.lock';
+	$lock   = indexPath('rebuildnotes') . '.lock';
 
 	pausingIndexBuilder($this->app->getContainer(), function () use ($lock, &$probes): void {
 		$code     = sprintf('$h = fopen(%s, "c"); echo flock($h, LOCK_EX | LOCK_NB) ? "free" : "held";', var_export($lock, true));
@@ -180,10 +175,7 @@ test('a rebuild reads an unchanged object once', function (int $size): void {
 		new PausingObjectFetcher($container->get(ObjectRepository::class), function () use (&$reads): void {
 			$reads++;
 		}),
-		$container->get(SchemaFetcher::class),
-		$container->get(CollectionFetcher::class),
 		$container->get(CollectionSaver::class),
-		$container->get(JobQueuer::class),
 		$container->get(LoggerFactory::class),
 	);
 

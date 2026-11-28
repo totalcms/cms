@@ -31,6 +31,24 @@ readonly class ObjectFetcher
 	}
 
 	/**
+	 * The object as it is stored, with every property: built by the factory,
+	 * never from a cache, and with external fields left blank as the stored
+	 * copy has them. What a collection's table holds a row of.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function fetchStored(string $collection, string $id): array
+	{
+		$object = $this->storage->fetchStored($collection, $id);
+
+		if ($object === null) {
+			throw new \UnexpectedValueException("Unable to fetch object $collection/$id");
+		}
+
+		return $object;
+	}
+
+	/**
 	 * Get a collection object directly from disk, bypassing all caches.
 	 * Use for bulk operations like index building where fresh data is required.
 	 */

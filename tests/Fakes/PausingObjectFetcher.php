@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Fakes;
 
-use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 
@@ -21,9 +20,9 @@ final readonly class PausingObjectFetcher extends ObjectFetcher
 		parent::__construct($storage);
 	}
 
-	public function fetchObjectFromDisk(string $collection, string $id): ObjectData
+	public function fetchStored(string $collection, string $id): array
 	{
-		$object = parent::fetchObjectFromDisk($collection, $id);
+		$object = parent::fetchStored($collection, $id);
 		($this->afterRead)($collection, $id);
 
 		return $object;

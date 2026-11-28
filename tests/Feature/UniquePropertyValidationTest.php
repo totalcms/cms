@@ -234,8 +234,9 @@ describe('Unique Property Validation', function (): void {
 		get('/api/collections/test-unique/member-2')->assertOk();
 	});
 
-	test('it provides helpful error when unique property not in index', function (): void {
-		// Create a test schema with unique field not in index
+	test('it checks a unique property that is not in the index list', function (): void {
+		// The table has a column for every property, so a unique property no
+		// longer has to be listed for its duplicates to be found.
 		$schema = [
 			'id'          => 'test-unique-index',
 			'type'        => 'object',
@@ -270,16 +271,16 @@ describe('Unique Property Validation', function (): void {
 
 		postJson('/api/collections', $collection)->assertOk();
 
-		// Try to save object
-		$object = [
-			'id'       => 'test-1',
-			'username' => 'testuser',
-		];
+		postJson('/api/collections/test-unique-index', ['id' => 'test-1', 'username' => 'testuser'])->assertOk();
 
-		postJson('/api/collections/test-unique-index', $object)
+		// The same value on another object is refused...
+		postJson('/api/collections/test-unique-index', ['id' => 'test-2', 'username' => 'testuser'])
 			->assertBadRequest()
-			->assertSee('unique')
-			->assertSee('index');
+			->assertSee('Username must be unique');
+
+		// ...another value is not, and the first object may save its own again.
+		postJson('/api/collections/test-unique-index', ['id' => 'test-3', 'username' => 'other'])->assertOk();
+		putJson('/api/collections/test-unique-index/test-1', ['id' => 'test-1', 'username' => 'testuser'])->assertOk();
 
 		// Cleanup
 		if (file_exists(collectionPath('test-unique-index') . '.meta.json')) {

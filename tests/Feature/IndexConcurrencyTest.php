@@ -8,15 +8,15 @@ use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
-use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 
 /*
- * The index append/remove done on every save (Queue Rebuild on Save) reads,
- * changes and writes back the whole index. Two saves at once used to each
- * write over the other's change, and the read came from cache, so even one
- * save could drop an entry another process had just added.
+ * A save writes its row under the collection's index lock, and reads nothing
+ * from a cache to do it. Two saves at once used to each rewrite the whole
+ * index and write over the other's change; a row write cannot, but the lock
+ * and the "never from cache" rule are still what make that true.
  */
 
 function removeConcurrencyCollection(): void
@@ -29,18 +29,15 @@ function removeConcurrencyCollection(): void
 /** @return list<string> */
 function indexIdsOnDisk(): array
 {
-	$index = json_decode((string)file_get_contents(collectionPath('racenotes') . '.index.json'), true);
-
-	return array_values(array_map(static fn (array $o): string => (string)$o['id'], $index['objects']));
+	return indexIdsOnDiskOf('racenotes');
 }
 
-/** Add an entry to the index file behind the repository's back, leaving its cache stale. */
+/** Add a row and its file behind the repository's back, leaving its cache stale. */
 function addEntryBehindTheCache(string $id): void
 {
-	$file               = collectionPath('racenotes') . '.index.json';
-	$index              = json_decode((string)file_get_contents($file), true);
-	$index['objects'][] = ['id' => $id, 'title' => strtoupper($id)];
-	file_put_contents($file, (string)json_encode($index));
+	$pdo = new PDO('sqlite:' . indexPath('racenotes'));
+	$pdo->prepare('INSERT INTO objects ("id", "title") VALUES (?, ?)')->execute([$id, strtoupper($id)]);
+	$pdo = null;
 	file_put_contents(collectionPath('racenotes') . "{$id}.json", (string)json_encode(['id' => $id, 'title' => strtoupper($id)]));
 }
 
@@ -66,8 +63,10 @@ beforeEach(function (): void {
 	}
 
 	$this->builder = $container->get(IndexBuilder::class);
-	$this->fetcher = $container->get(ObjectFetcher::class);
-	// Warm the index cache, as a request that listed the collection would.
+	$this->index   = $container->get(IndexRepository::class);
+	// List the collection, as a request would: the first listing builds the
+	// table, and the caches are warm from then on.
+	expect($container->get(IndexReader::class)->fetchIndex('racenotes')->objects->count())->toBe(2);
 	expect($container->get(IndexRepository::class)->fetchIndex('racenotes')?->objects->count())->toBe(2);
 });
 
@@ -75,39 +74,75 @@ afterEach(function (): void {
 	removeConcurrencyCollection();
 });
 
-test('append keeps an entry written since the index was cached', function (): void {
-	addEntryBehindTheCache('c');
-	file_put_contents(collectionPath('racenotes') . 'd.json', (string)json_encode(['id' => 'd', 'title' => 'D']));
-
-	$this->builder->appendObjectToIndex('racenotes', $this->fetcher->fetchObjectFromDisk('racenotes', 'd'));
-
-	expect(indexIdsOnDisk())->toEqualCanonicalizing(['a', 'b', 'c', 'd']);
-});
-
-test('remove keeps an entry written since the index was cached', function (): void {
+test('a row write keeps a row written since the index was cached', function (): void {
 	addEntryBehindTheCache('c');
 
-	$this->builder->removeObjectFromIndex('racenotes', 'a');
+	$this->index->putObject('racenotes', ['id' => 'd', 'title' => 'D']);
 
-	expect(indexIdsOnDisk())->toEqualCanonicalizing(['b', 'c']);
+	expect(indexIdsOnDisk())->toBe(['a', 'b', 'c', 'd']);
 });
 
-test('append waits for another process that holds the index lock', function (): void {
-	file_put_contents(collectionPath('racenotes') . 'd.json', (string)json_encode(['id' => 'd', 'title' => 'D']));
-	$object         = $this->fetcher->fetchObjectFromDisk('racenotes', 'd');
-	[$proc, $pipes] = holdLockInChild(collectionPath('racenotes') . '.index.json.lock', 1.0);
+test('a row removal keeps a row written since the index was cached', function (): void {
+	addEntryBehindTheCache('c');
+
+	$this->index->removeObject('racenotes', 'a');
+
+	expect(indexIdsOnDisk())->toBe(['b', 'c']);
+});
+
+test('a row write waits for another process that holds the index lock', function (): void {
+	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.lock', 1.0);
 
 	$start = microtime(true);
-	$this->builder->appendObjectToIndex('racenotes', $object);
+	$this->index->putObject('racenotes', ['id' => 'd', 'title' => 'D']);
 	$waited = microtime(true) - $start;
 
 	fclose($pipes[1]);
 	proc_close($proc);
 	expect($waited)->toBeGreaterThan(0.8);
+	expect(indexIdsOnDisk())->toBe(['a', 'b', 'd']);
+});
+
+test('a save waits for another process that holds the index lock', function (): void {
+	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.lock', 1.0);
+
+	$start = microtime(true);
+	$this->app->getContainer()->get(ObjectSaver::class)->saveObject('racenotes', ['id' => 'd', 'title' => 'D']);
+	$waited = microtime(true) - $start;
+
+	fclose($pipes[1]);
+	proc_close($proc);
+	expect($waited)->toBeGreaterThan(0.8);
+	expect(indexIdsOnDisk())->toBe(['a', 'b', 'd']);
+});
+
+test('a second rebuild waits for the one that holds the rebuild lock', function (): void {
+	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.rebuild.lock', 1.0);
+
+	$start = microtime(true);
+	$this->builder->buildIndex('racenotes');
+	$waited = microtime(true) - $start;
+
+	fclose($pipes[1]);
+	proc_close($proc);
+	expect($waited)->toBeGreaterThan(0.8);
+	expect(indexIdsOnDisk())->toBe(['a', 'b']);
+});
+
+test('a save does not wait for a rebuild that is reading files', function (): void {
+	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.rebuild.lock', 1.0);
+
+	$start = microtime(true);
+	$this->app->getContainer()->get(ObjectSaver::class)->saveObject('racenotes', ['id' => 'd', 'title' => 'D']);
+	$waited = microtime(true) - $start;
+
+	fclose($pipes[1]);
+	proc_close($proc);
+	expect($waited)->toBeLessThan(0.5);
 });
 
 test('a rebuild waits for another process that holds the index lock', function (): void {
-	[$proc, $pipes] = holdLockInChild(collectionPath('racenotes') . '.index.json.lock', 1.0);
+	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.lock', 1.0);
 
 	$start = microtime(true);
 	$this->builder->buildIndex('racenotes');

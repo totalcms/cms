@@ -167,12 +167,6 @@ class JobsProcessCommand extends BaseCommand
 			$output->writeln('Processing pending jobs...');
 		}
 
-		// Enable import optimization
-		$optimizedCollections = $jobRunner->enableImportOptimization();
-		if (count($optimizedCollections) > 0 && $verbose && !$isJson) {
-			$output->writeln('  Optimizing ' . count($optimizedCollections) . ' collection(s) for bulk import');
-		}
-
 		// Process jobs. The loop lives in JobQueueDrainer so the HTTP cron
 		// endpoint runs exactly the same code — including the deadline handling,
 		// which is the part that must not drift between the two.
@@ -185,15 +179,6 @@ class JobsProcessCommand extends BaseCommand
 		$failed           = $drain->failed;
 		$jobsByCollection = $drain->byCollection;
 		$jobsByType       = $drain->byType;
-
-		// Finalize import optimization
-		if (count($optimizedCollections) > 0) {
-			if ($verbose && !$isJson) {
-				$output->writeln('');
-				$output->writeln('  Finalizing ' . count($optimizedCollections) . ' collection(s) (rebuilding indexes)...');
-			}
-			$jobRunner->finalizeImportOptimization($optimizedCollections);
-		}
 
 		$endTime       = microtime(true);
 		$executionTime = round($endTime - $startTime, 2);

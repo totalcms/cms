@@ -40,6 +40,7 @@ final readonly class TableLayout
 			array_map(static fn (ColumnKind $kind): string => $kind->value, $columns),
 			$listed,
 			$indexed,
+			$secret,
 		]));
 	}
 
@@ -66,7 +67,18 @@ final readonly class TableLayout
 	}
 
 	/**
-	 * Changes when a column, its kind, the listing or the SQL indexes change.
+	 * A lookup may filter or sort on the column: it exists, its values are
+	 * plain (JSON text is not a value to compare), and it is not a password.
+	 * Filtering on a hash gives it away as surely as returning it.
+	 */
+	public function isFilterable(string $column): bool
+	{
+		return $this->has($column) && $this->kind($column) !== ColumnKind::Json && !$this->isSecret($column);
+	}
+
+	/**
+	 * Changes when a column, its kind, the listing, the SQL indexes or which
+	 * columns are passwords change.
 	 */
 	public function hash(): string
 	{

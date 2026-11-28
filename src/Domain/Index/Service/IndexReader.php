@@ -6,6 +6,8 @@ namespace TotalCMS\Domain\Index\Service;
 
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
+use TotalCMS\Domain\Storage\Sqlite\RowResult;
 
 /**
  * Service.
@@ -23,18 +25,22 @@ readonly class IndexReader
 		$index = $this->storage->fetchIndex($collection);
 
 		if (is_null($index)) {
-			$built = $this->builder->buildIndex($collection);
+			// No built table: build it (or wait for the process that is
+			// building it), then read what is there now.
+			$this->builder->syncLayout($collection);
 
-			// Read back what the build wrote rather than returning its value.
-			// Above IndexBuilder's streaming threshold the build writes entries
-			// straight to the index file and returns an EMPTY IndexData — the
-			// content is never assembled in memory. Returning that verbatim
-			// served an empty index for exactly the collections large enough
-			// that nobody notices quickly, so every listing on the site came
-			// back empty until some later request read the index again.
-			return $this->storage->fetchIndex($collection) ?? $built;
+			return $this->storage->fetchIndex($collection) ?? new IndexData();
 		}
 
 		return $index;
+	}
+
+	/**
+	 * The rows that match a query, without reading the whole index into PHP.
+	 * The table is built first when it is not there.
+	 */
+	public function find(string $collection, RowQuery $query): RowResult
+	{
+		return $this->storage->find($collection, $query);
 	}
 }

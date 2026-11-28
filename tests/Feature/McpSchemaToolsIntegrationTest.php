@@ -45,7 +45,7 @@ use TotalCMS\Support\Config;
 
 /**
  * Install the listings fixture into the live test data dir.
- * Copies .meta.json, .index.json, and all objects from fixtures/mcp/listings/
+ * Copies .meta.json and all objects from fixtures/mcp/listings/
  * into tests/tcms-data/listings/.
  */
 function installListingsFixture(): void
@@ -59,8 +59,8 @@ function installListingsFixture(): void
 
 	// .meta.json
 	copy($src . '/.meta.json', $dest . '/.meta.json');
-	// .index.json (pre-built so the IndexBuilder is not invoked)
-	copy($src . '/.index.json', $dest . '/.index.json');
+	// The collection's schema: its table is built from the object files below.
+	installMcpFixtureSchemas();
 
 	// Object files
 	$objectsSrc  = $src . '/objects';
@@ -94,7 +94,7 @@ function installPartsFixture(): void
 	}
 
 	copy($src . '/.meta.json', $dest . '/.meta.json');
-	copy($src . '/.index.json', $dest . '/.index.json');
+	installMcpFixtureSchemas();
 
 	$objectsSrc  = $src . '/objects';
 	$objectsDest = $dest;

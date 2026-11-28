@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
-use TotalCMS\Domain\Collection\Data\CollectionData;
-use TotalCMS\Domain\Collection\Repository\CollectionRepository;
-use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\DataView\Service\DataViewBuilder;
 use TotalCMS\Domain\Factory\Service\FactoryImporter;
 use TotalCMS\Domain\Index\Data\IndexData;
@@ -57,8 +54,6 @@ function jobRunnerMocks(): array
 		'objectExporter'       => test()->createMock(ObjectExporter::class),
 		'indexBuilder'         => test()->createMock(IndexBuilder::class),
 		'factoryImporter'      => test()->createMock(FactoryImporter::class),
-		'collectionRepository' => test()->createMock(CollectionRepository::class),
-		'collectionSaver'      => test()->createMock(CollectionSaver::class),
 		'viewBuilder'          => test()->createMock(DataViewBuilder::class),
 		'bulkEmailJob'         => test()->createMock(BulkEmailJob::class),
 		'bulkMailerRepository' => test()->createMock(BulkMailerRepository::class),
@@ -84,8 +79,6 @@ function jobRunnerFrom(array $m, array $smtp = []): JobRunner
 		$m['objectExporter'],
 		$m['indexBuilder'],
 		$m['factoryImporter'],
-		$m['collectionRepository'],
-		$m['collectionSaver'],
 		$m['viewBuilder'],
 		$m['bulkEmailJob'],
 		$m['bulkMailerRepository'],
@@ -335,84 +328,6 @@ describe('JobRunner queue helpers', function (): void {
 		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
 
 		expect(jobRunnerFrom($m)->hasPendingJobs())->toBeTrue();
-	});
-});
-
-/** A CollectionData with just the fields the import optimisation touches. */
-function jobRunnerCollection(string $id, bool $queueRebuildOnSave = false): CollectionData
-{
-	$collection                     = new CollectionData();
-	$collection->id                 = $id;
-	$collection->name               = $id;
-	$collection->schema             = 'blog';
-	$collection->queueRebuildOnSave = $queueRebuildOnSave;
-
-	return $collection;
-}
-
-describe('JobRunner import optimisation', function (): void {
-	it('turns on queued rebuilds for collections with import work waiting', function (): void {
-		// Rebuilding the index once at the end beats rebuilding it per imported
-		// object, which is what makes a large import finish this century.
-		$m = jobRunnerMocks();
-		$m['jobRepository']->method('fetchPendingJobs')->willReturn([
-			jobRunnerJob(JobData::TYPE_IMPORT, 'blog'),
-		]);
-		$m['collectionRepository']->method('fetchCollection')->willReturn(jobRunnerCollection('blog'));
-		// A patch through the saver, not a save of the fetched record: that
-		// record is a snapshot, and writing it back undid the counts of
-		// everything saved while the import ran.
-		$m['collectionSaver']->expects(test()->once())->method('patchCollection')->with('blog', ['queueRebuildOnSave' => true]);
-		$m['collectionRepository']->expects(test()->never())->method('saveCollection');
-
-		$optimised = jobRunnerFrom($m)->enableImportOptimization();
-
-		expect($optimised)->toHaveCount(1);
-	});
-
-	it('leaves a collection alone when queued rebuilds are already on', function (): void {
-		// Otherwise finalising would switch off a setting the operator chose,
-		// as a side effect of an unrelated import.
-		$m = jobRunnerMocks();
-		$m['jobRepository']->method('fetchPendingJobs')->willReturn([
-			jobRunnerJob(JobData::TYPE_IMPORT, 'blog'),
-		]);
-		$m['collectionRepository']->method('fetchCollection')->willReturn(jobRunnerCollection('blog', true));
-		$m['collectionSaver']->expects(test()->never())->method('patchCollection');
-
-		expect(jobRunnerFrom($m)->enableImportOptimization())->toBe([]);
-	});
-
-	it('ignores job types that do not write objects', function (): void {
-		$m = jobRunnerMocks();
-		$m['jobRepository']->method('fetchPendingJobs')->willReturn([
-			jobRunnerJob(JobData::TYPE_EXPORT, 'blog'),
-			jobRunnerJob(JobData::TYPE_REBUILD, 'blog'),
-		]);
-		$m['collectionRepository']->expects(test()->never())->method('fetchCollection');
-
-		expect(jobRunnerFrom($m)->enableImportOptimization())->toBe([]);
-	});
-
-	it('skips a collection that no longer exists', function (): void {
-		$m = jobRunnerMocks();
-		$m['jobRepository']->method('fetchPendingJobs')->willReturn([
-			jobRunnerJob(JobData::TYPE_FACTORY, 'deleted-collection'),
-		]);
-		$m['collectionRepository']->method('fetchCollection')->willReturn(null);
-
-		expect(jobRunnerFrom($m)->enableImportOptimization())->toBe([]);
-	});
-
-	it('rebuilds the index and restores the setting when finalising', function (): void {
-		$m          = jobRunnerMocks();
-		$collection = jobRunnerCollection('blog', true);
-
-		$m['indexBuilder']->expects(test()->once())->method('buildIndex')->with('blog');
-		$m['collectionSaver']->expects(test()->once())->method('patchCollection')->with('blog', ['queueRebuildOnSave' => false]);
-		$m['collectionRepository']->expects(test()->never())->method('saveCollection');
-
-		jobRunnerFrom($m)->finalizeImportOptimization([$collection]);
 	});
 });
 

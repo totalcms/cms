@@ -44,7 +44,6 @@ function jobsCommandTester(
 	$runner->method('retryFailedJobsWithStats')->willReturn(
 		$overrides['retry'] ?? ['total_failed' => 0, 'retried' => 0, 'skipped' => 0]
 	);
-	$runner->method('enableImportOptimization')->willReturn([]);
 	$runner->method('hasPendingJobs')->willReturnCallback(
 		function () use (&$remaining): bool {
 			return $remaining !== [];

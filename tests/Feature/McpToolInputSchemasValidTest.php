@@ -65,7 +65,7 @@ beforeEach(function (): void {
 	}
 
 	copy($src . '/.meta.json', $dest . '/.meta.json');
-	copy($src . '/.index.json', $dest . '/.index.json');
+	installMcpFixtureSchemas();
 	foreach (glob($src . '/objects/*.json') ?: [] as $file) {
 		copy($file, $dest . '/' . basename($file));
 	}

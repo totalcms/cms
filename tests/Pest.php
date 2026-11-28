@@ -114,6 +114,7 @@ use TotalCMS\Domain\Seo\Data\SeoContext;
 use TotalCMS\Domain\Seo\Data\SeoFields;
 use TotalCMS\Domain\Seo\Data\SeoSettings;
 use TotalCMS\Domain\Session\SessionKeys;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Domain\Storage\AtomicJsonStore;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 use TotalCMS\Domain\Template\Service\TemplateLister;
@@ -221,6 +222,11 @@ function bootstrap()
 	// one process did not, and the shop starter's saved store settings turned
 	// up in the settings form's golden snapshot hundreds of files later.
 	Config::reset();
+
+	// Collection databases are open connections held by the previous app's
+	// registry. A test that wipes or copies the data folder while one is open
+	// leaves a WAL file behind, or reads a database that is no longer there.
+	CollectionDatabases::resetAll();
 
 	// Session state leaks the same way: after a request the middleware
 	// write-closes the session, so session_status() is NONE and the
@@ -448,6 +454,23 @@ function schemaPath(string $id): string
 	return cmsDataDir() . ".schemas/$id.json";
 }
 
+/**
+ * Install the custom schemas the MCP fixture collections use
+ * (tests/fixtures/mcp/schemas/). The fixtures used to ship a hand-written
+ * .index.json holding properties their schema did not have; a collection's
+ * table is built from its object files through its schema, so the schema has
+ * to be real.
+ */
+function installMcpFixtureSchemas(): void
+{
+	if (!is_dir(cmsDataDir() . '.schemas')) {
+		mkdir(cmsDataDir() . '.schemas', 0755, true);
+	}
+	foreach (glob(__DIR__ . '/fixtures/mcp/schemas/*.json') ?: [] as $file) {
+		copy($file, cmsDataDir() . '.schemas/' . basename($file));
+	}
+}
+
 function reservedSchemaPath(): string
 {
 	return __DIR__ . '/../resources/schemas/';
@@ -465,7 +488,35 @@ function jumpstartResourcePath(string $file = ''): string
 
 function indexPath(string $collection): string
 {
-	return cmsDataDir() . "$collection/.index.json";
+	return cmsDataDir() . "$collection/" . CollectionDatabases::FILE;
+}
+
+/**
+ * A collection's rows as its table holds them right now, ordered by id, read
+ * on a connection of its own so no cache and no open connection of the app
+ * can answer instead. Values are as SQLite stores them: text as text, a
+ * boolean as 0 or 1, a list or an image as its JSON text. Empty when the
+ * collection has no database.
+ *
+ * @return list<array<string,mixed>>
+ */
+function indexRowsOnDisk(string $collection): array
+{
+	if (!is_file(indexPath($collection))) {
+		return [];
+	}
+
+	$pdo  = new PDO('sqlite:' . indexPath($collection));
+	$rows = $pdo->query('SELECT * FROM objects ORDER BY "id"')->fetchAll(PDO::FETCH_ASSOC);
+	$pdo  = null;
+
+	return array_values($rows);
+}
+
+/** @return list<string> the ids in a collection's table, ordered */
+function indexIdsOnDiskOf(string $collection): array
+{
+	return array_map(static fn (array $row): string => (string)$row['id'], indexRowsOnDisk($collection));
 }
 
 function objectPath(string $collection, string $id): string

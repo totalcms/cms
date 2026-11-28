@@ -62,6 +62,11 @@ final class CollectionDatabase
 		return $this->layout;
 	}
 
+	public function path(): string
+	{
+		return $this->connection->path;
+	}
+
 	/**
 	 * Insert the object's row, or replace the row with its id.
 	 *

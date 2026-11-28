@@ -26,9 +26,15 @@ final class CollectionDatabases
 	/** @var array<string,CollectionDatabase> */
 	private array $open = [];
 
+	/**
+	 * @param \Closure(string): TableLayout $layoutFor the layout of a collection's schema as it is now.
+	 *                                                 A closure, not the factory: the factory reads
+	 *                                                 schemas, the schema services read collections,
+	 *                                                 and the collection repository needs this registry
+	 */
 	public function __construct(
 		private readonly string $datadir,
-		private readonly TableLayoutFactory $layouts,
+		private readonly \Closure $layoutFor,
 	) {
 		self::$registries[] = \WeakReference::create($this);
 	}
@@ -42,11 +48,20 @@ final class CollectionDatabases
 	 */
 	public function for(string $collection): CollectionDatabase
 	{
-		$layout   = $this->layouts->forCollection($collection);
+		$layout   = ($this->layoutFor)($collection);
 		$database = $this->open[$collection] ?? null;
 
 		if ($database instanceof CollectionDatabase) {
 			if ($database->layout()->hash() === $layout->hash()) {
+				// A collection folder deleted and made again (an import that
+				// replaces a collection, a restore) leaves an open connection
+				// holding the file that is gone: rows would go to it and never
+				// reach the new one. Closing costs nothing when the file is
+				// there, and the next statement reopens.
+				if (!is_file($database->path())) {
+					$database->close();
+				}
+
 				return $database;
 			}
 			$database->close();
@@ -62,6 +77,41 @@ final class CollectionDatabases
 	public function exists(string $collection): bool
 	{
 		return is_file($this->path($collection));
+	}
+
+	/**
+	 * The ids in the collection's table, ordered, or null when there is no
+	 * built table to read them from.
+	 *
+	 * Reads only the id column on a connection of its own, so it needs no
+	 * layout. That matters: counting a collection's objects is part of
+	 * reading the collection, and a layout cannot be made without reading
+	 * the collection first.
+	 *
+	 * @return list<string>|null
+	 */
+	public function builtIds(string $collection): ?array
+	{
+		if (!$this->exists($collection)) {
+			return null;
+		}
+
+		$connection = new Connection($this->path($collection), static function (): void {
+		});
+
+		try {
+			$hasMeta = $connection->value("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'") !== null;
+			if (!$hasMeta || $connection->value("SELECT value FROM meta WHERE key = 'built'") !== '1') {
+				return null;
+			}
+
+			return array_map(
+				static fn (array $row): string => (string)$row['id'],
+				$connection->rows(sprintf('SELECT "id" FROM %s ORDER BY "id"', TableSync::TABLE)),
+			);
+		} finally {
+			$connection->close();
+		}
 	}
 
 	/** The absolute path of the collection's database file. */

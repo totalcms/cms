@@ -37,13 +37,14 @@ use TotalCMS\Support\Config;
 /**
  * Install the mcp-prompt fixture collection into the live test data dir.
  *
- * Copies .meta.json and .index.json from fixtures/mcp/mcp-prompt/ into
+ * Copies .meta.json from fixtures/mcp/mcp-prompt/ into
  * tests/tcms-data/mcp-prompt/. Individual object JSON files are copied from
  * the objects/ sub-directory directly into the collection root (matching
  * how T3 stores collection objects on disk).
  *
- * The PromptDiscoveryService reads via IndexFilter which uses the .index.json
- * snapshot; it does not re-scan individual object files at runtime.
+ * The PromptDiscoveryService reads the collection's listing, which is built
+ * from these object files on first read. The objects are in the shape a save
+ * stores: `args` is a deck keyed by argument name.
  */
 function installMcpPromptFixture(): void
 {
@@ -55,7 +56,7 @@ function installMcpPromptFixture(): void
 	}
 
 	copy($src . '/.meta.json', $dest . '/.meta.json');
-	copy($src . '/.index.json', $dest . '/.index.json');
+	installMcpFixtureSchemas();
 
 	$objectsSrc = $src . '/objects';
 	foreach (glob($objectsSrc . '/*.json') ?: [] as $file) {

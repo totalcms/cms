@@ -5,5 +5,5 @@
     "body": "Hello world.",
     "access": "public",
     "targetCollection": "",
-    "args": []
+    "args": {}
 }

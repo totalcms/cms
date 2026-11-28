@@ -9,12 +9,14 @@ use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
+use TotalCMS\Domain\Storage\Sqlite\RowResult;
 
 /**
  * The index is what every listing, query and admin page reads, and this is the
  * front door to it. The case worth pinning is the one nobody sees in
- * development: no index file on disk yet, so it has to be built before it can
- * be returned.
+ * development: no built table yet, so it has to be built before it can be
+ * returned.
  */
 final class IndexReaderTest extends TestCase
 {
@@ -25,6 +27,7 @@ final class IndexReaderTest extends TestCase
 		$storage->method('fetchIndex')->willReturn($stored);
 
 		$builder = $this->createMock(IndexBuilder::class);
+		$builder->expects($this->never())->method('syncLayout');
 		$builder->expects($this->never())->method('buildIndex');
 
 		$reader = new IndexReader($storage, $builder);
@@ -32,51 +35,52 @@ final class IndexReaderTest extends TestCase
 		$this->assertSame($stored, $reader->fetchIndex('blog'));
 	}
 
-	public function testBuildsTheIndexWhenThereIsNoneOnDisk(): void
+	public function testBuildsTheTableWhenThereIsNoneAndReturnsWhatIsThenThere(): void
 	{
-		$storage = $this->createMock(IndexRepository::class);
-		$storage->method('fetchIndex')->willReturn(null);
-
-		$built   = new IndexData([['id' => 'post-1']]);
-		$builder = $this->createMock(IndexBuilder::class);
-		$builder->expects($this->once())->method('buildIndex')->with('blog')->willReturn($built);
-
-		$reader = new IndexReader($storage, $builder);
-
-		$this->assertCount(1, $reader->fetchIndex('blog')->objects);
-	}
-
-	public function testReturnsTheBuiltContentEvenWhenTheBuildStreamedToDisk(): void
-	{
-		// A collection over the streaming threshold builds by writing entries
-		// straight to the index file and hands back an EMPTY IndexData — the
-		// data was never assembled in memory. A caller that returns the build's
-		// value verbatim therefore serves an empty index for exactly the
-		// collections too large to notice quickly, and every listing on the
-		// site shows nothing until something reads the index again.
-		//
-		// So the reader must answer from what is now on disk rather than from
-		// the build's return value.
+		// The reader asks for the cheap "make sure it is built" and then reads
+		// the repository again. It never returns a build's own return value:
+		// for a large collection that is an EMPTY IndexData, and returning it
+		// served an empty listing for exactly the collections too large for
+		// anyone to notice quickly.
 		$storage = $this->createMock(IndexRepository::class);
 		$builder = $this->createMock(IndexBuilder::class);
 
-		$onDisk = null;
-		$storage->method('fetchIndex')->willReturnCallback(
-			static function () use (&$onDisk): ?IndexData {
-				return $onDisk;
-			}
-		);
-		$builder->method('buildIndex')->willReturnCallback(
-			static function () use (&$onDisk): IndexData {
-				// What the streaming path does: file written, empty value back.
-				$onDisk = new IndexData([['id' => 'post-1'], ['id' => 'post-2']]);
-
-				return new IndexData();
-			}
-		);
+		$built = null;
+		$storage->method('fetchIndex')->willReturnCallback(static function () use (&$built): ?IndexData {
+			return $built;
+		});
+		$builder->expects($this->once())->method('syncLayout')->with('blog')->willReturnCallback(static function () use (&$built): void {
+			$built = new IndexData([['id' => 'post-1'], ['id' => 'post-2']]);
+		});
 
 		$reader = new IndexReader($storage, $builder);
 
 		$this->assertCount(2, $reader->fetchIndex('blog')->objects);
+	}
+
+	public function testReturnsAnEmptyIndexWhenThereIsStillNoneAfterTheBuild(): void
+	{
+		// A build asked for from inside the same collection's build returns at
+		// once (IndexBuilder), so there may be nothing to read yet. That is an
+		// empty listing, never a null handed to a caller that expects IndexData.
+		$storage = $this->createMock(IndexRepository::class);
+		$storage->method('fetchIndex')->willReturn(null);
+		$builder = $this->createMock(IndexBuilder::class);
+
+		$reader = new IndexReader($storage, $builder);
+
+		$this->assertCount(0, $reader->fetchIndex('blog')->objects);
+	}
+
+	public function testPassesALookupToTheRepository(): void
+	{
+		$query   = RowQuery::all()->where('status', 'paid');
+		$result  = new RowResult([['id' => 'a']], 1);
+		$storage = $this->createMock(IndexRepository::class);
+		$storage->expects($this->once())->method('find')->with('orders', $query)->willReturn($result);
+
+		$reader = new IndexReader($storage, $this->createMock(IndexBuilder::class));
+
+		$this->assertSame($result, $reader->find('orders', $query));
 	}
 }

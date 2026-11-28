@@ -224,8 +224,6 @@ return [
 	'collection.upgrade'            => 'Upgrade om weer toegang te krijgen',
 
 	// ── Collection Index ────────────────────────────────────────────────────
-	'collection.perf_recommendation' => 'Prestatieaanbeveling',
-	'collection.perf_message'        => 'Deze Collection bevat <strong>{count}</strong> {label}. Overweeg om <strong>"Wachtrij voor index opnieuw opbouwen bij opslaan"</strong> in te schakelen in de <a href="collections/{collection}/edit">Collection-instellingen</a> om trage opslagacties te voorkomen.',
 	'collection.empty'               => 'Nog geen {label} in deze Collection.',
 
 	// ── Collection Export ───────────────────────────────────────────────────

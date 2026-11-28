@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\ImageWorks\Data\WarmVariants;
 use TotalCMS\Domain\ImageWorks\Service\ImageWorksWarmer;
@@ -173,7 +174,9 @@ test('an unknown id is a failure row', function (): void {
 });
 
 test('an unreadable object is a failure row and the run goes on', function (): void {
-	// Left in the index, gone from disk: a stale index entry.
+	// Left in the index, gone from disk: a stale index entry. The collection
+	// is listed first, so its table is built and holds a row for s2.
+	$this->app->getContainer()->get(IndexReader::class)->fetchIndex('snaps');
 	unlink(objectPath('snaps', 's2'));
 
 	$report = ($this->warmer)()->warm('snaps', null, ($this->variants)(['w=400&fm=webp']));
@@ -188,6 +191,8 @@ test('an unreadable object is a failure row and the run goes on', function (): v
 });
 
 test('a corrupt object file is a failure row and the run goes on', function (): void {
+	// Listed first, as above: the row for s2 is there before its file breaks.
+	$this->app->getContainer()->get(IndexReader::class)->fetchIndex('snaps');
 	file_put_contents(objectPath('snaps', 's2'), '{not json');
 
 	$calls  = [];

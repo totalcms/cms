@@ -169,9 +169,10 @@ final readonly class RowQuery
 
 	private static function usable(TableLayout $layout, string $column, string $purpose): ColumnKind
 	{
+		// kind() throws for a column the layout does not hold.
 		$kind = $layout->kind($column);
 
-		if ($kind === ColumnKind::Json || $layout->isSecret($column)) {
+		if (!$layout->isFilterable($column)) {
 			throw new \InvalidArgumentException(sprintf('Cannot %s on the property "%s".', $purpose, $column));
 		}
 

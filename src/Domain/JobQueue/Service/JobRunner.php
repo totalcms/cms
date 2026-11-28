@@ -6,9 +6,6 @@ use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
-use TotalCMS\Domain\Collection\Data\CollectionData;
-use TotalCMS\Domain\Collection\Repository\CollectionRepository;
-use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\DataView\Service\DataViewBuilder;
 use TotalCMS\Domain\Factory\Service\FactoryImporter;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
@@ -40,8 +37,6 @@ readonly class JobRunner
 		private ObjectExporter $objectExporter,
 		private IndexBuilder $indexBuilder,
 		private FactoryImporter $factoryImporter,
-		private CollectionRepository $collectionRepository,
-		private CollectionSaver $collectionSaver,
 		private DataViewBuilder $viewBuilder,
 		private BulkEmailJob $bulkEmailJob,
 		private BulkMailerRepository $bulkMailerRepository,
@@ -54,65 +49,6 @@ readonly class JobRunner
 	) {
 		$this->logger = $loggerFactory
 		->channelLogger(LogChannel::JobRunner);
-	}
-
-	/**
-	 * Find collections with pending import/update/factory jobs and enable queueRebuildOnSave.
-	 *
-	 * @return array<CollectionData> Map of collection ID to original queueRebuildOnSave setting
-	 */
-	private function enableQueueRebuildForImportCollections(): array
-	{
-		$pendingJobs = $this->jobRepository->fetchPendingJobs();
-
-		// Find unique collections with import-type jobs
-		$importCollections = [];
-		foreach ($pendingJobs as $job) {
-			if (in_array($job->type, [JobData::TYPE_IMPORT, JobData::TYPE_UPDATE, JobData::TYPE_FACTORY], true)) {
-				$importCollections[] = $job->collection;
-			}
-		}
-
-		// Enable queueRebuildOnSave for each collection, storing original settings
-		$collectionTempEnabledRebuild = [];
-		foreach ($importCollections as $collectionId) {
-			$collection = $this->collectionRepository->fetchCollection($collectionId);
-			if (!$collection instanceof CollectionData || $collection->queueRebuildOnSave) {
-				continue;
-			}
-
-			// Enable if not already enabled. A patch, not a save of the record
-			// fetched above: that record is a snapshot, and writing it back
-			// undoes the counts of everything saved since.
-			$this->collectionSaver->patchCollection($collectionId, ['queueRebuildOnSave' => true]);
-			$this->logger->info('Enabled queueRebuildOnSave for import optimization', [
-				'collection' => $collectionId,
-			]);
-
-			// Store original setting
-			$collectionTempEnabledRebuild[] = $collection;
-		}
-
-		return $collectionTempEnabledRebuild;
-	}
-
-	/**
-	 * Rebuild indexes and restore original queueRebuildOnSave settings.
-	 *
-	 * @param array<CollectionData> $collectionsToDisableRebuild Map of collection ID to original setting
-	 */
-	private function finalizeOptimizedCollections(array $collectionsToDisableRebuild): void
-	{
-		foreach ($collectionsToDisableRebuild as $collection) {
-			// Rebuild the index for this collection
-			$this->indexBuilder->buildIndex($collection->id);
-			$this->logger->info('Rebuilt index after import', ['collection' => $collection->id]);
-
-			$this->collectionSaver->patchCollection($collection->id, ['queueRebuildOnSave' => false]);
-			$this->logger->info('Restored queueRebuildOnSave setting', [
-				'collection' => $collection->id,
-			]);
-		}
 	}
 
 	/**
@@ -394,27 +330,6 @@ readonly class JobRunner
 	public function hasPendingJobs(): bool
 	{
 		return $this->jobRepository->hasPendingJobs();
-	}
-
-	/**
-	 * Enable queue rebuild optimization for import-type jobs.
-	 * Call this before processing jobs, and call finalizeImportOptimization() after.
-	 *
-	 * @return array<CollectionData> Collections that were optimized
-	 */
-	public function enableImportOptimization(): array
-	{
-		return $this->enableQueueRebuildForImportCollections();
-	}
-
-	/**
-	 * Finalize import optimization by rebuilding indexes and restoring settings.
-	 *
-	 * @param array<CollectionData> $collections Collections to finalize
-	 */
-	public function finalizeImportOptimization(array $collections): void
-	{
-		$this->finalizeOptimizedCollections($collections);
 	}
 
 	/**

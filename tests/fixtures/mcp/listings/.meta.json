@@ -1,6 +1,6 @@
 {
     "id": "listings",
-    "schema": "text",
+    "schema": "mcp-listing",
     "name": "Listings",
     "description": "Real estate listings test fixture for Phase 3 E2E smoke.",
     "url": "/listings/{id}",

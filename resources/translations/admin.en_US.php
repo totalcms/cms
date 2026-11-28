@@ -224,8 +224,6 @@ return [
 	'collection.upgrade'            => 'Upgrade to Regain Access',
 
 	// ── Collection Index ────────────────────────────────────────────────────
-	'collection.perf_recommendation' => 'Performance Recommendation',
-	'collection.perf_message'        => 'This collection has <strong>{count}</strong> {label}. Consider enabling <strong>"Queue Rebuild on Save"</strong> in the <a href="collections/{collection}/edit">collection settings</a> to prevent slow saves.',
 	'collection.empty'               => 'No {label} in this collection yet.',
 
 	// ── Collection Export ───────────────────────────────────────────────────

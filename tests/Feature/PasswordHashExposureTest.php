@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Slim\App;
-use TotalCMS\Domain\Index\Service\IndexBuilder;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
+use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Support\Config;
 
@@ -73,16 +75,29 @@ it('leaves the password hash out of an object fetched by an admin', function ():
 	expect(json_decode((string)$response->getBody(), true)['data'])->not->toHaveKey('password');
 });
 
-it('keeps password hashes out of an index entry appended on save', function (): void {
+it('keeps password hashes out of the listing after a save, though the row holds the hash', function (): void {
 	$container = $this->app->getContainer();
 	$object    = $container->get(ObjectFetcher::class)->fetchObject('auth', 'blogger-user-test-com');
-	$builder   = $container->get(IndexBuilder::class);
 
-	$builder->appendObjectToIndex('auth', $object);
+	// A save writes the whole object to the collection's table, hash included:
+	// login reads it from there in a sqlite collection, and it sits beside the
+	// object file that already holds it in any other.
+	$container->get(IndexRepository::class)->putObject('auth', $object->toArray());
 
-	$index = (string)file_get_contents(cmsDataDir() . 'auth/.index.json');
-	expect($index)->toContain('blogger-user-test-com')
-		->and($index)->not->toContain('$2y$');
+	$listing = (string)json_encode($container->get(IndexReader::class)->fetchIndex('auth')->objects->all());
+	expect($listing)->toContain('blogger-user-test-com')
+		->and($listing)->not->toContain('$2y$')
+		->and($listing)->not->toContain('"password"');
+
+	$row = $container->get(IndexRepository::class)->database('auth')->get('blogger-user-test-com');
+	expect($row['password'])->toStartWith('$2y$');
+});
+
+it('refuses to filter or sort a lookup on the password', function (): void {
+	$index = $this->app->getContainer()->get(IndexRepository::class);
+
+	expect(fn () => $index->find('auth', RowQuery::all()->where('password', 'x')))->toThrow(InvalidArgumentException::class);
+	expect(fn () => $index->find('auth', RowQuery::all()->orderBy('password')))->toThrow(InvalidArgumentException::class);
 });
 
 describe('a full-object PUT that omits the password', function (): void {

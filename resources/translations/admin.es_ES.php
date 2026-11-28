@@ -224,8 +224,6 @@ return [
 	'collection.upgrade'            => 'Actualizar para recuperar el acceso',
 
 	// ── Collection Index ────────────────────────────────────────────────────
-	'collection.perf_recommendation' => 'Recomendación de rendimiento',
-	'collection.perf_message'        => 'Esta Collection tiene <strong>{count}</strong> {label}. Considere habilitar <strong>"Poner en cola la reconstrucción al guardar"</strong> en la <a href="collections/{collection}/edit">configuración de la Collection</a> para evitar guardados lentos.',
 	'collection.empty'               => 'Aún no hay {label} en esta Collection.',
 
 	// ── Collection Export ───────────────────────────────────────────────────

@@ -5,7 +5,11 @@
     "body": "{{ args.x }}",
     "access": "public",
     "targetCollection": "",
-    "args": [
-        { "name": "x", "description": "Required arg.", "required": true }
-    ]
+    "args": {
+        "x": {
+            "id": "x",
+            "description": "Required arg.",
+            "required": true
+        }
+    }
 }

@@ -39,7 +39,7 @@ final readonly class IndexCheckResult
 		$problems = [];
 
 		if ($this->indexed === null) {
-			$problems[] = $this->indexReadable ? 'There is no index file' : 'The index file is unreadable';
+			$problems[] = $this->indexReadable ? 'The index has not been built' : 'The index database is unreadable';
 		}
 		foreach ($this->unreadable as $id) {
 			$problems[] = "Unreadable object: {$id}";

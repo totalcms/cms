@@ -8,111 +8,47 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Data\CollectionData;
-use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Event\Listener\IndexBuildListener;
+use TotalCMS\Domain\Event\Payload\BulkEventPayload;
 use TotalCMS\Domain\Event\Payload\ImportEventPayload;
 use TotalCMS\Domain\Event\Payload\ObjectEventPayload;
 use TotalCMS\Domain\Event\Payload\SchemaEventPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
-use TotalCMS\Domain\Object\Data\ObjectData;
 
+/**
+ * A save and a delete write their own row in ObjectRepository, so this
+ * listener has nothing to do for them. It acts on the events that can leave a
+ * table out of step in bulk: a schema change, the end of an import, the end
+ * of a bulk delete.
+ */
 final class IndexBuildListenerTest extends TestCase
 {
 	private EventDispatcher $dispatcher;
-	private IndexBuildListener $listener;
 	private MockObject $indexBuilder;
-	private MockObject $collectionFetcher;
 	private MockObject $collectionLister;
 
 	protected function setUp(): void
 	{
-		$this->indexBuilder      = $this->createMock(IndexBuilder::class);
-		$this->collectionFetcher = $this->createMock(CollectionFetcher::class);
-		$this->collectionLister  = $this->createMock(CollectionLister::class);
-		$this->dispatcher        = new EventDispatcher(new NullLogger());
+		$this->indexBuilder     = $this->createMock(IndexBuilder::class);
+		$this->collectionLister = $this->createMock(CollectionLister::class);
+		$this->dispatcher       = new EventDispatcher(new NullLogger());
 
-		$this->listener = new IndexBuildListener(
-			$this->indexBuilder,
-			$this->collectionFetcher,
-			$this->collectionLister,
-			$this->dispatcher,
-		);
-		$this->listener->register($this->dispatcher);
+		(new IndexBuildListener($this->indexBuilder, $this->collectionLister, $this->dispatcher))->register($this->dispatcher);
 	}
 
-	public function testObjectCreatedCallsSmartBuildIndexWithObject(): void
+	public function testASaveOrADeleteBuildsNothing(): void
 	{
-		$object = $this->createMock(ObjectData::class);
+		$this->indexBuilder->expects($this->never())->method('buildIndex');
+		$this->indexBuilder->expects($this->never())->method('syncLayout');
 
-		$this->indexBuilder
-			->expects($this->once())
-			->method('smartBuildIndex')
-			->with('posts', $object);
-
-		$this->dispatcher->dispatch('object.created', new ObjectEventPayload('posts', 'test-id', $object));
+		$this->dispatcher->dispatch('object.created', new ObjectEventPayload('posts', 'a'));
+		$this->dispatcher->dispatch('object.updated', new ObjectEventPayload('posts', 'a'));
+		$this->dispatcher->dispatch('object.deleted', new ObjectEventPayload('posts', 'a'));
 	}
 
-	public function testObjectUpdatedCallsSmartBuildIndexWithObject(): void
-	{
-		$object = $this->createMock(ObjectData::class);
-
-		$this->indexBuilder
-			->expects($this->once())
-			->method('smartBuildIndex')
-			->with('posts', $object);
-
-		$this->dispatcher->dispatch('object.updated', new ObjectEventPayload('posts', 'test-id', $object));
-	}
-
-	public function testObjectDeletedWithQueueRebuildCallsBothMethods(): void
-	{
-		$mockCollection                     = $this->createMock(CollectionData::class);
-		$mockCollection->queueRebuildOnSave = true;
-
-		$this->collectionFetcher
-			->expects($this->once())
-			->method('fetchCollection')
-			->with('posts')
-			->willReturn($mockCollection);
-
-		$this->indexBuilder
-			->expects($this->once())
-			->method('removeObjectFromIndex')
-			->with('posts', 'test-id');
-
-		$this->indexBuilder
-			->expects($this->once())
-			->method('smartBuildIndex')
-			->with('posts');
-
-		$this->dispatcher->dispatch('object.deleted', new ObjectEventPayload('posts', 'test-id'));
-	}
-
-	public function testObjectDeletedWithoutQueueRebuildCallsOnlySmartBuild(): void
-	{
-		$mockCollection = $this->createMock(CollectionData::class);
-
-		$this->collectionFetcher
-			->expects($this->once())
-			->method('fetchCollection')
-			->with('posts')
-			->willReturn($mockCollection);
-
-		$this->indexBuilder
-			->expects($this->never())
-			->method('removeObjectFromIndex');
-
-		$this->indexBuilder
-			->expects($this->once())
-			->method('smartBuildIndex')
-			->with('posts');
-
-		$this->dispatcher->dispatch('object.deleted', new ObjectEventPayload('posts', 'test-id'));
-	}
-
-	public function testSchemaSavedRebuildsIndexForMatchingCollections(): void
+	public function testSchemaSavedSyncsTheTableOfEachCollectionThatUsesIt(): void
 	{
 		$collection1         = $this->createMock(CollectionData::class);
 		$collection1->id     = 'posts';
@@ -131,84 +67,42 @@ final class IndexBuildListenerTest extends TestCase
 			->method('listAllCollections')
 			->willReturn([$collection1, $collection2, $collection3]);
 
-		// Should rebuild index only for collections using the 'blog' schema
+		// syncLayout(), not buildIndex(): a new property or a changed index
+		// list needs no rebuild, and syncLayout() rebuilds only for a property
+		// whose kind changed.
+		$synced = [];
+		$this->indexBuilder->expects($this->never())->method('buildIndex');
 		$this->indexBuilder
 			->expects($this->exactly(2))
-			->method('smartBuildIndex')
-			->willReturnCallback(function (string $collection): void {
-				expect($collection)->toBeIn(['posts', 'news']);
+			->method('syncLayout')
+			->willReturnCallback(function (string $collection) use (&$synced): void {
+				$synced[] = $collection;
 			});
 
 		$this->dispatcher->dispatch('schema.saved', new SchemaEventPayload('blog'));
+
+		$this->assertSame(['posts', 'news'], $synced);
 	}
 
-	public function testSuspendedCollectionSkipsIndexOnCreate(): void
+	public function testImportCompletedBuildsOnceAndResumes(): void
 	{
 		$this->dispatcher->suspendIndexRebuild('posts');
 
-		$this->indexBuilder
-			->expects($this->never())
-			->method('smartBuildIndex');
-
-		$this->dispatcher->dispatch('object.created', new ObjectEventPayload('posts', 'test-id'));
-	}
-
-	public function testSuspendedCollectionSkipsIndexOnUpdate(): void
-	{
-		$this->dispatcher->suspendIndexRebuild('posts');
-
-		$this->indexBuilder
-			->expects($this->never())
-			->method('smartBuildIndex');
-
-		$this->dispatcher->dispatch('object.updated', new ObjectEventPayload('posts', 'test-id'));
-	}
-
-	public function testSuspendOnlyAffectsTargetCollection(): void
-	{
-		$this->dispatcher->suspendIndexRebuild('posts');
-
-		$this->indexBuilder
-			->expects($this->once())
-			->method('smartBuildIndex')
-			->with('team', null);
-
-		$this->dispatcher->dispatch('object.created', new ObjectEventPayload('team', 'test-id'));
-	}
-
-	public function testResumeRestoresIndexRebuilds(): void
-	{
-		$object = $this->createMock(ObjectData::class);
-
-		$this->dispatcher->suspendIndexRebuild('posts');
-		$this->dispatcher->resumeIndexRebuild('posts');
-
-		$this->indexBuilder
-			->expects($this->once())
-			->method('smartBuildIndex')
-			->with('posts', $object);
-
-		$this->dispatcher->dispatch('object.created', new ObjectEventPayload('posts', 'test-id', $object));
-	}
-
-	public function testImportCompletedRebuildsIndexAndResumes(): void
-	{
-		$this->dispatcher->suspendIndexRebuild('posts');
-
-		$this->indexBuilder
-			->expects($this->once())
-			->method('buildIndex')
-			->with('posts');
+		$this->indexBuilder->expects($this->once())->method('buildIndex')->with('posts');
 
 		$this->dispatcher->dispatch('import.completed', new ImportEventPayload('posts', 10));
 
-		// After import.completed, the collection should be resumed.
-		// Dispatch another object.created to verify it's no longer suspended.
-		$this->indexBuilder
-			->expects($this->once())
-			->method('smartBuildIndex')
-			->with('posts', null);
+		$this->assertFalse($this->dispatcher->isIndexRebuildSuspended('posts'));
+	}
 
-		$this->dispatcher->dispatch('object.created', new ObjectEventPayload('posts', 'new-post'));
+	public function testBulkDeletedBuildsOnceAndResumes(): void
+	{
+		$this->dispatcher->suspendIndexRebuild('posts');
+
+		$this->indexBuilder->expects($this->once())->method('buildIndex')->with('posts');
+
+		$this->dispatcher->dispatch('bulk.deleted', new BulkEventPayload('posts', ['a', 'b']));
+
+		$this->assertFalse($this->dispatcher->isIndexRebuildSuspended('posts'));
 	}
 }
