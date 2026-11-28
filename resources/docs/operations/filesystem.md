@@ -85,22 +85,39 @@ For built-in schemas the defaults are imported from the schema file
 }
 ```
 
-### .index.json
+### The Collection Table
 
-Just like in a database, Total CMS will allow you to
-define specific properties that can be index for
-every object in a collection.
-You can define the properties to be indexed inside of the collection's schema.
+Each collection folder holds a small SQLite database, `.collection.sqlite`.
+It has one table with a row for every object in the collection
+and a column for every property in the schema.
+Listings, filters, sorts and lookups read this table,
+so Total CMS does not have to open every object file to list a collection.
 
-This file will contain a summary of every
-object that is within the collection.
-This is useful for performance so that it is quicker
-to retrieve an entire collection.
+The object files are still the content.
+The table is a copy of them:
 
-Not every property is added to the summary for each object.
-This is to keep performance as streamlined as possible.
-The schema for a collection defines what properties
-are to be added to the summary.
+- A save writes the object file first, then its one row.
+- Deleting `.collection.sqlite` is safe. The table is built again from the object files the next time the collection is read.
+- A database that cannot be read is deleted and rebuilt in the same way.
+- `tcms repair:index {collection}` rebuilds it on demand, and so does **Rebuild Index** in the admin.
+
+A listing returns the properties named in the schema's
+[Listing Properties](docs/schemas/reference#index).
+When that list is empty, a listing returns every property.
+Passwords are never returned.
+
+SQLite keeps two working files beside the database while it is in use,
+`.collection.sqlite-wal` and `.collection.sqlite-shm`,
+and Total CMS keeps two lock files, `.collection.sqlite.lock` and `.collection.sqlite.rebuild.lock`.
+Leave them alone. Do not copy the database while the site is writing to it,
+and do not commit any of these files to git: see [Deployment](docs/operations/deployment#versioning-content-optional).
+
+A file changed outside Total CMS (edited by hand, pulled from git, uploaded by FTP)
+is not in the table until it is rebuilt.
+Run `tcms repair:index {collection}` afterwards.
+
+Before 3.7 the index was a JSON file, `.index.json`.
+Updating removes that file and builds the table.
 
 ### Object json
 

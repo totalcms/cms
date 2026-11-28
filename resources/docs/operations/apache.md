@@ -322,7 +322,7 @@ After installing or editing `.htaccess` files:
 1. Reload Apache: `systemctl reload apache2` (Debian/Ubuntu) or `apachectl graceful` (other distros).
 2. Visit your Total CMS admin URL — you should land on the login page or the wizard.
 3. Request a route that doesn't map to a file, e.g. `/sitemap`. If you get a 404 from Apache (not Total CMS), the rewrite rule isn't firing — check `AllowOverride` in the vhost and that `mod_rewrite` is loaded.
-4. Try to fetch a `tcms-data/` file directly (e.g. `https://example.com/tcms-data/collections/index.json`). Apache should respond with 403. If you see the file content, the `tcms-data/.htaccess` rule isn't being applied — again, check `AllowOverride`.
+4. Try to fetch a `tcms-data/` file directly (e.g. `https://example.com/tcms-data/auth/.meta.json`). Apache should respond with 403. If you see the file content, the `tcms-data/.htaccess` rule isn't being applied — again, check `AllowOverride`.
 
 ## Troubleshooting
 

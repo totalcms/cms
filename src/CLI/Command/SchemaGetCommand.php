@@ -68,7 +68,9 @@ class SchemaGetCommand extends BaseCommand
 				}
 				$field    = (string)($prop['field'] ?? '');
 				$required = in_array($name, $data['required'] ?? [], true) ? 'Yes' : '';
-				$indexed  = in_array($name, $data['index'] ?? [], true) ? 'Yes' : '';
+				// An empty list means a listing returns every property but a password.
+				$listsAll = ($data['index'] ?? []) === [] && $type !== 'password';
+				$indexed  = $listsAll || in_array($name, $data['index'] ?? [], true) ? 'Yes' : '';
 				$rows[]   = [(string)$name, (string)$type, $field, $required, $indexed];
 			}
 

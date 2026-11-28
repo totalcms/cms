@@ -48,13 +48,15 @@ Multi-line frontmatter strings (a long `description`, for example) are written a
 
 This is the point of the feature, and the one real caveat: a `.md` file edited outside Total CMS bypasses schema validation entirely. There's no field-type checking, no required-property enforcement — whatever YAML and body text you write is what gets parsed back.
 
-A hand-edited file is also **invisible until the index is rebuilt** — this is exactly today's behavior for JSON files edited by hand, now documented as the expected workflow:
+A hand-edited file also **does not show in listings until the collection's table is rebuilt**. This is the same for JSON files edited by hand:
 
 ```
 edit → commit → deploy → tcms repair:index {collection}
 ```
 
-(Or, for edits made through the admin rather than by hand, the collection's `queueRebuildOnSave` setting queues the rebuild automatically.) `tcms repair:index` also refreshes any objects that were already cached from before the edit, right after it rebuilds the index, so a request in flight can't keep serving the old contents. The admin's Rebuild Index button (`PUT /collections/{collection}/index`) does the same for **markdown** collections only: those are the ones you edit by hand, and clearing a large JSON collection's object cache on every click would cost far more than it helps. An ordinary index rebuild on an object save never clears object caches.
+Whichever format a collection uses, it has a table beside its object files, `.collection.sqlite`, with a row for every object. Listings, filters and sorts read the table. The files are the content and the table is a copy of them, so it can always be rebuilt. See [The Collection Table](docs/operations/filesystem#the-collection-table).
+
+An edit made through the admin, the API or the CLI writes its own row, so it needs no rebuild. [`tcms deploy`](docs/operations/deployment#the-tcms-deploy-command) queues a rebuild of every collection, for the files a deploy brings. `tcms repair:index` also refreshes any objects that were already cached from before the edit, right after it rebuilds the index, so a request in flight can't keep serving the old contents. The admin's Rebuild Index button (`PUT /collections/{collection}/index`) does the same for **markdown** collections only: those are the ones you edit by hand, and clearing a large JSON collection's object cache on every click would cost far more than it helps. A save clears the cached copy of the object it saves, and no other.
 
 If a hand-edited file can't be parsed — broken YAML, a malformed frontmatter fence — it is **skipped** when the index is rebuilt rather than failing the whole build. The skip is logged with a warning naming the file ("Skipping unreadable object file"), so a typo in one page doesn't take down the rest of the collection; it just won't show up in the index (or the admin, API, or Twig) until it's fixed and the index is rebuilt again. `tcms repair:index` also prints which ids were skipped (and includes them under `skipped` in `--json` output), so you don't have to go looking in the log to find the typo.
 

@@ -42,7 +42,7 @@
 			<label for="include">{{ t('collection.feeds_include') }}</label>
 			<select name="include">
 				<option value="">{{ t('collection.sitemap_select_prop') }}</option>
-				{% for property in schema.index %}
+				{% for property in schema.listed %}
 					<option value="{{ property }}"
 						{% if postData.include == property %}selected{% endif %}>
 						{{ property }}
@@ -53,7 +53,7 @@
 			<label for="exclude">{{ t('collection.feeds_exclude') }}</label>
 			<select name="exclude">
 				<option value="">{{ t('collection.sitemap_select_prop') }}</option>
-				{% for property in schema.index %}
+				{% for property in schema.listed %}
 					<option value="{{ property }}"
 						{% if postData.exclude == property %}selected{% endif %}>
 						{{ property }}

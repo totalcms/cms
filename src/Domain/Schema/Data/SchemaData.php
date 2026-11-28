@@ -388,6 +388,37 @@ class SchemaData
 	/** @var array<string> */
 	public array $inheritFrom = [];
 
+	/**
+	 * The properties a listing of a collection returns: the id, then the
+	 * index list, or every property when the list is empty. Never a password.
+	 *
+	 * Ask this, not `$index`, whenever the question is "is this property in
+	 * a listing?" (can it be filtered, sorted, shown as a table column, used
+	 * in a URL). An empty `$index` means every property, not none.
+	 *
+	 * @return list<string>
+	 */
+	public function listed(): array
+	{
+		$names = $this->index === [] ? array_map(strval(...), array_keys($this->properties)) : $this->index;
+
+		$listed = ['id'];
+		foreach ($names as $name) {
+			$definition = $this->properties[$name] ?? null;
+			if ($name === 'id' || (is_array($definition) && PropertyDefinition::fromArray($definition)->isPassword())) {
+				continue;
+			}
+			$listed[] = $name;
+		}
+
+		return array_values(array_unique($listed));
+	}
+
+	public function lists(string $property): bool
+	{
+		return in_array($property, $this->listed(), true);
+	}
+
 	/** @return array<string,mixed> */
 	public function toArray(): array
 	{

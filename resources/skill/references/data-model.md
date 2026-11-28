@@ -118,6 +118,16 @@ Without them a record seeded by JumpStart or the CLI has no dates at all — no
 sitemap `lastmod`, no `datePublished` / `dateModified` in the Article JSON-LD.
 Put `updated` in the `index` so the sitemap can read it.
 
+**`index` is what a listing returns, and it may be empty.** A listing
+(`cms.collection.objects()`, `query()`, the query endpoints, the admin table,
+sitemaps, feeds) reads one row per object. With an empty `index` the row holds
+every property; with a list it holds only those, plus `id`. Leave it empty for
+a small collection. For a large one, list what its listings filter, sort and
+show, and leave long text out. Where this file says to put a property "in the
+index", that applies to a schema that has a list. Passwords are never in a
+listing. Two properties that differ only by case (`Title`, `title`) are
+refused on save.
+
 **Cards and decks need a full `formgrid` row** (`seo seo`, `address address`);
 a half cell collapses the card's own grid. **Deck item keys** are letters,
 digits and underscores — no hyphens — because items are read in Twig with dot
@@ -222,7 +232,7 @@ the first pass; do not leave descriptions for a follow-up.
 
 Always through the CLI (or the API/MCP) — never by writing files into
 `tcms-data/`. The CLI validates, fills derived fields and timestamps, updates
-the index and fires events; a hand-written file does none of that.
+the collection's table (its index) and fires events; a hand-written file does none of that.
 
 One object — `object:create` (file path, or `-` for stdin):
 

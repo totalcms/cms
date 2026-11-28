@@ -40,7 +40,7 @@ vendor/bin/tcms collection:list --json | jq -r '.[].id'
 - `setup:admin --email=… [--name=…] --password-stdin` — create the first admin and finish setup without the wizard; password on stdin only, 8+ chars; exits 1 when an admin already exists
 - `mcp:local-key [--name=…] [--json]` — admin API key for local AI tools. It authenticates only on a server that sets `TCMS_LOCAL_KEYS=1` (Total CMS Studio's does), from a loopback peer with a localhost Host and no forwarding headers, so it fails on the live site and through a share link. Reruns replace the local-only key of the same name. Total CMS Studio's Connect AI tools writes it into `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json` as server `totalcms-local`
 - `cache:clear` — clear all caches. Template edits don't need it, except for a `{% cache %}` block, which keeps its output until its `ttl`
-- `deploy` — post-deploy cleanup: wipe DI container, clear caches, run migrations
+- `deploy` — post-deploy cleanup: wipe DI container, clear caches, run migrations, queue a rebuild of each collection's table (`--skip-index` to leave that out; the rebuilds run with `jobs:process`)
 
 ### Collections
 - `collection:list` — list all collections
@@ -129,7 +129,7 @@ them back. Files over `backups.maxFileSizeMB` (100) are never kept.
 - `oauth:gc` — prune expired grants, stale self-registered clients and expired OAuth state (codes, revocations)
 
 ### Maintenance
-- `repair:index <collection>` — rebuild `.index.json` + count from objects on disk (`--all` for every collection); `--check` only reports unreadable files, index/file drift and a wrong count, changes nothing, exits 1 on a problem
+- `repair:index <collection>` — rebuild the collection's table (`.collection.sqlite`, its index) + count from objects on disk (`--all` for every collection); `--check` only reports unreadable files, index/file drift and a wrong count, changes nothing, exits 1 on a problem
 - `repair:files` — rebuild blanked file/image/gallery metadata from files on disk
 - `imageworks:warm <collection> [property]` — pre-build the ImageWorks cache so the first visit is fast. `property` is an image, gallery or video (its poster), or `parent/child` for a card/deck image (`mydeck/photo` = every deck item). A plain run warms image and gallery properties only; name videos, cards and decks. Variants are required: `--widths=480,768 --formats=avif,webp,native` (grid), `--picture` (what `cms.render.picture()` uses by default + native), `--params="w=800&fit=crop"`, `--preset`, `--url`; `--id=a,b`, `--dry-run` (count first), `--memory`. Skips cached files; exits 1 on failures; run it as the web server user
 - `search:reindex [collection]` — re-index against the active search provider (`--all` site-wide)

@@ -581,7 +581,7 @@ tcms object:export blog my-post
 
 ### `object:delete`
 
-Delete a single object. The deletion goes through the same index-aware path as the admin UI, so the collection's `.index.json` and object count stay consistent — unlike removing the flat file by hand, which leaves them stale.
+Delete a single object. The deletion goes through the same index-aware path as the admin UI, so the collection's table (its index) and object count stay consistent — unlike removing the flat file by hand, which leaves them stale.
 
 ```bash
 tcms object:delete blog my-post
@@ -978,7 +978,7 @@ tcms backup:list blog my-post --json
 
 ### `backup:restore`
 
-Put a snapshot back as the live record. This is an ordinary save: the index rebuilds, listeners fire, and the state being replaced is snapshotted first — so a restore can itself be undone by restoring one entry back. Restoring a deleted object recreates it. Every file the snapshot names comes back when it was [kept](docs/operations/backups#keeping-images-and-files): image and file fields, those inside a card or a deck item, gallery pictures and depot files. The command lists each file it put back and warns about any it could not find.
+Put a snapshot back as the live record. This is an ordinary save: the object's row in the collection's table is rewritten, listeners fire, and the state being replaced is snapshotted first — so a restore can itself be undone by restoring one entry back. Restoring a deleted object recreates it. Every file the snapshot names comes back when it was [kept](docs/operations/backups#keeping-images-and-files): image and file fields, those inside a card or a deck item, gallery pictures and depot files. The command lists each file it put back and warns about any it could not find.
 
 ```bash
 tcms backup:restore blog my-post my-post-20260919-091500.json
@@ -1003,7 +1003,7 @@ tcms backup:restore blog my-post --latest --force
 
 ### `repair:index`
 
-Rebuild a collection's `.index.json` and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files — for example after an object's flat file was added or removed out-of-band. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)
+Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files — for example after an object's flat file was added, edited or removed out-of-band. A save through Total CMS writes its own row and never needs it. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)
 
 ```bash
 tcms repair:index blog
@@ -1027,7 +1027,7 @@ A rebuild makes the index match the files, so it also hides what was wrong. `--c
 - object files that cannot be read (invalid JSON, broken front matter)
 - ids in the index with no object file
 - object files the index does not list
-- an index file that is missing or unreadable
+- an index that was never built (`The index has not been built`), or a database that cannot be read (`The index database is unreadable`)
 - a collection object count that does not match the files
 
 It reads every object, so it takes about as long as a rebuild. It exits with `1` when it finds a problem and `0` when the collection is consistent, so a script can gate on it. Combine with `--all` to check every collection and with `--json` for machine-readable output:

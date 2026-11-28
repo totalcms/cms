@@ -242,7 +242,7 @@ readonly class ObjectUrlBuilder
 		$templateFields = array_filter($templateFields, fn (string $f): bool => $f !== 'id');
 
 		foreach ($templateFields as $field) {
-			if (!in_array($field, $schema->index, true)) {
+			if (!$schema->lists($field)) {
 				$result['notIndexed'][] = $field;
 			}
 			if (!in_array($field, $schema->required, true)) {

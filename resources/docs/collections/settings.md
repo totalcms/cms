@@ -125,22 +125,13 @@ A description of the collection's purpose. Shown in the admin interface.
 
 ### queueRebuildOnSave
 
-**Type:** `boolean`
-**Required:** No
-**Default:** `false`
+**Retired in 3.7.** This setting no longer does anything.
 
-When enabled, saving objects queues an index rebuild instead of rebuilding immediately. Useful for large collections where immediate rebuilds would be slow.
+It used to queue the index rebuild that every save triggered, so a large collection did not rebuild its whole index while an editor waited. Since 3.7 a save writes one row to the collection's table and nothing is rebuilt, so there is nothing to queue. Saving costs the same in a collection of ten objects and in one of fifty thousand.
 
-```json
-{
-    "queueRebuildOnSave": true
-}
-```
+A `.meta.json` that still has `queueRebuildOnSave` loads as before and the value is ignored. You can remove it. The option is gone from the collection form.
 
-**When to enable:**
-- Collections with 1000+ objects
-- Collections with complex computed fields
-- High-traffic admin environments
+See [The Collection Table](docs/operations/filesystem#the-collection-table) for what replaced the index file.
 
 ### singleton
 
@@ -811,8 +802,6 @@ A fully configured collection metadata file:
     "groups": [],
     "publicOperations": ["read"],
     "ownerProperty": "owner",
-
-    "queueRebuildOnSave": false,
 
     "manualSort": {
         "position": ["ceo", "cfo", "cmo", "vp", "director", "manager"],

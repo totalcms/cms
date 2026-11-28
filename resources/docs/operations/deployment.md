@@ -50,7 +50,7 @@ Some sites work the other way round — content written by developers, or by an 
 |------|---------------|------------------------------|
 | `tcms-data/.system/` | Settings, API keys, the site encryption key (`site.key`), OAuth signing keys, sessions, remember-me tokens, OAuth grants, job and automation queues, migration state, [record history](docs/operations/backups), and logs on zip installs | API keys and the sync key are stored as-is, so the repository becomes a set of admin credentials. Sessions, queues and migration state are live runtime state: deploying them logs people out, re-runs jobs, or skips a migration |
 | `tcms-data/auth/` | User records, with password hashes and passkeys | Credentials, even hashed, do not belong in a repository |
-| `tcms-data/**/.index.json` | Each collection's index | Rebuilt on every save, so every commit touches it and any two branches conflict on it. It can be regenerated |
+| `tcms-data/**/.collection.sqlite*` | Each collection's table (its index), with the `-wal` and `-shm` files SQLite keeps beside it | A binary file that changes on every save, so every commit touches it and any two branches conflict on it. It is a copy of the object files and is rebuilt from them |
 
 Commit the collection folders (each object file and the collection's `.meta.json`) and `.schemas/`, and ignore the rest:
 
@@ -58,17 +58,21 @@ Commit the collection folders (each object file and the collection's `.meta.json
 # Total CMS 3 — versioned content, never runtime state
 tcms-data/.system/
 tcms-data/auth/
-tcms-data/**/.index.json
+tcms-data/**/.collection.sqlite*
 **/tcms/cache
 **/tcms/logs
 **/tcms/tmp
 ```
 
-After cloning or pulling, rebuild the indexes so they match the files on disk:
+A site that ignored `tcms-data/**/.index.json` before 3.7 should replace that line: the index file is gone.
+
+After cloning or pulling, rebuild each collection's table so it matches the files on disk:
 
 ```bash
 tcms repair:index --all
 ```
+
+A save through Total CMS writes its own row, but nothing writes a row for a file that git put there. Until the rebuild, listings do not show the change. [`tcms deploy`](#the-tcms-deploy-command) queues the same rebuild for every collection, so a deploy script that calls it needs no extra step.
 
 Three things to expect:
 
@@ -82,7 +86,7 @@ After pulling new code, four things have to happen in the right order to bring a
 
 1. **Composer install** — fetch and optimise PHP dependencies
 2. **Frontend build** — compile CSS/JS via Vite or your chosen pipeline
-3. **`tcms deploy`** — wipe the compiled DI container, clear application caches, run pending migrations
+3. **`tcms deploy`** — wipe the compiled DI container, clear application caches, run pending migrations, queue a rebuild of each collection's table
 4. **Reload PHP-FPM** — flush the FPM worker OPcache (CLI can't reach it)
 
 ### The `tcms deploy` Command
@@ -93,15 +97,16 @@ Total CMS ships a single CLI command that owns the runtime cleanup the library k
 vendor/bin/tcms deploy
 ```
 
-It does three things, in order:
+It does four things, in order:
 
 | Step | Why |
 |------|-----|
 | **Wipe `cache/container/`** | The compiled PHP-DI container caches class constructor signatures. When a deploy changes a constructor (new dependency, removed parameter), stale compiled containers crash with `TypeError`. The compiled-class name embeds `container.php`'s mtime but doesn't track other class changes — manual wipe is the only way to force a clean regen. |
 | **Clear all application caches** | APCu, Redis, Memcached, filesystem cache, image cache, CLI OPcache. Equivalent to `tcms cache:clear` but bundled into the deploy flow. |
 | **Run pending migrations** | One-shot data migrations in `MigrationRunner` get applied immediately rather than firing on the next user request (where a slow migration would manifest as latency). |
+| **Queue a rebuild of each collection's table** | A deploy is how object files changed in git arrive on the server, and nothing else would notice them. The rebuild is queued, not run, so the deploy does not wait on a large collection. It runs with the next `tcms jobs:process`, and listings keep answering from the old rows until then. |
 
-Each step has a `--skip-*` flag (`--skip-container`, `--skip-cache`, `--skip-migrations`) for special-case deploys.
+Each step has a `--skip-*` flag (`--skip-container`, `--skip-cache`, `--skip-migrations`, `--skip-index`) for special-case deploys. Use `--skip-index` when no content travels with the code.
 
 `tcms deploy` is the recommended entry point for any deploy script.
 
@@ -109,13 +114,15 @@ On a Composer install you rarely have to type it. `totalcms/cms` is a Composer p
 
 ### Markdown Collections
 
-A collection stored in [markdown format](docs/collections/storage-format) is edited as plain `.md` files — often committed to the same git repository as the site's code. Those edits are invisible to Total CMS until the collection's index is rebuilt, so add one line to your deploy script for each markdown collection you keep in git:
+A collection stored in [markdown format](docs/collections/storage-format) is edited as plain `.md` files — often committed to the same git repository as the site's code. Those edits do not show in listings until the collection's table is rebuilt.
+
+`tcms deploy` queues that rebuild for every collection, and it runs with the next `tcms jobs:process`. To have a page added or edited in the last commit show up in the admin, API, and Twig as soon as the deploy finishes, rebuild the collection in the deploy script and do not wait for the queue:
 
 ```bash
 vendor/bin/tcms repair:index docs
 ```
 
-Run it after the code checkout and before (or as part of) `tcms deploy`, so a page added or edited in the last commit shows up in the admin, API, and Twig as soon as the deploy finishes. `repair:index` also clears each object's cached copy right after it rebuilds the index (the admin's Rebuild Index button does the same for markdown collections), so a request that already had the old contents cached doesn't keep serving them after the deploy.
+Run it after the code checkout. `repair:index` also clears each object's cached copy right after it rebuilds the table (the admin's Rebuild Index button does the same for markdown collections), so a request that already had the old contents cached doesn't keep serving them after the deploy.
 
 ### Standard `bin/deploy.sh`
 

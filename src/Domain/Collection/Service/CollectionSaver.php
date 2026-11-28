@@ -579,8 +579,8 @@ readonly class CollectionSaver
 			throw new \DomainException($message);
 		}
 
-		if (!in_array($owner, $schema->index, true)) {
-			throw new \DomainException(sprintf("ownerProperty '%s' must be in the index of schema '%s' so member lists can be scoped. Add it to the schema's index first.", $owner, $schemaId));
+		if (!$schema->lists($owner)) {
+			throw new \DomainException(sprintf("ownerProperty '%s' must be in the Listing Properties of schema '%s' so member lists can be scoped. Add it to the schema's list first.", $owner, $schemaId));
 		}
 
 		// The owner is stored as a user id or a list of them: a gallery or any

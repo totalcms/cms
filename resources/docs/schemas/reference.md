@@ -1,6 +1,6 @@
 ---
 title: "Schema Reference"
-description: "Complete reference for Total CMS schema settings including inheritance, required fields, indexed properties, form grid layout, and categories."
+description: "Complete reference for Total CMS schema settings including inheritance, required fields, listing properties, form grid layout, and categories."
 ---
 
 # Schema Reference
@@ -104,9 +104,10 @@ Required properties can reference both local properties and inherited properties
 ### index
 
 **Type:** `array<string>`
-**Required:** Yes
+**Required:** No
+**Default:** `[]`
 
-A list of property names to include in the collection index. Indexed properties are available when listing objects without loading full object data, enabling efficient filtering and sorting.
+The properties a listing of the collection returns. The schema form calls it **Listing Properties**. A listing is what `cms.collection.objects()`, `cms.collection.query()`, the index and query endpoints and the admin table read: one row per object, without opening each object.
 
 ```json
 {
@@ -114,9 +115,19 @@ A list of property names to include in the collection index. Indexed properties 
 }
 ```
 
+- **Leave it empty** and a listing returns every property. This is the simplest choice and suits most collections.
+- **List properties** and a listing returns only those. Do this for a large collection: list what its listings filter, sort and display, and leave out long fields such as a post's body. `id` is always included.
+- **List only `id`** and a listing returns only ids.
+
+A filter or a sort reads the listing row, so a property that is left out of a non-empty list cannot be filtered or sorted on.
+
+Every property is stored in the collection's table whatever this list says. The list only decides what a listing returns. Before 3.7 the list was required and had to name at least one property; a schema saved then still has its list and its listings are unchanged.
+
 Like `required`, the `index` array can reference inherited properties and is merged with parent schemas during inheritance.
 
-Password properties are never indexed. The index is served by the collection's index and query endpoints, so a password hash must not appear there. Saving a schema removes any password property from `index`, the index builder skips one that is still listed (for example, an inherited one), and `tcms schema:lint` warns about it.
+Password properties are never returned by a listing, with or without a list, and cannot be filtered or sorted on. Saving a schema removes any password property from `index`, and `tcms schema:lint` warns about one that is still listed (for example, an inherited one).
+
+Two properties whose names differ only by case, such as `Title` and `title`, cannot be in one schema. Saving such a schema is refused: rename one of them.
 
 
 

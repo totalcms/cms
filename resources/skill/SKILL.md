@@ -68,12 +68,13 @@ command.
 
 A save through the CLI validates the object against its schema, fills in what
 the schema derives (default types, autogen ids, `created`/`updated`
-timestamps, image and video metadata), updates the collection's `.index.json`
-and counts, and fires the events the rest of the system listens for (search
-indexing, automations, MCP change notifications). A file written by hand gets
-none of that: one bad comma takes the whole collection offline, an unindexed
-object is invisible to the admin tables, sitemaps and queries until
-`repair:index` runs, and timestamps and derived fields are simply missing.
+timestamps, image and video metadata), writes the object's row to the
+collection's table (`.collection.sqlite`, its index) and updates the counts,
+and fires the events the rest of the system listens for (search indexing,
+automations, MCP change notifications). A file written by hand gets none of
+that: one bad comma takes the whole collection offline, an object with no row
+is invisible to the admin tables, sitemaps and queries until `repair:index`
+runs, and timestamps and derived fields are simply missing.
 
 Reading the files is fine (`cat`, `jq`), though `object:get --json` is the
 same data validated. If you ever *must* touch a file — recovering data, say —

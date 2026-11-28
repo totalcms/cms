@@ -50,7 +50,7 @@
 				<thead>
 					<tr>
 						<th class="action"></th>
-						{% for prop in schema.index %}
+						{% for prop in schema.listed %}
 							{% set propData = schema.properties[prop]|default({}) %}
 							{% set propType = propData.type|default('') %}
 							{% if propType == '' and propData['$ref'] is defined %}
@@ -73,7 +73,7 @@
 					hx-trigger="load"
 					hx-swap="innerHTML">
 					<tr class="htmx-sentinel">
-						<td colspan="{{ schema.index|length + 1 }}"><span class="loading-dots"></span></td>
+						<td colspan="{{ schema.listed|length + 1 }}"><span class="loading-dots"></span></td>
 					</tr>
 				</tbody>
 			</table>

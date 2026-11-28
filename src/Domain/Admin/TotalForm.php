@@ -1355,12 +1355,12 @@ class TotalForm implements \Stringable
 	}
 
 	/**
-	 * Whether $property is listed in the active schema's index array.
+	 * Whether a listing of the active schema's collection returns $property.
 	 */
 	public function isPropertyIndexed(string $property): bool
 	{
 		return $this->schemaData instanceof SchemaData
-			&& in_array($property, $this->schemaData->index, true);
+			&& $this->schemaData->lists($property);
 	}
 
 	/**

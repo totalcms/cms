@@ -409,7 +409,7 @@ Ensure that a property's value is unique across all objects in the collection.
 ```
 
 **Important requirements:**
-- **Must be indexed**: Unique properties must be included in the schema's `index` array for performance
+- **Any property can be unique**: Since 3.7 a unique property does not have to be in the schema's `index` list. The check is one lookup on the collection's table, whatever the size of the collection
 - **Case-sensitive**: Uniqueness validation is case-sensitive (e.g., "test@example.com" and "TEST@example.com" are considered different)
 - **Empty values allowed**: Multiple objects can have empty/null values for a unique field
 - **Update behavior**: When updating an object, you can keep the same value, but cannot change to a value used by another object
@@ -454,7 +454,7 @@ Email must be unique. The value 'john@example.com' already exists in another obj
 }
 ```
 
-**Note:** If you mark a property as unique but don't include it in the index, you'll receive a helpful error message prompting you to add it to the index.
+**Note:** Before 3.7 a unique property had to be in the schema's `index` list, and saving an object failed with an error when it was not. That rule is gone.
 
 ## Protected Values
 

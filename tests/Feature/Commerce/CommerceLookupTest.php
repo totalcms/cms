@@ -91,7 +91,11 @@ it('returns the most recently updated active cart of a customer', function (): v
 	$old   = $carts->save(null, ['customerCollection' => 'members', 'customerId' => 'ann', 'status' => 'active', 'items' => []]);
 	sleep(1); // `updated` is to the second
 	$new   = $carts->save(null, ['customerCollection' => 'members', 'customerId' => 'ann', 'status' => 'active', 'items' => []]);
-	$carts->save(null, ['customerCollection' => 'members', 'customerId' => 'ann', 'status' => 'ordered', 'items' => []]);
+	sleep(1);
+	// A newer cart that is no longer active does not count. (A new cart is
+	// always stored as active, so it is made first and then moved on.)
+	$done = $carts->save(null, ['customerCollection' => 'members', 'customerId' => 'ann', 'status' => 'active', 'items' => []]);
+	$carts->save($done, ['status' => 'ordered']);
 
 	expect($carts->activeFor('members', 'ann')['id'])->toBe($new);
 	expect($old)->not->toBe($new);

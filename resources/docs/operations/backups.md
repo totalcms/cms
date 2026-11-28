@@ -200,7 +200,7 @@ tcms backup:restore blog my-post --latest
 tcms backup:restore blog my-post --latest --force
 ```
 
-A restore is an ordinary save. The snapshot is decoded and written through the same path the admin uses, so the collection index rebuilds, every listener fires, and — because the save itself keeps the state it replaced — **the version you just overwrote becomes the newest snapshot**. Undoing a restore is another restore, one entry back. It is never a one-way door.
+A restore is an ordinary save. The snapshot is decoded and written through the same path the admin uses, so the object's row in the collection's table is rewritten, every listener fires, and — because the save itself keeps the state it replaced — **the version you just overwrote becomes the newest snapshot**. Undoing a restore is another restore, one entry back. It is never a one-way door.
 
 Restoring a deleted object recreates it.
 

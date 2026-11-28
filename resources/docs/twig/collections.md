@@ -73,7 +73,7 @@ Get all objects from a collection. Takes the collection id and nothing else — 
 {% endfor %}
 ```
 
-**`objects()` returns index data, not full records.** Each entry holds only the properties listed in the schema's [`index`](docs/schemas/reference#index) array (plus `id`). A property that is not indexed is simply absent from every entry, so `post.body` on a non-indexed `body` prints nothing rather than erroring. Either add the property to the schema's `index`, or fetch the full record per object with `object()` when you need it:
+**`objects()` returns listing rows, not full records.** When the schema's [`index`](docs/schemas/reference#index) list (Listing Properties) is empty, each entry holds every property except passwords. When the list names properties, each entry holds only those (plus `id`): a property that is not listed is simply absent from every entry, so `post.body` on an unlisted `body` prints nothing rather than erroring. Either add the property to the schema's `index`, or fetch the full record per object with `object()` when you need it:
 
 ```twig
 {% for entry in cms.collection.objects('blog') %}

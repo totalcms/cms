@@ -140,7 +140,7 @@ readonly class McpSchemaResolver
 			}
 
 			$type    = (string)($property['field'] ?? 'text');
-			$indexed = in_array((string)$name, $schema->index, true);
+			$indexed = $schema->lists((string)$name);
 
 			$properties[] = [
 				'name'        => (string)$name,

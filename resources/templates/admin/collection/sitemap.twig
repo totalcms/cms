@@ -33,7 +33,7 @@
 			<label for="date">{{ t('collection.sitemap_date_prop') }}</label>
 			<select name="date">
 				<option value="">{{ t('collection.sitemap_select_prop') }}</option>
-				{% for property in schema.index %}
+				{% for property in schema.listed %}
 					<option value="{{ property }}"
 						{% if postData.date == property %}selected{% endif %}>
 						{{ property }}
@@ -43,7 +43,7 @@
 			<label for="include">{{ t('collection.sitemap_include') }}</label>
 			<select name="include">
 				<option value="">{{ t('collection.sitemap_select_prop') }}</option>
-				{% for property in schema.index %}
+				{% for property in schema.listed %}
 					<option value="{{ property }}"
 						{% if postData.include == property %}selected{% endif %}>
 						{{ property }}
@@ -53,7 +53,7 @@
 			<label for="exclude">{{ t('collection.sitemap_exclude') }}</label>
 			<select name="exclude">
 				<option value="">{{ t('collection.sitemap_select_prop') }}</option>
-				{% for property in schema.index %}
+				{% for property in schema.listed %}
 					<option value="{{ property }}"
 						{% if postData.exclude == property %}selected{% endif %}>
 						{{ property }}

@@ -153,3 +153,48 @@ it('refuses a schema with two properties that differ only by case', function ():
 it('refuses a property that differs from an inherited one only by case', function (): void {
 	$this->schemas->saveSchema(['id' => 'casechild', 'type' => 'object', 'inheritFrom' => ['tablething'], 'properties' => ['EMAIL' => ['type' => 'string', 'field' => 'text']]]);
 })->throws(UnexpectedValueException::class, 'differ only by case');
+
+describe('a schema with no index list, where code asks whether a property is listed', function (): void {
+	beforeEach(function (): void {
+		$this->schemas->saveSchema(tableSchema(
+			['owner' => ['type' => 'string', 'field' => 'text'], 'password' => ['$ref' => 'https://www.totalcms.co/schemas/properties/password.json', 'field' => 'password']],
+			[],
+		));
+		$this->schema = $this->container->get(SchemaFetcher::class)->fetchSchema('tablething');
+	});
+
+	it('lists every property but the password', function (): void {
+		expect($this->schema->listed())->toBe(['id', 'name', 'email', 'tags', 'owner']);
+		expect($this->schema->lists('email'))->toBeTrue();
+		expect($this->schema->lists('password'))->toBeFalse();
+		expect($this->schema->lists('nope'))->toBeFalse();
+	});
+
+	it('lists what the list names, and the id, when there is a list', function (): void {
+		$this->schemas->saveSchema(tableSchema(index: ['name']));
+		$schema = $this->container->get(SchemaFetcher::class)->fetchSchema('tablething');
+
+		expect($schema->listed())->toEqualCanonicalizing(['id', 'name']);
+		expect($schema->lists('email'))->toBeFalse()->and($schema->lists('id'))->toBeTrue();
+	});
+
+	it('tells an AI agent that every property can be queried', function (): void {
+		$collection = $this->container->get(TotalCMS\Domain\Collection\Service\CollectionFetcher::class)->fetchCollection('tablethings');
+		$described  = $this->container->get(TotalCMS\Domain\Mcp\Service\McpSchemaResolver::class)->describeProperties($collection);
+
+		expect(array_column($described, 'indexed', 'name'))->toMatchArray(['name' => true, 'email' => true, 'tags' => true]);
+	});
+
+	it('accepts an owner property without asking for it to be added to a list', function (): void {
+		$saved = $this->container->get(CollectionSaver::class)->updateCollection('tablethings', ['id' => 'tablethings', 'name' => 'Table Things', 'schema' => 'tablething', 'ownerProperty' => 'owner']);
+
+		expect($saved->ownerProperty)->toBe('owner');
+	});
+
+	it('gives templates the listed properties, for a table built from the schema', function (): void {
+		$schema = $this->container->get(TotalCMS\Domain\Twig\Adapter\SchemaTwigAdapter::class)->get('tablething');
+
+		expect($schema['index'])->toBe([]);
+		expect($schema['listed'])->toBe(['id', 'name', 'email', 'tags', 'owner']);
+	});
+});

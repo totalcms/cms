@@ -284,7 +284,7 @@ final class McpSchemaResolverTest extends TestCase
 				'b' => ['field' => 'number'],
 				'c' => ['field' => 'date', 'mcp' => ['filterable' => true, 'sortable' => true]],
 			],
-			index: [],  // nothing indexed
+			index: ['id'],  // only the id is listed
 		);
 		$this->schemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
@@ -297,9 +297,30 @@ final class McpSchemaResolverTest extends TestCase
 		}
 	}
 
-	public function testDescribePropertiesEmptyIndexFlagsEveryPropertyUnqueryable(): void
+	public function testDescribePropertiesReadsAnEmptyListAsEveryProperty(): void
 	{
-		// Schema with no indexed properties: every property shows up but all
+		// An empty list is not "nothing is listed": a listing then returns
+		// every property, so every one of them is in query results.
+		$schema = $this->schemaWithProperties(
+			[
+				'title' => ['field' => 'text'],
+				'body'  => ['field' => 'textarea'],
+			],
+			index: [],
+		);
+		$this->schemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
+
+		$properties = $this->resolver->describeProperties($this->collection());
+
+		$this->assertCount(2, $properties);
+		foreach ($properties as $prop) {
+			$this->assertTrue($prop['indexed']);
+		}
+	}
+
+	public function testDescribePropertiesFlagsEveryPropertyUnqueryableWhenOnlyTheIdIsListed(): void
+	{
+		// A schema that lists only the id: every property shows up but all
 		// flags read false. Honest — agent learns the shape but doesn't try
 		// to filter.
 		$schema = $this->schemaWithProperties(
@@ -307,7 +328,7 @@ final class McpSchemaResolverTest extends TestCase
 				'title' => ['field' => 'text'],
 				'body'  => ['field' => 'textarea'],
 			],
-			index: [],
+			index: ['id'],
 		);
 		$this->schemaFetcher->method('fetchSchemaForCollection')->willReturn($schema);
 
@@ -727,7 +748,7 @@ final class McpSchemaResolverTest extends TestCase
 		$this->schemaFetcher->method('fetchSchemaForCollection')->willReturn(
 			$this->schemaWithProperties(
 				['note' => ['field' => 'text']],
-				index: [],
+				index: ['id'],
 			),
 		);
 

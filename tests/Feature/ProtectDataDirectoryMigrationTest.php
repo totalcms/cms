@@ -27,6 +27,20 @@ it('adds the .htaccess to a data folder that has none', function (): void {
 		->and((string)file_get_contents($this->htaccess))->toContain('Require all denied', 'Deny from all');
 });
 
+it('denies .collection.sqlite and its -wal and -shm files', function (): void {
+	// The rule denies the whole folder, not a list of file types, so a
+	// collection's database and the files SQLite keeps beside it are covered
+	// like everything else. A rule narrowed to extensions would have to name
+	// sqlite, sqlite-wal and sqlite-shm; this pins that it is not narrowed.
+	$this->container->get(ProtectDataDirectoryMigration::class)->run();
+	$rules = (string)file_get_contents($this->htaccess);
+
+	expect($rules)->toContain('Require all denied', 'Deny from all')
+		->and($rules)->not->toContain('<Files')
+		->and($rules)->not->toContain('FilesMatch')
+		->and($rules)->not->toMatch('/\\.(json|md|sqlite)\b/');
+});
+
 it('leaves an existing .htaccess alone', function (): void {
 	file_put_contents($this->htaccess, "# operator rules\nRequire all denied\n");
 

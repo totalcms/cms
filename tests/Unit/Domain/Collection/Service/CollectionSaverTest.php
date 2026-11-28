@@ -182,7 +182,7 @@ final class CollectionSaverTest extends TestCase
 		$this->repository->expects($this->never())->method('saveCollection');
 
 		$this->expectException(\DomainException::class);
-		$this->expectExceptionMessage("ownerProperty 'owner' must be in the index of schema 'portfolio-schema' so member lists can be scoped. Add it to the schema's index first.");
+		$this->expectExceptionMessage("ownerProperty 'owner' must be in the Listing Properties of schema 'portfolio-schema' so member lists can be scoped. Add it to the schema's list first.");
 
 		$this->saver->saveCollection(['id' => 'portfolio', 'schema' => 'portfolio-schema', 'ownerProperty' => 'owner']);
 	}

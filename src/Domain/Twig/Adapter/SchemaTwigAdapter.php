@@ -71,7 +71,10 @@ readonly class SchemaTwigAdapter
 	{
 		$schema = $this->schemaFetcher->fetchSchema($schema);
 
-		return $schema->toArray();
+		// `listed` is what a listing of the collection returns: the index
+		// list, or every property when that list is empty. A template that
+		// builds a table from a schema reads it, not `index`.
+		return $schema->toArray() + ['listed' => $schema->listed()];
 	}
 
 	/**

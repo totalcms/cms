@@ -42,7 +42,7 @@ When visitors browse filtered content (e.g., blog posts by category, products by
 **Background Jobs (Job Queue)**
 Several operations run as background jobs that consume CPU:
 
-- **Index rebuilding** — When you save an object, Total CMS rebuilds the collection's search index. For small collections this is instant, but for collections with thousands of objects, rebuilding the index scans every object and can cause noticeable CPU spikes. For collections with 1,000+ objects, enable the `queueRebuildOnSave` collection setting to move index rebuilds to the background job queue instead of blocking the admin interface.
+- **Index rebuilding** — Saving an object writes one row to the collection's table and rebuilds nothing, so a save costs the same in a small collection and a large one. A full rebuild reads every object file. It runs only when it is asked for (`tcms repair:index`, the admin's Rebuild Index, `tcms deploy`), at the end of an import, and the first time a collection is read after an update to 3.7. For a collection with thousands of objects that is a noticeable CPU spike, which is why a deploy queues it.
 - **Large imports** — Importing content via JumpStart or migrating from another CMS processes objects one at a time. Each object goes through saving, cache invalidation, and index updating. Importing hundreds or thousands of objects is CPU-intensive and can take several minutes.
 - **Factory data generation** — Generating test content with the Factory system creates objects with randomized data, which adds image processing on top of the normal save overhead.
 
@@ -63,7 +63,6 @@ Primarily beneficial for high-traffic sites or servers hosting many sites. Each 
 
 - **Install the Imagick PHP extension.** Total CMS uses Imagick for image processing when available, falling back to GD if not. Imagick is significantly faster than GD, especially for large images. This is one of the easiest performance wins available.
 - **OPcache is free performance.** It caches compiled PHP bytecode in memory, eliminating recompilation on every request. Most PHP installations have it enabled by default.
-- **Enable `queueRebuildOnSave` for large collections.** Collections with 1,000+ objects should use this setting to prevent index rebuilds from blocking the admin. The object is immediately visible in the index, and the full rebuild happens in the background.
 - The job queue runs as a single-threaded CLI process. Adding more cores won't speed up an individual job, but it prevents jobs from competing with visitor requests.
 
 ---
@@ -165,9 +164,11 @@ Most collections never need any of this. Read on if a collection holds tens of t
 
 ### What gets slower
 
-A page or API call that lists, filters, sorts or searches a collection loads the collection's whole index into memory. [`cms.collection.query()`](docs/twig/collections#query) and the REST API cache their result until the collection is next saved, so only the first request after a save pays for it; `cms.collection.objects()` loads the index every time. The index holds one entry per object, with the fields listed in the schema's `index`. Its size grows with the number of objects and with how much text each entry carries.
+A page or API call that lists, filters, sorts or searches a collection loads the collection's whole listing into memory: one row per object, read from the collection's table. [`cms.collection.query()`](docs/twig/collections#query) and the REST API cache their result until the collection is next saved, so only the first request after a save pays for it; `cms.collection.objects()` loads the listing every time. A row holds the properties in the schema's [Listing Properties](docs/schemas/reference#index) (`index`), or every property when that list is empty. Its size grows with the number of objects and with how much text each row carries.
 
-Measured on a 1 CPU / 1 GB server with default PHP settings:
+Saving is not on this list. Since 3.7 a save writes one row, so it does not slow down as a collection grows.
+
+Measured on a 1 CPU / 1 GB server with default PHP settings, on 3.6, when the index was a JSON file. The 3.7 table has not been measured on this server yet. A listing still holds one row per object in memory, so read these as a guide to scale, not as current figures:
 
 | Objects | Index file | Memory for one listing request | Pages, one visitor at a time |
 |---|---|---|---|
@@ -180,7 +181,7 @@ At 50,000 objects, a single visitor is still fast. The problem is several visito
 
 These are listed with the most effective first.
 
-1. **Keep the index lean.** List only the fields that listings filter, sort or display in the schema's [`index`](docs/schemas/reference#index). Leave out long fields such as a post's body or an HTML summary: they are usually most of the index's size, and a detail page reads the object itself, not the index.
+1. **Keep the listing lean.** In the schema's [Listing Properties](docs/schemas/reference#index) (`index`), list only the fields that listings filter, sort or display. An empty list returns every property, which is convenient for a small collection and too much for a large one. Leave out long fields such as a post's body or an HTML summary: they are usually most of a listing's size, and a detail page reads the object itself, not the listing.
 
    ```json
    "index": ["id", "title", "date", "category", "image"]
@@ -204,9 +205,7 @@ These are listed with the most effective first.
 
    On the test server at 50,000 objects, while editors were saving, a tagged cache gave visitors a 95th-percentile page time of 37 seconds. `ttl=60` without tags gave 0.5 seconds.
 
-5. **Turn on Queue Rebuild on Save.** Saving then appends the object to the index right away and rebuilds the full index in the background. See [Collection Settings](docs/collections/settings#queuerebuildonsave).
-
-6. **Size the server by memory, not cores.** Count about 170 MB per busy worker for a 50,000-object collection, and lower PHP-FPM's `pm.max_children` so those workers fit in RAM without swapping.
+5. **Size the server by memory, not cores.** Count about 170 MB per busy worker for a 50,000-object collection, and lower PHP-FPM's `pm.max_children` so those workers fit in RAM without swapping.
 
 ---
 
@@ -371,7 +370,6 @@ max_execution_time = 30
 
 ### Signs You Need More CPU
 - Pages take a long time to load when images are being processed for the first time
-- The admin becomes sluggish when saving objects in large collections (index rebuilding)
 - The server becomes unresponsive during traffic spikes
 - JumpStart imports or large collection imports take excessively long
 

@@ -68,9 +68,9 @@ readonly class AdminTableRenderer
 		$currentUserId     = (string)($this->session->get(SessionKeys::AUTH_USER) ?? '');
 		$userMayInlineEdit = $this->accessControl->canInlineEdit($currentUserId, $collection);
 
-		// Build columns array from schema index
+		// Build columns array from what a listing returns
 		$columns = [];
-		foreach ($schemaData->index as $property) {
+		foreach ($schemaData->listed() as $property) {
 			$type      = $this->getPropertyType($schemaData, $property);
 			$columns[] = [
 				'name'     => $property,

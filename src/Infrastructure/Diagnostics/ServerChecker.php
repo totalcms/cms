@@ -30,9 +30,11 @@ class ServerChecker
 		'json',
 		'mbstring',
 		'openssl',
-		// The job queue (imports, automations, bulk mail) and the bulk mailer's
-		// send log are SQLite files. Hosts commonly build the cron PHP without
-		// it while the web PHP has it, so jobs:process fails every minute.
+		// Every collection's index is a SQLite table, and so are the job queue
+		// (imports, automations, bulk mail) and the bulk mailer's send log.
+		// Hosts commonly build the cron PHP without it while the web PHP has
+		// it: then jobs:process fails every minute, and the CLI cannot list a
+		// collection.
 		'pdo_sqlite',
 	];
 	private const OPTIONAL_SOFTWARE = [
