@@ -37,7 +37,12 @@ final class CollectionDatabase
 	/** Bytes of text a rebuild holds before it writes, however few rows that is. */
 	private const int REBUILD_BATCH_BYTES = 8 * 1024 * 1024;
 
+	/** The most properties a PHP row test can read (RowQuery::matching()). */
+	public const int MAX_MATCH_COLUMNS = RowMatchers::MAX_COLUMNS;
+
 	private readonly Connection $connection;
+
+	private readonly RowMatchers $matchers;
 
 	private readonly TableSync $sync;
 
@@ -63,7 +68,9 @@ final class CollectionDatabase
 		string $synchronous = Connection::SYNC_COPY,
 	) {
 		$this->sync       = new TableSync($layout);
+		$this->matchers   = new RowMatchers();
 		$this->connection = new Connection($path, function (Connection $connection) use ($synchronous): void {
+			$this->matchers->register($connection);
 			$this->sync->sync($connection);
 
 			// A table that is its collection's data says so itself, so that
@@ -186,33 +193,41 @@ final class CollectionDatabase
 	 * The rows that match a query, and how many match in all.
 	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold or may not filter or sort on
+	 * @throws \Throwable                what a PHP row test of the query threw
 	 */
 	public function find(RowQuery $query): RowResult
 	{
 		[$where, $values] = $query->whereSql($this->layout);
-		$where            = $where === '' ? '' : ' WHERE ' . $where;
 
-		$sql = sprintf(
-			'SELECT %s FROM %s%s ORDER BY %s',
-			$this->select($query->whole ? $this->allColumns() : $this->layout->listed),
-			TableSync::TABLE,
-			$where,
-			$query->orderSql($this->layout),
-		);
+		return $this->matchers->during($this->layout, $query->matchers, function (string $tests, array $handles) use ($query, $where, $values): RowResult {
+			// The plain conditions first: SQLite tests in the order written,
+			// and a row they turn away never costs a call into PHP.
+			$where  = implode(' AND ', array_filter([$where, $tests], static fn (string $part): bool => $part !== ''));
+			$where  = $where === '' ? '' : ' WHERE ' . $where;
+			$values = [...$values, ...$handles];
 
-		$paged = $query->limit !== null;
-		$rows  = $this->objects(
-			$paged ? $sql . ' LIMIT ? OFFSET ?' : $sql,
-			$paged ? [...$values, $query->limit, $query->offset] : $values,
-		);
+			$sql = sprintf(
+				'SELECT %s FROM %s%s ORDER BY %s',
+				$this->select($query->whole ? $this->allColumns() : $this->layout->listed),
+				TableSync::TABLE,
+				$where,
+				$query->orderSql($this->layout),
+			);
 
-		if (!$paged) {
-			return new RowResult($rows, count($rows));
-		}
+			$paged = $query->limit !== null;
+			$rows  = $this->objects(
+				$paged ? $sql . ' LIMIT ? OFFSET ?' : $sql,
+				$paged ? [...$values, $query->limit, $query->offset] : $values,
+			);
 
-		$total = $this->withColumns(fn (): mixed => $this->connection->value(sprintf('SELECT COUNT(*) FROM %s%s', TableSync::TABLE, $where), $values));
+			if (!$paged) {
+				return new RowResult($rows, count($rows));
+			}
 
-		return new RowResult($rows, is_numeric($total) ? (int)$total : 0);
+			$total = $this->withColumns(fn (): mixed => $this->connection->value(sprintf('SELECT COUNT(*) FROM %s%s', TableSync::TABLE, $where), $values));
+
+			return new RowResult($rows, is_numeric($total) ? (int)$total : 0);
+		});
 	}
 
 	/**

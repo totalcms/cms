@@ -16,7 +16,7 @@ use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
  * CorruptedStorageFileException, the type callers already handle for a
  * damaged JSON file.
  *
- * @SuppressWarnings("PHPMD.TooManyPublicMethods") Three of them are one PRAGMA each (dataVersion, checkpoint, releaseFreePages), named so that no caller holds SQL of its own.
+ * @SuppressWarnings("PHPMD.TooManyPublicMethods") Five of them are one call each (dataVersion, checkpoint, releaseFreePages, createFunction, createCollation), named so that no caller holds SQL or the PDO object of its own.
  */
 final class Connection
 {
@@ -181,6 +181,26 @@ final class Connection
 	public function checkpoint(): void
 	{
 		$this->rows('PRAGMA wal_checkpoint(TRUNCATE)');
+	}
+
+	/**
+	 * A SQL function written in PHP, with any number of arguments. For the
+	 * closure that opens the connection: a function lasts as long as the
+	 * connection does.
+	 */
+	public function createFunction(string $name, \Closure $function): void
+	{
+		$this->pdo()->createFunction($name, $function);
+	}
+
+	/**
+	 * An order for text, written in PHP.
+	 *
+	 * @param \Closure(string, string): int $compare
+	 */
+	public function createCollation(string $name, \Closure $compare): void
+	{
+		$this->pdo()->createCollation($name, $compare);
 	}
 
 	public function close(): void

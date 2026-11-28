@@ -7,10 +7,8 @@ namespace TotalCMS\Domain\Storage\Sqlite;
 /**
  * A lookup on a collection's table: conditions, an order, a page.
  *
- * It is written by PHP code that names its columns, never built from a
- * request. Even so, a column is only ever used after the collection's layout
- * has accepted it, and a value is always bound, never written into the
- * statement.
+ * A column is only ever used after the collection's layout has accepted it,
+ * and a value is always bound, never written into the statement.
  *
  * Text is compared exactly and by case, as PHP's === compares it. A JSON
  * column cannot be filtered or sorted (its text is not a value), and neither
@@ -19,9 +17,12 @@ namespace TotalCMS\Domain\Storage\Sqlite;
  */
 final readonly class RowQuery
 {
+	private const array COMPARES = ['native', 'php', 'natural'];
+
 	/**
-	 * @param list<Condition>                         $conditions
-	 * @param list<array{column:string,desc:bool}>             $order
+	 * @param list<Condition>                                                       $conditions
+	 * @param list<array{column:string,desc:bool,compare:string,emptyLast:bool}>    $order
+	 * @param list<array{columns:list<string>,predicate:\Closure}>                  $matchers   row tests written in PHP (see matching())
 	 */
 	private function __construct(
 		private array $conditions = [],
@@ -29,6 +30,7 @@ final readonly class RowQuery
 		public ?int $limit = null,
 		public int $offset = 0,
 		public bool $whole = false,
+		public array $matchers = [],
 	) {
 	}
 
@@ -47,17 +49,66 @@ final readonly class RowQuery
 
 	public function whereCondition(Condition $condition): self
 	{
-		return new self([...$this->conditions, $condition], $this->order, $this->limit, $this->offset, $this->whole);
+		return new self([...$this->conditions, $condition], $this->order, $this->limit, $this->offset, $this->whole, $this->matchers);
 	}
 
-	public function orderBy(string $column, bool $desc = false): self
+	/**
+	 * Keep the rows a PHP test accepts. SQLite calls it for each row that
+	 * passed the conditions, so what PHP already knows how to decide (a
+	 * regex, a list that contains a value, a nested property) needs no SQL of
+	 * its own, and the query still returns only its page.
+	 *
+	 * The test must not run a query on the same collection.
+	 *
+	 * @param list<string>                         $columns   the properties the test reads; never a password
+	 * @param \Closure(array<string,mixed>): bool  $predicate given exactly $columns, each decoded as a row's values are
+	 *
+	 * @throws \LengthException for more columns than SQLite passes to a function
+	 */
+	public function matching(array $columns, \Closure $predicate): self
 	{
-		return new self($this->conditions, [...$this->order, ['column' => $column, 'desc' => $desc]], $this->limit, $this->offset, $this->whole);
+		if (count($columns) > RowMatchers::MAX_COLUMNS) {
+			throw new \LengthException(sprintf('A row test reads at most %d properties.', RowMatchers::MAX_COLUMNS));
+		}
+
+		return new self(
+			$this->conditions,
+			$this->order,
+			$this->limit,
+			$this->offset,
+			$this->whole,
+			[...$this->matchers, ['columns' => $columns, 'predicate' => $predicate]],
+		);
+	}
+
+	/**
+	 * @param string $compare   how text is ordered: 'native' (by bytes, the only one a SQL index serves),
+	 *                          'php' (as PHP's <=> orders two strings: `9` before `10`) or
+	 *                          'natural' (as strnatcasecmp() does: `img2` before `IMG10`)
+	 * @param bool   $emptyLast rows with no value, or with empty text, come after every other row
+	 *                          in both directions, in id order among themselves
+	 *
+	 * @throws \InvalidArgumentException for a comparison that does not exist
+	 */
+	public function orderBy(string $column, bool $desc = false, string $compare = 'native', bool $emptyLast = false): self
+	{
+		if (!in_array($compare, self::COMPARES, true)) {
+			throw new \InvalidArgumentException(sprintf('Unknown comparison "%s".', $compare));
+		}
+
+		return new self(
+			$this->conditions,
+			[...$this->order, ['column' => $column, 'desc' => $desc, 'compare' => $compare, 'emptyLast' => $emptyLast]],
+			$this->limit,
+			$this->offset,
+			$this->whole,
+			$this->matchers,
+		);
 	}
 
 	public function limit(int $limit, int $offset = 0): self
 	{
-		return new self($this->conditions, $this->order, max(0, $limit), max(0, $offset), $this->whole);
+		return new self($this->conditions, $this->order, max(0, $limit), max(0, $offset), $this->whole, $this->matchers);
 	}
 
 	/**
@@ -65,7 +116,7 @@ final readonly class RowQuery
 	 */
 	public function whole(): self
 	{
-		return new self($this->conditions, $this->order, $this->limit, $this->offset, true);
+		return new self($this->conditions, $this->order, $this->limit, $this->offset, true, $this->matchers);
 	}
 
 	/**
@@ -102,9 +153,31 @@ final readonly class RowQuery
 		$byId  = false;
 
 		foreach ($this->order as $order) {
-			self::usable($layout, $order['column'], 'sort');
-			$parts[] = TableSync::column($layout->column($order['column'])) . ($order['desc'] ? ' DESC' : ' ASC');
-			$byId    = $byId || $order['column'] === TableLayout::ID;
+			$kind   = self::usable($layout, $order['column'], 'sort');
+			$column = TableSync::column($layout->column($order['column']));
+			$value  = $column;
+
+			if ($order['compare'] !== 'native' && $kind !== ColumnKind::Text) {
+				throw new \InvalidArgumentException(sprintf('The property "%s" is not text: it has only its own order.', $order['column']));
+			}
+
+			if ($order['emptyLast']) {
+				// The rows without a value are one group at the end, and equal to
+				// each other: a null and an empty text are both "no value".
+				$parts[] = $kind === ColumnKind::Text
+					? sprintf('(%1$s IS NULL OR %1$s = \'\') ASC', $column)
+					: sprintf('(%s IS NULL) ASC', $column);
+				$value = $kind === ColumnKind::Text ? sprintf("NULLIF(%s, '')", $column) : $column;
+			}
+
+			$value .= match ($order['compare']) {
+				'php'     => ' COLLATE ' . RowMatchers::COLLATE_PHP,
+				'natural' => ' COLLATE ' . RowMatchers::COLLATE_NATURAL,
+				default   => '',
+			};
+
+			$parts[] = $value . ($order['desc'] ? ' DESC' : ' ASC');
+			$byId    = $byId || ($order['column'] === TableLayout::ID && $order['compare'] === 'native');
 		}
 
 		if (!$byId) {
