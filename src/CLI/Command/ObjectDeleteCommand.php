@@ -14,7 +14,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Delete a single object. Goes through ObjectRemover, which dispatches
  * OBJECT_DELETED and rebuilds the collection index + meta count — so the
  * delete stays consistent (unlike removing the flat file by hand, which
- * leaves .index.json and the totalObjects count stale).
+ * leaves the collection's table and the totalObjects count stale).
  */
 class ObjectDeleteCommand extends BaseCommand
 {

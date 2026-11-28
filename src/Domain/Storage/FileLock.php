@@ -13,7 +13,7 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  * each overwrite the other's change. Atomic writes alone stop torn reads, not
  * lost updates.
  *
- * Inside a collection the guarded files are dot-files (.index.json,
+ * Inside a collection the guarded files are dot-files (.collection.sqlite,
  * .meta.json), so their lock files are too, and a collection listing never
  * takes one for an object. Lock files are left in place: deleting one while
  * another process waits on it would hand the two of them different locks.

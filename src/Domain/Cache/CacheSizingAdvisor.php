@@ -10,6 +10,7 @@ use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
 use TotalCMS\Support\Config;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 
 /**
  * Cache sizing advisor that analyzes CMS data sizes and provides
@@ -147,10 +148,13 @@ readonly class CacheSizingAdvisor
 		$objectBytes  = 0;
 		$largestBytes = 0;
 
-		// Measure index file
-		$indexFile = $collectionPath . '/.index.json';
-		if (file_exists($indexFile)) {
-			$indexBytes = (int)filesize($indexFile);
+		// Measure the collection's table, with what SQLite has not yet
+		// folded into it (the WAL file)
+		foreach (['', '-wal'] as $suffix) {
+			$indexFile = $collectionPath . '/' . CollectionDatabases::FILE . $suffix;
+			if (file_exists($indexFile)) {
+				$indexBytes += (int)filesize($indexFile);
+			}
 		}
 
 		// Measure meta file

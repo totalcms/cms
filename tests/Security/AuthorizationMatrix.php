@@ -13,6 +13,7 @@ use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Security\Encryption\SiteKey;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\Config;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 
 /**
  * Shared harness for the AuthorizationMatrix*Test files: every route against
@@ -123,11 +124,10 @@ function matrixFingerprint(): array
 {
 	$root  = rtrim(cmsDataDir(), '/');
 	// Sessions, logs, rate-limit buckets and the cross-process cache marker
-	// change on any request, refused or not, and a collection's .index.json is
-	// rebuilt from its objects whenever a read finds it stale. Lock files are
-	// empty and left behind by reads too (FileLock). A real write
-	// still shows up as the object file it changed.
-	$skip  = '#^\.system/(sessions|logs|activity|ratelimit|rate-limits|cache|jobqueue)(/|$)|\.lock$|^\.system/\.cache_invalidate$|(^|/)\.index\.json$#';
+	// change on any request, refused or not. Lock files are empty and left
+	// behind by reads too (FileLock). SQLite's -wal and -shm files change
+	// when a database is merely opened.
+	$skip  = '#^\.system/(sessions|logs|activity|ratelimit|rate-limits|cache|jobqueue)(/|$)|\.lock$|^\.system/\.cache_invalidate$|(^|/)\.collection\.sqlite-(wal|shm|journal)$#';
 	$files = [];
 	$it    = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 	foreach ($it as $file) {
@@ -135,11 +135,42 @@ function matrixFingerprint(): array
 		if (!$file->isFile() || preg_match($skip, $relative) === 1) {
 			continue;
 		}
+		if (basename($relative) === CollectionDatabases::FILE) {
+			$rows = matrixTableFingerprint($file->getPathname());
+			if ($rows !== null) {
+				$files[$relative] = $rows;
+			}
+
+			continue;
+		}
 		$files[$relative] = md5_file($file->getPathname());
 	}
 	ksort($files);
 
 	return $files;
+}
+
+/**
+ * What a collection's table says about a write, or null when it says nothing.
+ *
+ * For a json or markdown collection the table is a copy, built from the
+ * object files whenever a read finds it missing: it changes on a read, and a
+ * real write still shows up as the object file it changed. So it is left
+ * out. For a sqlite collection the table is the data, there is no object
+ * file, and a write shows up nowhere else: its rows are the fingerprint.
+ */
+function matrixTableFingerprint(string $path): ?string
+{
+	$meta = json_decode((string)@file_get_contents(dirname($path) . '/.meta.json'), true);
+	if (!is_array($meta) || ($meta['format'] ?? 'json') !== 'sqlite') {
+		return null;
+	}
+
+	$pdo  = new PDO('sqlite:' . $path);
+	$rows = $pdo->query('SELECT * FROM objects ORDER BY "id"')->fetchAll(PDO::FETCH_ASSOC);
+	$pdo  = null;
+
+	return md5((string)json_encode($rows));
 }
 
 /** The paths that differ between two fingerprints. */

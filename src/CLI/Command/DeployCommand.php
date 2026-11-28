@@ -8,6 +8,8 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\CLI\Formatter\TableHelper;
+use TotalCMS\Domain\Collection\Service\CollectionLister;
+use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Domain\Migration\Service\MigrationRunner;
 use TotalCMS\Support\Config;
 
@@ -27,6 +29,9 @@ use TotalCMS\Support\Config;
  *   3. Run any pending one-shot migrations via MigrationRunner so they don't
  *      first fire on a real user request (where a slow migration would
  *      manifest as latency).
+ *   4. Queue a rebuild of every collection's table. A deploy is how object
+ *      files changed in git arrive, and nothing else would notice them: a
+ *      save writes its own row, a file copied onto the server does not.
  *
  * Each step is independent; --skip-* flags let you opt out individually for
  * special-case deploys (initial provisioning, blue-green that swaps caches
@@ -39,10 +44,11 @@ class DeployCommand extends BaseCommand
 		parent::configure();
 		$this
 			->setName('deploy')
-			->setDescription('Run post-deploy cleanup: wipe compiled DI container, clear all caches, run pending migrations.')
+			->setDescription('Run post-deploy cleanup: wipe compiled DI container, clear all caches, run pending migrations, queue index rebuilds.')
 			->addOption('skip-container', null, InputOption::VALUE_NONE, 'Skip wiping the compiled DI container.')
 			->addOption('skip-cache', null, InputOption::VALUE_NONE, 'Skip clearing application caches.')
-			->addOption('skip-migrations', null, InputOption::VALUE_NONE, 'Skip running pending migrations.');
+			->addOption('skip-migrations', null, InputOption::VALUE_NONE, 'Skip running pending migrations.')
+			->addOption('skip-index', null, InputOption::VALUE_NONE, 'Skip queueing a rebuild of each collection\'s table.');
 	}
 
 	protected function execute(InputInterface $input, OutputInterface $output): int
@@ -59,6 +65,10 @@ class DeployCommand extends BaseCommand
 
 		if (!(bool)$input->getOption('skip-migrations')) {
 			$results['migrations'] = $this->runMigrations();
+		}
+
+		if (!(bool)$input->getOption('skip-index')) {
+			$results['index'] = $this->queueIndexRebuilds();
 		}
 
 		return $this->outputData($input, $output, $results);
@@ -110,6 +120,32 @@ class DeployCommand extends BaseCommand
 	}
 
 	/**
+	 * Queue a rebuild of every collection's table from its object files.
+	 *
+	 * A save writes its own row, but nothing writes a row for a file that
+	 * git or rsync put on the server. Reading such an object by id is right
+	 * at once (the file is the truth); listings are right once the queued
+	 * rebuild has run. Queued, not run here: a deploy must not wait on a
+	 * large collection, and listings keep answering from the old rows until
+	 * the new table is swapped in.
+	 *
+	 * @return array{queued:int}
+	 */
+	private function queueIndexRebuilds(): array
+	{
+		$container = $this->totalcms->container();
+		$queuer    = $container->get(JobQueuer::class);
+		$queued    = 0;
+
+		foreach ($container->get(CollectionLister::class)->listAllCollections() as $collection) {
+			$queuer->queueBuildIndex($collection->id);
+			$queued++;
+		}
+
+		return ['queued' => $queued];
+	}
+
+	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
@@ -146,6 +182,10 @@ class DeployCommand extends BaseCommand
 
 		if (isset($data['migrations']) && is_array($data['migrations'])) {
 			$rows[] = ['Migrations', ($data['migrations']['ran'] ?? false) === true ? 'Ran pending' : 'Skipped'];
+		}
+
+		if (isset($data['index']) && is_array($data['index'])) {
+			$rows[] = ['Collection tables', 'Queued ' . (int)($data['index']['queued'] ?? 0) . ' rebuild(s)'];
 		}
 
 		TableHelper::renderList($output, ['Step', 'Result'], $rows);

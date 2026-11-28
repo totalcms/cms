@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Starter\Service;
 
 use TotalCMS\Domain\Starter\Data\StarterExportOptions;
 use TotalCMS\Domain\Starter\Data\StarterExportResult;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 
 /**
  * Writes a clean copy of the current project as a Composer starter: a
@@ -247,8 +248,9 @@ final readonly class StarterExporter
 	}
 
 	/**
-	 * The collection's dot files (meta, an empty index, ordering) without its
-	 * objects or their media, with the counters reset so ids start over.
+	 * The collection's dot files (meta, ordering) without its objects or
+	 * their media, with the counters reset so ids start over. Its table is
+	 * not copied: the new site builds an empty one on first read.
 	 *
 	 * @param array<string,mixed> $meta
 	 */
@@ -265,7 +267,6 @@ final readonly class StarterExporter
 		$meta['totalObjects'] = 0;
 		unset($meta['lastUpdated']);
 		$this->writeJson($to . '/.meta.json', $meta);
-		$this->writeJson($to . '/.index.json', ['objects' => []]);
 	}
 
 	private function copySystem(string $from, string $to, string $datadir, string $projectRoot, StarterExportResult $result): void
@@ -429,6 +430,14 @@ final readonly class StarterExporter
 	 */
 	private function isWriteLeftover(string $name): bool
 	{
+		// A collection's table (.collection.sqlite, with the -wal and -shm
+		// files SQLite keeps beside it) is a binary copy of the object files.
+		// It changes on every save and is rebuilt wherever the files go, so
+		// it has no place in a starter, which lives in git.
+		if (str_starts_with($name, CollectionDatabases::FILE)) {
+			return true;
+		}
+
 		return str_starts_with($name, '.')
 			&& (str_ends_with($name, '.lock') || preg_match('/\.tmp\.[0-9a-f]{8}$/', $name) === 1);
 	}

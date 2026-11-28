@@ -66,6 +66,14 @@ beforeEach(function (): void {
 		'tcms-data/auth/.meta.json.lock'                => '',
 		'tcms-data/auth/.1.json.tmp.ab12cd34'           => json_encode(['id' => '1', 'password' => '$2y$hash']),
 		'tcms-data/menu/.index.json.lock'               => '',
+		// A collection's table: a binary copy of the object files, rebuilt on the
+		// new site, with the files SQLite and the locks leave beside it.
+		'tcms-data/menu/.collection.sqlite'              => 'SQLite format 3',
+		'tcms-data/menu/.collection.sqlite-wal'          => 'wal',
+		'tcms-data/menu/.collection.sqlite-shm'          => 'shm',
+		'tcms-data/menu/.collection.sqlite.lock'         => '',
+		'tcms-data/menu/.collection.sqlite.rebuild.lock' => '',
+		'tcms-data/auth/.collection.sqlite'              => 'SQLite format 3',
 		'tcms-data/menu/.cake.json.tmp.ab12cd34'        => '{}',
 	];
 
@@ -185,11 +193,18 @@ it('leaves lock files and leftover write temps behind', function (): void {
 		->and($this->dest . '/tcms-data/builder-pages/.order.json')->toBeFile();
 });
 
+it('leaves every collection table behind: the new site builds its own from the object files', function (): void {
+	($this->export)();
+
+	expect(glob($this->dest . '/tcms-data/*/.collection.sqlite*'))->toBe([])
+		->and($this->dest . '/tcms-data/menu/cake.json')->toBeFile();
+});
+
 it('empties the auth collection and resets its counters', function (): void {
 	$result = ($this->export)();
 
 	expect(file_exists($this->dest . '/tcms-data/auth/1.json'))->toBeFalse()
-		->and(($this->json)('tcms-data/auth/.index.json'))->toBe(['objects' => []])
+		->and(file_exists($this->dest . '/tcms-data/auth/.index.json'))->toBeFalse()
 		->and(($this->json)('tcms-data/auth/.meta.json'))->toMatchArray(['count' => 0, 'totalObjects' => 0])
 		->and($result->emptiedCollections)->toBe(['auth'])
 		->and($this->dest . '/tcms-data/menu/cake.json')->toBeFile();

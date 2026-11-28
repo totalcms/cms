@@ -15,7 +15,7 @@ use TotalCMS\Domain\Index\Data\IndexCheckResult;
 use TotalCMS\Domain\Index\Service\IndexChecker;
 
 /**
- * Rebuild a collection's .index.json and totalObjects count from the objects
+ * Rebuild a collection's table (its index) and totalObjects count from the objects
  * on disk. Use when the index has drifted from the actual files — e.g. after
  * an object's flat file was added or removed out-of-band (search:reindex only
  * touches the search provider; repair:files only touches file/image metadata).
@@ -31,7 +31,7 @@ class RepairIndexCommand extends BaseCommand
 		parent::configure();
 		$this
 			->setName('repair:index')
-			->setDescription('Rebuild a collection index (.index.json + count) from objects on disk')
+			->setDescription('Rebuild a collection index (its table + count) from objects on disk')
 			->addArgument('collection', InputArgument::OPTIONAL, 'Collection ID (omit and use --all to rebuild every collection)')
 			->addOption('all', null, InputOption::VALUE_NONE, 'Rebuild the index for every collection')
 			->addOption('check', null, InputOption::VALUE_NONE, 'Only report how the index and the object files disagree; change nothing');

@@ -151,6 +151,7 @@ use TotalCMS\Domain\License\Service\Entitlements;
 use TotalCMS\Domain\License\Service\ExtensionLicense;
 use TotalCMS\Domain\License\Service\LicenseEntitlementSource;
 use TotalCMS\Domain\License\Service\LicenseStatus;
+use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Mcp\Auth\Service\PersonaContext;
 use TotalCMS\Domain\Mcp\Prompt\Handler\PromptChangeListener;
@@ -208,6 +209,7 @@ use TotalCMS\Domain\Migration\Migration\EnsureMcpPromptCollectionMigration;
 use TotalCMS\Domain\Migration\Migration\FoldReverseSortIntoSortByMigration;
 use TotalCMS\Domain\Migration\Migration\LegacyTemplatesMigration;
 use TotalCMS\Domain\Migration\Migration\ProtectDataDirectoryMigration;
+use TotalCMS\Domain\Migration\Migration\SqliteIndexMigration;
 use TotalCMS\Domain\Migration\Repository\MigrationStateRepository;
 use TotalCMS\Domain\Migration\Service\MigrationRunner;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
@@ -1219,6 +1221,13 @@ return [
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
 	),
 
+	SqliteIndexMigration::class => fn (ContainerInterface $container): SqliteIndexMigration => new SqliteIndexMigration(
+		$container->get(CollectionLister::class),
+		$container->get(StorageAdapterInterface::class),
+		$container->get(JobQueuer::class),
+		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
+	),
+
 	MigrationRunner::class => fn (ContainerInterface $container): MigrationRunner => new MigrationRunner(
 		[
 			// First: protect the data folder before anything else writes to it.
@@ -1230,6 +1239,7 @@ return [
 			$container->get(ClearPublicReadOnSensitiveCollectionsMigration::class),
 			$container->get(EnableCollectionFeedsMigration::class),
 			$container->get(FoldReverseSortIntoSortByMigration::class),
+			$container->get(SqliteIndexMigration::class),
 		],
 		$container->get(MigrationStateRepository::class),
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
