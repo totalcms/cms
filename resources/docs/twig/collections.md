@@ -84,7 +84,7 @@ Get all objects from a collection. Takes the collection id and nothing else — 
 
 ### query()
 
-Get one page of a collection, filtered and sorted. Use it instead of `objects()` piped through filters when a collection is large: the result is cached until the collection is next saved, so a repeat of the same query does not load the whole index again.
+Get one page of a collection, filtered and sorted. Use it instead of `objects()` piped through filters: it reads only the objects of the page you ask for, however large the collection is, and the result is cached until the collection is next saved.
 
 ```twig
 {% set result = cms.collection.query('blog', {
@@ -119,6 +119,20 @@ Get one page of a collection, filtered and sorted. Use it instead of `objects()`
 The result has `objects` (index data, like `objects()`), `total` (matches before paging), `limit`, `offset`, `page`, `pages` and `hasMore`.
 
 A filter that depends on today's date, such as `past`, `today`, `thisMonth` or `before: 'now'`, is cached for one minute at most, so a scheduled post appears within a minute of its date.
+
+#### What a query reads
+
+Since 3.7 the filter, the sort and the page run in the collection's own table. A page of ten reads ten objects, and the total is counted once for a filter and kept for its other pages. Every filter operator and every sort gives the result it gave before.
+
+Three kinds of query still read more than their page, because the order of their results is worked out in PHP:
+
+- **A `search`** reads the collection's whole listing, as it always has. It ranks its matches.
+- **A `shuffle`**, and a sort on a nested property (`seo.title`) or on a list, read every object that matches the filter, then order them.
+- **A filter rule with several values** (`value: ['news', 'events']`) reads every match too. Its matches come back grouped by value, in the order you listed the values.
+
+A filter or a sort can only use the properties in the schema's [Listing Properties](docs/schemas/reference#index), as before. A rule on any other property matches nothing.
+
+> **Note:** Should a query ever return something different from what it returned before 3.7, set `'query' => ['sql' => false]` in `config/tcms.php`. Every query is then answered the old way, by reading the whole listing. Please report the query, because the two are meant to agree.
 
 The search runs first, then the filter, the sort and the page. So a search page can show only published posts, newest first, ten at a time:
 

@@ -164,20 +164,37 @@ Most collections never need any of this. Read on if a collection holds tens of t
 
 ### What gets slower
 
-A page or API call that lists, filters, sorts or searches a collection loads the collection's whole listing into memory: one row per object, read from the collection's table. [`cms.collection.query()`](docs/twig/collections#query) and the REST API cache their result until the collection is next saved, so only the first request after a save pays for it; `cms.collection.objects()` loads the listing every time. A row holds the properties in the schema's [Listing Properties](docs/schemas/reference#index) (`index`), or every property when that list is empty. Its size grows with the number of objects and with how much text each row carries.
+It depends on how a page asks for its objects.
+
+- **[`cms.collection.query()`](docs/twig/collections#query), the REST query, MCP `query_collection` and the admin's collection table** read only the page they show. The filter, the sort and the page run in the collection's table, so a page of 20 costs about the same in a collection of 500 and one of 50,000. The result is cached until the collection is next saved.
+- **`cms.collection.objects()`, a search, the sitemap and an RSS feed** load the collection's whole listing into memory: one row per object. A row holds the properties in the schema's [Listing Properties](docs/schemas/reference#index) (`index`), or every property when that list is empty. Its size grows with the number of objects and with how much text each row carries.
+
+Measured on a development machine with 50,000 posts, for the first request after a save (nothing cached):
+
+| Page | 3.6 | 3.7 |
+|---|---|---|
+| Published posts, newest first, page 3 | 0.54 s, 250 MB | 0.03 s, under 1 MB |
+| The next page of the same listing | 0.21 s | 0.002 s |
+| Every post by title, A to Z | 0.68 s, 250 MB | 0.004 s |
+| Posts in one category, newest first | 0.39 s, 250 MB | 0.015 s |
+| Published posts with one tag, newest first | 0.42 s, 250 MB | 0.08 s |
+| The same listing over the REST API | 0.55 s, 250 MB | 0.003 s |
+| The admin table's filter box | 0.56 s, 250 MB | 0.37 s, under 1 MB |
+
+A cached page takes under a millisecond in both. A filter on a list (a tag), and the admin table's filter box, still test every object, which is why they are the slowest rows.
 
 Saving is not on this list. Since 3.7 a save writes one row, so it does not slow down as a collection grows.
 
 A collection that code writes to constantly and nobody edits by hand (orders, logs) can go a step further and be a [SQLite collection](docs/collections/storage-format#the-sqlite-format): its objects are rows only, with no file per object. A save there is one synced row write, and a lookup by a listed property (an order by its payment reference) reads the matching rows and not the whole listing. Commerce stores its orders, transactions, carts and subscriptions this way.
 
-Measured on a 1 CPU / 1 GB server with default PHP settings, on 3.6, when the index was a JSON file. The 3.7 table has not been measured on this server yet. A listing still holds one row per object in memory, so read these as a guide to scale, not as current figures:
+For the pages that do load the whole listing, these figures show the scale. They were measured on a 1 CPU / 1 GB server with default PHP settings, on 3.6, when the index was a JSON file; the 3.7 table has not been measured on this server yet:
 
 | Objects | Index file | Memory for one listing request | Pages, one visitor at a time |
 |---|---|---|---|
 | 10,000 | about 10 MB | about 30–50 MB | 0.2–0.3 s |
 | 50,000 | about 49 MB | about 170 MB | 0.1–0.7 s |
 
-At 50,000 objects, a single visitor is still fast. The problem is several visitors at once: five listing requests together need more memory than a 1 GB server has, so it starts swapping and every page slows down.
+At 50,000 objects, a single visitor is still fast. The problem is several visitors at once: five requests that each load the whole listing need more memory than a 1 GB server has, so it starts swapping and every page slows down. A listing built with `query()` does not load it.
 
 Saving is where 3.7 differs. Measured on a development machine with 50,000 posts, one save took 0.55 s and 222 MB on 3.6 with Queue Rebuild on Save switched on (58 s with it off, because every object file was read again). On 3.7 the same save takes 0.04 s and 18 MB, at 50,000 objects and at 10,000 alike.
 
@@ -193,7 +210,7 @@ These are listed with the most effective first.
    "index": ["id", "title", "date", "category", "image"]
    ```
 
-2. **Ask for only the page you show.** Replace `cms.collection.objects()` piped through `filterCollection`, `sortCollection` and `paginate` with [`cms.collection.query()`](docs/twig/collections#query). It takes the same filter and sort rules and returns one page, cached until the collection is saved.
+2. **Ask for only the page you show.** Replace `cms.collection.objects()` piped through `filterCollection`, `sortCollection` and `paginate` with [`cms.collection.query()`](docs/twig/collections#query). It takes the same filter and sort rules and reads one page from the collection's table, where `objects()` reads every object's row first. This is the change that matters most in a large collection.
 
    ```twig
    {% set result = cms.collection.query('posts', {sort: 'date:desc', limit: 20, page: 1}) %}
@@ -211,7 +228,7 @@ These are listed with the most effective first.
 
    On the test server at 50,000 objects, while editors were saving, a tagged cache gave visitors a 95th-percentile page time of 37 seconds. `ttl=60` without tags gave 0.5 seconds.
 
-5. **Size the server by memory, not cores.** Count about 170 MB per busy worker for a 50,000-object collection, and lower PHP-FPM's `pm.max_children` so those workers fit in RAM without swapping.
+5. **Size the server by memory, not cores.** A page that still loads the whole listing (`objects()`, a search) needs about 170 MB per busy worker for a 50,000-object collection. If such pages get real traffic, lower PHP-FPM's `pm.max_children` so those workers fit in RAM without swapping.
 
 ---
 
