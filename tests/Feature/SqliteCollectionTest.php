@@ -291,7 +291,9 @@ it('reports a sqlite collection as consistent in repair:index --check', function
 	expect($repair->execute(['collection' => 'records', '--check' => true]))->toBe(0, $repair->getDisplay());
 	expect($repair->getDisplay())->toContain("'records' is consistent — 2 object(s)");
 
+	// A sound table is left as it is, and the count is still its objects.
 	expect($repair->execute(['collection' => 'records']))->toBe(0);
+	expect($repair->getDisplay())->toContain('2 object(s)');
 	expect($this->index->database('records')->ids())->toBe(['a', 'b']);
 });
 

@@ -364,14 +364,19 @@ class IndexRepository extends StorageRepository
 	}
 
 	/**
-	 * Remove the index file an older version kept (`.index.json`). After a
-	 * build: from then on the table says everything that file said.
+	 * Remove the index file an older version kept (`.index.json`), and the
+	 * lock file beside it. After a build: from then on the table says
+	 * everything that file said, and nothing takes that lock again. Each is
+	 * looked for on its own: a site may have lost the index file and kept
+	 * the lock.
 	 */
 	public function retireLegacyIndex(string $collection): void
 	{
-		$legacy = PathUtils::buildPath(collection: $collection, filename: self::LEGACY_INDEX);
-		if ($this->filesystem->fileExists($legacy)) {
-			$this->filesystem->delete($legacy);
+		foreach ([self::LEGACY_INDEX, self::LEGACY_INDEX . '.lock'] as $filename) {
+			$legacy = PathUtils::buildPath(collection: $collection, filename: $filename);
+			if ($this->filesystem->fileExists($legacy)) {
+				$this->filesystem->delete($legacy);
+			}
 		}
 	}
 

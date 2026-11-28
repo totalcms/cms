@@ -59,7 +59,8 @@ class CollectionConvertCommand extends BaseCommand
 			return $report->failed === [] ? Command::SUCCESS : Command::FAILURE;
 		}
 
-		if ($report->converted === 0 && $report->failed === []) {
+		// An empty collection converts nothing and still changes format.
+		if ($report->from === $report->to && $report->converted === 0 && $report->failed === []) {
 			$output->writeln("<comment>'{$report->collection}' is already stored as {$report->to}; nothing to do.</comment>");
 		} else {
 			$verb    = $report->dryRun ? 'Would convert' : 'Converted';

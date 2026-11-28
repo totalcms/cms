@@ -172,6 +172,24 @@ describe('the index file of an older version', function (): void {
 		expect(file_exists(collectionPath('hardies') . '.index.json'))->toBeFalse();
 		expect($this->index->isBuilt('hardies'))->toBeTrue();
 	});
+
+	it('takes its lock file with it, which nothing locks any more', function (): void {
+		file_put_contents(collectionPath('hardies') . '.index.json', '{"objects":[]}');
+		file_put_contents(collectionPath('hardies') . '.index.json.lock', '');
+		$this->index->forgetIndex('hardies');
+
+		$this->reader->fetchIndex('hardies');
+
+		expect(file_exists(collectionPath('hardies') . '.index.json.lock'))->toBeFalse();
+	});
+
+	it('removes a lock file left behind after the index file had already gone', function (): void {
+		file_put_contents(collectionPath('hardies') . '.index.json.lock', '');
+
+		$this->c->get(IndexBuilder::class)->buildIndex('hardies');
+
+		expect(file_exists(collectionPath('hardies') . '.index.json.lock'))->toBeFalse();
+	});
 });
 
 describe('a schema change', function (): void {

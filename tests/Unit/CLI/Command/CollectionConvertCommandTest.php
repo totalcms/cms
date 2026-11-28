@@ -76,6 +76,12 @@ test('already in the target format reports nothing to do', function (): void {
 	expect($this->tester->getDisplay())->toContain('already stored as markdown')->toContain('nothing to do');
 });
 
+test('an empty collection that changed format is reported as converted, not as already there', function (): void {
+	$this->converter->method('convert')->willReturn(new ConversionReport('docs', 'json', 'sqlite', 0, 0, [], false));
+	$this->tester->execute(['collection' => 'docs', '--to' => 'sqlite']);
+	expect($this->tester->getDisplay())->toContain("Converted 0 object(s) in 'docs' from json to sqlite")->not->toContain('already stored');
+});
+
 test('errors are reported, not thrown', function (): void {
 	$this->converter->method('convert')->willThrowException(new \DomainException('Unknown storage format'));
 	$this->tester->execute(['collection' => 'docs', '--to' => 'toml']);

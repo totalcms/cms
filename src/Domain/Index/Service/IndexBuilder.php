@@ -128,6 +128,9 @@ class IndexBuilder
 		// not name at that moment: with a parent schema unreadable for a
 		// minute during a deploy, that was every inherited property.
 		if ($this->storage->holdsData($collection) && $this->storage->isBuilt($collection)) {
+			// Nothing was copied, and the table still holds this many.
+			$this->indexedCount = $this->storage->database($collection)->count();
+
 			return $this->afterBuild($collection);
 		}
 
