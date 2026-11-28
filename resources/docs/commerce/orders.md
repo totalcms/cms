@@ -186,11 +186,11 @@ To correct an order, use the actions on its page.
 
 ## Where orders are kept
 
-The `orders` collection is a [SQLite collection](docs/collections/storage-format#the-sqlite-format), and so are `transactions`, `carts` and `subscriptions`. Each keeps its records in one database file, `.collection.sqlite`, in its folder. There is no file per order.
+The `orders` collection is a [SQLite collection](docs/collections/storage-format#the-sqlite-format), and so are `transactions`, `carts` and `subscriptions`. Each keeps its records in one database file, `.collection.db`, in its folder. There is no file per order.
 
 - **In the admin, nothing is different.** The Orders list, an order's page, its history and its exports work as described above.
 - **To get orders as a file,** export the collection: `tcms collection:export orders --output=orders.json`. The export holds each order as JSON.
 - **To back orders up,** copy the `orders` folder while the site is not taking orders, or export. See [backing up a SQLite collection](docs/collections/storage-format#backing-it-up). Do not put the database in git.
-- **Do not delete `orders/.collection.sqlite`.** In other collections that file is a copy that Total CMS rebuilds. Here it is the orders.
+- **Do not delete `orders/.collection.db`.** In other collections that file is a copy that Total CMS rebuilds. Here it is the orders.
 
 A store whose `orders` collection is still JSON files (one set up before 3.7.0's SQLite format) keeps working. Convert it when you choose, in a quiet moment: `tcms collection:convert orders --to=sqlite`. No file is removed until every order is known to be in the database.

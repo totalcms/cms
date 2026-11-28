@@ -87,7 +87,7 @@ For built-in schemas the defaults are imported from the schema file
 
 ### The Collection Table
 
-Each collection folder holds a SQLite database, `.collection.sqlite`.
+Each collection folder holds a SQLite database, `.collection.db`.
 It has one table with a row for every object in the collection
 and a column for every property in the schema.
 Listings, filters, sorts and lookups read this table,
@@ -99,7 +99,7 @@ What the table is depends on the collection's [storage format](docs/collections/
 
 - A save writes the object file first, then its one row.
 - If the row cannot be written, the save still succeeds: the file is the content. Total CMS logs the failure, removes the table, and builds it again from the files the next time the collection is read.
-- Deleting `.collection.sqlite` is safe. The table is built again from the object files the next time the collection is read.
+- Deleting `.collection.db` is safe. The table is built again from the object files the next time the collection is read.
 - A database that is damaged is deleted and rebuilt in the same way, and `tcms repair:index {collection}` does it on demand.
 - A database the web server cannot write (one created by `root` from the command line, say) is replaced by one it can.
 - Saving a schema queues a rebuild of every collection that uses it, directly or through a schema that inherits from it, so each row is read again through the new definition. The rebuild runs with the next `tcms jobs:process`.
@@ -107,7 +107,7 @@ What the table is depends on the collection's [storage format](docs/collections/
 
 **In a [SQLite collection](docs/collections/storage-format#the-sqlite-format)** there are no object files. The table is the content, so none of the above holds:
 
-- **Never delete `.collection.sqlite`.** That deletes the collection's objects.
+- **Never delete `.collection.db`.** That deletes the collection's objects.
 - A damaged database is reported and left alone. Total CMS never deletes or rebuilds it. Restore it from a backup.
 - If a row cannot be written, the save fails with an error and nothing is changed.
 - A database the web server cannot write is an error, not something Total CMS replaces. Run `tcms` as the web server's user.
@@ -119,8 +119,8 @@ When that list is empty, a listing returns every property.
 Passwords are never returned.
 
 SQLite keeps two working files beside the database while it is in use,
-`.collection.sqlite-wal` and `.collection.sqlite-shm`,
-and Total CMS keeps two lock files, `.collection.sqlite.lock` and `.collection.sqlite.rebuild.lock`.
+`.collection.db-wal` and `.collection.db-shm`,
+and Total CMS keeps two lock files, `.collection.db.lock` and `.collection.db.rebuild.lock`.
 Leave them alone. Do not copy the database while the site is writing to it,
 and do not commit any of these files to git: see [Deployment](docs/operations/deployment#versioning-content-optional).
 A collection's zip export leaves all of them out.

@@ -375,7 +375,7 @@ tcms collection:export blog --format=zip --output=blog-backup.zip
 | `--format, -f` | Export format: `json`, `csv`, or `zip` (default: json) |
 | `--output, -o` | Output file path (omit for stdout; zip generates a default filename) |
 
-The `zip` format includes all object JSON files and their associated media/assets. It leaves out the collection's table (`.collection.sqlite`) and lock files. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files, so its objects go into the zip as the JSON files they would be. JSON export uses streaming for large collections when `--output` is specified.
+The `zip` format includes all object JSON files and their associated media/assets. It leaves out the collection's table (`.collection.db`) and lock files. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files, so its objects go into the zip as the JSON files they would be. JSON export uses streaming for large collections when `--output` is specified.
 
 ### `collection:import`
 
@@ -1016,7 +1016,7 @@ tcms backup:restore blog my-post --latest --force
 
 ### `repair:index`
 
-Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files — for example after an object's flat file was added, edited or removed out-of-band. It also replaces a table that is damaged. A save through Total CMS writes its own row and never needs it. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files: there the command leaves a sound table alone, rebuilds one that needs it from its own rows, and never deletes the database. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)
+Rebuild a collection's table (`.collection.db`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files — for example after an object's flat file was added, edited or removed out-of-band. It also replaces a table that is damaged. A save through Total CMS writes its own row and never needs it. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files: there the command leaves a sound table alone, rebuilds one that needs it from its own rows, and never deletes the database. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)
 
 ```bash
 tcms repair:index blog

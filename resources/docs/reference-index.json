@@ -4188,7 +4188,7 @@
             "type": "string",
             "required": false,
             "default": "\"json\"",
-            "description": "How objects in this collection are stored: `json` (each object is `{id}.json`), `markdown` (each object is `{id}.md`, YAML frontmatter plus a body from the schema's `content` property) or `sqlite` (each object is a row of the collection's database, `.collection.sqlite`, with no file per object).",
+            "description": "How objects in this collection are stored: `json` (each object is `{id}.json`), `markdown` (each object is `{id}.md`, YAML frontmatter plus a body from the schema's `content` property) or `sqlite` (each object is a row of the collection's database, `.collection.db`, with no file per object).",
             "examples": [
                 "{\n    \"format\": \"markdown\"\n}"
             ],
@@ -5579,7 +5579,7 @@
         },
         {
             "name": "repair:index",
-            "description": "Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files \u2014 for example after an object's flat file was added, edited or removed out-of-band. It also replaces a table that is damaged. A save through Total CMS writes its own row and never needs it. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files: there the command leaves a sound table alone, rebuilds one that needs it from its own rows, and never deletes the database. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)",
+            "description": "Rebuild a collection's table (`.collection.db`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files \u2014 for example after an object's flat file was added, edited or removed out-of-band. It also replaces a table that is damaged. A save through Total CMS writes its own row and never needs it. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files: there the command leaves a sound table alone, rebuilds one that needs it from its own rows, and never deletes the database. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)",
             "arguments": [
                 {
                     "name": "collection",

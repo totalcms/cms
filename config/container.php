@@ -479,7 +479,7 @@ return [
 	),
 
 	// One registry of collection databases for the whole request: each
-	// collection's table lives at {collection}/.collection.sqlite under the
+	// collection's table lives at {collection}/.collection.db under the
 	// datadir, and every service must share the one open connection.
 	CollectionDatabases::class => fn (ContainerInterface $container): CollectionDatabases => new CollectionDatabases(
 		(string)$container->get(Config::class)->datadir,

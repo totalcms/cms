@@ -313,6 +313,6 @@ describe('a zip of a collection', function (): void {
 		$zip->close();
 
 		expect($names)->toContain('posts/one/files/composer.lock');
-		expect(array_filter($names, fn (string $name): bool => str_contains($name, '.collection.sqlite')))->toBe([]);
+		expect(array_filter($names, fn (string $name): bool => str_contains($name, '.collection.db')))->toBe([]);
 	});
 });

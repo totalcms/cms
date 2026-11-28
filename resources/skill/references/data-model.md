@@ -276,14 +276,14 @@ store each object as a `.md` file with YAML frontmatter and the `content`
 property as the body — the right shape for docs sites and markdown blogs.
 
 The third format is `sqlite`: every object is a row of
-`{collection}/.collection.sqlite` and there is no file per object. It is for
+`{collection}/.collection.db` and there is no file per object. It is for
 records that code writes and nobody edits by hand (orders, logs); Commerce's
 `orders`, `transactions`, `carts` and `subscriptions` use it. Schema, API,
 Twig, queries, MCP, object history, JumpStart and push/pull work the same, and
 uploads stay in `{collection}/{id}/`. What changes for you:
 
 - There is no object file to `cat`. Read with `object:get --json`.
-- **Never delete or hand-edit `.collection.sqlite` in a sqlite collection** —
+- **Never delete or hand-edit `.collection.db` in a sqlite collection** —
   it is the objects, not a copy. (In a JSON or markdown collection the same
   file is a copy of the object files and is safe to delete.) Check the format
   first: `vendor/bin/tcms collection:get <id> --json`.

@@ -15,7 +15,7 @@ A collection stores its objects in one of three formats:
 |---|---|---|
 | `json` (the default) | `{collection}/{id}.json` | Most content |
 | `markdown` | `{collection}/{id}.md`: YAML frontmatter for every property, plus a body written in plain text | Content people would rather edit in a text editor or a git repository: documentation sites, markdown-first blogs |
-| `sqlite` | A row of `{collection}/.collection.sqlite`. There is no file per object | Records that code writes and nobody edits by hand: orders, logs |
+| `sqlite` | A row of `{collection}/.collection.db`. There is no file per object | Records that code writes and nobody edits by hand: orders, logs |
 
 Most of this page is about markdown. [The SQLite format](#the-sqlite-format) has its own section.
 
@@ -62,7 +62,7 @@ A hand-edited file also **does not show in listings until the collection's table
 edit → commit → deploy → tcms repair:index {collection}
 ```
 
-Whichever format a collection uses, it has a table, `.collection.sqlite`, with a row for every object. Listings, filters and sorts read the table. In a JSON or markdown collection the files are the content and the table is a copy of them, so it can always be rebuilt. In a SQLite collection the table is the content. See [The Collection Table](docs/operations/filesystem#the-collection-table).
+Whichever format a collection uses, it has a table, `.collection.db`, with a row for every object. Listings, filters and sorts read the table. In a JSON or markdown collection the files are the content and the table is a copy of them, so it can always be rebuilt. In a SQLite collection the table is the content. See [The Collection Table](docs/operations/filesystem#the-collection-table).
 
 An edit made through the admin, the API or the CLI writes its own row, so it needs no rebuild. [`tcms deploy`](docs/operations/deployment#the-tcms-deploy-command) queues a rebuild of every JSON and markdown collection, for the files a deploy brings. Saving a schema queues one too, for each JSON or markdown collection that uses the schema, so old values are read again through the new definition. `tcms repair:index` also refreshes any objects that were already cached from before the edit, right after it rebuilds the index, so a request in flight can't keep serving the old contents. The admin's Rebuild Index button (`PUT /collections/{collection}/index`) does the same for **markdown** collections only: those are the ones you edit by hand, and clearing a large JSON collection's object cache on every click would cost far more than it helps. A save clears the cached copy of the object it saves, and no other.
 
@@ -90,7 +90,7 @@ An object that can't be read (unparseable file) or can't be written (fails schem
 
 ## The SQLite format
 
-A SQLite collection keeps every object as a row of one database file, `{collection}/.collection.sqlite`. There is no `{id}.json` and no `{id}.md`.
+A SQLite collection keeps every object as a row of one database file, `{collection}/.collection.db`. There is no `{id}.json` and no `{id}.md`.
 
 It is an ordinary collection in every other way. It has a schema like any other, and the admin, the REST API, Twig, listings, queries, MCP, object history and restore, JumpStart and `tcms push`/`pull` all work the same.
 
@@ -120,7 +120,7 @@ A JSON collection can always be rebuilt from its files. A SQLite collection has 
 
 - **A save is on disk before it returns.** Each row is synced to disk as it is written.
 - **A damaged database is reported, never repaired by itself.** In a JSON or markdown collection a damaged table is deleted and rebuilt from the files. A SQLite collection has no files to rebuild from, so Total CMS reports the damage and leaves the file alone. Restore it from a backup.
-- **Do not delete `.collection.sqlite`.** In a SQLite collection that file is the objects.
+- **Do not delete `.collection.db`.** In a SQLite collection that file is the objects.
 - **Run `tcms` as the web server's user.** A database created or last written by another user (`root`, a deploy user) may not be writable by the web server. In a JSON or markdown collection Total CMS replaces a table it cannot write. In a SQLite collection it cannot, so a save fails with an error until the file's owner is fixed.
 - **`tcms repair:index` leaves a sound one alone.** There are no files to rebuild it from. Its table is only rebuilt, from its own rows, when a property changed kind, and Total CMS does that itself.
 - **The database knows it is the objects.** It carries a mark of its own, so deleting the collection and creating it again does not turn its objects into a copy to be thrown away. Created again as SQLite, the collection has its objects back. Total CMS refuses to create a JSON or markdown collection over such a database.
@@ -128,7 +128,7 @@ A JSON collection can always be rebuilt from its files. A SQLite collection has 
 
 ### Backing it up
 
-The database is one file, `.collection.sqlite`, with `.collection.sqlite-wal` and `.collection.sqlite-shm` beside it while the site is using it. Two safe ways to back it up:
+The database is one file, `.collection.db`, with `.collection.db-wal` and `.collection.db-shm` beside it while the site is using it. Two safe ways to back it up:
 
 - Copy the collection's folder **while the site is not writing to it** (maintenance mode, or a stopped web server). A copy taken mid-write can be incomplete.
 - Export it: `tcms collection:export {collection} --output={collection}.json`, or a JumpStart export. Both write the objects as JSON and are safe at any time. `--format=zip` adds the uploaded files.

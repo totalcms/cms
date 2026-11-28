@@ -127,7 +127,7 @@ function matrixFingerprint(): array
 	// change on any request, refused or not. Lock files are empty and left
 	// behind by reads too (FileLock). SQLite's -wal and -shm files change
 	// when a database is merely opened.
-	$skip  = '#^\.system/(sessions|logs|activity|ratelimit|rate-limits|cache|jobqueue)(/|$)|\.lock$|^\.system/\.cache_invalidate$|(^|/)\.collection\.sqlite-(wal|shm|journal)$#';
+	$skip  = '#^\.system/(sessions|logs|activity|ratelimit|rate-limits|cache|jobqueue)(/|$)|\.lock$|^\.system/\.cache_invalidate$|(^|/)\.collection\.db-(wal|shm|journal)$#';
 	$files = [];
 	$it    = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 	foreach ($it as $file) {

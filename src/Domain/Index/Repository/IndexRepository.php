@@ -18,7 +18,7 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
 
 /**
  * A collection's index: one row per object in the collection's table
- * (`{collection}/.collection.sqlite`).
+ * (`{collection}/.collection.db`).
  *
  * fetchIndex() returns what it always has, the listed properties of every
  * object, with the request cache and the persistent cache in front. The table

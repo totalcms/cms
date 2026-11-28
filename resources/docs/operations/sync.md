@@ -278,7 +278,7 @@ Sync does not care how a collection stores its objects. An object travels as JSO
 
 - **An existing collection keeps its format.** A push or pull updates a collection's settings but never its storage format. The two sites can differ: orders in SQLite on production and in JSON files locally is fine. To change a format, run `tcms collection:convert` on that site.
 - **A new collection arrives as JSON.** Sync does not send a collection's storage format. A collection the receiving site does not have yet is created there as JSON files, whatever it is on the sender. To make it SQLite, run `tcms collection:convert` on that site afterwards.
-- **Nothing copies a database file.** Sync never sends `.collection.sqlite`. A SQLite collection's objects move only when you name them with `--objects`, like any other collection's. A store's record collections (`orders`, `transactions`, `carts`, `subscriptions`) are written only by the store, so they cannot be seeded.
+- **Nothing copies a database file.** Sync never sends `.collection.db`. A SQLite collection's objects move only when you name them with `--objects`, like any other collection's. A store's record collections (`orders`, `transactions`, `carts`, `subscriptions`) are written only by the store, so they cannot be seeded.
 
 ## Overwrite Behavior
 
@@ -329,7 +329,7 @@ A typical git-based workflow:
 3. Push to remote and deploy to production
 4. Run `tcms cache:clear` on production after deployment
 
-Git carries schemas, templates and the objects of JSON and markdown collections. It cannot carry a [SQLite collection](docs/collections/storage-format#the-sqlite-format): its objects are in a database file that changes on every save and must stay out of the repository (ignore `tcms-data/**/.collection.sqlite*`). Move the objects of a SQLite collection of your own with `tcms push --objects`, or an export and import. A store's orders, transactions, carts and subscriptions do not move at all: only the store writes them, and an import into them is refused.
+Git carries schemas, templates and the objects of JSON and markdown collections. It cannot carry a [SQLite collection](docs/collections/storage-format#the-sqlite-format): its objects are in a database file that changes on every save and must stay out of the repository (ignore `tcms-data/**/.collection.db*`). Move the objects of a SQLite collection of your own with `tcms push --objects`, or an export and import. A store's orders, transactions, carts and subscriptions do not move at all: only the store writes them, and an import into them is refused.
 
 This approach works well for teams that already have a git-based deployment pipeline. The built-in Sync feature is designed for workflows where direct file access to the production server isn't available — for example, when T3 is hosted on a managed server and you only have access through the admin dashboard and API.
 

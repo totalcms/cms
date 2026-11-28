@@ -162,7 +162,7 @@ When enabled:
 **Required:** No
 **Default:** `"json"`
 
-How objects in this collection are stored: `json` (each object is `{id}.json`), `markdown` (each object is `{id}.md`, YAML frontmatter plus a body from the schema's `content` property) or `sqlite` (each object is a row of the collection's database, `.collection.sqlite`, with no file per object).
+How objects in this collection are stored: `json` (each object is `{id}.json`), `markdown` (each object is `{id}.md`, YAML frontmatter plus a body from the schema's `content` property) or `sqlite` (each object is a row of the collection's database, `.collection.db`, with no file per object).
 
 Use `sqlite` for records that code writes and nobody edits by hand, such as orders and logs. Before a collection is created as `sqlite`, Total CMS checks that the data folder can hold a database, and refuses with the reason if it cannot.
 

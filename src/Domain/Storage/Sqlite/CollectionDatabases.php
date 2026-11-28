@@ -8,11 +8,11 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
 
 /**
  * The registry of collection databases: one open CollectionDatabase per
- * collection, at `{collection}/.collection.sqlite`.
+ * collection, at `{collection}/.collection.db`.
  */
 final class CollectionDatabases
 {
-	public const string FILE = '.collection.sqlite';
+	public const string FILE = '.collection.db';
 
 	/**
 	 * Every live registry, so a test can close all connections before it

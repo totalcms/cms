@@ -50,7 +50,7 @@ Some sites work the other way round — content written by developers, or by an 
 |------|---------------|------------------------------|
 | `tcms-data/.system/` | Settings, API keys, the site encryption key (`site.key`), OAuth signing keys, sessions, remember-me tokens, OAuth grants, job and automation queues, migration state, [record history](docs/operations/backups), and logs on zip installs | API keys and the sync key are stored as-is, so the repository becomes a set of admin credentials. Sessions, queues and migration state are live runtime state: deploying them logs people out, re-runs jobs, or skips a migration |
 | `tcms-data/auth/` | User records, with password hashes and passkeys | Credentials, even hashed, do not belong in a repository |
-| `tcms-data/**/.collection.sqlite*` | Each collection's table (its index), with the `-wal` and `-shm` files SQLite keeps beside it | A binary file that changes on every save, so every commit touches it and any two branches conflict on it. In a JSON or markdown collection it is a copy of the object files and is rebuilt from them. In a [SQLite collection](docs/collections/storage-format#the-sqlite-format) it is the objects themselves, and git cannot carry them at all: see below |
+| `tcms-data/**/.collection.db*` | Each collection's table (its index), with the `-wal` and `-shm` files SQLite keeps beside it | A binary file that changes on every save, so every commit touches it and any two branches conflict on it. In a JSON or markdown collection it is a copy of the object files and is rebuilt from them. In a [SQLite collection](docs/collections/storage-format#the-sqlite-format) it is the objects themselves, and git cannot carry them at all: see below |
 
 Commit the collection folders (each object file and the collection's `.meta.json`) and `.schemas/`, and ignore the rest:
 
@@ -58,7 +58,7 @@ Commit the collection folders (each object file and the collection's `.meta.json
 # Total CMS 3 — versioned content, never runtime state
 tcms-data/.system/
 tcms-data/auth/
-tcms-data/**/.collection.sqlite*
+tcms-data/**/.collection.db*
 **/tcms/cache
 **/tcms/logs
 **/tcms/tmp
@@ -226,7 +226,7 @@ Ensure the web server user has write access to:
 chown -R www-data:www-data tcms-data tcms/cache tcms/logs tcms/tmp
 ```
 
-Run `tcms` commands as that same user (`sudo -u www-data vendor/bin/tcms deploy`). A command run as `root` can create a collection's `.collection.sqlite` that the web server cannot write. For a JSON or markdown collection Total CMS replaces such a file with one it can write. For a [SQLite collection](docs/collections/storage-format#the-sqlite-format) it cannot, because the file is the objects, so every save to that collection fails until the owner is fixed.
+Run `tcms` commands as that same user (`sudo -u www-data vendor/bin/tcms deploy`). A command run as `root` can create a collection's `.collection.db` that the web server cannot write. For a JSON or markdown collection Total CMS replaces such a file with one it can write. For a [SQLite collection](docs/collections/storage-format#the-sqlite-format) it cannot, because the file is the objects, so every save to that collection fails until the owner is fixed.
 
 ## Symlink Versioned Deployments
 

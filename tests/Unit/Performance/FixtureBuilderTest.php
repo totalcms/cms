@@ -61,7 +61,7 @@ it('builds a fixture with exactly N posts and a matching index', function (): vo
 	expect($code)->toBe(0, $out);
 	expect(perfObjectIds($root, 'posts'))->toHaveCount(25);
 
-	$pdo = new PDO('sqlite:' . $root . '/tcms-data/posts/.collection.sqlite');
+	$pdo = new PDO('sqlite:' . $root . '/tcms-data/posts/.collection.db');
 	expect((int)$pdo->query('SELECT COUNT(*) FROM objects')->fetchColumn())->toBe(25);
 	expect($pdo->query("SELECT value FROM meta WHERE key = 'built'")->fetchColumn())->toBe('1');
 	$pdo = null;

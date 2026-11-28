@@ -27,7 +27,7 @@ it('adds the .htaccess to a data folder that has none', function (): void {
 		->and((string)file_get_contents($this->htaccess))->toContain('Require all denied', 'Deny from all');
 });
 
-it('denies .collection.sqlite and its -wal and -shm files', function (): void {
+it('denies .collection.db and its -wal and -shm files', function (): void {
 	// The rule denies the whole folder, not a list of file types, so a
 	// collection's database and the files SQLite keeps beside it are covered
 	// like everything else. A rule narrowed to extensions would have to name

@@ -439,7 +439,7 @@ final readonly class StarterExporter
 	 */
 	private function isWriteLeftover(string $name): bool
 	{
-		// A collection's table (.collection.sqlite, with the -wal and -shm
+		// A collection's table (.collection.db, with the -wal and -shm
 		// files SQLite keeps beside it) is a binary copy of the object files.
 		// It changes on every save and is rebuilt wherever the files go, so
 		// it has no place in a starter, which lives in git.

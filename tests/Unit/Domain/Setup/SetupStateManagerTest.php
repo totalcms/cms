@@ -340,7 +340,7 @@ final class SetupStateManagerTest extends TestCase
 		$tmpDir = sys_get_temp_dir() . '/tcms-setup-test-' . uniqid();
 		mkdir($tmpDir . '/auth', 0755, true);
 		file_put_contents($tmpDir . '/auth/.meta.json', '{"id":"auth","schema":"auth"}');
-		file_put_contents($tmpDir . '/auth/.collection.sqlite', 'SQLite format 3');
+		file_put_contents($tmpDir . '/auth/.collection.db', 'SQLite format 3');
 
 		try {
 			$config  = createTestConfig(['datadir' => $tmpDir, 'auth' => ['collection' => 'auth']]);

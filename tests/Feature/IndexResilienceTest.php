@@ -309,7 +309,7 @@ describe('a zip of a collection', function (): void {
 		$files = $names($this->c->get(CollectionZipper::class)->createCollectionZip('hardies'));
 
 		expect($files)->toContain('hardies/a.json')->toContain('hardies/.meta.json');
-		expect(array_values(array_filter($files, static fn (string $name): bool => str_contains($name, '.collection.sqlite') || str_ends_with($name, '.lock'))))->toBe([]);
+		expect(array_values(array_filter($files, static fn (string $name): bool => str_contains($name, '.collection.db') || str_ends_with($name, '.lock'))))->toBe([]);
 	});
 
 	it('holds a sqlite collection\'s objects as the JSON files they would be', function () use ($names): void {
@@ -320,6 +320,6 @@ describe('a zip of a collection', function (): void {
 		$zip->close();
 
 		expect($object)->toBe(['id' => 'a', 'name' => 'A', 'email' => 'a@example.com']);
-		expect(array_values(array_filter($names($path), static fn (string $name): bool => str_contains($name, '.collection.sqlite'))))->toBe([]);
+		expect(array_values(array_filter($names($path), static fn (string $name): bool => str_contains($name, '.collection.db'))))->toBe([]);
 	});
 });

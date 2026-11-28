@@ -69,7 +69,7 @@ command.
 A save through the CLI validates the object against its schema, fills in what
 the schema derives (default types, autogen ids, `created`/`updated`
 timestamps, image and video metadata), writes the object's row to the
-collection's table (`.collection.sqlite`, its index) and updates the counts,
+collection's table (`.collection.db`, its index) and updates the counts,
 and fires the events the rest of the system listens for (search indexing,
 automations, MCP change notifications). A file written by hand gets none of
 that: one bad comma takes the whole collection offline, an object with no row
@@ -79,7 +79,7 @@ runs, and timestamps and derived fields are simply missing.
 Reading the files is fine (`cat`, `jq`), though `object:get --json` is the
 same data validated. A collection whose `format` is `sqlite` (Commerce's
 orders, transactions, carts and subscriptions) has no object files at all: its
-`.collection.sqlite` is the objects, so never delete or edit that file there. If you ever *must* touch a file — recovering data, say —
+`.collection.db` is the objects, so never delete or edit that file there. If you ever *must* touch a file — recovering data, say —
 validate the JSON, then run `vendor/bin/tcms repair:index <collection>` and,
 for a schema, `schema:lint <id> --strict`.
 

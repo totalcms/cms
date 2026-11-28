@@ -40,7 +40,7 @@ final readonly class CollectionFormatGuard
 			// would list objects it cannot open, and lose them at its first
 			// rebuild.
 			if ($this->index->holdsData($id)) {
-				throw new \DomainException(sprintf("The folder of '%s' holds the database of a SQLite collection, with its objects. Create the collection with the SQLite storage format to get them back, or remove the folder's .collection.sqlite file first to start empty.", $id));
+				throw new \DomainException(sprintf("The folder of '%s' holds the database of a SQLite collection, with its objects. Create the collection with the SQLite storage format to get them back, or remove the folder's .collection.db file first to start empty.", $id));
 			}
 
 			return;

@@ -68,16 +68,16 @@ beforeEach(function (): void {
 		'tcms-data/menu/.index.json.lock'               => '',
 		// A collection's table: a binary copy of the object files, rebuilt on the
 		// new site, with the files SQLite and the locks leave beside it.
-		'tcms-data/menu/.collection.sqlite'              => 'SQLite format 3',
-		'tcms-data/menu/.collection.sqlite-wal'          => 'wal',
-		'tcms-data/menu/.collection.sqlite-shm'          => 'shm',
-		'tcms-data/menu/.collection.sqlite.lock'         => '',
-		'tcms-data/menu/.collection.sqlite.rebuild.lock' => '',
-		'tcms-data/auth/.collection.sqlite'              => 'SQLite format 3',
+		'tcms-data/menu/.collection.db'              => 'SQLite format 3',
+		'tcms-data/menu/.collection.db-wal'          => 'wal',
+		'tcms-data/menu/.collection.db-shm'          => 'shm',
+		'tcms-data/menu/.collection.db.lock'         => '',
+		'tcms-data/menu/.collection.db.rebuild.lock' => '',
+		'tcms-data/auth/.collection.db'              => 'SQLite format 3',
 		// A sqlite collection: its objects are in its database, which never
 		// travels, so it is exported empty whatever the options say.
 		'tcms-data/orders/.meta.json'                    => json_encode(['id' => 'orders', 'schema' => 'commerce-order', 'format' => 'sqlite', 'count' => 9, 'totalObjects' => 4]),
-		'tcms-data/orders/.collection.sqlite'            => 'SQLite format 3',
+		'tcms-data/orders/.collection.db'            => 'SQLite format 3',
 		'tcms-data/orders/o1/invoice/invoice.pdf'        => 'pdf',
 		'tcms-data/menu/.cake.json.tmp.ab12cd34'        => '{}',
 	];
@@ -201,14 +201,14 @@ it('leaves lock files and leftover write temps behind', function (): void {
 it('leaves every collection table behind: the new site builds its own from the object files', function (): void {
 	($this->export)();
 
-	expect(glob($this->dest . '/tcms-data/*/.collection.sqlite*'))->toBe([])
+	expect(glob($this->dest . '/tcms-data/*/.collection.db*'))->toBe([])
 		->and($this->dest . '/tcms-data/menu/cake.json')->toBeFile();
 });
 
 it('exports a sqlite collection empty, with or without content, and says so', function (bool $content): void {
 	$result = ($this->export)(['includeContent' => $content]);
 
-	expect(glob($this->dest . '/tcms-data/orders/.collection.sqlite*'))->toBe([])
+	expect(glob($this->dest . '/tcms-data/orders/.collection.db*'))->toBe([])
 		->and(is_dir($this->dest . '/tcms-data/orders/o1'))->toBeFalse()
 		->and(($this->json)('tcms-data/orders/.meta.json'))->toMatchArray(['format' => 'sqlite', 'count' => 0, 'totalObjects' => 0])
 		->and($result->emptiedSqliteCollections)->toBe(['orders'])

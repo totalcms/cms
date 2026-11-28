@@ -15,7 +15,7 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  * Moves a site from `.index.json` to the collection table.
  *
  * Each collection's index used to be one JSON file, read and rewritten whole.
- * It is now a table in `{collection}/.collection.sqlite`, built from the
+ * It is now a table in `{collection}/.collection.db`, built from the
  * object files. This queues a build of the table for every collection that
  * still has the old file, so the next job run builds them.
  *
