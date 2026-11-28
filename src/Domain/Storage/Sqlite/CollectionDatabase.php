@@ -203,6 +203,7 @@ final class CollectionDatabase
 	 * The rows that match a query, and how many match in all.
 	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold or may not filter or sort on
+	 * @throws InconsistentOrderException for a sort of text that PHP has no consistent order for: sort in PHP
 	 * @throws \Throwable                what a PHP row test of the query threw
 	 */
 	public function find(RowQuery $query): RowResult

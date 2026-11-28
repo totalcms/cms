@@ -301,3 +301,69 @@ it('asks SQLite alone for the commonest questions: published only, and a boolean
 	'an owner needs PHP'             => [[], new ReadScope(new OwnerScope('category', 'a'), published: true, drafts: false), 1],
 	'an owner and a list, two tests' => [['include' => 'tags:news'], new ReadScope(new OwnerScope('category', 'a'), published: false, drafts: false), 2],
 ]);
+
+it('applies a read scope the same way when the draft flag is not a listed boolean', function (string $collection, ?ReadScope $scope): void {
+	// Three shapes of `draft`: text that only sometimes means "draft", a
+	// boolean the listing does not carry (nothing in a listing is then a
+	// draft), and no such property at all.
+	$schemas = $this->c->get(SchemaSaver::class);
+	$text    = ['type' => 'string', 'field' => 'text'];
+	$schemas->saveSchema(['id' => 'flagtextrec', 'type' => 'object', 'properties' => ['id' => ['type' => 'string', 'field' => 'id'], 'title' => $text, 'draft' => $text, 'owner' => $text], 'index' => ['id', 'title', 'draft', 'owner']]);
+	$schemas->saveSchema(['id' => 'flaghiddenrec', 'type' => 'object', 'properties' => ['id' => ['type' => 'string', 'field' => 'id'], 'title' => $text, 'draft' => ['type' => 'boolean', 'field' => 'toggle'], 'owner' => $text], 'index' => ['id', 'title', 'owner']]);
+	$schemas->saveSchema(['id' => 'noflagrec', 'type' => 'object', 'properties' => ['id' => ['type' => 'string', 'field' => 'id'], 'title' => $text, 'owner' => $text], 'index' => ['id', 'title', 'owner']]);
+
+	$collections = $this->c->get(CollectionSaver::class);
+	$saver       = $this->c->get(ObjectSaver::class);
+	foreach (['flagtext' => 'flagtextrec', 'flaghidden' => 'flaghiddenrec', 'noflag' => 'noflagrec'] as $id => $schema) {
+		$collections->saveCollection(['id' => $id, 'name' => $id, 'schema' => $schema]);
+		foreach (['true', '1', '', 'false', 'yes', '0'] as $n => $flag) {
+			$saver->saveObject($id, ['id' => 'o' . $n, 'title' => 'Object ' . $n, 'owner' => $n % 2 === 0 ? 'ann' : 'bob'] + ($id === 'noflag' ? [] : ['draft' => $id === 'flaghidden' ? in_array($flag, ['true', '1'], true) : $flag]));
+		}
+	}
+
+	foreach ([[], ['ids' => 'o0,o1,o2,o3'], ['include' => 'owner:ann'], ['filter' => 'object'], ['sort' => 'title:desc', 'limit' => '2', 'offset' => '1']] as $params) {
+		[$php, $sql] = ($this->both)($params, $scope, $collection);
+
+		expect($sql->items)->toBe($php->items)->and($sql->total)->toBe($php->total);
+	}
+
+	// And the answer is not simply "everything" or "nothing" where it should not be.
+	$total = $this->service->query($collection, [], $scope)->total;
+	expect($total)->toBe(match (true) {
+		$scope === null                              => 6,
+		!$scope->published && !$scope->drafts
+			&& $scope->owner === null                => 0,
+		default                                      => $total,
+	});
+})->with(['flagtext', 'flaghidden', 'noflag'])->with([
+	'no scope'            => [null],
+	'published only'      => [ReadScope::publishedOnly()],
+	'drafts only'         => [new ReadScope(null, published: false, drafts: true)],
+	'nothing'             => [ReadScope::none()],
+	'own and published'   => [new ReadScope(new OwnerScope('owner', 'ann'), published: true, drafts: false)],
+	'own only'            => [new ReadScope(new OwnerScope('owner', 'bob'), published: false, drafts: false)],
+]);
+
+it('hides text drafts from a published-only caller, and shows only them to a drafts-only one', function (): void {
+	$text = ['type' => 'string', 'field' => 'text'];
+	$this->c->get(SchemaSaver::class)->saveSchema(['id' => 'flagtextrec', 'type' => 'object', 'properties' => ['id' => ['type' => 'string', 'field' => 'id'], 'draft' => $text], 'index' => ['id', 'draft']]);
+	$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'flagtext', 'name' => 'flagtext', 'schema' => 'flagtextrec']);
+	foreach (['a' => 'true', 'b' => '1', 'c' => '', 'd' => 'false', 'e' => 'yes'] as $id => $flag) {
+		$this->c->get(ObjectSaver::class)->saveObject('flagtext', ['id' => $id, 'draft' => $flag]);
+	}
+
+	expect(array_column($this->service->query('flagtext', [], ReadScope::publishedOnly())->items, 'id'))->toBe(['c', 'd', 'e']);
+	expect(array_column($this->service->query('flagtext', [], new ReadScope(null, published: false, drafts: true))->items, 'id'))->toBe(['a', 'b']);
+});
+
+it('pages through text that mixes numbers and words without losing or repeating an object', function (string $sort): void {
+	// The codes of the parity collection: numbers, versions, sizes.
+	$seen = [];
+	foreach (range(0, 5) as $page) {
+		[$php, $sql] = ($this->both)(['sort' => $sort, 'limit' => '10', 'offset' => (string)($page * 10)]);
+		expect(array_column($sql->items, 'id'))->toBe(array_column($php->items, 'id'));
+		$seen = [...$seen, ...array_column($sql->items, 'id')];
+	}
+
+	expect($seen)->toHaveCount(60)->and(array_unique($seen))->toHaveCount(60);
+})->with(['code:asc', 'code:desc', 'draft:asc,code:asc']);

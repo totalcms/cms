@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Query\Service;
 
 use TotalCMS\Domain\Query\Data\QueryResult;
+use TotalCMS\Domain\Storage\Sqlite\InconsistentOrderException;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
@@ -39,7 +40,8 @@ final readonly class TableQuery
 	/**
 	 * One page of the matches, sorted, with the total: only the page is
 	 * read. Null when the order is PHP's to make: the sort is not one SQL
-	 * gives exactly, or the filter itself decides the order of ties.
+	 * gives exactly, the filter itself decides the order of ties, or the
+	 * sort is on text that PHP has no consistent order for.
 	 *
 	 * @param array<int,array<string,mixed>> $rules  CollectionSorter rules
 	 * @param int                            $limit  0 for every match
@@ -59,7 +61,13 @@ final readonly class TableQuery
 			$query = $query->limit($limit, $offset, $total);
 		}
 
-		$found = $this->tables->find($this->collection, $query);
+		try {
+			$found = $this->tables->find($this->collection, $query);
+		} catch (InconsistentOrderException) {
+			// Text that PHP has no consistent order for (numbers among words
+			// that look like numbers): the caller sorts all of it once.
+			return null;
+		}
 
 		return new QueryResult(
 			// Without a limit the offset still skips, as array_slice() does.

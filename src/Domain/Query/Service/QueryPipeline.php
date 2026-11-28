@@ -10,6 +10,7 @@ use TotalCMS\Domain\Collection\Utilities\SortRuleParser;
 use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
 use TotalCMS\Domain\Storage\Sqlite\Condition;
+use TotalCMS\Domain\Storage\Sqlite\InconsistentOrderException;
 use TotalCMS\Domain\Storage\Sqlite\RowMatchers;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\RowResult;
@@ -188,21 +189,14 @@ readonly class QueryPipeline
 		$rules = $sort !== '' ? SortRuleParser::parse($sort) : [];
 		$order = SortPushdown::plan($layout, $rules);
 
-		if ($order instanceof SortPushdown) {
-			// The total belongs to the matches, not to the sort or the page:
-			// kept under the other parameters, it spares every later page
-			// the count, the one part of a page that reads every row.
-			$matches = array_diff_key($params, ['sort' => true, 'limit' => true, 'offset' => true]);
-			$total   = $useCache ? $this->cacheManager->getApiResponse($cachePrefix . ':total', $matches) : null;
-			$found   = $find($order->apply($query)->limit($limit, $offset, is_int($total) ? $total : null));
-			$result  = new QueryResult($found->rows, $found->total, $limit, $offset);
+		$result = $order instanceof SortPushdown
+			? $this->pageInOrder($find, $order->apply($query)->limit($limit, $offset), $useCache ? $cachePrefix . ':total' : null, $params)
+			: null;
 
-			if ($useCache && !is_int($total)) {
-				$this->cacheManager->storeApiResponse($cachePrefix . ':total', $matches, $found->total);
-			}
-		} else {
+		if (!$result instanceof QueryResult) {
 			// An order SQL cannot give exactly (a shuffle, a nested or list
-			// property): only the matches are read, and PHP orders them.
+			// property, text PHP has no consistent order for): only the
+			// matches are read, and PHP orders them.
 			$items  = (new CollectionSorter($find($query)->rows))->sortByRules($rules);
 			$result = new QueryResult(array_slice($items, $offset, $limit), count($items), $limit, $offset);
 		}
@@ -212,6 +206,38 @@ readonly class QueryPipeline
 		}
 
 		return $result;
+	}
+
+	/**
+	 * One page, sorted by SQLite, or null when the sort is on text that PHP
+	 * has no consistent order for.
+	 *
+	 * The total belongs to the matches, not to the sort or the page: kept
+	 * under the other parameters, it spares every later page the count, the
+	 * one part of a page that reads every row.
+	 *
+	 * @param \Closure(RowQuery): RowResult $find
+	 * @param RowQuery                      $page     the query, with its order and its limit
+	 * @param string|null                   $totalKey where the total is kept; null for a query that is never cached
+	 * @param array<string,string>          $params
+	 */
+	private function pageInOrder(\Closure $find, RowQuery $page, ?string $totalKey, array $params): ?QueryResult
+	{
+		$matches = array_diff_key($params, ['sort' => true, 'limit' => true, 'offset' => true]);
+		$total   = $totalKey !== null ? $this->cacheManager->getApiResponse($totalKey, $matches) : null;
+		$limit   = (int)$page->limit;
+
+		try {
+			$found = $find($page->limit($limit, $page->offset, is_int($total) ? $total : null));
+		} catch (InconsistentOrderException) {
+			return null;
+		}
+
+		if ($totalKey !== null && !is_int($total)) {
+			$this->cacheManager->storeApiResponse($totalKey, $matches, $found->total);
+		}
+
+		return new QueryResult($found->rows, $found->total, $limit, $page->offset);
 	}
 
 	/**

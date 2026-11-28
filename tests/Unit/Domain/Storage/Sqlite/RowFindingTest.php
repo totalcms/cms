@@ -7,6 +7,7 @@ use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
 use TotalCMS\Domain\Storage\Sqlite\Condition;
 use TotalCMS\Domain\Storage\Sqlite\Connection;
+use TotalCMS\Domain\Storage\Sqlite\InconsistentOrderException;
 use TotalCMS\Domain\Storage\Sqlite\OrderProbe;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
@@ -209,13 +210,32 @@ describe('whether the index gives the same order', function (): void {
 		expect(($this->plain)(($this->column)('price', [1.0, 2.0]), 'price', false))->toBeTrue();
 	});
 
-	it('does for text compared as PHP compares it, unless two values could be numbers', function (): void {
+	it('does for text compared as PHP compares it, unless two values are numbers', function (): void {
 		expect(($this->plain)(($this->column)('title', ['pear', 'apple']), 'title', false, 'php'))->toBeTrue();
 		expect(($this->plain)(($this->column)('title', ['pear', '10']), 'title', false, 'php'))->toBeTrue();
+		// Titles that start with a number are not numbers.
+		expect(($this->plain)(($this->column)('title', ['10 tips', '5 ways', '2026 in review']), 'title', false, 'php'))->toBeTrue();
 		expect(($this->plain)(($this->column)('title', ['9', '10']), 'title', false, 'php'))->toBeFalse();
 		expect(($this->plain)(($this->column)('title', [' 9', '+10']), 'title', false, 'php'))->toBeFalse();
 		expect(($this->plain)(($this->column)('title', ['.5', "\t1"]), 'title', true, 'php'))->toBeFalse();
 	});
+
+	it('says how text is ordered: by bytes, as numbers, or in no order at all', function (array $titles, string $order): void {
+		$db = ($this->open)(($this->column)('title', $titles));
+
+		expect((new OrderProbe($db->connection(), $this->layout))->textOrder('title'))->toBe($order);
+	})->with([
+		'words'                          => [['pear', 'Apple', 'éclair'], OrderProbe::BYTES],
+		'one number among words'         => [['pear', '10', 'apple'], OrderProbe::BYTES],
+		'number-leading words'           => [['10 tips', '5 ways', '9a'], OrderProbe::BYTES],
+		'one number, number-like words'  => [['10', '10.1.1', '2.5.1', '21A'], OrderProbe::BYTES],
+		'numbers'                        => [['9', '10', '1e3', ' 7', '-2', '.5'], OrderProbe::NUMBERS],
+		'numbers and words'              => [['9', '10', 'pear', 'Apple'], OrderProbe::NUMBERS],
+		'numbers and number-like words'  => [['9', '10', '5x'], OrderProbe::NONE],
+		'versions'                       => [['1.0', '2.5', '10.1', '10.1.1'], OrderProbe::NONE],
+		'house numbers'                  => [['12', '12A', '7'], OrderProbe::NONE],
+		'numbers and a sign'             => [['12', '7', '-'], OrderProbe::NONE],
+	]);
 
 	it('never does for a natural order, or a column with no index', function (): void {
 		expect(($this->plain)(($this->column)('title', ['pear', 'apple']), 'title', false, 'natural'))->toBeFalse();
@@ -288,3 +308,33 @@ it('gives the same page whether it walks the index or sorts the matches', functi
 	// A known total of 12 is too few to walk for; 1,000 is plenty.
 	expect(array_column($db->find($query->limit(5, 3, total: $total))->rows, 'id'))->toBe(array_slice($all, 3, 5));
 })->with([12, 1000]);
+
+it('refuses to order text that PHP itself has no order for', function (): void {
+	// 5x < 9 and 9 < 10 as PHP compares them, and yet 10 < 5x. Any two sorts
+	// of such values may differ, so pages made one at a time would not add
+	// up to one list: the caller has to sort the whole of it once.
+	$db = ($this->open)(($this->column)('title', ['1.0', '2.5', '10.0', '10.1', '10.1.1', '2.5.1', '3.0', '9.4', '11.2', '12.0', '3.0.1', '9.4.2']));
+
+	expect(fn () => $db->find(RowQuery::all()->orderBy('title', compare: 'php', emptyLast: true)->limit(4)))->toThrow(InconsistentOrderException::class);
+	expect(fn () => $db->find(RowQuery::all()->orderBy('title', compare: 'php')))->toThrow(InconsistentOrderException::class);
+	expect(fn () => $db->find(RowQuery::all()->orderBy('date', true)->orderBy('title', compare: 'php')->limit(4)))->toThrow(InconsistentOrderException::class);
+
+	// By bytes, or naturally, it has an order.
+	expect($db->find(RowQuery::all()->orderBy('title')->limit(4))->rows)->toHaveCount(4);
+	expect(array_column($db->find(RowQuery::all()->orderBy('title', compare: 'natural')->limit(3))->rows, 'title'))->toBe(['1.0', '2.5', '2.5.1']);
+});
+
+it('pages through numbers kept as text without losing or repeating a row', function (bool $desc): void {
+	$titles = array_map(static fn (int $n): string => (string)(($n * 37) % 101), range(1, 60));
+	$db     = ($this->open)(($this->column)('title', $titles));
+	$query  = RowQuery::all()->orderBy('title', $desc, 'php', emptyLast: true);
+	$all    = array_column($db->find($query)->rows, 'id');
+	$php    = array_column((new CollectionSorter($db->listed()))->sortByRules([['property' => 'title', 'reverse' => $desc]]), 'id');
+
+	$paged = [];
+	foreach (range(0, 5) as $page) {
+		$paged = [...$paged, ...array_column($db->find($query->limit(10, $page * 10))->rows, 'id')];
+	}
+
+	expect($all)->toBe($php)->and($paged)->toBe($php);
+})->with(['ascending' => false, 'descending' => true]);

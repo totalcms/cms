@@ -41,14 +41,17 @@ final readonly class RowFinder
 	}
 
 	/**
-	 * @throws \InvalidArgumentException for a column the layout does not hold or may not filter or sort on
-	 * @throws \Throwable                what a PHP row test of the query threw
+	 * @throws \InvalidArgumentException   for a column the layout does not hold or may not filter or sort on
+	 * @throws InconsistentOrderException  for a sort of text that PHP has no consistent order for
+	 * @throws \Throwable                  what a PHP row test of the query threw
 	 */
 	public function find(RowQuery $query): RowResult
 	{
-		return $this->matchers->during($this->layout, $query->matchers, function (string $tests, array $handles) use ($query): RowResult {
+		$bytes = $this->sortsByBytes($query);
+
+		return $this->matchers->during($this->layout, $query->matchers, function (string $tests, array $handles) use ($query, $bytes): RowResult {
 			$select = sprintf('SELECT %s FROM %s', ($this->select)($query->whole), TableSync::TABLE);
-			$sorted = ' ORDER BY ' . $query->orderSql($this->layout);
+			$sorted = ' ORDER BY ' . $query->orderSql($this->layout, false, $bytes);
 
 			if ($query->limit === null) {
 				[$where, $values] = $this->where($query, $tests, $handles);
@@ -65,15 +68,44 @@ final readonly class RowFinder
 			// quick way to this page.
 			$total = $query->total ?? $this->count($query, $tests, $handles);
 			$walk  = OrderProbe::worthWalking($total, $query->limit, $query->offset)
-				&& (bool)($this->guard)(fn (): bool => $this->probe->isPlain($query->leadingOrder()));
+				&& (bool)($this->guard)(fn (): bool => $this->probe->isPlain($query->order[0] ?? null));
 
 			// With the sort left to its index, a test on a boolean must not
 			// tempt SQLite to that column's index instead.
 			[$where, $values] = $this->where($query, $tests, $handles, !$walk);
-			$order            = $walk ? ' ORDER BY ' . $query->orderSql($this->layout, true) : $sorted;
+			$order            = $walk ? ' ORDER BY ' . $query->orderSql($this->layout, true, $bytes) : $sorted;
 
 			return new RowResult($this->objects($select . $where . $order . ' LIMIT ? OFFSET ?', [...$values, $query->limit, $query->offset]), $total);
 		});
+	}
+
+	/**
+	 * The sorts of the query (by position) whose text, asked for in PHP's
+	 * order, is in that order by its bytes alone.
+	 *
+	 * @return list<int>
+	 *
+	 * @throws InconsistentOrderException when PHP has no consistent order for a sort's text: the caller sorts in PHP
+	 */
+	private function sortsByBytes(RowQuery $query): array
+	{
+		$bytes = [];
+
+		foreach ($query->order as $index => $order) {
+			if ($order['compare'] !== 'php') {
+				continue;
+			}
+
+			$found = ($this->guard)(fn (): string => $this->probe->textOrder($order['column']));
+			if ($found === OrderProbe::NONE) {
+				throw InconsistentOrderException::forColumn($order['column']);
+			}
+			if ($found === OrderProbe::BYTES) {
+				$bytes[] = $index;
+			}
+		}
+
+		return $bytes;
 	}
 
 	/**

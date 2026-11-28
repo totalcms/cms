@@ -2041,7 +2041,7 @@ function paritySchema(): array
 
 /**
  * Sixty objects, the same every run: titles with accents and an empty one,
- * a text property of numbers only, booleans, dates in the past and the
+ * a text property of numbers and number-like words, booleans, dates in the past and the
  * future with two UTC offsets and none at all, whole and decimal prices and
  * none, lists, and a card.
  *
@@ -2058,7 +2058,15 @@ function parityObjects(): array
 		$object = [
 			'id'       => 'p' . $n,
 			'title'    => $n % 13 === 0 ? '' : $titles[$n % count($titles)],
-			'code'     => $n % 11 === 0 ? '' : (string)(($n * 7) % 23),
+			// Numbers, and words that look like numbers (a version, a size):
+			// PHP has no consistent order for the mix, so no two sorts of it
+			// need agree, and each path has to sort it the same way once.
+			'code'     => match (true) {
+				$n % 11 === 0 => '',
+				$n % 8 === 3  => (($n * 7) % 23) . '.' . ($n % 4) . '.1',
+				$n % 8 === 5  => (($n * 7) % 23) . 'cm',
+				default       => (string)(($n * 7) % 23),
+			},
 			'category' => ['a', 'b', 'c'][$n % 3],
 			'tags'     => $tags[$n % count($tags)],
 			'notes'    => 'note ' . $n,

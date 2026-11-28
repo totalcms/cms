@@ -122,13 +122,16 @@ A filter that depends on today's date, such as `past`, `today`, `thisMonth` or `
 
 #### What a query reads
 
-Since 3.7 the filter, the sort and the page run in the collection's own table. A page of ten reads ten objects, and the total is counted once for a filter and kept for its other pages. Every filter operator and every sort gives the result it gave before.
+Since 3.7 the filter, the sort and the page run in the collection's own table. A page of ten reads the ten objects it shows, not the collection, and the total is counted once for a filter and kept for its other pages. Every filter operator and every sort gives the result it gave before.
 
-Three kinds of query still read more than their page, because the order of their results is worked out in PHP:
+A rule that SQLite cannot decide by itself (a `contains` on a list of tags, a regular expression) is still tested against every object, one at a time, but without loading them all first.
+
+Four kinds of query still read more than their page, because the order of their results is worked out in PHP:
 
 - **A `search`** reads the collection's whole listing, as it always has. It ranks its matches.
 - **A `shuffle`**, and a sort on a nested property (`seo.title`) or on a list, read every object that matches the filter, then order them.
 - **A filter rule with several values** (`value: ['news', 'events']`) reads every match too. Its matches come back grouped by value, in the order you listed the values.
+- **A sort on text that mixes numbers with words that look like numbers** (`10`, `9` and `10.1.1` or `12A`), such as version numbers or product codes, reads every match too. Add `:natural` to the sort (`'sku:asc:natural'`) to get a proper order for such values, and a query that reads only its page.
 
 A filter or a sort can only use the properties in the schema's [Listing Properties](docs/schemas/reference#index), as before. A rule on any other property matches nothing.
 

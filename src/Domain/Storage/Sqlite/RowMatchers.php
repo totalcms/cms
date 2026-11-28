@@ -8,7 +8,8 @@ namespace TotalCMS\Domain\Storage\Sqlite;
  * PHP that SQLite calls while it runs a query on one connection.
  *
  * One SQL function, `tcms_match`, asks a PHP closure whether a row matches,
- * and two collations order text as PHP does. So the filter and sort code the
+ * two small ones read a text as PHP reads it (a number, a date), and two
+ * collations order text as PHP does. So the filter and sort code the
  * rest of Total CMS already uses decides the answer, and SQLite still reads
  * only the rows of the page.
  *
@@ -18,6 +19,12 @@ namespace TotalCMS\Domain\Storage\Sqlite;
 final class RowMatchers
 {
 	public const string FUNCTION = 'tcms_match';
+
+	/** Whether a text is a number to PHP (is_numeric()). */
+	public const string IS_NUMERIC = 'tcms_numeric';
+
+	/** A text read as a moment, as strtotime() reads it: seconds since 1970, or NULL when it is no date. */
+	public const string TIME = 'tcms_time';
 
 	/** Text ordered as PHP's <=> orders two strings: numeric strings as numbers, anything else by bytes. */
 	public const string COLLATE_PHP = 'tcms_php';
@@ -41,6 +48,12 @@ final class RowMatchers
 	public function register(Connection $connection): void
 	{
 		$connection->createFunction(self::FUNCTION, $this->dispatch(...));
+		$connection->createFunction(self::IS_NUMERIC, static fn (mixed $text): int => is_string($text) && is_numeric($text) ? 1 : 0);
+		$connection->createFunction(self::TIME, static function (mixed $text): ?int {
+			$time = is_string($text) ? strtotime($text) : false;
+
+			return $time === false ? null : $time;
+		});
 		$connection->createCollation(self::COLLATE_PHP, static fn (string $a, string $b): int => $a <=> $b);
 		$connection->createCollation(self::COLLATE_NATURAL, strnatcasecmp(...));
 	}

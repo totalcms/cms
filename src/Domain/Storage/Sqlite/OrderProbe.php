@@ -18,6 +18,15 @@ namespace TotalCMS\Domain\Storage\Sqlite;
  */
 final readonly class OrderProbe
 {
+	/** Text in PHP's order is in the order of its bytes. */
+	public const string BYTES = 'bytes';
+
+	/** Text in PHP's order has numbers among it, compared as numbers. */
+	public const string NUMBERS = 'numbers';
+
+	/** PHP has no consistent order for the column's text. */
+	public const string NONE = 'none';
+
 	/**
 	 * A row reached through an index costs about this many rows read
 	 * straight through the table. Measured at 50,000 rows: nearer 3 when
@@ -48,7 +57,7 @@ final readonly class OrderProbe
 	/**
 	 * The sort may be written as the bare column, ascending or descending.
 	 *
-	 * @param array{column:string,desc:bool,compare:string,emptyLast:bool}|null $order the first sort of a query (RowQuery::leadingOrder())
+	 * @param array{column:string,desc:bool,compare:string,emptyLast:bool}|null $order the first sort of a query
 	 */
 	public function isPlain(?array $order): bool
 	{
@@ -63,7 +72,7 @@ final readonly class OrderProbe
 			return false;
 		}
 
-		if ($order['compare'] === 'php' && $this->hasTwoNumbers($column)) {
+		if ($order['compare'] === 'php' && $this->textOrder($column) !== self::BYTES) {
 			return false;
 		}
 
@@ -71,24 +80,44 @@ final readonly class OrderProbe
 	}
 
 	/**
+	 * How the column's text is ordered when PHP compares it.
+	 *
 	 * PHP compares two strings as numbers when both are numeric (`9` before
-	 * `10`), and byte by byte otherwise, which is the column's own order. A
-	 * numeric string starts with a digit, a sign, a point or white space
-	 * (a tab to a carriage return, or a space; then everything from a space
-	 * to `9`). So with fewer than two values that start that way, no two can
-	 * be numbers.
+	 * `10`), and byte by byte otherwise. So:
+	 *
+	 * - BYTES: fewer than two values are numbers. Every comparison is byte
+	 *   by byte, which is the column's own order.
+	 * - NUMBERS: two or more are numbers, and no other value could come
+	 *   between two numbers. The order is consistent; it takes PHP to give.
+	 * - NONE: numbers, and words that look like them (`9`, `10` and `5x`).
+	 *   5x is before 9 and 9 before 10 and 10 before 5x: there is no order,
+	 *   and no two sorts need agree.
+	 *
+	 * A number starts with a digit, a sign, a point or white space, so only
+	 * the values that start that way are looked at: one range of the
+	 * column's index, read until the answer is known.
+	 *
+	 * @return self::BYTES|self::NUMBERS|self::NONE
 	 */
-	private function hasTwoNumbers(string $column): bool
+	public function textOrder(string $column): string
 	{
-		$name = TableSync::column($this->layout->column($column));
+		$name  = TableSync::column($this->layout->column($column));
+		$range = sprintf("((%1\$s >= char(9) AND %1\$s < char(14)) OR (%1\$s >= ' ' AND %1\$s < ':'))", $name);
 
-		$found = $this->connection->value(sprintf(
-			"SELECT COUNT(*) FROM (SELECT 1 FROM %1\$s WHERE (%2\$s >= char(9) AND %2\$s < char(14)) OR (%2\$s >= ' ' AND %2\$s < ':') LIMIT 2)",
+		$numbers = (int)$this->connection->value(sprintf(
+			'SELECT COUNT(*) FROM (SELECT 1 FROM %s WHERE %s AND %s(%s) LIMIT 2)',
 			TableSync::TABLE,
+			$range,
+			RowMatchers::IS_NUMERIC,
 			$name,
 		));
+		if ($numbers < 2) {
+			return self::BYTES;
+		}
 
-		return (int)$found >= 2;
+		// A word that starts as a number does (`5x`, `10.1.1`, `-`) sorts
+		// among the numbers by its bytes, and breaks their order.
+		return $this->exists(sprintf('%s AND NOT %s(%s)', $range, RowMatchers::IS_NUMERIC, $name)) ? self::NONE : self::NUMBERS;
 	}
 
 	/**

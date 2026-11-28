@@ -27,7 +27,7 @@ final readonly class RowQuery
 	 */
 	private function __construct(
 		private array $conditions = [],
-		private array $order = [],
+		public array $order = [],
 		public ?int $limit = null,
 		public int $offset = 0,
 		public bool $whole = false,
@@ -123,16 +123,6 @@ final readonly class RowQuery
 	}
 
 	/**
-	 * The first sort of the query, or null when it has none.
-	 *
-	 * @return array{column:string,desc:bool,compare:string,emptyLast:bool}|null
-	 */
-	public function leadingOrder(): ?array
-	{
-		return $this->order[0] ?? null;
-	}
-
-	/**
 	 * Return every column of each row. The default is the listed columns.
 	 */
 	public function whole(): self
@@ -166,12 +156,15 @@ final readonly class RowQuery
 	 * The ORDER BY clause, without the keyword. Rows that compare equal come
 	 * in id order, so a page is always the same page.
 	 *
-	 * @param bool $plainLead write the first sort as the bare column: only when OrderProbe::isPlain() says
-	 *                        that gives the same order
+	 * @param bool      $plainLead write the first sort as the bare column: only when OrderProbe::isPlain() says
+	 *                             that gives the same order
+	 * @param list<int> $bytes     the sorts (by position) whose text, to be ordered as PHP compares it, is in
+	 *                             that order by its bytes alone (OrderProbe::textOrder()): no call into PHP
+	 *                             is needed to compare it
 	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold or may not sort on
 	 */
-	public function orderSql(TableLayout $layout, bool $plainLead = false): string
+	public function orderSql(TableLayout $layout, bool $plainLead = false, array $bytes = []): string
 	{
 		$parts = [];
 		$byId  = false;
@@ -203,7 +196,7 @@ final readonly class RowQuery
 				$value = $kind === ColumnKind::Text ? sprintf("NULLIF(%s, '')", $column) : $column;
 			}
 
-			$value .= match ($order['compare']) {
+			$value .= match (in_array($index, $bytes, true) ? 'native' : $order['compare']) {
 				'php'     => ' COLLATE ' . RowMatchers::COLLATE_PHP,
 				'natural' => ' COLLATE ' . RowMatchers::COLLATE_NATURAL,
 				default   => '',

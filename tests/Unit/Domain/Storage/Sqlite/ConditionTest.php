@@ -129,9 +129,7 @@ it('answers as the clock does for dates near the moment, whatever offset they ca
 	$expected = [];
 	foreach ($dates as $id => $date) {
 		$time = strtotime($date);
-		// SQLite reads years 0000 to 9999; a date beyond them is no date to it.
-		$known = $time !== false && strlen($date) === 25;
-		if ($known && match ($op) {
+		if ($time !== false && match ($op) {
 			'<'  => $time < $moment,
 			'<=' => $time <= $moment,
 			'>'  => $time > $moment,
@@ -147,4 +145,52 @@ it('answers as the clock does for dates near the moment, whatever offset they ca
 	exec('/bin/rm -rf ' . escapeshellarg($dir));
 
 	expect($found)->toBe($expected)->and(count($expected))->toBeGreaterThan(40);
+})->with(['<', '<=', '>', '>=']);
+
+it('reads text that is not a stored date exactly as the filter reads it', function (string $op): void {
+	// A property that was text and is now a date keeps its old values
+	// until each object is saved again. The filter reads them with
+	// strtotime(), and so must the query.
+	$moment = strtotime('2026-11-27T18:00:00+00:00');
+	$texts  = [
+		'no-t'       => '2026-11-27 10:00:00',
+		'words'      => 'March 1, 2024',
+		'slashes'    => '11/27/2026',
+		'25-letters' => 'see you later, alligator!',
+		'25-no-t'    => '2026-11-27 23:00:00+00:00',
+		't-in-place' => 'abcdefghijTklmnopqrstuvwx',
+		'zulu'       => '2026-11-27T17:59:59Z',
+		'fraction'   => '2026-11-27T18:00:00.500+00:00',
+		'bare-date'  => '2026-11-28',
+		'tomorrow'   => 'tomorrow',
+		'nonsense'   => 'not a date',
+		'blank'      => '',
+	];
+
+	$dir = tcmsTestTempDir('sqlite-condition-text');
+	mkdir($dir, 0755, true);
+	$db = new CollectionDatabase($dir . '/text.sqlite', $this->layout);
+	foreach ($texts as $id => $text) {
+		$db->upsert(['id' => $id, 'date' => $text]);
+	}
+
+	$expected = [];
+	foreach ($texts as $id => $text) {
+		$time = strtotime($text);
+		if ($time !== false && match ($op) {
+			'<'  => $time < $moment,
+			'<=' => $time <= $moment,
+			'>'  => $time > $moment,
+			'>=' => $time >= $moment,
+		}) {
+			$expected[] = $id;
+		}
+	}
+	sort($expected, SORT_STRING);
+
+	$found = array_column($db->find(RowQuery::all()->whereCondition(Condition::time('date', $op, $moment)))->rows, 'id');
+	$db->close();
+	exec('/bin/rm -rf ' . escapeshellarg($dir));
+
+	expect($found)->toBe($expected);
 })->with(['<', '<=', '>', '>=']);
