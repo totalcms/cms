@@ -96,8 +96,19 @@ final readonly class TableSync
 		// any number of times.
 		$columns = ['"id" TEXT PRIMARY KEY NOT NULL'];
 
-		foreach ($this->layout->columns as $property => $kind) {
-			$columns[] = Connection::quote($this->layout->column($property)) . ' ' . $kind->sqlType();
+		// The listed columns first. SQLite reads a row's columns in order, and
+		// a long value (a post's body) spills onto pages of its own: a listed
+		// column stored after it costs a listing those pages for every row.
+		// Measured on 10,000 posts: 364 ms with `updated` after `body`, 11 ms
+		// with it before.
+		$listed = array_values(array_filter(
+			$this->layout->listed,
+			fn (string $property): bool => isset($this->layout->columns[$property]),
+		));
+		$order = [...$listed, ...array_diff(array_keys($this->layout->columns), $listed)];
+
+		foreach ($order as $property) {
+			$columns[] = Connection::quote($this->layout->column($property)) . ' ' . $this->layout->columns[$property]->sqlType();
 		}
 
 		$connection->exec(sprintf('CREATE TABLE %s (%s)', $table, implode(', ', $columns)));

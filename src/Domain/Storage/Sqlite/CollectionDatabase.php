@@ -142,12 +142,26 @@ final class CollectionDatabase
 	 */
 	public function listed(): array
 	{
-		return $this->objects(sprintf(
-			'SELECT %s FROM %s ORDER BY %s',
-			$this->select($this->layout->listed),
-			TableSync::TABLE,
-			TableSync::column(TableLayout::ID),
-		));
+		// Read in the table's own order and sorted here. ORDER BY "id" makes
+		// SQLite walk the id index and fetch each row by itself: 89 ms for
+		// 50,000 posts, against 25 ms for reading the table straight through.
+		$rows = $this->objects(sprintf('SELECT %s FROM %s', $this->select($this->layout->listed), TableSync::TABLE));
+
+		// Usually in order already: a rebuild writes the rows by id. Then one
+		// pass says so and nothing is sorted.
+		$previous = null;
+		foreach ($rows as $row) {
+			if ($previous !== null && strcmp($previous, $row[TableLayout::ID]) > 0) {
+				// SORT_STRING compares bytes, as SQLite orders text.
+				$ids = array_column($rows, TableLayout::ID);
+				array_multisort($ids, SORT_ASC, SORT_STRING, $rows);
+
+				break;
+			}
+			$previous = $row[TableLayout::ID];
+		}
+
+		return $rows;
 	}
 
 	/**
@@ -334,6 +348,7 @@ final class CollectionDatabase
 		});
 
 		$this->rebuild = null;
+		$this->connection->releaseFreePages();
 
 		return $this->count();
 	}
@@ -414,14 +429,7 @@ final class CollectionDatabase
 	 */
 	private function objects(string $sql, array $values = []): array
 	{
-		$rows = $this->withColumns(fn (): array => $this->connection->rows($sql, $values));
-
-		// In place: a large listing is not held twice.
-		foreach ($rows as $index => $row) {
-			$rows[$index] = $this->layout->toObject($row);
-		}
-
-		return $rows;
+		return $this->layout->toObjects($this->withColumns(fn (): array => $this->connection->rows($sql, $values)));
 	}
 
 	/**

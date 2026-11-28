@@ -148,6 +148,19 @@ final class Connection
 		}
 	}
 
+	/**
+	 * Give the pages that hold nothing back to the disk. Nothing to do in a
+	 * database made before the setting above, and never worth failing for.
+	 */
+	public function releaseFreePages(): void
+	{
+		try {
+			$this->pdo()->exec('PRAGMA incremental_vacuum');
+		} catch (\PDOException) {
+			// The file stays as large as it was.
+		}
+	}
+
 	public function close(): void
 	{
 		$this->statements = [];
@@ -184,6 +197,10 @@ final class Connection
 
 		self::requireDriver();
 
+		// Asked before the file is opened: opening creates it.
+		clearstatcache(true, $this->path);
+		$isNew = !is_file($this->path) || filesize($this->path) === 0;
+
 		try {
 			$pdo = new Sqlite('sqlite:' . $this->path, null, null, [
 				\PDO::ATTR_TIMEOUT            => self::BUSY_TIMEOUT,
@@ -191,6 +208,15 @@ final class Connection
 				\PDO::ATTR_STRINGIFY_FETCHES  => false,
 				\PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
 			]);
+
+			// So the pages a rebuild frees (it fills a second table, then drops
+			// the first) can be given back to the disk afterwards. Only a
+			// database with no table yet takes the setting, so it comes first,
+			// and an existing database is not asked: it would have to wait for
+			// a lock to be told no.
+			if ($isNew) {
+				$pdo->exec('PRAGMA auto_vacuum = INCREMENTAL');
+			}
 
 			// WAL lets a reader go on reading while a rebuild writes. A mount
 			// that cannot do WAL answers with the journal mode it kept, and

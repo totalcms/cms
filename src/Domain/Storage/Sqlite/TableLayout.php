@@ -163,4 +163,89 @@ final readonly class TableLayout
 
 		return $object;
 	}
+
+	/**
+	 * Many rows of one query as objects: what toObject() gives for each,
+	 * worked out per column once and not per value. A listing of 10,000 rows
+	 * has 100,000 values, most of them text that is already what it should
+	 * be; asking each one its kind took as long as reading them from disk.
+	 *
+	 * @param list<array<string,mixed>> $rows rows with the same columns
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public function toObjects(array $rows): array
+	{
+		if ($rows === []) {
+			return [];
+		}
+
+		[$text, $bool, $number, $other, $unknown] = $this->columnsByKind(array_keys($rows[0]));
+
+		// In place: a large listing is not held twice. A value that already
+		// is what its kind reads it as (nearly all of them) is left alone;
+		// anything else goes through fromSql(), which decides.
+		foreach ($rows as $index => $row) {
+			foreach ($text as $column) {
+				if ($row[$column] !== null && !is_string($row[$column])) {
+					$row[$column] = (string)$row[$column];
+				}
+			}
+			foreach ($bool as $column) {
+				if ($row[$column] !== null) {
+					$row[$column] = (bool)$row[$column];
+				}
+			}
+			foreach ($number as $column) {
+				if ($row[$column] !== null && !is_int($row[$column]) && !is_float($row[$column])) {
+					$row[$column] = ColumnKind::Number->fromSql($row[$column]);
+				}
+			}
+			foreach ($other as $column => $kind) {
+				if ($row[$column] !== null) {
+					$row[$column] = $kind->fromSql($row[$column]);
+				}
+			}
+			foreach ($unknown as $column) {
+				unset($row[$column]);
+			}
+			$rows[$index] = $row;
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * The columns of a row, sorted by how their values are read.
+	 *
+	 * @param list<string> $columns
+	 *
+	 * @return array{list<string>, list<string>, list<string>, array<string,ColumnKind>, list<string>} text, bool, number, every other kind, and the columns the layout does not hold
+	 */
+	private function columnsByKind(array $columns): array
+	{
+		$text    = [];
+		$bool    = [];
+		$number  = [];
+		$other   = [];
+		$unknown = [];
+
+		foreach ($columns as $column) {
+			if (!$this->has($column)) {
+				$unknown[] = $column;
+
+				continue;
+			}
+
+			$kind = $this->kind($column);
+			match ($kind) {
+				ColumnKind::Text   => $text[]   = $column,
+				ColumnKind::Bool   => $bool[]   = $column,
+				ColumnKind::Number => $number[] = $column,
+				default            => $other[$column] = $kind,
+			};
+		}
+
+		return [$text, $bool, $number, $other, $unknown];
+	}
 }

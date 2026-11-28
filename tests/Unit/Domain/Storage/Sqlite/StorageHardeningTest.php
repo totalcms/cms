@@ -340,3 +340,67 @@ describe('a lookup', function (): void {
 		expect(array_column($this->db->find(RowQuery::all()->where('title', [null], 'in'))->rows, 'id'))->toBe(['b']);
 	});
 });
+
+describe('how the table is laid out on disk', function (): void {
+	it('stores the listed columns first, so a listing never reads through a long body to reach them', function (): void {
+		// `updated` is listed and comes after `body` in the schema. SQLite reads
+		// a row's columns in order, and a long body spills onto pages of its own.
+		$layout = new TableLayout(
+			['title' => ColumnKind::Text, 'body' => ColumnKind::Text, 'gallery' => ColumnKind::Json, 'updated' => ColumnKind::Text],
+			['id', 'title', 'updated'],
+			[],
+		);
+		$db = new CollectionDatabase($this->dir . '/order.sqlite', $layout);
+		$db->upsert(['id' => 'a', 'title' => 'T', 'body' => 'B', 'gallery' => [1], 'updated' => 'U']);
+
+		$physical = fn (): array => array_column((new PDO('sqlite:' . $this->dir . '/order.sqlite'))->query('PRAGMA table_info(objects)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+		expect($physical())->toBe(['id', 'title', 'updated', 'body', 'gallery']);
+
+		// The object still comes back in the schema's order, and a rebuild
+		// keeps the listed columns first.
+		expect($db->get('a'))->toBe(['id' => 'a', 'title' => 'T', 'body' => 'B', 'gallery' => [1], 'updated' => 'U']);
+		$db->beginRebuild();
+		$db->addToRebuild(['id' => 'a', 'title' => 'T', 'body' => 'B', 'gallery' => [1], 'updated' => 'U']);
+		$db->finishRebuild();
+		expect($physical())->toBe(['id', 'title', 'updated', 'body', 'gallery']);
+		$db->close();
+	});
+
+	it('lists rows by id, byte by byte, whatever order they were written in', function (): void {
+		foreach (['b', 'a', 'B', 'a-2', 'a10', 'a2', '10', '9'] as $id) {
+			$this->db->upsert(['id' => $id, 'title' => $id, 'body' => '']);
+		}
+		$this->db->upsert(['id' => 'a', 'title' => 'again', 'body' => '']);
+
+		expect(array_column($this->db->listed(), 'id'))->toBe(['10', '9', 'B', 'a', 'a-2', 'a10', 'a2', 'b']);
+		expect(array_column($this->db->listed(), 'id'))->toBe($this->db->ids());
+	});
+
+	it('gives back the space of the table a rebuild replaced', function (): void {
+		$fill = function (): void {
+			$this->db->beginRebuild();
+			for ($i = 0; $i < 400; $i++) {
+				$this->db->addToRebuild(['id' => "o{$i}", 'title' => 'T', 'body' => str_repeat('lorem ipsum ', 400)]);
+			}
+			$this->db->finishRebuild();
+		};
+		$fill();
+		$this->db->close();
+		clearstatcache();
+		$once = filesize($this->path);
+
+		$fill();
+		$fill();
+		$this->db->close();
+		$pdo  = new PDO('sqlite:' . $this->path);
+		$pdo->query('PRAGMA wal_checkpoint(TRUNCATE)')->fetchAll();
+		$free = (int)$pdo->query('PRAGMA freelist_count')->fetchColumn();
+		$all  = (int)$pdo->query('PRAGMA page_count')->fetchColumn();
+		$pdo  = null;
+		clearstatcache();
+
+		// Without it the file keeps a second table's worth of empty pages.
+		expect($free)->toBeLessThan((int)($all * 0.1));
+		expect(filesize($this->path))->toBeLessThan((int)($once * 1.3));
+	});
+});

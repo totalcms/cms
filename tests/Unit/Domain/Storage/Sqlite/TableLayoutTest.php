@@ -169,3 +169,16 @@ it('takes the kind of a card and a deck without reading their own schemas', func
 
 	expect($layout->kind('seo'))->toBe(ColumnKind::Json)->and($layout->kind('items'))->toBe(ColumnKind::Json);
 });
+
+it('reads many rows at once exactly as it reads them one by one', function (): void {
+	$layout = $this->factory->forSchema(layoutSchema());
+	$rows   = [
+		['id' => 'a', 'title' => 'One', 'draft' => 1, 'price' => 2, 'tags' => '["x","y"]', 'image' => '{"name":"a.jpg"}', 'unknown' => 'dropped'],
+		['id' => 'b', 'title' => null, 'draft' => 0, 'price' => 2.5, 'tags' => null, 'image' => 'not json', 'unknown' => null],
+		// What a column that changed kind can hold until its table is rebuilt.
+		['id' => 'c', 'title' => 7, 'draft' => '1', 'price' => '3', 'tags' => '[]', 'image' => null, 'unknown' => 1],
+	];
+
+	expect($layout->toObjects($rows))->toBe(array_map($layout->toObject(...), $rows));
+	expect($layout->toObjects([]))->toBe([]);
+});
