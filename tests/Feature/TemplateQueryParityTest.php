@@ -98,7 +98,7 @@ beforeEach(function (): void {
 
 	/** A TemplateQuery whose reader counts what is asked of it. */
 	$this->counted = function (): array {
-		$calls  = new ArrayObject(['fetchIndex' => 0, 'find' => 0]);
+		$calls  = new ArrayObject(['fetchIndex' => 0, 'find' => 0, 'totals' => []]);
 		$reader = new readonly class($this->c->get(IndexRepository::class), $this->c->get(IndexBuilder::class), $calls) extends IndexReader {
 			public function __construct(IndexRepository $storage, IndexBuilder $builder, private ArrayObject $calls)
 			{
@@ -115,6 +115,8 @@ beforeEach(function (): void {
 			public function find(string $collection, RowQuery $query): RowResult
 			{
 				++$this->calls['find'];
+				// What the query says it already knows of the total.
+				$this->calls['totals'] = [...$this->calls['totals'], $query->total];
 
 				return parent::find($collection, $query);
 			}
@@ -276,4 +278,33 @@ it('answers a repeat of the same page from the cache', function (): void {
 
 	expect($second->items)->toBe($first->items);
 	expect($calls['find'])->toBe(1);
+});
+
+it('counts the matches once for every page of the same filter', function (): void {
+	[$query, $calls] = ($this->counted)();
+	$options         = ['filter' => [['property' => 'draft', 'operator' => 'isfalse']], 'sort' => 'date:desc', 'limit' => 5];
+
+	$first  = $query->collection('parity', $options + ['page' => 1]);
+	$second = $query->collection('parity', $options + ['page' => 2]);
+	$other  = $query->collection('parity', ['sort' => 'title:asc'] + $options + ['page' => 3]);
+
+	expect($calls['totals'])->toBe([null, $first->total, $first->total]);
+	expect($second->total)->toBe($first->total)->and($other->total)->toBe($first->total);
+	expect(array_column($second->items, 'id'))->not->toBe(array_column($first->items, 'id'));
+
+	// Another filter is another count.
+	$query->collection('parity', ['filter' => [['property' => 'draft', 'operator' => 'istrue']], 'limit' => 5]);
+	expect($calls['totals'][3])->toBeNull();
+});
+
+it('counts again after a save', function (): void {
+	[$query, $calls] = ($this->counted)();
+	$options         = ['filter' => [['property' => 'category', 'operator' => 'equal', 'value' => 'a']], 'limit' => 5];
+
+	$before = $query->collection('parity', $options);
+	$this->saver->saveObject('parity', ['id' => 'fresh', 'title' => 'Aardvark', 'category' => 'a']);
+	$after = $query->collection('parity', $options + ['page' => 2]);
+
+	expect($calls['totals'])->toBe([null, null]);
+	expect($after->total)->toBe($before->total + 1);
 });

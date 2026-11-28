@@ -86,7 +86,7 @@ beforeEach(function (): void {
 
 	/** An IndexQueryService whose reader counts what is asked of it. */
 	$this->counted = function (): array {
-		$calls  = new ArrayObject(['fetchIndex' => 0, 'find' => 0]);
+		$calls  = new ArrayObject(['fetchIndex' => 0, 'find' => 0, 'totals' => []]);
 		$reader = new readonly class($this->c->get(IndexRepository::class), $this->c->get(IndexBuilder::class), $calls) extends IndexReader {
 			public function __construct(IndexRepository $storage, IndexBuilder $builder, private ArrayObject $calls)
 			{
@@ -103,6 +103,8 @@ beforeEach(function (): void {
 			public function find(string $collection, RowQuery $query): RowResult
 			{
 				++$this->calls['find'];
+				// What the query says it already knows of the total.
+				$this->calls['totals'] = [...$this->calls['totals'], $query->total];
 
 				return parent::find($collection, $query);
 			}
@@ -254,4 +256,22 @@ it('names many ids without a statement that old SQLite refuses', function (): vo
 	[$php, $sql] = ($this->both)(['ids' => $ids, 'limit' => '100']);
 
 	expect($sql->total)->toBe(60)->and($sql->items)->toBe($php->items);
+});
+
+it('counts the matches once for every page of the same query', function (): void {
+	[$service, $calls] = ($this->counted)();
+	$params            = ['include' => 'draft:false', 'sort' => 'date:desc', 'limit' => '5'];
+
+	$first  = $service->query('parity', $params, ReadScope::publishedOnly());
+	$second = $service->query('parity', $params + ['offset' => '5'], ReadScope::publishedOnly());
+	$other  = $service->query('parity', ['sort' => 'title:asc', 'offset' => '10'] + $params, ReadScope::publishedOnly());
+
+	expect($calls['totals'])->toBe([null, $first->total, $first->total]);
+	expect($second->total)->toBe($first->total)->and($other->total)->toBe($first->total);
+
+	// Another scope is another count, and so is a query that is never cached.
+	$service->query('parity', $params + ['offset' => '5']);
+	$service->query('parity', ['filter' => 'hello', 'limit' => '5']);
+	$service->query('parity', ['filter' => 'hello', 'limit' => '5', 'offset' => '5']);
+	expect(array_slice($calls['totals'], 3))->toBe([null, null, null]);
 });

@@ -187,8 +187,17 @@ readonly class QueryPipeline
 		$order = SortPushdown::plan($layout, $rules);
 
 		if ($order instanceof SortPushdown) {
-			$found  = $find($order->apply($query)->limit($limit, $offset));
-			$result = new QueryResult($found->rows, $found->total, $limit, $offset);
+			// The total belongs to the matches, not to the sort or the page:
+			// kept under the other parameters, it spares every later page
+			// the count, the one part of a page that reads every row.
+			$matches = array_diff_key($params, ['sort' => true, 'limit' => true, 'offset' => true]);
+			$total   = $useCache ? $this->cacheManager->getApiResponse($cachePrefix . ':total', $matches) : null;
+			$found   = $find($order->apply($query)->limit($limit, $offset, is_int($total) ? $total : null));
+			$result  = new QueryResult($found->rows, $found->total, $limit, $offset);
+
+			if ($useCache && !is_int($total)) {
+				$this->cacheManager->storeApiResponse($cachePrefix . ':total', $matches, $found->total);
+			}
 		} else {
 			// An order SQL cannot give exactly (a shuffle, a nested or list
 			// property): only the matches are read, and PHP orders them.

@@ -43,8 +43,11 @@ final readonly class TableQuery
 	 *
 	 * @param array<int,array<string,mixed>> $rules  CollectionSorter rules
 	 * @param int                            $limit  0 for every match
+	 * @param int|null                       $total  how many rows match the filter, when an earlier page of
+	 *                                               the same filter counted them: counting is the one part
+	 *                                               of a page that reads every row
 	 */
-	public function page(array $rules, int $limit, int $offset): ?QueryResult
+	public function page(array $rules, int $limit, int $offset, ?int $total = null): ?QueryResult
 	{
 		$order = $this->filters->reorders ? null : SortPushdown::plan($this->layout, $rules);
 		if (!$order instanceof SortPushdown) {
@@ -53,7 +56,7 @@ final readonly class TableQuery
 
 		$query = $order->apply($this->filters->apply(RowQuery::all()));
 		if ($limit > 0) {
-			$query = $query->limit($limit, $offset);
+			$query = $query->limit($limit, $offset, $total);
 		}
 
 		$found = $this->tables->find($this->collection, $query);

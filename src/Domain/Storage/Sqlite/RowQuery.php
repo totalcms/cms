@@ -23,6 +23,7 @@ final readonly class RowQuery
 	 * @param list<Condition>                                                       $conditions
 	 * @param list<array{column:string,desc:bool,compare:string,emptyLast:bool}>    $order
 	 * @param list<array{columns:list<string>,predicate:\Closure}>                  $matchers   row tests written in PHP (see matching())
+	 * @param int|null                                                              $total      how many rows match, when the caller knows (see limit())
 	 */
 	private function __construct(
 		private array $conditions = [],
@@ -31,6 +32,7 @@ final readonly class RowQuery
 		public int $offset = 0,
 		public bool $whole = false,
 		public array $matchers = [],
+		public ?int $total = null,
 	) {
 	}
 
@@ -49,7 +51,7 @@ final readonly class RowQuery
 
 	public function whereCondition(Condition $condition): self
 	{
-		return new self([...$this->conditions, $condition], $this->order, $this->limit, $this->offset, $this->whole, $this->matchers);
+		return new self([...$this->conditions, $condition], $this->order, $this->limit, $this->offset, $this->whole, $this->matchers, $this->total);
 	}
 
 	/**
@@ -78,6 +80,7 @@ final readonly class RowQuery
 			$this->offset,
 			$this->whole,
 			[...$this->matchers, ['columns' => $columns, 'predicate' => $predicate]],
+			$this->total,
 		);
 	}
 
@@ -103,12 +106,30 @@ final readonly class RowQuery
 			$this->offset,
 			$this->whole,
 			$this->matchers,
+			$this->total,
 		);
 	}
 
-	public function limit(int $limit, int $offset = 0): self
+	/**
+	 * @param int|null $total the number of rows that match, when the caller already knows it: a page of them
+	 *                        is then not counted again. For a caller that asked for another page of the same
+	 *                        matches before and kept the total: counting is the one part of a page that
+	 *                        reads every row. It is the caller's promise that the conditions and row tests
+	 *                        are the same and the table has not changed since
+	 */
+	public function limit(int $limit, int $offset = 0, ?int $total = null): self
 	{
-		return new self($this->conditions, $this->order, max(0, $limit), max(0, $offset), $this->whole, $this->matchers);
+		return new self($this->conditions, $this->order, max(0, $limit), max(0, $offset), $this->whole, $this->matchers, $total === null ? null : max(0, $total));
+	}
+
+	/**
+	 * The first sort of the query, or null when it has none.
+	 *
+	 * @return array{column:string,desc:bool,compare:string,emptyLast:bool}|null
+	 */
+	public function leadingOrder(): ?array
+	{
+		return $this->order[0] ?? null;
 	}
 
 	/**
@@ -116,7 +137,7 @@ final readonly class RowQuery
 	 */
 	public function whole(): self
 	{
-		return new self($this->conditions, $this->order, $this->limit, $this->offset, true, $this->matchers);
+		return new self($this->conditions, $this->order, $this->limit, $this->offset, true, $this->matchers, $this->total);
 	}
 
 	/**
@@ -127,13 +148,13 @@ final readonly class RowQuery
 	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold or may not filter on, or an unknown operator
 	 */
-	public function whereSql(TableLayout $layout): array
+	public function whereSql(TableLayout $layout, bool $indexBooleans = true): array
 	{
 		$parts  = [];
 		$values = [];
 
 		foreach ($this->conditions as $condition) {
-			[$part, $bound] = $condition->toSql($layout);
+			[$part, $bound] = $condition->toSql($layout, $indexBooleans);
 			$parts[]        = $part;
 			array_push($values, ...$bound);
 		}
@@ -145,20 +166,32 @@ final readonly class RowQuery
 	 * The ORDER BY clause, without the keyword. Rows that compare equal come
 	 * in id order, so a page is always the same page.
 	 *
+	 * @param bool $plainLead write the first sort as the bare column: only when OrderProbe::isPlain() says
+	 *                        that gives the same order
+	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold or may not sort on
 	 */
-	public function orderSql(TableLayout $layout): string
+	public function orderSql(TableLayout $layout, bool $plainLead = false): string
 	{
 		$parts = [];
 		$byId  = false;
 
-		foreach ($this->order as $order) {
+		foreach ($this->order as $index => $order) {
 			$kind   = self::usable($layout, $order['column'], 'sort');
 			$column = TableSync::column($layout->column($order['column']));
 			$value  = $column;
 
 			if ($order['compare'] !== 'native' && $kind !== ColumnKind::Text) {
 				throw new \InvalidArgumentException(sprintf('The property "%s" is not text: it has only its own order.', $order['column']));
+			}
+
+			if ($index === 0 && $plainLead) {
+				// The column's own order is the order asked for (OrderProbe
+				// has checked), and written this way its index can give it.
+				$parts[] = $column . ($order['desc'] ? ' DESC' : ' ASC');
+				$byId    = $order['column'] === TableLayout::ID;
+
+				continue;
 			}
 
 			if ($order['emptyLast']) {

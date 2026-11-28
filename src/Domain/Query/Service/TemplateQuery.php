@@ -117,7 +117,7 @@ readonly class TemplateQuery
 		if ($this->shuffles($rules)) {
 			$items = $this->cacheManager->getApiResponse($key . ':matches', $match);
 			if (!is_array($items)) {
-				$items = $table instanceof TableQuery ? $table->matches() : $this->match($load(), $search, $priority, $filter);
+				$items = $table?->matches() ?? $this->match($load(), $search, $priority, $filter);
 				$this->cacheManager->storeApiResponse($key . ':matches', $match, $items);
 			}
 
@@ -130,15 +130,40 @@ readonly class TemplateQuery
 			return $cached;
 		}
 
-		$result = $table?->page($rules, $limit, $offset);
+		$result = $this->tablePage($table, $key, $match, $rules, $limit, $offset);
 		if (!$result instanceof QueryResult) {
-			$items = $table instanceof TableQuery ? $table->matches() : $this->match($load(), $search, $priority, $filter);
-			if ($rules !== []) {
-				$items = array_values((new CollectionSorter($items))->sortByRules($rules));
-			}
-			$result = $this->result($items, $limit, $offset);
+			$items  = $table?->matches() ?? $this->match($load(), $search, $priority, $filter);
+			$result = $this->result($rules === [] ? $items : array_values((new CollectionSorter($items))->sortByRules($rules)), $limit, $offset);
 		}
 		$this->cacheManager->storeApiResponse($key, $params, $result);
+
+		return $result;
+	}
+
+	/**
+	 * One sorted page from the collection's table, or null when there is no
+	 * table to ask or the order is PHP's to make (see TableQuery::page()).
+	 *
+	 * The total belongs to the matches, not to the sort or the page, so it
+	 * is kept under the matches alone and every other page of them is spared
+	 * the count.
+	 *
+	 * @param array<string,mixed>            $match the filter, as it is part of the cache key
+	 * @param array<int,array<string,mixed>> $rules
+	 */
+	private function tablePage(?TableQuery $table, string $key, array $match, array $rules, int $limit, int $offset): ?QueryResult
+	{
+		if (!$table instanceof TableQuery) {
+			return null;
+		}
+
+		$total  = $this->cacheManager->getApiResponse($key . ':total', $match);
+		$total  = is_int($total) ? $total : null;
+		$result = $table->page($rules, $limit, $offset, $total);
+
+		if ($result instanceof QueryResult && $total === null) {
+			$this->cacheManager->storeApiResponse($key . ':total', $match, $result->total);
+		}
 
 		return $result;
 	}

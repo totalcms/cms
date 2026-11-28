@@ -100,17 +100,22 @@ final readonly class Condition
 	}
 
 	/**
+	 * @param bool $indexBooleans false writes a test on a boolean column so that SQLite cannot answer it from
+	 *                            that column's index. An index on two values finds half the table; SQLite takes
+	 *                            it all the same, and then sorts what it found, where walking the index of the
+	 *                            sort would have read one page of rows
+	 *
 	 * @return array{string, list<string|int|float|null>} the SQL and the values it binds
 	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold or may not filter on, or an unknown operator
 	 */
-	public function toSql(TableLayout $layout): array
+	public function toSql(TableLayout $layout, bool $indexBooleans = true): array
 	{
 		return match ($this->type) {
-			self::COMPARE => $this->compareSql($layout),
+			self::COMPARE => $this->compareSql($layout, $indexBooleans),
 			self::TIME    => $this->timeSql($layout),
-			self::ALL     => $this->allSql($layout),
-			self::NOT     => $this->notSql($layout),
+			self::ALL     => $this->allSql($layout, $indexBooleans),
+			self::NOT     => $this->notSql($layout, $indexBooleans),
 			default       => ['0', []],
 		};
 	}
@@ -118,10 +123,14 @@ final readonly class Condition
 	/**
 	 * @return array{string, list<string|int|float|null>}
 	 */
-	private function compareSql(TableLayout $layout): array
+	private function compareSql(TableLayout $layout, bool $indexBooleans): array
 	{
 		$kind   = self::usable($layout, $this->column);
 		$column = TableSync::column($layout->column($this->column));
+		if ($kind === ColumnKind::Bool && !$indexBooleans) {
+			// A unary plus changes nothing but that: the value is no longer "the column".
+			$column = '+' . $column;
+		}
 		$value  = $this->value;
 
 		if ($this->op === 'in') {
@@ -213,7 +222,7 @@ final readonly class Condition
 	/**
 	 * @return array{string, list<string|int|float|null>}
 	 */
-	private function allSql(TableLayout $layout): array
+	private function allSql(TableLayout $layout, bool $indexBooleans): array
 	{
 		if ($this->parts === []) {
 			return ['1', []];
@@ -223,7 +232,7 @@ final readonly class Condition
 		$values = [];
 
 		foreach ($this->parts as $part) {
-			[$partSql, $partValues] = $part->toSql($layout);
+			[$partSql, $partValues] = $part->toSql($layout, $indexBooleans);
 			$sql[]                  = $partSql;
 			array_push($values, ...$partValues);
 		}
@@ -234,10 +243,10 @@ final readonly class Condition
 	/**
 	 * @return array{string, list<string|int|float|null>}
 	 */
-	private function notSql(TableLayout $layout): array
+	private function notSql(TableLayout $layout, bool $indexBooleans): array
 	{
 		self::usable($layout, $this->column);
-		[$inner, $values] = $this->parts[0]->toSql($layout);
+		[$inner, $values] = $this->parts[0]->toSql($layout, $indexBooleans);
 
 		// COALESCE: an inner test that is NULL (an empty date) is a "no", and
 		// the negation of a "no" matches.

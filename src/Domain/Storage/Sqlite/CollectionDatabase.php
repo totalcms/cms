@@ -44,6 +44,8 @@ final class CollectionDatabase
 
 	private readonly RowMatchers $matchers;
 
+	private readonly RowFinder $finder;
+
 	private readonly TableSync $sync;
 
 	/**
@@ -79,6 +81,14 @@ final class CollectionDatabase
 				$this->sync->setMeta($connection, TableSync::DATA_MARK, '1');
 			}
 		}, $synchronous);
+
+		$this->finder = new RowFinder(
+			$this->connection,
+			$layout,
+			$this->matchers,
+			$this->withColumns(...),
+			fn (bool $whole): string => $this->select($whole ? $this->allColumns() : $this->layout->listed),
+		);
 	}
 
 	/**
@@ -197,37 +207,7 @@ final class CollectionDatabase
 	 */
 	public function find(RowQuery $query): RowResult
 	{
-		[$where, $values] = $query->whereSql($this->layout);
-
-		return $this->matchers->during($this->layout, $query->matchers, function (string $tests, array $handles) use ($query, $where, $values): RowResult {
-			// The plain conditions first: SQLite tests in the order written,
-			// and a row they turn away never costs a call into PHP.
-			$where  = implode(' AND ', array_filter([$where, $tests], static fn (string $part): bool => $part !== ''));
-			$where  = $where === '' ? '' : ' WHERE ' . $where;
-			$values = [...$values, ...$handles];
-
-			$sql = sprintf(
-				'SELECT %s FROM %s%s ORDER BY %s',
-				$this->select($query->whole ? $this->allColumns() : $this->layout->listed),
-				TableSync::TABLE,
-				$where,
-				$query->orderSql($this->layout),
-			);
-
-			$paged = $query->limit !== null;
-			$rows  = $this->objects(
-				$paged ? $sql . ' LIMIT ? OFFSET ?' : $sql,
-				$paged ? [...$values, $query->limit, $query->offset] : $values,
-			);
-
-			if (!$paged) {
-				return new RowResult($rows, count($rows));
-			}
-
-			$total = $this->withColumns(fn (): mixed => $this->connection->value(sprintf('SELECT COUNT(*) FROM %s%s', TableSync::TABLE, $where), $values));
-
-			return new RowResult($rows, is_numeric($total) ? (int)$total : 0);
-		});
+		return $this->finder->find($query);
 	}
 
 	/**
