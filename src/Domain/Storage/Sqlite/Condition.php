@@ -21,6 +21,9 @@ final readonly class Condition
 
 	private const array TIME_COMPARISONS = ['<', '<=', '>', '>='];
 
+	/** Seconds beyond which a date's text alone says which side of a moment it is on: 15 hours, more than any UTC offset. */
+	private const int SURE = 54000;
+
 	private const string COMPARE = 'compare';
 	private const string TIME    = 'time';
 	private const string ALL     = 'all';
@@ -172,11 +175,38 @@ final readonly class Condition
 			throw new \InvalidArgumentException(sprintf('The property "%s" is not text: it holds no date.', $this->column));
 		}
 
+		$column = TableSync::column($layout->column($this->column));
+		$moment = is_int($this->value) ? $this->value : 0;
+
 		// strftime reads the offset and answers in seconds since 1970, and
 		// answers NULL for text that is no date, which no comparison matches.
+		$exact = sprintf("CAST(strftime('%%s', %s) AS INTEGER) %s ?", $column, $this->op);
+
+		// It is also slow: 20 ms for 50,000 rows. Nearly every row can be
+		// decided from its text alone. A date's text is its wall-clock time,
+		// which is never more than 14 hours from its instant, so a date whose
+		// text is more than SURE seconds before the moment is before it and
+		// one more than SURE seconds after it is after it, whatever offset
+		// either carries. Only the rows in between are read as instants.
+		// (Only text of the usual 25 characters: a year past 9999 is longer,
+		// and would compare as text in the wrong place.)
+		$before = gmdate('Y-m-d\TH:i:s', $moment - self::SURE);
+		$after  = gmdate('Y-m-d\TH:i:s', $moment + self::SURE);
+		if (strlen($before) !== 19 || strlen($after) !== 19) {
+			return [$exact, [$moment]];
+		}
+
+		$earlier = in_array($this->op, ['<', '<='], true);
+
 		return [
-			sprintf("CAST(strftime('%%s', %s) AS INTEGER) %s ?", TableSync::column($layout->column($this->column)), $this->op),
-			[is_int($this->value) ? $this->value : 0],
+			sprintf(
+				'CASE WHEN length(%1$s) = 25 AND %1$s < ? THEN %2$d WHEN length(%1$s) = 25 AND %1$s >= ? THEN %3$d ELSE %4$s END',
+				$column,
+				$earlier ? 1 : 0,
+				$earlier ? 0 : 1,
+				$exact,
+			),
+			[$before, $after, $moment],
 		];
 	}
 

@@ -101,5 +101,50 @@ it('binds every value and writes none into the statement', function (): void {
 		Condition::time('date', '<', 5),
 	)->toSql($this->layout);
 
-	expect($sql)->not->toContain('OR 1=1')->and($values)->toBe(["x' OR 1=1 --", 5]);
+	expect($sql)->not->toContain('OR 1=1')->and($values[0])->toBe("x' OR 1=1 --")->and(end($values))->toBe(5);
+	expect(substr_count($sql, '?'))->toBe(count($values));
 });
+
+it('answers as the clock does for dates near the moment, whatever offset they carry', function (string $op): void {
+	// Dates within a day either side of the moment, written with every kind
+	// of offset: where the text of a date and its instant disagree most.
+	$moment  = 1795802400;
+	$offsets = ['-12:00', '-08:00', '-03:30', '+00:00', '+01:00', '+05:45', '+09:00', '+14:00'];
+	$dates   = ['far-past' => '1999-12-31T23:59:59+00:00', 'far-future' => '2999-01-01T00:00:00-08:00', 'year-10000' => '10000-01-01T00:00:00+00:00'];
+
+	foreach ([-90000, -54001, -54000, -50400, -43200, -3600, -1, 0, 1, 3600, 43200, 50400, 54000, 54001, 90000] as $shift) {
+		foreach ($offsets as $offset) {
+			$zone                          = new DateTimeZone($offset);
+			$dates[$shift . '@' . $offset] = (new DateTimeImmutable('@' . ($moment + $shift)))->setTimezone($zone)->format('c');
+		}
+	}
+
+	$dir = tcmsTestTempDir('sqlite-condition-clock');
+	mkdir($dir, 0755, true);
+	$db = new CollectionDatabase($dir . '/clock.sqlite', $this->layout);
+	foreach ($dates as $id => $date) {
+		$db->upsert(['id' => (string)$id, 'date' => $date]);
+	}
+
+	$expected = [];
+	foreach ($dates as $id => $date) {
+		$time = strtotime($date);
+		// SQLite reads years 0000 to 9999; a date beyond them is no date to it.
+		$known = $time !== false && strlen($date) === 25;
+		if ($known && match ($op) {
+			'<'  => $time < $moment,
+			'<=' => $time <= $moment,
+			'>'  => $time > $moment,
+			'>=' => $time >= $moment,
+		}) {
+			$expected[] = (string)$id;
+		}
+	}
+	sort($expected, SORT_STRING);
+
+	$found = array_column($db->find(RowQuery::all()->whereCondition(Condition::time('date', $op, $moment)))->rows, 'id');
+	$db->close();
+	exec('/bin/rm -rf ' . escapeshellarg($dir));
+
+	expect($found)->toBe($expected)->and(count($expected))->toBeGreaterThan(40);
+})->with(['<', '<=', '>', '>=']);
