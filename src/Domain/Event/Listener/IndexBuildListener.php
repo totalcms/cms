@@ -35,7 +35,9 @@ class IndexBuildListener
 	/**
 	 * A new property gets its column, and a changed index list its SQL
 	 * indexes, the next time the table is opened. Only a property whose kind
-	 * changed needs the table rebuilt, and syncLayout() rebuilds only then.
+	 * changed needs the table rebuilt, and schemaChanged() rebuilds only
+	 * then. It always drops the cached listing: the list of properties a
+	 * listing returns may have changed.
 	 *
 	 * @param array<string,mixed> $payload
 	 */
@@ -46,7 +48,7 @@ class IndexBuildListener
 
 		foreach ($collections as $collection) {
 			if ($collection->schema === $schemaId) {
-				$this->indexBuilder->syncLayout($collection->id);
+				$this->indexBuilder->schemaChanged($collection->id);
 			}
 		}
 	}

@@ -98,18 +98,23 @@ readonly class SchemaSaver
 		$schemaData['properties'] = self::expandPatternAliases($schemaData['properties']);
 		$schemaData['properties'] = self::propertyTypeToRef($schemaData['properties']);
 		$schemaData['properties'] = self::normalizeDefaultValues($schemaData['properties']);
-		$schemaData               = self::sanitizeRequiredAndIndex($schemaData, $this->getInheritedPropertyNames($schemaData));
+		$inheritedProperties      = $this->getInheritedPropertyNames($schemaData);
+		self::refuseCaseClash(array_map(strval(...), array_keys($schemaData['properties'])), $inheritedProperties);
+		$schemaData               = self::sanitizeRequiredAndIndex($schemaData, $inheritedProperties);
 		$schema                   = $this->factory->generateSchema($schemaData);
 
 		if ($schema->id === '') {
 			throw new \UnexpectedValueException('Schema ID is required: ' . json_encode($schemaData), 1);
 		}
 
-		// Ensure that the ID is required and indexed
+		// Ensure that the ID is required
 		if (!in_array('id', $schema->required)) {
 			$schema->required[] = 'id';
 		}
-		if (!in_array('id', $schema->index)) {
+		// The index list is what a listing returns. Empty means every
+		// property, and stays empty. A list that names properties always
+		// includes the id; a list of only `id` means only ids.
+		if ($schema->index !== [] && !in_array('id', $schema->index)) {
 			$schema->index[] = 'id';
 		}
 
@@ -130,6 +135,28 @@ readonly class SchemaSaver
 		$this->eventDispatcher->dispatch(CoreEvent::SCHEMA_SAVED, new SchemaEventPayload($schema->id));
 
 		return $schema;
+	}
+
+	/**
+	 * Refuse two properties that differ only by case. A collection's table
+	 * has a column per property, and SQLite column names ignore case: `Title`
+	 * and `title` would be one column holding two properties.
+	 *
+	 * @param list<string>  $own       this schema's property names
+	 * @param array<string> $inherited property names from inherited schemas
+	 *
+	 * @throws \UnexpectedValueException
+	 */
+	private static function refuseCaseClash(array $own, array $inherited): void
+	{
+		$seen = [];
+		foreach ([...array_values($inherited), ...$own] as $name) {
+			$key = strtolower((string)$name);
+			if (isset($seen[$key]) && $seen[$key] !== $name) {
+				throw new \UnexpectedValueException(sprintf("Properties '%s' and '%s' differ only by case. Rename one of them.", $seen[$key], $name), 1);
+			}
+			$seen[$key] = (string)$name;
+		}
 	}
 
 	/**
@@ -157,11 +184,12 @@ readonly class SchemaSaver
 			));
 		}
 
-		// Sanitize index array. Password properties come out too: the index is
-		// served by the public /index and query endpoints, so a hash must never
-		// land there. IndexBuilder skips them regardless — this keeps the saved
-		// schema from claiming an index entry that never exists. Inherited
-		// properties are known here only by name; IndexBuilder covers those.
+		// Sanitize index array. Password properties come out too: the list is
+		// what the public /index and query endpoints return, so a hash must
+		// never be in it. A listing leaves passwords out regardless (see
+		// TableLayoutFactory) — this keeps the saved schema from claiming an
+		// entry that is never returned. Inherited properties are known here
+		// only by name; the layout covers those.
 		if (isset($schemaData['index']) && is_array($schemaData['index'])) {
 			$passwords = array_keys(array_filter(
 				$schemaData['properties'],

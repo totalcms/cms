@@ -42,6 +42,7 @@ final class IndexBuildListenerTest extends TestCase
 	{
 		$this->indexBuilder->expects($this->never())->method('buildIndex');
 		$this->indexBuilder->expects($this->never())->method('syncLayout');
+		$this->indexBuilder->expects($this->never())->method('schemaChanged');
 
 		$this->dispatcher->dispatch('object.created', new ObjectEventPayload('posts', 'a'));
 		$this->dispatcher->dispatch('object.updated', new ObjectEventPayload('posts', 'a'));
@@ -67,14 +68,13 @@ final class IndexBuildListenerTest extends TestCase
 			->method('listAllCollections')
 			->willReturn([$collection1, $collection2, $collection3]);
 
-		// syncLayout(), not buildIndex(): a new property or a changed index
-		// list needs no rebuild, and syncLayout() rebuilds only for a property
-		// whose kind changed.
+		// schemaChanged(), not buildIndex(): a new property or a changed index
+		// list needs no rebuild; only a property whose kind changed does.
 		$synced = [];
 		$this->indexBuilder->expects($this->never())->method('buildIndex');
 		$this->indexBuilder
 			->expects($this->exactly(2))
-			->method('syncLayout')
+			->method('schemaChanged')
 			->willReturnCallback(function (string $collection) use (&$synced): void {
 				$synced[] = $collection;
 			});

@@ -71,10 +71,9 @@
 		},
 		"index": {
 			"$ref"     : "https://www.totalcms.co/schemas/properties/list.json",
-			"label"    : "Indexed Properties",
-			"help"     : "A list of properties to index. These will be accessible in a Collection's Index.",
+			"label"    : "Listing Properties",
+			"help"     : "The properties a listing of the collection returns. Leave it empty to return every property. For a large collection, list only what its listings show.",
 			"field"    : "list",
-			"minItems" : 1,
 			"settings" : {
 				"addChoices" : false
 			}
@@ -100,8 +99,7 @@
 		"$id",
 		"type",
 		"properties",
-		"required",
-		"index"
+		"required"
 	],
 	"index" : [
 		"id",

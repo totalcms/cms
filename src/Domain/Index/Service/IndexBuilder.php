@@ -155,6 +155,18 @@ class IndexBuilder
 	}
 
 	/**
+	 * A collection's schema was saved. The listing may now hold other
+	 * properties (the index list changed), so its cached copies go; the
+	 * table is rebuilt only if a property changed kind.
+	 */
+	public function schemaChanged(string $collection): void
+	{
+		$this->storage->forgetIndex($collection);
+		$this->syncLayout($collection);
+		$this->storage->forgetIndex($collection);
+	}
+
+	/**
 	 * Called holding the rebuild lock.
 	 */
 	private function rebuild(string $collection): void
