@@ -121,9 +121,9 @@ describe('to and from sqlite', function (): void {
 	});
 
 	it('keeps every object file when one row does not read back the same', function (): void {
-		// A file changed behind the table between the build and the check
-		// would do this. Here the row is changed instead, through a converter
-		// whose builder writes one row wrong.
+		// A row that differs is written again from its file, so this needs a
+		// row that differs and a table that cannot be written: a converter
+		// whose builder leaves both.
 		$c       = $this->app->getContainer();
 		$builder = new class($c->get(TotalCMS\Domain\Index\Service\IndexBuilder::class), $this->index) extends TotalCMS\Domain\Index\Service\IndexBuilder {
 			/** @phpstan-ignore constructor.missingParentCall */
@@ -136,6 +136,10 @@ describe('to and from sqlite', function (): void {
 				$built = $this->real->buildIndex($collection);
 				$row   = $this->index->database($collection)->get('two');
 				$this->index->database($collection)->upsert(['title' => 'Not what the file says'] + $row);
+				// And the row cannot be put right: the table takes no writes.
+				TotalCMS\Domain\Storage\Sqlite\CollectionDatabases::resetAll();
+				chmod(indexPath($collection), 0444);
+				array_map(unlink(...), glob(indexPath($collection) . '-*') ?: []);
 
 				return $built;
 			}
@@ -146,7 +150,8 @@ describe('to and from sqlite', function (): void {
 			$c->get(TotalCMS\Domain\Object\Repository\ObjectRepository::class),
 			$this->index,
 			$builder,
-			$c->get(TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck::class),
+			$c->get(TotalCMS\Domain\Collection\Service\CollectionFormatGuard::class),
+			$c->get(TotalCMS\Domain\Object\Repository\ObjectFiles::class),
 			new Psr\Log\NullLogger(),
 		);
 
@@ -210,7 +215,8 @@ describe('to and from sqlite', function (): void {
 			$c->get(TotalCMS\Domain\Object\Repository\ObjectRepository::class),
 			$this->index,
 			$c->get(TotalCMS\Domain\Index\Service\IndexBuilder::class),
-			new TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck('/nonexistent/folder'),
+			new TotalCMS\Domain\Collection\Service\CollectionFormatGuard(new TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck('/nonexistent/folder'), $this->index, $c->get(TotalCMS\Domain\Schema\Service\SchemaFetcher::class)),
+			$c->get(TotalCMS\Domain\Object\Repository\ObjectFiles::class),
 			new Psr\Log\NullLogger(),
 		);
 

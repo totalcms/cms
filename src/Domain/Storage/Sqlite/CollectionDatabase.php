@@ -63,7 +63,25 @@ final class CollectionDatabase
 		string $synchronous = Connection::SYNC_COPY,
 	) {
 		$this->sync       = new TableSync($layout);
-		$this->connection = new Connection($path, $this->sync->sync(...), $synchronous);
+		$this->connection = new Connection($path, function (Connection $connection) use ($synchronous): void {
+			$this->sync->sync($connection);
+
+			// A table that is its collection's data says so itself, so that
+			// nothing has to trust the collection's record to know it.
+			if ($synchronous === Connection::SYNC_DATA && $this->sync->meta($connection, TableSync::DATA_MARK) !== '1') {
+				$this->sync->setMeta($connection, TableSync::DATA_MARK, '1');
+			}
+		}, $synchronous);
+	}
+
+	/**
+	 * The connection, for what concerns the file and not the table: whether
+	 * another process wrote to it, a checkpoint, the mark that says the
+	 * table is its collection's data.
+	 */
+	public function connection(): Connection
+	{
+		return $this->connection;
 	}
 
 	public function layout(): TableLayout
@@ -356,16 +374,6 @@ final class CollectionDatabase
 	public function close(): void
 	{
 		$this->connection->close();
-	}
-
-	/**
-	 * @param bool|null $loaded null asks PHP whether pdo_sqlite is loaded
-	 *
-	 * @throws \RuntimeException naming the extension when it is missing
-	 */
-	public static function requireDriver(?bool $loaded = null): void
-	{
-		Connection::requireDriver($loaded);
 	}
 
 	private function flushRebuild(): void

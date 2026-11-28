@@ -56,7 +56,7 @@ final class ZipBuilder
 	/**
 	 * Add a directory's contents under `$zipPath`, leaving out `.cache` folders.
 	 *
-	 * @param (\Closure(string): bool)|null $keep given a file's name, false leaves it out
+	 * @param (\Closure(string): bool)|null $keep given a file's path below $realPath, false leaves it out
 	 */
 	public function addTree(string $realPath, string $zipPath, ?\Closure $keep = null): void
 	{
@@ -78,7 +78,7 @@ final class ZipBuilder
 			if (str_contains($relativePath, '.cache')) {
 				continue;
 			}
-			if ($keep instanceof \Closure && $file->isFile() && !$keep($file->getFilename())) {
+			if ($keep instanceof \Closure && $file->isFile() && !$keep($relativePath)) {
 				continue;
 			}
 

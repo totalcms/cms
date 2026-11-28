@@ -55,7 +55,13 @@ final readonly class FileLock
 			throw new \RuntimeException("Unable to create the directory for {$path}");
 		}
 
-		$handle = fopen($lockPath, 'c');
+		// A lock file another user made (root, running `tcms` or cron) can be
+		// read but not written. Reading is enough: the lock is on the file,
+		// not in it. Without this every save in the collection failed.
+		$handle = @fopen($lockPath, 'c');
+		if ($handle === false) {
+			$handle = @fopen($lockPath, 'r');
+		}
 		if ($handle === false) {
 			throw new \RuntimeException("Unable to open the lock file for {$path}");
 		}

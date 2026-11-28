@@ -239,5 +239,5 @@ it('opens a collection with the layout of its schema as it is now', function ():
 });
 
 it('names the missing extension when PHP has no pdo_sqlite', function (): void {
-	CollectionDatabase::requireDriver(false);
+	TotalCMS\Domain\Storage\Sqlite\Connection::requireDriver(false);
 })->throws(RuntimeException::class, 'pdo_sqlite');

@@ -70,6 +70,7 @@ use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionEditionService;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionFormatConverter;
+use TotalCMS\Domain\Collection\Service\CollectionFormatGuard;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Access\AccessGrantService;
@@ -222,6 +223,7 @@ use TotalCMS\Domain\OAuth\Service\OAuthClientPruner;
 use TotalCMS\Domain\OAuth\Service\OAuthScopeRegistry;
 use TotalCMS\Domain\OAuth\Service\OAuthServerFactory;
 use TotalCMS\Domain\OAuth\Service\OAuthTtl;
+use TotalCMS\Domain\Object\Repository\ObjectFiles;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
 use TotalCMS\Domain\Object\Service\ObjectFactory;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -540,7 +542,8 @@ return [
 		$container->get(ObjectRepository::class),
 		$container->get(IndexRepository::class),
 		$container->get(IndexBuilder::class),
-		$container->get(SqliteSupportCheck::class),
+		$container->get(CollectionFormatGuard::class),
+		$container->get(ObjectFiles::class),
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::App),
 	),
 

@@ -277,7 +277,7 @@ The two modes are per-item, not per-push. A push that seeds objects *and* carrie
 Sync does not care how a collection stores its objects. An object travels as JSON whether its collection is JSON, markdown or [SQLite](docs/collections/storage-format#the-sqlite-format), and the receiving site saves it in its own collection's format.
 
 - **An existing collection keeps its format.** A push or pull updates a collection's settings but never its storage format. The two sites can differ: orders in SQLite on production and in JSON files locally is fine. To change a format, run `tcms collection:convert` on that site.
-- **A new collection is created in the sender's format.** If that is SQLite, the receiving site first checks that its data folder can hold a database, and refuses the collection if it cannot.
+- **A new collection arrives as JSON.** Sync does not send a collection's storage format. A collection the receiving site does not have yet is created there as JSON files, whatever it is on the sender. To make it SQLite, run `tcms collection:convert` on that site afterwards.
 - **Nothing copies a database file.** Sync never sends `.collection.sqlite`. A SQLite collection's objects move only when you name them with `--objects`, like any other collection's. A store's record collections (`orders`, `transactions`, `carts`, `subscriptions`) are written only by the store, so they cannot be seeded.
 
 ## Overwrite Behavior

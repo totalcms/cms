@@ -421,10 +421,14 @@ tcms collection:convert orders --to=sqlite
 Converting to `sqlite` removes no object file until every object is known to be in the collection's table:
 
 - It first checks that the data folder can hold a database, and stops if it cannot.
-- It rebuilds the table from the files and compares every row with its file.
-- If one file cannot be read (`"read"`) or one row differs from its file (`"verify"`), the collection is left as it was and the command exits `1`. `--json` lists these under `failed`.
+- It refuses a schema with two properties that differ only by case.
+- It rebuilds the table from the files and compares every row with its file, writing a row again from its file when it differs.
+- If one file cannot be read (`"read"`) or one row cannot hold what its file says (`"verify"`), the collection is left as it was and the command exits `1`. `--json` lists these under `failed`.
+- If objects were added or removed while it ran, it converts nothing and says so.
 
-Converting from `sqlite` writes each row as an object file. If one cannot be written (`"write"`), the files written so far are removed and the collection stays `sqlite`.
+Converting from `sqlite` writes each row as an object file while the collection is still `sqlite`, and changes the format last. If one cannot be written (`"write"`), the files written so far are removed and the collection stays `sqlite`. If the collection is written to during the conversion, the files are written again, up to three times, and then the command stops without converting.
+
+Run either while nothing is writing to the collection. A conversion stopped halfway leaves the collection as it was; run it again.
 
 ---
 
@@ -1012,7 +1016,7 @@ tcms backup:restore blog my-post --latest --force
 
 ### `repair:index`
 
-Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files — for example after an object's flat file was added, edited or removed out-of-band. It also replaces a table that is damaged. A save through Total CMS writes its own row and never needs it. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files: there the command rebuilds the table from its own rows, and it never deletes the database. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)
+Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files — for example after an object's flat file was added, edited or removed out-of-band. It also replaces a table that is damaged. A save through Total CMS writes its own row and never needs it. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files: there the command leaves a sound table alone, rebuilds one that needs it from its own rows, and never deletes the database. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)
 
 ```bash
 tcms repair:index blog

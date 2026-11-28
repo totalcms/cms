@@ -40,8 +40,11 @@ readonly class CollectionZipper
 		// The collection's table and the lock files stay behind. The table
 		// is a binary copy of the object files (rebuilt wherever they go),
 		// and a database copied while it is open is not a whole database.
+		// Only in the collection's own folder: an uploaded `composer.lock`
+		// further down is somebody's file.
 		$zip = ZipBuilder::temp('collection-' . $collection);
-		$zip->addTree($collectionPath, $collection, static fn (string $name): bool => !str_starts_with($name, CollectionDatabases::FILE) && !str_ends_with($name, '.lock'));
+		$zip->addTree($collectionPath, $collection, static fn (string $path): bool => str_contains($path, DIRECTORY_SEPARATOR)
+			|| (!str_starts_with($path, CollectionDatabases::FILE) && !str_ends_with($path, '.lock')));
 
 		// A sqlite collection has no object files: its objects go in as the
 		// JSON files they would be, so the zip reads the same either way.

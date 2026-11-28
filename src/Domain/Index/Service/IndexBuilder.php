@@ -122,6 +122,15 @@ class IndexBuilder
 			return new IndexData();
 		}
 
+		// A table that is the data has nothing to be rebuilt from but itself.
+		// Copying a sound one changes nothing for the better, holds every
+		// save for as long as it takes, and drops whatever the schema does
+		// not name at that moment: with a parent schema unreadable for a
+		// minute during a deploy, that was every inherited property.
+		if ($this->storage->holdsData($collection) && $this->storage->isBuilt($collection)) {
+			return $this->afterBuild($collection);
+		}
+
 		$this->storage->withRebuildLock($collection, function () use ($collection): void {
 			$this->rebuild($collection);
 		});

@@ -26,6 +26,9 @@ final class CollectionDatabases
 	/** @var array<string,CollectionDatabase> */
 	private array $open = [];
 
+	/** @var array<string,bool> what marksData() read, until the database is closed */
+	private array $marked = [];
+
 	/**
 	 * @param \Closure(string): TableLayout $layoutFor the layout of a collection's schema as it is now.
 	 *                                                 A closure, not the factory: the factory reads
@@ -48,10 +51,48 @@ final class CollectionDatabases
 	 * The collection's table is its data: a sqlite collection. Its database
 	 * is never deleted, and its rows are written to disk before a save
 	 * returns.
+	 *
+	 * True when the collection says so, and also when the database itself
+	 * does (see marksData()). The collection's record is one small file that
+	 * can be deleted, restored from an old backup or held stale by a
+	 * long-running worker, and none of that may turn a collection's only
+	 * copy of its objects into something to throw away.
 	 */
 	public function holdsData(string $collection): bool
 	{
-		return ($this->holdsData)($collection);
+		return ($this->holdsData)($collection) || $this->marksData($collection);
+	}
+
+	/**
+	 * The database is marked as holding its collection's objects. The mark
+	 * is written the first time a sqlite collection's database is opened,
+	 * and removed when the collection is converted to files.
+	 *
+	 * Read on a connection of its own, without a layout, like tableIds().
+	 * A database that cannot be read is not marked: a damaged copy must
+	 * still be replaceable.
+	 */
+	public function marksData(string $collection): bool
+	{
+		if (isset($this->marked[$collection])) {
+			return $this->marked[$collection];
+		}
+		if (!$this->exists($collection)) {
+			return false;
+		}
+
+		$connection = new Connection($this->path($collection), static function (): void {
+		});
+
+		try {
+			$hasMeta = $connection->value("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'") !== null;
+
+			return $this->marked[$collection] = $hasMeta && $connection->value(sprintf("SELECT value FROM meta WHERE key = '%s'", TableSync::DATA_MARK)) === '1';
+		} catch (\Throwable) {
+			return false;
+		} finally {
+			$connection->close();
+		}
 	}
 
 	/**
@@ -85,7 +126,8 @@ final class CollectionDatabases
 		return $this->open[$collection] = new CollectionDatabase(
 			$this->path($collection),
 			$layout,
-			$this->holdsData($collection) ? Connection::SYNC_DATA : Connection::SYNC_COPY,
+			// What the collection says, not the mark: this is what writes it.
+			($this->holdsData)($collection) ? Connection::SYNC_DATA : Connection::SYNC_COPY,
 		);
 	}
 
@@ -155,16 +197,25 @@ final class CollectionDatabases
 			$this->open[$collection]->close();
 			unset($this->open[$collection]);
 		}
+		unset($this->marked[$collection]);
 	}
 
 	/**
 	 * Delete the collection's database, with its journal, WAL and
 	 * shared-memory files. Only ever right for a copy of object files: the caller knows
 	 * the collection is not a sqlite collection.
+	 *
+	 * @throws \RuntimeException for a database marked as holding its collection's objects
 	 */
 	public function destroy(string $collection): void
 	{
 		$this->forget($collection);
+
+		// The last line of defence. Every caller asks holdsData() first.
+		if ($this->marksData($collection)) {
+			throw new \RuntimeException(sprintf("The database of '%s' holds the collection's objects and is never deleted as a copy.", $collection));
+		}
+		unset($this->marked[$collection]);
 
 		// The journal files first: a journal left beside a new database is
 		// read as that database's own.
@@ -192,7 +243,8 @@ final class CollectionDatabases
 			foreach ($registry->open as $database) {
 				$database->close();
 			}
-			$registry->open = [];
+			$registry->open   = [];
+			$registry->marked = [];
 			$live[]         = $reference;
 		}
 

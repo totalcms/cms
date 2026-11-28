@@ -19,6 +19,7 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
+use TotalCMS\Domain\Collection\Service\CollectionFormatGuard;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
@@ -247,6 +248,9 @@ it('keeps every row when a rebuild meets one it cannot read, and reports its id'
 	// is fine, so break it another way: an id the schema's slug rule changes.
 	$pdo = new PDO('sqlite:' . indexPath('records'));
 	$pdo->exec("INSERT INTO objects (\"id\", \"title\") VALUES ('Odd Id', 'kept')");
+	// And a table that needs its rebuild, as after a property changed kind:
+	// a sound one is left alone.
+	$pdo->exec("UPDATE meta SET value = '0' WHERE key = 'built'");
 	$pdo = null;
 	CollectionDatabases::resetAll();
 
@@ -315,6 +319,7 @@ describe('choosing the format', function (): void {
 
 	it('refuses to create one when the data folder cannot hold a database, naming the reason', function (): void {
 		$this->c->set(SqliteSupportCheck::class, new SqliteSupportCheck('/nonexistent/folder'));
+		$this->c->set(CollectionFormatGuard::class, $this->c->make(CollectionFormatGuard::class));
 		$saver = $this->c->make(CollectionSaver::class);
 
 		expect(fn () => $saver->saveCollection(['id' => 'norecords', 'schema' => 'record', 'name' => 'No', 'format' => 'sqlite']))
@@ -327,6 +332,7 @@ describe('choosing the format', function (): void {
 
 	it('answers 400 from the API when the check fails', function (): void {
 		$this->c->set(SqliteSupportCheck::class, new SqliteSupportCheck('/nonexistent/folder'));
+		$this->c->set(CollectionFormatGuard::class, $this->c->make(CollectionFormatGuard::class));
 		$this->c->set(CollectionSaver::class, $this->c->make(CollectionSaver::class));
 
 		$response = postJson('/api/collections', ['id' => 'norecords', 'schema' => 'record', 'name' => 'No', 'format' => 'sqlite']);

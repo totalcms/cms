@@ -122,7 +122,9 @@ A JSON collection can always be rebuilt from its files. A SQLite collection has 
 - **A damaged database is reported, never repaired by itself.** In a JSON or markdown collection a damaged table is deleted and rebuilt from the files. A SQLite collection has no files to rebuild from, so Total CMS reports the damage and leaves the file alone. Restore it from a backup.
 - **Do not delete `.collection.sqlite`.** In a SQLite collection that file is the objects.
 - **Run `tcms` as the web server's user.** A database created or last written by another user (`root`, a deploy user) may not be writable by the web server. In a JSON or markdown collection Total CMS replaces a table it cannot write. In a SQLite collection it cannot, so a save fails with an error until the file's owner is fixed.
-- **`tcms repair:index` does not read files for it.** It rebuilds the table from its own rows, which is only needed after a schema change, and Total CMS does that itself.
+- **`tcms repair:index` leaves a sound one alone.** There are no files to rebuild it from. Its table is only rebuilt, from its own rows, when a property changed kind, and Total CMS does that itself.
+- **The database knows it is the objects.** It carries a mark of its own, so deleting the collection and creating it again does not turn its objects into a copy to be thrown away. Created again as SQLite, the collection has its objects back. Total CMS refuses to create a JSON or markdown collection over such a database.
+- **The schema cannot have two properties that differ only by case** (`name` and `Name`). An older version allowed that. Rename one before you create or convert the collection.
 
 ### Backing it up
 
@@ -145,14 +147,20 @@ tcms collection:convert orders --to=json
 
 1. The data folder check runs. If it fails, the command stops.
 2. The table is rebuilt from the object files.
-3. Every row is read back and compared with its file.
-4. Only when every row matches does the collection become SQLite, and only then are the object files removed.
+3. Every row is compared with its file. A row that differs is written again from the file and read back.
+4. Only when every row holds what its file says, and the collection has the same objects it had at step 2, does the collection become SQLite. Only then are the object files removed.
 
-One file that cannot be read, or one row that differs from its file, and the collection is left exactly as it was: still JSON or markdown, with every file in place. The command exits non-zero and names the object. In `--json` output `failed` maps the id to `"read"` (the file could not be read) or `"verify"` (the row did not match the file).
+One file that cannot be read, or one row that cannot hold what its file says, and the collection is left exactly as it was: still JSON or markdown, with every file in place. The command exits non-zero and names the object. In `--json` output `failed` maps the id to `"read"` (the file could not be read) or `"verify"` (the row did not match the file).
 
-**Out of SQLite**, each row is written as an object file. If any object cannot be written, the files written so far are removed and the collection stays SQLite. Its rows were never touched, so nothing is lost. On success the rows stay, as the table every JSON and markdown collection has.
+**Out of SQLite**, every row is written as an object file while the collection is still SQLite. The rows are only read, never saved again. The collection takes its new format last, and only if nothing else wrote to it meanwhile; otherwise the files are written again, up to three times. If an object cannot be written (`"write"`), the files written so far are removed and the collection stays SQLite. On success the rows stay, as the table every JSON and markdown collection has.
 
-Uploaded files and external code fields are not touched in either direction. As with any conversion, run it in a quiet window.
+Only what the schema describes is converted: a key in a hand-edited object file that is not one of the schema's properties has no column to go to, and is not carried into SQLite.
+
+A conversion that is stopped halfway, in either direction, leaves the collection as it was. Run the same command again.
+
+**Run it while nothing is writing to the collection** (maintenance mode, or a quiet hour). If objects are added or removed during a conversion into SQLite, or the collection is written to during every attempt out of it, the command stops with "changed while it was being converted" and converts nothing.
+
+Uploaded files and external code fields are not touched in either direction.
 
 ## A documentation site
 

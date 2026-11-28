@@ -102,6 +102,37 @@ final class TableLayoutFactory
 	}
 
 	/**
+	 * The property names that differ only by case from one before them, or
+	 * from `id`. Empty for every schema saved by this version.
+	 *
+	 * @param array<int|string> $names property names, in the schema's order
+	 *
+	 * @return list<string>
+	 */
+	public static function caseClashes(array $names): array
+	{
+		$taken   = [strtolower(TableLayout::ID) => true];
+		$clashes = [];
+
+		foreach ($names as $name) {
+			$name = (string)$name;
+			if ($name === TableLayout::ID) {
+				continue;
+			}
+
+			$key = strtolower($name);
+			if (isset($taken[$key])) {
+				$clashes[] = $name;
+
+				continue;
+			}
+			$taken[$key] = true;
+		}
+
+		return $clashes;
+	}
+
+	/**
 	 * SQLite column names ignore case, so `Title` and `title` would be one
 	 * column holding two properties. A new schema cannot be saved that way
 	 * (SchemaSaver refuses it), but an older version allowed it, and a site
@@ -115,17 +146,10 @@ final class TableLayoutFactory
 	 */
 	private function renamedColumns(array $names): array
 	{
+		$clashes = self::caseClashes($names);
 		$taken   = [strtolower(TableLayout::ID) => true];
-		$clashes = [];
-
-		foreach ($names as $name) {
-			$key = strtolower($name);
-			if (isset($taken[$key])) {
-				$clashes[] = $name;
-
-				continue;
-			}
-			$taken[$key] = true;
+		foreach (array_diff($names, $clashes) as $name) {
+			$taken[strtolower($name)] = true;
 		}
 
 		$renamed = [];

@@ -31,6 +31,9 @@ final readonly class TableSync
 
 	private const string INDEX_PREFIX = 'idx_';
 
+	/** The `meta` key that says the table is its collection's data, not a copy of files. */
+	public const string DATA_MARK = 'data';
+
 	public function __construct(private TableLayout $layout)
 	{
 	}
@@ -186,6 +189,7 @@ final readonly class TableSync
 	{
 		$connection->run('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [$key, $value]);
 	}
+
 
 	public function clearMeta(Connection $connection, string $key): void
 	{

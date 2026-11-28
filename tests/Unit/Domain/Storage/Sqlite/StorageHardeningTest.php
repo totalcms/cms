@@ -404,3 +404,16 @@ describe('how the table is laid out on disk', function (): void {
 		expect(filesize($this->path))->toBeLessThan((int)($once * 1.3));
 	});
 });
+
+it('knows when another connection has changed the database, and not when it changed it itself', function (): void {
+	$this->db->upsert(['id' => 'a', 'title' => 'A', 'body' => '']);
+	$version = $this->db->connection()->dataVersion();
+
+	$this->db->upsert(['id' => 'b', 'title' => 'B', 'body' => '']);
+	expect($this->db->connection()->dataVersion())->toBe($version);
+
+	$other = new CollectionDatabase($this->path, $this->db->layout());
+	$other->upsert(['id' => 'c', 'title' => 'C', 'body' => '']);
+	$other->close();
+	expect($this->db->connection()->dataVersion())->not->toBe($version);
+});

@@ -15,6 +15,8 @@ use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
  * statements, and turns SQLite's "this is not a database" into
  * CorruptedStorageFileException, the type callers already handle for a
  * damaged JSON file.
+ *
+ * @SuppressWarnings("PHPMD.TooManyPublicMethods") Three of them are one PRAGMA each (dataVersion, checkpoint, releaseFreePages), named so that no caller holds SQL of its own.
  */
 final class Connection
 {
@@ -159,6 +161,26 @@ final class Connection
 		} catch (\PDOException) {
 			// The file stays as large as it was.
 		}
+	}
+
+	/**
+	 * A number that changes when another connection changes the database,
+	 * and not when this one does. Two equal readings mean nobody else wrote
+	 * in between.
+	 */
+	public function dataVersion(): int
+	{
+		return (int)$this->value('PRAGMA data_version');
+	}
+
+	/**
+	 * Move everything committed so far from the write-ahead log into the
+	 * database file, and wait for the disk. Before something that cannot be
+	 * undone is done on the strength of those commits.
+	 */
+	public function checkpoint(): void
+	{
+		$this->rows('PRAGMA wal_checkpoint(TRUNCATE)');
 	}
 
 	public function close(): void
