@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Starter\Service;
 
+use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Starter\Data\StarterExportOptions;
 use TotalCMS\Domain\Starter\Data\StarterExportResult;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
@@ -196,6 +197,14 @@ final readonly class StarterExporter
 			}
 
 			$meta = $this->readJson($path . '/.meta.json');
+			if (($meta['format'] ?? '') === CollectionData::FORMAT_SQLITE) {
+				// Its objects are rows of a database, and a starter lives in
+				// git. These collections hold records (orders, carts), not the
+				// content a starter exists to carry.
+				$this->copyEmptyCollection($path, $to . '/' . $name, $meta);
+				$result->emptiedSqliteCollections[] = $name;
+				continue;
+			}
 			if ($meta !== [] && $this->emptiesCollection($name, $meta, $options)) {
 				$this->copyEmptyCollection($path, $to . '/' . $name, $meta);
 				$result->emptiedCollections[] = $name;

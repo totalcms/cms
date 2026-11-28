@@ -118,6 +118,7 @@ class StarterExportCommand extends BaseCommand
 
 		$lists = [
 			'Left out the objects of'                                    => $result->emptiedCollections,
+			'Left out the records of (SQLite collections)'               => $result->emptiedSqliteCollections,
 			'Blanked settings'                                           => $result->scrubbedSettings,
 			'Replaced config/tcms.php. Move what the starter needs from' => $result->configKeys,
 		];

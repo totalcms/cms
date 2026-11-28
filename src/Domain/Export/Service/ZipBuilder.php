@@ -46,6 +46,13 @@ final class ZipBuilder
 		$this->entries++;
 	}
 
+	/** Add a file made from a string, for content that is not a file on disk. */
+	public function addString(string $contents, string $zipPath): void
+	{
+		$this->zip->addFromString($zipPath, $contents);
+		$this->entries++;
+	}
+
 	/** Add a directory's contents under `$zipPath`, leaving out `.cache` folders. */
 	public function addTree(string $realPath, string $zipPath): void
 	{

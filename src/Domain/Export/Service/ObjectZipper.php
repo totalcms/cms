@@ -28,7 +28,7 @@ readonly class ObjectZipper
 	 */
 	public function createObjectZip(string $collection, string $id): string
 	{
-		if ($this->objects->objectPath($collection, $id) === null) {
+		if (!$this->objects->existsObject($collection, $id)) {
 			throw new \RuntimeException("Object not found: {$collection}/{$id}");
 		}
 
@@ -63,11 +63,18 @@ readonly class ObjectZipper
 			}
 
 			$objectFile = $this->objects->objectPath($collection, $id);
-			if ($objectFile === null) {
-				continue;
+			if ($objectFile !== null) {
+				$zip->addFile(PathUtils::absolutePath($datadir, $objectFile), basename($objectFile));
+			} else {
+				// A sqlite collection has no object file: the zip gets the
+				// JSON file the object would have been, so what is downloaded
+				// is the same whatever the collection's format.
+				$stored = $this->objects->existsObject($collection, $id) ? $this->objects->fetchStored($collection, $id) : null;
+				if ($stored === null) {
+					continue;
+				}
+				$zip->addString((string)json_encode($stored, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $id . '.json');
 			}
-
-			$zip->addFile(PathUtils::absolutePath($datadir, $objectFile), basename($objectFile));
 
 			$assetsPath = PathUtils::absolutePath($datadir, PathUtils::buildPath(collection: $collection, filename: $id));
 			if (is_dir($assetsPath) && ZipBuilder::hasNonCacheContents($assetsPath)) {

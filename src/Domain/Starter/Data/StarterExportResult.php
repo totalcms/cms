@@ -16,6 +16,11 @@ final class StarterExportResult
 	/** @var list<string> Collections whose objects were left out. */
 	public array $emptiedCollections = [];
 
+	/**
+	 * @var list<string> SQLite collections, exported empty whatever the options: their objects are in a database, which does not go in a starter.
+	 */
+	public array $emptiedSqliteCollections = [];
+
 	/** @var list<string> Settings keys blanked, as `file: dotted.key`. */
 	public array $scrubbedSettings = [];
 
@@ -55,6 +60,7 @@ final class StarterExportResult
 			'files'              => $this->files,
 			'bytes'              => $this->bytes,
 			'emptiedCollections' => $this->emptiedCollections,
+			'emptiedSqliteCollections' => $this->emptiedSqliteCollections,
 			'scrubbedSettings'   => $this->scrubbedSettings,
 			'configKeys'         => $this->configKeys,
 			'secretHits'         => $this->secretHits,

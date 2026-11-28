@@ -117,8 +117,8 @@ class BackupStore
 	}
 
 	/**
-	 * Snapshot an object's on-disk file before it is overwritten.
-	 * No-op when the object doesn't exist yet.
+	 * Snapshot an object before it is overwritten: its file, or its row in
+	 * a sqlite collection. No-op when the object doesn't exist yet.
 	 */
 	public function backupObject(string $collection, string $id): void
 	{
@@ -128,6 +128,14 @@ class BackupStore
 
 		$sourcePath = $this->objects->objectPath($collection, $id);
 		if ($sourcePath === null) {
+			// No file: either the object is not there, or its collection is
+			// sqlite and the object is a row. A row is kept as the JSON it
+			// would have been, like every snapshot made from data.
+			$stored = $this->objects->existsObject($collection, $id) ? $this->objects->fetchStored($collection, $id) : null;
+			if ($stored !== null) {
+				$this->snapshotObject($collection, $id, $stored);
+			}
+
 			return;
 		}
 
