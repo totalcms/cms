@@ -46,26 +46,7 @@ readonly class PropertyFactory
 			return $this->createCard($definition, $value, $definition->settings, $propertyName);
 		}
 
-		// `price` stores as a number but needs currency-aware parsing on input,
-		// so it has its own Data class even though resolveType() returns 'number'.
-		if ($field === 'price') {
-			$className = PriceData::class;
-		} elseif (in_array($field, MarkdownData::FIELDS, true) && $type === 'string') {
-			// A string like any other, but stored without the HTML sanitizer.
-			$className = MarkdownData::class;
-		} else {
-			$className = 'TotalCMS\\Domain\\Property\\Data\\' . ucfirst($type) . 'Data';
-		}
-
-		if (!class_exists($className)) {
-			// Name the property: a schema with twenty properties and one bad
-			// type is otherwise a hunt
-			throw new \UnexpectedValueException(sprintf(
-				'Unknown property type "%s"%s.',
-				$type,
-				$propertyName !== '' ? sprintf(' for property "%s"', $propertyName) : '',
-			));
-		}
+		$className = $this->propertyClass($definition, $propertyName);
 
 		if ($definition->default !== null) {
 			$value = $className::defaultValue($value, $definition->default);
@@ -97,6 +78,55 @@ readonly class PropertyFactory
 		}
 
 		return $property;
+	}
+
+	/**
+	 * The class that holds a property of this definition, without building one.
+	 *
+	 * generateProperty() uses it, and so does anything that needs to know a
+	 * property's shape from its schema alone: a collection's table takes each
+	 * column's kind from this class. Building a property to ask its class
+	 * would read the sub-schema of every card and deck.
+	 *
+	 * @return class-string<PropertyData>
+	 *
+	 * @throws \UnexpectedValueException
+	 */
+	public function propertyClass(PropertyDefinition $definition, string $propertyName = ''): string
+	{
+		$type  = $definition->resolveType();
+		$field = $definition->field;
+
+		if ($type === 'deck' || $field === 'deck') {
+			return DeckData::class;
+		}
+		if ($type === 'card' || $field === 'card') {
+			return CardData::class;
+		}
+
+		// `price` stores as a number but needs currency-aware parsing on input,
+		// so it has its own Data class even though resolveType() returns 'number'.
+		if ($field === 'price') {
+			return PriceData::class;
+		}
+		if (in_array($field, MarkdownData::FIELDS, true) && $type === 'string') {
+			// A string like any other, but stored without the HTML sanitizer.
+			return MarkdownData::class;
+		}
+
+		$className = 'TotalCMS\\Domain\\Property\\Data\\' . ucfirst($type) . 'Data';
+
+		if (!class_exists($className) || !is_a($className, PropertyData::class, true)) {
+			// Name the property: a schema with twenty properties and one bad
+			// type is otherwise a hunt
+			throw new \UnexpectedValueException(sprintf(
+				'Unknown property type "%s"%s.',
+				$type,
+				$propertyName !== '' ? sprintf(' for property "%s"', $propertyName) : '',
+			));
+		}
+
+		return $className;
 	}
 
 	/**

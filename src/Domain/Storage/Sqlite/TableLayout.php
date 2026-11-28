@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TotalCMS\Domain\Storage\Sqlite;
+
+/**
+ * A collection's table as its schema describes it.
+ *
+ * One column per property, which of them a listing returns, and which get a
+ * SQL index. It is also the only source of SQL identifiers: a query names a
+ * column only after has() or kind() has accepted it, so nothing a caller
+ * sends can become part of a statement.
+ */
+final readonly class TableLayout
+{
+	/**
+	 * Raised when the way a row is stored changes, so every table is rebuilt.
+	 */
+	public const int VERSION = 1;
+
+	public const string ID = 'id';
+
+	/**
+	 * @param array<string,ColumnKind> $columns property => kind, without id
+	 * @param list<string>             $listed  id first, then the schema's index list, or every column when that list is empty; never a password
+	 * @param list<string>             $indexed the columns that get a SQL index
+	 * @param list<string>             $secret  the password columns
+	 */
+	public function __construct(
+		public array $columns,
+		public array $listed,
+		public array $indexed,
+		public array $secret = [],
+	) {
+	}
+
+	public function has(string $column): bool
+	{
+		return $column === self::ID || isset($this->columns[$column]);
+	}
+
+	/**
+	 * @throws \InvalidArgumentException for a column the layout does not hold
+	 */
+	public function kind(string $column): ColumnKind
+	{
+		if ($column === self::ID) {
+			return ColumnKind::Text;
+		}
+
+		return $this->columns[$column] ?? throw new \InvalidArgumentException(sprintf('The collection has no property "%s".', $column));
+	}
+
+	public function isSecret(string $column): bool
+	{
+		return in_array($column, $this->secret, true);
+	}
+
+	/**
+	 * Changes when a column, its kind, the listing or the SQL indexes change.
+	 */
+	public function hash(): string
+	{
+		return sha1((string)json_encode([
+			self::VERSION,
+			array_map(static fn (ColumnKind $kind): string => $kind->value, $this->columns),
+			$this->listed,
+			$this->indexed,
+		]));
+	}
+
+	/**
+	 * The row for an object: every column, null for a property the object
+	 * does not have. A key that is not a property is dropped, as
+	 * ObjectFactory drops it.
+	 *
+	 * @param array<string,mixed> $object
+	 *
+	 * @return array<string,string|int|float|null> column => SQL value, id included
+	 */
+	public function toRow(array $object): array
+	{
+		$row = [self::ID => ColumnKind::Text->toSql($object[self::ID] ?? null)];
+
+		foreach ($this->columns as $column => $kind) {
+			$row[$column] = $kind->toSql($object[$column] ?? null);
+		}
+
+		return $row;
+	}
+
+	/**
+	 * The object for a row, decoding whichever columns the row has. A column
+	 * the layout no longer holds (a property since removed from the schema)
+	 * is left out.
+	 *
+	 * @param array<string,mixed> $row
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function toObject(array $row): array
+	{
+		$object = [];
+
+		foreach ($row as $column => $value) {
+			if ($this->has($column)) {
+				$object[$column] = $this->kind($column)->fromSql($value);
+			}
+		}
+
+		return $object;
+	}
+}
