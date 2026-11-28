@@ -54,14 +54,24 @@ Step 4 is the one that counts. The buyer coming back to your site proves nothing
 
 Commerce adds these collections. You edit products and discount codes like any other collection. The rest are written by the store itself, and nobody can edit them by hand, an administrator included: that is what makes an order's record trustworthy.
 
-| Collection | What it holds | Who writes it |
-|---|---|---|
-| `products` | Your catalog | You |
-| `discounts` | Discount codes | You |
-| `orders` | One object for each order | The store |
-| `transactions` | Every movement of an order's money | The store |
-| `carts` | Carts of signed-in customers | The store |
-| `subscriptions` | One object for each subscription | The store |
+| Collection | What it holds | Who writes it | Stored as |
+|---|---|---|---|
+| `products` | Your catalog | You | JSON files |
+| `discounts` | Discount codes | You | JSON files |
+| `orders` | One object for each order | The store | SQLite |
+| `transactions` | Every movement of an order's money | The store | SQLite |
+| `carts` | Carts of signed-in customers | The store | SQLite |
+| `subscriptions` | One object for each subscription | The store | SQLite |
+
+The four collections the store writes are [SQLite collections](docs/collections/storage-format#the-sqlite-format): each keeps its records in one database file in its folder, not in a file per record. A payment saves its order several times and looks records up by reference, and a busy store would otherwise fill a folder with thousands of small files nobody opens.
+
+Nothing changes in the admin. Orders, carts and subscriptions list, filter, search and export like any collection. What differs is on disk: there is no `orders/{id}.json` to open, and the database must not be kept in git. See [backing up a SQLite collection](docs/collections/storage-format#backing-it-up).
+
+A store set up before these collections were SQLite keeps them as JSON files. That works. `tcms commerce:install` tells you when it finds one, and how to convert it:
+
+```bash
+tcms collection:convert orders --to=sqlite
+```
 
 ## Not in this version yet
 

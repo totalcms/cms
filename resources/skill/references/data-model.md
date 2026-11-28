@@ -274,6 +274,27 @@ A collection stores objects as JSON by default. Set its `format` to
 `markdown` (or run `vendor/bin/tcms collection:convert <id> --to=markdown`) to
 store each object as a `.md` file with YAML frontmatter and the `content`
 property as the body — the right shape for docs sites and markdown blogs.
+
+The third format is `sqlite`: every object is a row of
+`{collection}/.collection.sqlite` and there is no file per object. It is for
+records that code writes and nobody edits by hand (orders, logs); Commerce's
+`orders`, `transactions`, `carts` and `subscriptions` use it. Schema, API,
+Twig, queries, MCP, object history, JumpStart and push/pull work the same, and
+uploads stay in `{collection}/{id}/`. What changes for you:
+
+- There is no object file to `cat`. Read with `object:get --json`.
+- **Never delete or hand-edit `.collection.sqlite` in a sqlite collection** —
+  it is the objects, not a copy. (In a JSON or markdown collection the same
+  file is a copy of the object files and is safe to delete.) Check the format
+  first: `vendor/bin/tcms collection:get <id> --json`.
+- A damaged database is reported, never rebuilt. Restore from a backup.
+- It cannot go in git. Back it up with `collection:export` or by copying the
+  folder while the site is not writing.
+- A starter export leaves it empty.
+- Run `tcms` as the web server's user: a database the web user cannot write
+  makes every save to that collection fail.
+
+The format is fixed at creation; only `collection:convert` changes it.
 Details: `docs/collections/storage-format.md`.
 
 ## Repair

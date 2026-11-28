@@ -49,7 +49,7 @@ These must all be present. The setup wizard refuses to continue if any are missi
 | `json` | JSON parsing — used everywhere, since storage is flat-file JSON |
 | `mbstring` | Multibyte string handling |
 | `openssl` | HTTPS, encryption, and password hashing |
-| `pdo_sqlite` | The job queue (imports, automations, bulk mail) and the bulk mailer's send log. Check the PHP your cron uses as well as the web server's — hosts often build them differently |
+| `pdo_sqlite` | Every collection's table (its index, which listings and filters read), [SQLite collections](docs/collections/storage-format#the-sqlite-format), the job queue (imports, automations, bulk mail) and the bulk mailer's send log. Check the PHP your cron uses as well as the web server's — hosts often build them differently |
 
 ### Recommended extensions
 

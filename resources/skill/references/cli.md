@@ -40,7 +40,7 @@ vendor/bin/tcms collection:list --json | jq -r '.[].id'
 - `setup:admin --email=… [--name=…] --password-stdin` — create the first admin and finish setup without the wizard; password on stdin only, 8+ chars; exits 1 when an admin already exists
 - `mcp:local-key [--name=…] [--json]` — admin API key for local AI tools. It authenticates only on a server that sets `TCMS_LOCAL_KEYS=1` (Total CMS Studio's does), from a loopback peer with a localhost Host and no forwarding headers, so it fails on the live site and through a share link. Reruns replace the local-only key of the same name. Total CMS Studio's Connect AI tools writes it into `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json` as server `totalcms-local`
 - `cache:clear` — clear all caches. Template edits don't need it, except for a `{% cache %}` block, which keeps its output until its `ttl`
-- `deploy` — post-deploy cleanup: wipe DI container, clear caches, run migrations, queue a rebuild of each collection's table (`--skip-index` to leave that out; the rebuilds run with `jobs:process`)
+- `deploy` — post-deploy cleanup: wipe DI container, clear caches, run migrations, queue a rebuild of each JSON/markdown collection's table (`--skip-index` to leave that out; the rebuilds run with `jobs:process`; sqlite collections are skipped, they have no object files)
 
 ### Collections
 - `collection:list` — list all collections
@@ -48,7 +48,7 @@ vendor/bin/tcms collection:list --json | jq -r '.[].id'
 - `collection:query <id>` — query with filters + pagination
 - `collection:export <id>` — export to JSON, CSV, or ZIP
 - `collection:import <id> <file>` — import objects from JSON or CSV
-- `collection:convert <id> --to=markdown` — switch a collection's object storage format (`--dry-run` first)
+- `collection:convert <id> --to=json|markdown|sqlite` — switch a collection's object storage format (`--dry-run` first). Into `sqlite`: checks the data folder can hold a database, rebuilds the table, compares every row with its file, and only then flips the format and removes the files; one unreadable file (`read`) or mismatched row (`verify`) leaves the collection unchanged and exits 1. Out of `sqlite`: writes each row as a file; one failure (`write`) removes the files written and the collection stays sqlite
 - `collection:create <id>` — create one collection (`--schema=…` unless the id is reserved)
 - `collection:update <id> --set key=value` — change some settings, keep the rest; a dot
   reaches into a map (`--set mcp.access=authenticated`, `--set properties.price.label=Cost`),
@@ -110,7 +110,7 @@ them back. Files over `backups.maxFileSizeMB` (100) are never kept.
 - `builder:frontend` — install and build the Vite pipeline at the project root; `--no-build`, `--dry-run`; stops if `package.json` exists
 - `builder:routes` — list every route the page router serves; flags conflicts
 - `builder:history` — list/restore snapshot versions of a builder template
-- `starter:export <dir> --name=vendor/starter-x` — write a clean copy of this site as a Composer starter (users, credentials, secrets and runtime state left out; `--structure-only` drops content; a `.starterignore` at the project root lists more paths to leave out)
+- `starter:export <dir> --name=vendor/starter-x` — write a clean copy of this site as a Composer starter (users, credentials, secrets and runtime state left out; sqlite collections are always exported empty and reported under "Left out the records of (SQLite collections)"; `--structure-only` drops content; a `.starterignore` at the project root lists more paths to leave out)
 
 ### Bulk data
 - `jumpstart:export` / `jumpstart:import` — full-site data import/export
@@ -129,7 +129,7 @@ them back. Files over `backups.maxFileSizeMB` (100) are never kept.
 - `oauth:gc` — prune expired grants, stale self-registered clients and expired OAuth state (codes, revocations)
 
 ### Maintenance
-- `repair:index <collection>` — rebuild the collection's table (`.collection.sqlite`, its index) + count from objects on disk (`--all` for every collection); `--check` only reports unreadable files, index/file drift and a wrong count, changes nothing, exits 1 on a problem
+- `repair:index <collection>` — rebuild the collection's table (`.collection.sqlite`, its index) + count from objects on disk (`--all` for every collection); `--check` only reports unreadable files, index/file drift and a wrong count, changes nothing, exits 1 on a problem. Without `--check` it also replaces a damaged table of a JSON/markdown collection. For a sqlite collection it rebuilds the table from its own rows and never deletes the database
 - `repair:files` — rebuild blanked file/image/gallery metadata from files on disk
 - `imageworks:warm <collection> [property]` — pre-build the ImageWorks cache so the first visit is fast. `property` is an image, gallery or video (its poster), or `parent/child` for a card/deck image (`mydeck/photo` = every deck item). A plain run warms image and gallery properties only; name videos, cards and decks. Variants are required: `--widths=480,768 --formats=avif,webp,native` (grid), `--picture` (what `cms.render.picture()` uses by default + native), `--params="w=800&fit=crop"`, `--preset`, `--url`; `--id=a,b`, `--dry-run` (count first), `--memory`. Skips cached files; exits 1 on failures; run it as the web server user
 - `search:reindex [collection]` — re-index against the active search provider (`--all` site-wide)

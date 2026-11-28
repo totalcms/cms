@@ -272,6 +272,14 @@ Step 2 uses `/api/sync/import` rather than the general `/api/import/jumpstart` r
 
 The two modes are per-item, not per-push. A push that seeds objects *and* carries anything else splits into two requests — the upserting half to `/api/sync/import`, the seeded objects to `/api/import/jumpstart` — so naming `--objects` never quietly downgrades your schemas, pages or collection settings to skip-existing. The upserting half is sent first, and if it fails the seed is not sent at all.
 
+### Storage formats
+
+Sync does not care how a collection stores its objects. An object travels as JSON whether its collection is JSON, markdown or [SQLite](docs/collections/storage-format#the-sqlite-format), and the receiving site saves it in its own collection's format.
+
+- **An existing collection keeps its format.** A push or pull updates a collection's settings but never its storage format. The two sites can differ: orders in SQLite on production and in JSON files locally is fine. To change a format, run `tcms collection:convert` on that site.
+- **A new collection is created in the sender's format.** If that is SQLite, the receiving site first checks that its data folder can hold a database, and refuses the collection if it cannot.
+- **Nothing copies a database file.** Sync never sends `.collection.sqlite`. A SQLite collection's objects move only when you name them with `--objects`, like any other collection's. A store's record collections (`orders`, `transactions`, `carts`, `subscriptions`) are written only by the store, so they cannot be seeded.
+
 ## Overwrite Behavior
 
 Everything except a plain `--objects` seed overwrites on the target: if a schema, template, page/dataview/mailer/mcp-prompt/automation object, or collection's settings already exists there under the same ID, it is replaced with the synced version. This is intentional — sync deploys known changes, it does not merge them.
@@ -293,6 +301,8 @@ tcms-data/.system/backups/collections/{id}/{id}-{YYYYMMDD-HHMMSS}.json
 This happens on whichever side is receiving: production backs up on a push, your local instance backs up on a pull. Each schema and object keeps its ten most recent snapshots; re-syncing unchanged content does not stack duplicates. Objects restore with `tcms backup:list` and `tcms backup:restore` — see [Backups](docs/operations/backups). Schemas and collection settings are still a manual copy: find the snapshot you want, copy it back over the live file, then clear the cache.
 
 Backups only cover what sync overwrites. They are not a substitute for real backups of `tcms-data/`.
+
+An object of a SQLite collection has no file to copy, so its snapshot is the object written out as JSON. It lists and restores like any other.
 
 ## Timestamps
 
@@ -318,6 +328,8 @@ A typical git-based workflow:
 2. Commit to your branch
 3. Push to remote and deploy to production
 4. Run `tcms cache:clear` on production after deployment
+
+Git carries schemas, templates and the objects of JSON and markdown collections. It cannot carry a [SQLite collection](docs/collections/storage-format#the-sqlite-format): its objects are in a database file that changes on every save and must stay out of the repository (ignore `tcms-data/**/.collection.sqlite*`). Move the objects of a SQLite collection of your own with `tcms push --objects`, or an export and import. A store's orders, transactions, carts and subscriptions do not move at all: only the store writes them, and an import into them is refused.
 
 This approach works well for teams that already have a git-based deployment pipeline. The built-in Sync feature is designed for workflows where direct file access to the production server isn't available — for example, when T3 is hosted on a managed server and you only have access through the admin dashboard and API.
 

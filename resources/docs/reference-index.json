@@ -4188,7 +4188,7 @@
             "type": "string",
             "required": false,
             "default": "\"json\"",
-            "description": "The file format objects in this collection are stored in: `json` (each object is `{id}.json`) or `markdown` (each object is `{id}.md`, YAML frontmatter plus a body from the schema's `content` property).",
+            "description": "How objects in this collection are stored: `json` (each object is `{id}.json`), `markdown` (each object is `{id}.md`, YAML frontmatter plus a body from the schema's `content` property) or `sqlite` (each object is a row of the collection's database, `.collection.sqlite`, with no file per object).",
             "examples": [
                 "{\n    \"format\": \"markdown\"\n}"
             ],
@@ -4943,7 +4943,7 @@
         },
         {
             "name": "collection:convert",
-            "description": "Convert a collection between `json` and `markdown` object storage; see [Storage Format](docs/collections/storage-format) for how the conversion works and how to read its output.",
+            "description": "Convert a collection between `json`, `markdown` and `sqlite` object storage; see [Storage Format](docs/collections/storage-format) for how the conversion works and how to read its output.",
             "arguments": [
                 {
                     "name": "collection",
@@ -4954,7 +4954,7 @@
             "options": [
                 {
                     "name": "--to",
-                    "description": "Target format: `json` or `markdown`"
+                    "description": "Target format: `json`, `markdown` or `sqlite`"
                 },
                 {
                     "name": "--dry-run",
@@ -4962,7 +4962,7 @@
                 }
             ],
             "examples": [
-                "tcms collection:convert docs --to=markdown\ntcms collection:convert docs --to=markdown --dry-run\ntcms collection:convert docs --to=json --json"
+                "tcms collection:convert docs --to=markdown\ntcms collection:convert docs --to=markdown --dry-run\ntcms collection:convert docs --to=json --json\ntcms collection:convert orders --to=sqlite"
             ],
             "url": "https://docs.totalcms.co/extensions/cli/",
             "since": "3.5.0"
@@ -5579,7 +5579,7 @@
         },
         {
             "name": "repair:index",
-            "description": "Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files \u2014 for example after an object's flat file was added, edited or removed out-of-band. A save through Total CMS writes its own row and never needs it. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)",
+            "description": "Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files \u2014 for example after an object's flat file was added, edited or removed out-of-band. It also replaces a table that is damaged. A save through Total CMS writes its own row and never needs it. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files: there the command rebuilds the table from its own rows, and it never deletes the database. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)",
             "arguments": [
                 {
                     "name": "collection",

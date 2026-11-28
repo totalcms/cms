@@ -42,7 +42,7 @@ When visitors browse filtered content (e.g., blog posts by category, products by
 **Background Jobs (Job Queue)**
 Several operations run as background jobs that consume CPU:
 
-- **Index rebuilding** — Saving an object writes one row to the collection's table and rebuilds nothing, so a save costs the same in a small collection and a large one. A full rebuild reads every object file. It runs only when it is asked for (`tcms repair:index`, the admin's Rebuild Index, `tcms deploy`), at the end of an import, and the first time a collection is read after an update to 3.7. For a collection with thousands of objects that is a noticeable CPU spike, which is why a deploy queues it.
+- **Index rebuilding** — Saving an object writes one row to the collection's table and rebuilds nothing, so a save costs the same in a small collection and a large one. A full rebuild reads every object file. It runs when it is asked for (`tcms repair:index`, the admin's Rebuild Index, `tcms deploy`), at the end of an import, after a schema is saved (queued, for each JSON or markdown collection that uses the schema), and once per collection after an update to 3.7 (queued by the update, or on the collection's first read if that comes sooner). For a collection with thousands of objects that is a noticeable CPU spike, which is why a deploy queues it.
 - **Large imports** — Importing content via JumpStart or migrating from another CMS processes objects one at a time. Each object goes through saving, cache invalidation, and index updating. Importing hundreds or thousands of objects is CPU-intensive and can take several minutes.
 - **Factory data generation** — Generating test content with the Factory system creates objects with randomized data, which adds image processing on top of the normal save overhead.
 
@@ -168,6 +168,8 @@ A page or API call that lists, filters, sorts or searches a collection loads the
 
 Saving is not on this list. Since 3.7 a save writes one row, so it does not slow down as a collection grows.
 
+A collection that code writes to constantly and nobody edits by hand (orders, logs) can go a step further and be a [SQLite collection](docs/collections/storage-format#the-sqlite-format): its objects are rows only, with no file per object. A save there is one synced row write, and a lookup by a listed property (an order by its payment reference) reads the matching rows and not the whole listing. Commerce stores its orders, transactions, carts and subscriptions this way.
+
 Measured on a 1 CPU / 1 GB server with default PHP settings, on 3.6, when the index was a JSON file. The 3.7 table has not been measured on this server yet. A listing still holds one row per object in memory, so read these as a guide to scale, not as current figures:
 
 | Objects | Index file | Memory for one listing request | Pages, one visitor at a time |
@@ -176,6 +178,10 @@ Measured on a 1 CPU / 1 GB server with default PHP settings, on 3.6, when the in
 | 50,000 | about 49 MB | about 170 MB | 0.1–0.7 s |
 
 At 50,000 objects, a single visitor is still fast. The problem is several visitors at once: five listing requests together need more memory than a 1 GB server has, so it starts swapping and every page slows down.
+
+Saving is where 3.7 differs. Measured on a development machine with 50,000 posts, one save took 0.55 s and 222 MB on 3.6 with Queue Rebuild on Save switched on (58 s with it off, because every object file was read again). On 3.7 the same save takes 0.04 s and 18 MB, at 50,000 objects and at 10,000 alike.
+
+**Disk.** A collection's table holds every property of every object, not only the listed ones, so it is about as large as the object files themselves. Those 50,000 posts are 226 MB of files and a 275 MB table, where the 3.6 index was 49 MB. Plan for a large collection to use about twice the disk it did.
 
 ### What to do about it
 
@@ -328,7 +334,7 @@ Most users should choose either Redis or Memcached, not both. Redis is generally
 - **json** — data storage and API
 - **mbstring** — UTF-8 string handling
 - **fileinfo** — file type detection
-- **pdo_sqlite** — job queue and bulk mailer log (cron PHP too)
+- **pdo_sqlite** — every collection's table (its index), SQLite collections, the job queue and the bulk mailer log (cron PHP too)
 
 ### PHP Extensions (Recommended)
 - **Imagick** — significantly faster image processing than GD

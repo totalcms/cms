@@ -77,7 +77,9 @@ is invisible to the admin tables, sitemaps and queries until `repair:index`
 runs, and timestamps and derived fields are simply missing.
 
 Reading the files is fine (`cat`, `jq`), though `object:get --json` is the
-same data validated. If you ever *must* touch a file — recovering data, say —
+same data validated. A collection whose `format` is `sqlite` (Commerce's
+orders, transactions, carts and subscriptions) has no object files at all: its
+`.collection.sqlite` is the objects, so never delete or edit that file there. If you ever *must* touch a file — recovering data, say —
 validate the JSON, then run `vendor/bin/tcms repair:index <collection>` and,
 for a schema, `schema:lint <id> --strict`.
 

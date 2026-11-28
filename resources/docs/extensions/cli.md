@@ -375,7 +375,7 @@ tcms collection:export blog --format=zip --output=blog-backup.zip
 | `--format, -f` | Export format: `json`, `csv`, or `zip` (default: json) |
 | `--output, -o` | Output file path (omit for stdout; zip generates a default filename) |
 
-The `zip` format includes all object JSON files and their associated media/assets. JSON export uses streaming for large collections when `--output` is specified.
+The `zip` format includes all object JSON files and their associated media/assets. It leaves out the collection's table (`.collection.sqlite`) and lock files. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files, so its objects go into the zip as the JSON files they would be. JSON export uses streaming for large collections when `--output` is specified.
 
 ### `collection:import`
 
@@ -400,12 +400,13 @@ tcms collection:import blog posts.json --format=json --json
 
 ### `collection:convert`
 
-Convert a collection between `json` and `markdown` object storage; see [Storage Format](docs/collections/storage-format) for how the conversion works and how to read its output.
+Convert a collection between `json`, `markdown` and `sqlite` object storage; see [Storage Format](docs/collections/storage-format) for how the conversion works and how to read its output.
 
 ```bash
 tcms collection:convert docs --to=markdown
 tcms collection:convert docs --to=markdown --dry-run
 tcms collection:convert docs --to=json --json
+tcms collection:convert orders --to=sqlite
 ```
 
 | Argument | Required | Description |
@@ -414,8 +415,16 @@ tcms collection:convert docs --to=json --json
 
 | Option | Description |
 |--------|-------------|
-| `--to` | Target format: `json` or `markdown` |
+| `--to` | Target format: `json`, `markdown` or `sqlite` |
 | `--dry-run` | Report what would change without writing anything |
+
+Converting to `sqlite` removes no object file until every object is known to be in the collection's table:
+
+- It first checks that the data folder can hold a database, and stops if it cannot.
+- It rebuilds the table from the files and compares every row with its file.
+- If one file cannot be read (`"read"`) or one row differs from its file (`"verify"`), the collection is left as it was and the command exits `1`. `--json` lists these under `failed`.
+
+Converting from `sqlite` writes each row as an object file. If one cannot be written (`"write"`), the files written so far are removed and the collection stays `sqlite`.
 
 ---
 
@@ -1003,7 +1012,7 @@ tcms backup:restore blog my-post --latest --force
 
 ### `repair:index`
 
-Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files — for example after an object's flat file was added, edited or removed out-of-band. A save through Total CMS writes its own row and never needs it. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)
+Rebuild a collection's table (`.collection.sqlite`, its index) and `totalObjects` count from the objects on disk. Use this when the index has drifted from the actual files — for example after an object's flat file was added, edited or removed out-of-band. It also replaces a table that is damaged. A save through Total CMS writes its own row and never needs it. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files: there the command rebuilds the table from its own rows, and it never deletes the database. (`search:reindex` only touches the search provider; `repair:files` only rebuilds file/image metadata.)
 
 ```bash
 tcms repair:index blog

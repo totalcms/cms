@@ -129,6 +129,8 @@ A description of the collection's purpose. Shown in the admin interface.
 
 It used to queue the index rebuild that every save triggered, so a large collection did not rebuild its whole index while an editor waited. Since 3.7 a save writes one row to the collection's table and nothing is rebuilt, so there is nothing to queue. Saving costs the same in a collection of ten objects and in one of fifty thousand.
 
+A rebuild still happens in a few places, and each of them queues it by itself, with no setting: [`tcms deploy`](docs/operations/deployment#the-tcms-deploy-command), saving a schema (for each JSON or markdown collection that uses it, directly or by inheritance), and the update to 3.7. Queued rebuilds run with `tcms jobs:process`.
+
 A `.meta.json` that still has `queueRebuildOnSave` loads as before and the value is ignored. You can remove it. The option is gone from the collection form.
 
 See [The Collection Table](docs/operations/filesystem#the-collection-table) for what replaced the index file.
@@ -160,7 +162,9 @@ When enabled:
 **Required:** No
 **Default:** `"json"`
 
-The file format objects in this collection are stored in: `json` (each object is `{id}.json`) or `markdown` (each object is `{id}.md`, YAML frontmatter plus a body from the schema's `content` property).
+How objects in this collection are stored: `json` (each object is `{id}.json`), `markdown` (each object is `{id}.md`, YAML frontmatter plus a body from the schema's `content` property) or `sqlite` (each object is a row of the collection's database, `.collection.sqlite`, with no file per object).
+
+Use `sqlite` for records that code writes and nobody edits by hand, such as orders and logs. Before a collection is created as `sqlite`, Total CMS checks that the data folder can hold a database, and refuses with the reason if it cannot.
 
 ```json
 {
@@ -168,7 +172,7 @@ The file format objects in this collection are stored in: `json` (each object is
 }
 ```
 
-**Fixed after creation.** Choose the format when creating the collection; the setting shows disabled in the form afterwards, with a hint pointing at `tcms collection:convert`. Posting a changed `format` through the API is rejected with a 400 — the setting and the files on disk must always agree, and only the convert command changes both. See [Storage Format](docs/collections/storage-format) for the file layout, body rules, and the convert command.
+**Fixed after creation.** Choose the format when creating the collection; the setting shows disabled in the form afterwards, with a hint pointing at `tcms collection:convert`. Posting a changed `format` through the API is rejected with a 400 — the setting and the files on disk must always agree, and only the convert command changes both. See [Storage Format](docs/collections/storage-format) for the file layout, body rules, [the SQLite format](docs/collections/storage-format#the-sqlite-format), and the convert command.
 
 ---
 
@@ -505,7 +509,7 @@ The property that holds the id of the user who owns each object. Setting it make
 Pick it from the **Owner Property** select on the collection form, which lists the schema's string properties and lists of strings (not galleries or other lists of objects); choose "None" to clear it. The list is empty on a new collection until it is saved with its schema. The property must exist in the schema and be listed in the schema's `index`. It can be a string or a list of strings. A plain text field is enough, and a `relational` field pointing at the users collection makes the admin table show names. The stored value is the user id alone. Saving a collection whose `ownerProperty` is not a string property or a list of strings, is not in the schema, or is not in the `index` is rejected with a 400 that names the problem, so add the property to the schema first.
 
 - **String or list.** A string holds one user id. A list (`type: array` with string items, or the `list` property type) holds several, and each listed user owns the object. The check is an exact string comparison between the user's id and the stored value, or each entry of it. On create the server stamps `[userId]` (an anonymous public submission stamps `[]`). Members cannot change the field on update: what they send is reverted to the stored value, so only super admins and API keys add or remove co-owners. A `multicheckbox`, `multiselect` or `checklist` array works too, but the admin form shows a user id that is not one of its options, so prefer `list`.
-- **In the index.** The property must be in the schema's [`index`](docs/schemas/reference#index) array, and saving the collection is rejected otherwise. Members' queries and index reads are scoped by matching this property on the collection index, by exact comparison with the user's id (case-sensitive, no wildcards).
+- **In the index.** The property must be one of the schema's [Listing Properties](docs/schemas/reference#index) (`index`), and saving the collection is rejected otherwise. An empty list lists every property, so it qualifies. Members' queries and index reads are scoped by matching this property on the collection index, by exact comparison with the user's id (case-sensitive, no wildcards).
 
 Because the owner value does not record which auth collection the id came from, a site with several auth collections must keep user ids unique across them, or set [`ownerCollection`](#ownercollection).
 

@@ -33,6 +33,8 @@ tcms-data/.system/backups/objects/{collection}/{id}/{id}-{YYYYMMDD-HHMMSS}.json
 
 Lifecycle snapshots are always JSON, whatever the collection's on-disk format — a collection converted to Markdown later does not strand its own history. Sync's snapshots keep the on-disk file, so they may be `.md`. Restore handles both.
 
+A [SQLite collection](docs/collections/storage-format#the-sqlite-format) keeps its history the same way. Its objects are rows of a database, not files, so every snapshot of one is the JSON the object would be as a file, a sync's snapshot included. Listing, comparing and restoring work as for any collection.
+
 ## How Much Is Kept
 
 Two rules run on every write, and either one can prune:
@@ -236,3 +238,14 @@ Both commands take `--json` for machine-readable output.
 - **A sync that replaced the wrong thing** — also this feature; sync's pre-overwrite snapshots land in the same tree. See [Sync](docs/operations/sync#automatic-backups).
 - **A rolled-back application update** — see [Updates](docs/operations/updates); that path keeps the previous release's files, not content.
 - **Disaster recovery** — back up `tcms-data/` with your host's tooling. Snapshots are inside it, so they come along.
+
+### Backing up `tcms-data/` when it holds a database
+
+Object files can be copied at any time. A database is different: a copy taken while it is being written can be incomplete.
+
+- **JSON and markdown collections.** Each has a table, `.collection.sqlite`, that is a copy of its object files. It does not matter if a backup catches it mid-write or leaves it out: Total CMS rebuilds it from the files (`tcms repair:index`).
+- **[SQLite collections](docs/collections/storage-format#the-sqlite-format).** The database is the objects. A store's `orders`, `transactions`, `carts` and `subscriptions` are stored this way. Back it up in one of two ways:
+  - Copy the collection's folder while the site is not writing to it: in maintenance mode, or with the web server stopped. Copy `.collection.sqlite` together with `.collection.sqlite-wal` and `.collection.sqlite-shm` if they are there.
+  - Export it, at any time: `tcms collection:export orders --output=orders.json`, or a JumpStart export. The export holds every object as JSON.
+
+A SQLite collection's database is never rebuilt from anything else. If it is lost, a backup or an export is the only way back; the object history under `.system/backups/` holds earlier versions of objects that were changed or deleted, not the objects that were never touched.

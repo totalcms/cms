@@ -28,6 +28,8 @@ tcms commerce:install
 
 This adds the `products`, `orders`, `transactions`, `carts`, `discounts` and `subscriptions` collections, and two email templates: `commerce-receipt` and `commerce-payment-failed`. It is safe to run again: it adds what is missing and leaves the rest alone.
 
+The four collections the store writes (`orders`, `transactions`, `carts`, `subscriptions`) are created as [SQLite collections](docs/collections/storage-format#the-sqlite-format). Creating one first checks that the data folder can hold a database; if it cannot, the command reports the reason for that collection. A collection of that name that already exists as JSON files is left as it is, and the command prints how to convert it.
+
 The command refuses on a site without the Commerce add-on, and while Commerce is switched off.
 
 ## 3. Choose your currency

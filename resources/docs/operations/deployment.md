@@ -50,7 +50,7 @@ Some sites work the other way round — content written by developers, or by an 
 |------|---------------|------------------------------|
 | `tcms-data/.system/` | Settings, API keys, the site encryption key (`site.key`), OAuth signing keys, sessions, remember-me tokens, OAuth grants, job and automation queues, migration state, [record history](docs/operations/backups), and logs on zip installs | API keys and the sync key are stored as-is, so the repository becomes a set of admin credentials. Sessions, queues and migration state are live runtime state: deploying them logs people out, re-runs jobs, or skips a migration |
 | `tcms-data/auth/` | User records, with password hashes and passkeys | Credentials, even hashed, do not belong in a repository |
-| `tcms-data/**/.collection.sqlite*` | Each collection's table (its index), with the `-wal` and `-shm` files SQLite keeps beside it | A binary file that changes on every save, so every commit touches it and any two branches conflict on it. It is a copy of the object files and is rebuilt from them |
+| `tcms-data/**/.collection.sqlite*` | Each collection's table (its index), with the `-wal` and `-shm` files SQLite keeps beside it | A binary file that changes on every save, so every commit touches it and any two branches conflict on it. In a JSON or markdown collection it is a copy of the object files and is rebuilt from them. In a [SQLite collection](docs/collections/storage-format#the-sqlite-format) it is the objects themselves, and git cannot carry them at all: see below |
 
 Commit the collection folders (each object file and the collection's `.meta.json`) and `.schemas/`, and ignore the rest:
 
@@ -66,13 +66,15 @@ tcms-data/**/.collection.sqlite*
 
 A site that ignored `tcms-data/**/.index.json` before 3.7 should replace that line: the index file is gone.
 
+A [SQLite collection](docs/collections/storage-format#the-sqlite-format) has no object files, so the commit holds its `.meta.json` and uploads and none of its objects. That suits what these collections hold: a store's orders and carts belong to the server they were made on, not to the repository. Back them up on the server: see [Backups](docs/operations/backups#backing-up-tcms-data-when-it-holds-a-database).
+
 After cloning or pulling, rebuild each collection's table so it matches the files on disk:
 
 ```bash
 tcms repair:index --all
 ```
 
-A save through Total CMS writes its own row, but nothing writes a row for a file that git put there. Until the rebuild, listings do not show the change. [`tcms deploy`](#the-tcms-deploy-command) queues the same rebuild for every collection, so a deploy script that calls it needs no extra step.
+A save through Total CMS writes its own row, but nothing writes a row for a file that git put there. Until the rebuild, listings do not show the change. [`tcms deploy`](#the-tcms-deploy-command) queues the same rebuild for every JSON and markdown collection, so a deploy script that calls it needs no extra step.
 
 Three things to expect:
 
@@ -86,7 +88,7 @@ After pulling new code, four things have to happen in the right order to bring a
 
 1. **Composer install** — fetch and optimise PHP dependencies
 2. **Frontend build** — compile CSS/JS via Vite or your chosen pipeline
-3. **`tcms deploy`** — wipe the compiled DI container, clear application caches, run pending migrations, queue a rebuild of each collection's table
+3. **`tcms deploy`** — wipe the compiled DI container, clear application caches, run pending migrations, queue a rebuild of each JSON and markdown collection's table
 4. **Reload PHP-FPM** — flush the FPM worker OPcache (CLI can't reach it)
 
 ### The `tcms deploy` Command
@@ -104,7 +106,7 @@ It does four things, in order:
 | **Wipe `cache/container/`** | The compiled PHP-DI container caches class constructor signatures. When a deploy changes a constructor (new dependency, removed parameter), stale compiled containers crash with `TypeError`. The compiled-class name embeds `container.php`'s mtime but doesn't track other class changes — manual wipe is the only way to force a clean regen. |
 | **Clear all application caches** | APCu, Redis, Memcached, filesystem cache, image cache, CLI OPcache. Equivalent to `tcms cache:clear` but bundled into the deploy flow. |
 | **Run pending migrations** | One-shot data migrations in `MigrationRunner` get applied immediately rather than firing on the next user request (where a slow migration would manifest as latency). |
-| **Queue a rebuild of each collection's table** | A deploy is how object files changed in git arrive on the server, and nothing else would notice them. The rebuild is queued, not run, so the deploy does not wait on a large collection. It runs with the next `tcms jobs:process`, and listings keep answering from the old rows until then. |
+| **Queue a rebuild of each collection's table** | A deploy is how object files changed in git arrive on the server, and nothing else would notice them. The rebuild is queued, not run, so the deploy does not wait on a large collection. It runs with the next `tcms jobs:process`, and listings keep answering from the old rows until then. A [SQLite collection](docs/collections/storage-format#the-sqlite-format) is skipped: it has no object files for a deploy to have changed. |
 
 Each step has a `--skip-*` flag (`--skip-container`, `--skip-cache`, `--skip-migrations`, `--skip-index`) for special-case deploys. Use `--skip-index` when no content travels with the code.
 
@@ -116,7 +118,7 @@ On a Composer install you rarely have to type it. `totalcms/cms` is a Composer p
 
 A collection stored in [markdown format](docs/collections/storage-format) is edited as plain `.md` files — often committed to the same git repository as the site's code. Those edits do not show in listings until the collection's table is rebuilt.
 
-`tcms deploy` queues that rebuild for every collection, and it runs with the next `tcms jobs:process`. To have a page added or edited in the last commit show up in the admin, API, and Twig as soon as the deploy finishes, rebuild the collection in the deploy script and do not wait for the queue:
+`tcms deploy` queues that rebuild for every JSON and markdown collection, and it runs with the next `tcms jobs:process`. To have a page added or edited in the last commit show up in the admin, API, and Twig as soon as the deploy finishes, rebuild the collection in the deploy script and do not wait for the queue:
 
 ```bash
 vendor/bin/tcms repair:index docs
@@ -223,6 +225,8 @@ Ensure the web server user has write access to:
 ```bash
 chown -R www-data:www-data tcms-data tcms/cache tcms/logs tcms/tmp
 ```
+
+Run `tcms` commands as that same user (`sudo -u www-data vendor/bin/tcms deploy`). A command run as `root` can create a collection's `.collection.sqlite` that the web server cannot write. For a JSON or markdown collection Total CMS replaces such a file with one it can write. For a [SQLite collection](docs/collections/storage-format#the-sqlite-format) it cannot, because the file is the objects, so every save to that collection fails until the owner is fixed.
 
 ## Symlink Versioned Deployments
 
