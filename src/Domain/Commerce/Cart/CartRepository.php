@@ -12,6 +12,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Storage\FileLock;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 
 /**
  * The carts kept on the server: a signed-in customer's cart, and any cart
@@ -47,15 +48,14 @@ final readonly class CartRepository
 	public function activeFor(string $collection, string $customerId): ?array
 	{
 		$carts = $this->collection();
-		$ids   = $this->index->fetchIndex($carts)->objects
-			->filter(static fn (array $row): bool => ($row['customerId'] ?? '') === $customerId && ($row['status'] ?? '') === self::ACTIVE)
-			->sortByDesc(static fn (array $row): string => (string)($row['updated'] ?? ''))
-			->pluck('id')
-			->all();
+		$ids   = array_column($this->index->find(
+			$carts,
+			RowQuery::all()->where('customerId', $customerId)->where('status', self::ACTIVE)->orderBy('updated', desc: true),
+		)->rows, 'id');
 
 		foreach ($ids as $id) {
 			$cart = $this->find((string)$id);
-			// The index does not hold the collection, and two auth collections may share a user id.
+			// Two auth collections may share a user id: the collection is checked on the cart.
 			if ($cart !== null && ($cart['customerCollection'] ?? '') === $collection && ($cart['status'] ?? '') === self::ACTIVE) {
 				return $cart;
 			}

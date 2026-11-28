@@ -14,6 +14,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Storage\FileLock;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 
 /**
  * Where orders are kept.
@@ -190,9 +191,9 @@ final readonly class OrderRepository
 		}
 
 		$found = [];
-		foreach ($this->idsWhere(static fn (array $row): bool => ($row['paymentStatus'] ?? '') === 'pending') as $id) {
+		foreach ($this->ids(RowQuery::all()->where('paymentStatus', 'pending')) as $id) {
 			$order = $this->find($id);
-			// The index is a way to find candidates; the file is the answer.
+			// The table is a way to find candidates; the order itself is the answer.
 			if ($order instanceof OrderData && $order->paymentStatus() === 'pending' && $order->cartKey() === $cartKey) {
 				$found[] = $order;
 			}
@@ -213,9 +214,9 @@ final readonly class OrderRepository
 		}
 
 		$found = [];
-		foreach ($this->idsWhere(static fn (array $row): bool => ($row['customerId'] ?? '') === $customerId) as $id) {
+		foreach ($this->ids(RowQuery::all()->where('customerId', $customerId)) as $id) {
 			$order = $this->find($id);
-			// The index does not hold the collection, and two auth collections may share a user id.
+			// Two auth collections may share a user id: the collection is checked on the order.
 			if ($order instanceof OrderData && $order->customerId() === $customerId && $order->customerCollection() === $collection) {
 				$found[] = $order;
 			}
@@ -235,7 +236,7 @@ final readonly class OrderRepository
 			return null;
 		}
 
-		foreach ($this->idsWhere(static fn (array $row): bool => ($row['providerPaymentRef'] ?? '') === $providerPaymentRef) as $id) {
+		foreach ($this->ids(RowQuery::all()->where('providerPaymentRef', $providerPaymentRef)) as $id) {
 			$order = $this->find($id);
 			if ($order instanceof OrderData && $order->provider() === $provider && $order->providerPaymentRef() === $providerPaymentRef) {
 				return $order;
@@ -246,15 +247,16 @@ final readonly class OrderRepository
 	}
 
 	/**
-	 * @param \Closure(array<string,mixed>): bool $matches
+	 * The ids of the orders a lookup matches. One indexed query on the
+	 * collection's table, however many orders there are.
 	 *
 	 * @return list<string>
 	 */
-	private function idsWhere(\Closure $matches): array
+	private function ids(RowQuery $query): array
 	{
 		$ids = [];
-		foreach ($this->index->fetchIndex($this->collection())->objects as $row) {
-			if (is_string($row['id'] ?? null) && $matches($row)) {
+		foreach ($this->index->find($this->collection(), $query)->rows as $row) {
+			if (is_string($row['id'] ?? null)) {
 				$ids[] = $row['id'];
 			}
 		}

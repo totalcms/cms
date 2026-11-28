@@ -13,6 +13,7 @@ use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Storage\FileLock;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 
@@ -99,10 +100,13 @@ final readonly class DiscountRepository
 		}
 
 		$uses = 0;
-		foreach ($this->index->fetchIndex($this->settings->collection('orders'))->objects as $row) {
+		// The table narrows it to the orders that count as a use. Code and
+		// email are compared here, without case, as they always were.
+		$orders = $this->index->find($this->settings->collection('orders'), RowQuery::all()->where('paymentStatus', self::USED, 'in'));
+
+		foreach ($orders->rows as $row) {
 			$uses += is_string($row['discountCode'] ?? null) && strtolower($row['discountCode']) === $id
-				&& is_string($row['email'] ?? null) && strtolower(trim($row['email'])) === $email
-				&& in_array($row['paymentStatus'] ?? '', self::USED, true) ? 1 : 0;
+				&& is_string($row['email'] ?? null) && strtolower(trim($row['email'])) === $email ? 1 : 0;
 		}
 
 		return $uses;

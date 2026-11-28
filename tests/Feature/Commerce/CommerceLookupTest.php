@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Collection\Service\CollectionSaver;
+use TotalCMS\Domain\Commerce\Cart\CartRepository;
+use TotalCMS\Domain\Commerce\Order\OrderData;
+use TotalCMS\Domain\Commerce\Order\OrderRepository;
+use TotalCMS\Domain\Commerce\Payment\TransactionLedger;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
+use TotalCMS\Domain\Money\Money;
+use TotalCMS\Domain\Object\Exception\UniqueValueException;
+use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
+
+/*
+ * The store finds its records by asking the collection's table, not by
+ * reading every row. These pin what a translation of "scan the index" into
+ * "ask the table" could get wrong: case, order, and a table that is not
+ * built yet.
+ */
+
+beforeEach(function (): void {
+	bootCommerceStore();
+	$this->c      = $this->app->getContainer();
+	$this->orders = $this->c->get(OrderRepository::class);
+	$this->c->get(ActorContext::class)->set(Actor::anonymous());
+});
+
+it('finds an order by its payment reference exactly, case and all', function (): void {
+	$order = $this->orders->create(commerceDraft(), 'fake');
+	$this->orders->withLock($order->id(), fn (OrderData $o): OrderData => $o->with(['providerPaymentRef' => 'pi_ABC']));
+
+	expect($this->orders->findByPaymentRef('fake', 'pi_abc'))->toBeNull();
+	expect($this->orders->findByPaymentRef('fake', 'pi_AB'))->toBeNull();
+	expect($this->orders->findByPaymentRef('fake', 'pi_ABC')?->id())->toBe($order->id());
+});
+
+it('finds an order made before the table was ever built', function (): void {
+	// The state right after the update: object files, and no table yet.
+	$order = $this->orders->create(commerceDraft(), 'fake');
+	$this->orders->withLock($order->id(), fn (OrderData $o): OrderData => $o->with(['providerPaymentRef' => 'pi_old']));
+	CollectionDatabases::resetAll();
+	array_map(unlink(...), glob(indexPath('orders') . '*') ?: []);
+	$this->c->get(IndexRepository::class)->forgetIndex('orders');
+
+	expect($this->orders->findByPaymentRef('fake', 'pi_old')?->id())->toBe($order->id());
+	expect($this->orders->pendingForCart('none'))->toBe([]);
+});
+
+it('lists a customer\'s orders newest first, and no one else\'s', function (): void {
+	$make = function (string $customer): OrderData {
+		$order = $this->orders->create(commerceDraft(), 'fake');
+
+		return $this->orders->withLock($order->id(), fn (OrderData $o): OrderData => $o->with(['customerCollection' => 'members', 'customerId' => $customer]));
+	};
+	$first  = $make('ann');
+	$other  = $make('bob');
+	$second = $make('ann');
+
+	$found = array_map(fn (OrderData $o): string => $o->id(), $this->orders->forCustomer('members', 'ann'));
+
+	expect($found)->toBe([$second->id(), $first->id()]);
+	expect($this->orders->forCustomer('auth', 'ann'))->toBe([]);
+	expect($this->orders->forCustomer('members', 'Ann'))->toBe([]);
+	expect($other->id())->not->toBeIn($found);
+});
+
+it('records the same provider event once, and lists an order\'s ledger lines oldest first', function (): void {
+	$ledger = $this->c->get(TransactionLedger::class);
+	$one    = commerceOrder(changes: ['id' => 'order-1']);
+	$two    = commerceOrder(changes: ['id' => 'order-2']);
+
+	$first  = $ledger->record($one, 'payment', 'succeeded', Money::of(1000, 'USD'), 'ref_1', 'evt_1', 'webhook', []);
+	$again  = $ledger->record($one, 'payment', 'succeeded', Money::of(1000, 'USD'), 'ref_1', 'evt_1', 'webhook', []);
+	$refund = $ledger->record($one, 'refund', 'succeeded', Money::of(500, 'USD'), 'ref_2', 'evt_2', 'webhook', []);
+	// The same event id for another order, and for another type, is another line.
+	$ledger->record($two, 'payment', 'succeeded', Money::of(700, 'USD'), 'ref_3', 'evt_1', 'webhook', []);
+	$typed = $ledger->record($one, 'refund', 'succeeded', Money::of(100, 'USD'), 'ref_4', 'evt_1', 'webhook', []);
+
+	expect($again)->toBe($first);
+	expect(array_column($ledger->forOrder('order-1'), 'id'))->toBe([$first, $refund, $typed]);
+	expect($ledger->forOrder('ORDER-1'))->toBe([]);
+});
+
+it('returns the most recently updated active cart of a customer', function (): void {
+	$carts = $this->c->get(CartRepository::class);
+	$old   = $carts->save(null, ['customerCollection' => 'members', 'customerId' => 'ann', 'status' => 'active', 'items' => []]);
+	sleep(1); // `updated` is to the second
+	$new   = $carts->save(null, ['customerCollection' => 'members', 'customerId' => 'ann', 'status' => 'active', 'items' => []]);
+	$carts->save(null, ['customerCollection' => 'members', 'customerId' => 'ann', 'status' => 'ordered', 'items' => []]);
+
+	expect($carts->activeFor('members', 'ann')['id'])->toBe($new);
+	expect($old)->not->toBe($new);
+	expect($carts->activeFor('members', 'bob'))->toBeNull();
+});
+
+it('rejects a duplicate of a unique value that is only in an object file, with no row yet', function (): void {
+	$this->c->get(SchemaSaver::class)->saveSchema([
+		'id'         => 'uniquelookup',
+		'type'       => 'object',
+		'properties' => [
+			'id'  => ['type' => 'string', 'field' => 'id'],
+			'sku' => ['type' => 'string', 'field' => 'text', 'unique' => true, 'label' => 'SKU'],
+		],
+		'index' => ['id'],
+	]);
+	$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'uniquelookups', 'name' => 'Unique', 'schema' => 'uniquelookup']);
+	// Written by hand: a file with no row and no table, as after the update.
+	file_put_contents(collectionPath('uniquelookups') . 'old.json', (string)json_encode(['id' => 'old', 'sku' => 'A-1']));
+	$saver = $this->c->get(ObjectSaver::class);
+
+	expect(fn () => $saver->saveObject('uniquelookups', ['id' => 'new', 'sku' => 'A-1']))->toThrow(UniqueValueException::class);
+
+	// The same object saving its own value again is not a duplicate.
+	$saver->saveObject('uniquelookups', ['id' => 'other', 'sku' => 'B-2']);
+	$this->c->get(TotalCMS\Domain\Object\Service\ObjectUpdater::class)->updateObject('uniquelookups', 'other', ['id' => 'other', 'sku' => 'B-2']);
+	expect($this->c->get(IndexRepository::class)->database('uniquelookups')->ids())->toBe(['old', 'other']);
+});

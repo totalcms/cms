@@ -13,6 +13,7 @@ use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 
 /**
  * The store's record of money moving: one line for each thing a provider
@@ -82,12 +83,13 @@ final readonly class TransactionLedger
 	{
 		$collection = $this->collection();
 		$lines      = [];
-		foreach ($this->index->fetchIndex($collection)->objects as $row) {
-			if (($row['orderId'] ?? '') === $orderId && is_string($row['id'] ?? null) && $this->objects->existsObject($collection, $row['id'])) {
+
+		// Ids sort in the order the lines were written (see newId()).
+		foreach ($this->index->find($collection, RowQuery::all()->where('orderId', $orderId)->orderBy('id'))->rows as $row) {
+			if (is_string($row['id'] ?? null) && $this->objects->existsObject($collection, $row['id'])) {
 				$lines[] = $this->objects->fetchObjectFromDisk($collection, $row['id'])->toArray();
 			}
 		}
-		usort($lines, static fn (array $a, array $b): int => (string)($a['id'] ?? '') <=> (string)($b['id'] ?? ''));
 
 		return $lines;
 	}
@@ -104,13 +106,12 @@ final readonly class TransactionLedger
 
 	private function existing(string $orderId, string $type, string $providerEventId): ?string
 	{
-		foreach ($this->index->fetchIndex($this->collection())->objects as $row) {
-			if (($row['orderId'] ?? '') === $orderId && ($row['type'] ?? '') === $type && ($row['providerEventId'] ?? '') === $providerEventId && is_string($row['id'] ?? null)) {
-				return $row['id'];
-			}
-		}
+		$rows = $this->index->find(
+			$this->collection(),
+			RowQuery::all()->where('orderId', $orderId)->where('type', $type)->where('providerEventId', $providerEventId)->limit(1),
+		)->rows;
 
-		return null;
+		return is_string($rows[0]['id'] ?? null) ? $rows[0]['id'] : null;
 	}
 
 	private function collection(): string
