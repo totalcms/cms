@@ -154,7 +154,7 @@ class FileRemover
 		$deleted = [];
 		foreach ($gallery->transform() as $image) {
 			$name = is_string($image['name'] ?? null) ? $image['name'] : '';
-			if ($name !== '' && isset($wanted[$name]) && self::isPlainName($name)) {
+			if ($name !== '' && isset($wanted[$name]) && $this->isPlainName($name)) {
 				$deleted[] = $name;
 				unset($wanted[$name]);
 				continue;
@@ -186,7 +186,7 @@ class FileRemover
 	}
 
 	/** A file name of the property's own folder: no path, and not `.` or `..`. */
-	private static function isPlainName(string $name): bool
+	private function isPlainName(string $name): bool
 	{
 		return $name === basename($name) && !in_array($name, ['.', '..'], true) && !str_contains($name, '\\');
 	}

@@ -120,7 +120,7 @@ readonly class SchemaValidator
 				continue;
 			}
 
-			$resolved->properties = $resolved->properties + $parent->properties;
+			$resolved->properties += $parent->properties;
 			$resolved->required   = array_values(array_unique(array_merge($resolved->required, $parent->required)));
 		}
 

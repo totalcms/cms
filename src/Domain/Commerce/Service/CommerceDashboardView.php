@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Commerce\Service;
 
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Commerce\Download\DownloadProtection;
+use TotalCMS\Domain\Commerce\Download\OpenDownloads;
 use TotalCMS\Domain\Commerce\Order\OrderData;
 use TotalCMS\Domain\Commerce\Order\OrderLabels;
 use TotalCMS\Domain\Twig\Adapter\AuthTwigAdapter;
@@ -62,15 +63,15 @@ final readonly class CommerceDashboardView
 				'total'   => ($this->money)($order->grandTotal(), $order->currency()),
 				'payment' => $this->labels->payment($order->paymentStatus()),
 			], $this->dashboard->recentOrders()),
-			'lowStock'   => $this->dashboard->lowStock(),
-			'lowStockAt' => $this->settings->lowStockAt(),
+			'lowStock'           => $this->dashboard->lowStock(),
+			'lowStockAt'         => $this->settings->lowStockAt(),
 			'productsCollection' => $this->settings->collection('products'),
 			'nothingToDeliver'   => $this->dashboard->nothingToDeliver(),
-			'openDownloads'      => $open === null ? null : [
+			'openDownloads'      => $open instanceof OpenDownloads ? [
 				'id'          => $open->collection,
 				'name'        => $this->collections->fetchCollection($open->collection)->name ?? $open->collection,
 				'anySignedIn' => $open->anySignedIn,
-			],
+			] : null,
 		];
 	}
 }

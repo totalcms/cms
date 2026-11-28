@@ -56,7 +56,7 @@ final readonly class OrderPageView
 			$open      = $needsWork && $status !== OrderStateMachine::FULFILLED;
 			$toDo += $open ? 1 : 0;
 			// A parcel has tracking; a license or a file handed over does not.
-			$ships = $ships || ($open && filter_var($line['requiresShipping'] ?? false, FILTER_VALIDATE_BOOLEAN));
+			$ships   = $ships || ($open && filter_var($line['requiresShipping'] ?? false, FILTER_VALIDATE_BOOLEAN));
 			$lines[] = $line + [
 				'needsWork' => $needsWork,
 				'open'      => $open,

@@ -71,7 +71,7 @@ final readonly class PricingService
 	{
 		try {
 			return $this->converter->fromPrice($amount, $ctx->currency);
-		} catch (\InvalidArgumentException | \OverflowException) {
+		} catch (\InvalidArgumentException|\OverflowException) {
 			return null;
 		}
 	}

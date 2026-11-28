@@ -483,7 +483,7 @@ describe('a price the buyer named', function (): void {
 		$this->c->get(ObjectSaver::class)->saveObject('products', ['id' => 'give', 'title' => 'Give', 'status' => 'active', 'price' => 10, 'customPrice' => true, 'minPrice' => 5]);
 		$this->c->get(ObjectSaver::class)->saveObject('products', ['id' => 'mug-fixed', 'title' => 'Mug', 'status' => 'active', 'price' => 12.5]);
 		$this->c->get(ObjectSaver::class)->saveObject('products', ['id' => 'tip', 'title' => 'Tip', 'status' => 'active', 'price' => 3, 'customPrice' => true]);
-		$this->named = fn (string $id, string $amount) => expect(postJson('/commerce/cart/add', ['productId' => $id, 'amount' => $amount])->getStatusCode())->toBe(200);
+		$this->named  = fn (string $id, string $amount) => expect(postJson('/commerce/cart/add', ['productId' => $id, 'amount' => $amount])->getStatusCode())->toBe(200);
 		$this->change = function (string $id, array $fields): void {
 			$product = $this->c->get(ObjectFetcher::class)->fetchObject('products', $id)->toArray();
 			$this->c->get(ObjectUpdater::class)->updateObject('products', $id, $fields + $product);

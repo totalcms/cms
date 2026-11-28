@@ -49,7 +49,7 @@ readonly class SchemaSaver
 	 *
 	 * @return array<string,mixed>
 	 */
-	private static function withPartsOnlyProperties(array $schemaData): array
+	private function withPartsOnlyProperties(array $schemaData): array
 	{
 		if (!isset($schemaData['properties']) && is_array($schemaData['inheritFrom'] ?? null) && $schemaData['inheritFrom'] !== []) {
 			$schemaData['properties'] = [];
@@ -83,7 +83,7 @@ readonly class SchemaSaver
 			throw new \UnexpectedValueException("Schema type ({$schemaData['id']}) is reserved", 1);
 		}
 
-		$schemaData = self::withPartsOnlyProperties($schemaData);
+		$schemaData = $this->withPartsOnlyProperties($schemaData);
 
 		// Validate required input structure
 		if (!isset($schemaData['properties'])) {

@@ -331,7 +331,7 @@ readonly class SchemaFetcher
 		}
 
 		foreach ($layouts as $i => $layout) {
-			$times = intdiv($common, max(1, (int) $widths[$i]));
+			$times = intdiv($common, max(1, (int)$widths[$i]));
 			$rows  = [];
 			foreach (preg_split('/\R/', $layout) ?: [] as $row) {
 				$cells  = $this->rowCells($row);
@@ -361,7 +361,7 @@ readonly class SchemaFetcher
 
 		return match (count($widths)) {
 			0       => 0,
-			1       => (int) array_key_first($widths),
+			1       => array_key_first($widths),
 			default => null,
 		};
 	}

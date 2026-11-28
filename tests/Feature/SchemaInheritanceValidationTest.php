@@ -42,7 +42,7 @@ beforeEach(function (): void {
 	$this->refused = function (array $object, string $collection = 'things'): bool {
 		try {
 			$this->c->get(ObjectSaver::class)->saveObject($collection, $object);
-		} catch (\Throwable) {
+		} catch (Throwable) {
 			return true;
 		}
 

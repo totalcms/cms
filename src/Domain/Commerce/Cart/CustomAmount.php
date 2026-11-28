@@ -58,7 +58,7 @@ final class CustomAmount
 
 		try {
 			$minor = (new MoneyConverter())->fromPrice($amount, $settings->currency())->amount();
-		} catch (\InvalidArgumentException | \OverflowException) {
+		} catch (\InvalidArgumentException|\OverflowException) {
 			return false;
 		}
 
@@ -109,13 +109,13 @@ final class CustomAmount
 
 		try {
 			$most = $converter->fromPrice($settings->customPriceMax(), $currency)->amount();
-		} catch (\InvalidArgumentException | \OverflowException) {
+		} catch (\InvalidArgumentException|\OverflowException) {
 			$most = $converter->fromPrice(CommerceSettings::DEFAULT_CUSTOM_PRICE_MAX, $currency)->amount();
 		}
 
 		try {
 			$least = $converter->fromPrice($product->minPrice, $currency)->amount();
-		} catch (\InvalidArgumentException | \OverflowException) {
+		} catch (\InvalidArgumentException|\OverflowException) {
 			$least = 0;
 		}
 

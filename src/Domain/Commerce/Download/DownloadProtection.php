@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Commerce\Download;
 
 use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Commerce\Service\CommerceSettings;
 
@@ -47,7 +48,7 @@ final readonly class DownloadProtection
 
 		try {
 			$collection = $this->collections->fetchCollection($id);
-			if ($collection === null) {
+			if (!$collection instanceof CollectionData) {
 				return null;
 			}
 

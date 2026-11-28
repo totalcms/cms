@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Odan\Session\PhpSession;
-use Tests\Fakes\FakeSubscriptionProvider;
 use Tests\Fakes\FixedPlanSubscriptionProvider;
 use TotalCMS\Domain\Commerce\Cart\CartService;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
@@ -116,9 +115,9 @@ describe('a cart with a plan', function (): void {
 				'once'    => ['id' => 'once', 'title' => 'One time'],
 				'monthly' => ['id' => 'monthly', 'title' => 'Monthly', 'billing' => 'recurring'],
 			]]);
-			$this->give = fn (string $variant) => json_decode((string)postJson('/commerce/cart/add', ['productId' => 'giving', 'variantId' => $variant, 'amount' => '15'])->getBody(), true);
+			$this->give       = fn (string $variant) => json_decode((string)postJson('/commerce/cart/add', ['productId' => 'giving', 'variantId' => $variant, 'amount' => '15'])->getBody(), true);
 			$this->giveStatus = fn (string $variant): int => postJson('/commerce/cart/add', ['productId' => 'giving', 'variantId' => $variant, 'amount' => '15'])->getStatusCode();
-			$this->ids  = fn (): array => array_map(fn ($provider): string => $provider->id(), $this->c->get(PaymentProviderRegistry::class)->forCart(true, true));
+			$this->ids        = fn (): array => array_map(fn ($provider): string => $provider->id(), $this->c->get(PaymentProviderRegistry::class)->forCart(true, true));
 			// Only providers that say they can bill a named amount stay on.
 			$this->only = function (array $ids): void {
 				$config           = $this->c->get(Config::class);

@@ -10,6 +10,7 @@ use Tests\Fakes\ClosedCommerceGate;
 use Tests\Fakes\FakeDownloadSource;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Download\DownloadLinks;
 use TotalCMS\Domain\Commerce\Download\DownloadProtection;
 use TotalCMS\Domain\Commerce\Download\DownloadSources;
@@ -23,7 +24,6 @@ use TotalCMS\Domain\Commerce\Order\OrderRepository;
 use TotalCMS\Domain\Commerce\Payment\PaymentEventProcessor;
 use TotalCMS\Domain\Commerce\Payment\PaymentEventType;
 use TotalCMS\Domain\Commerce\Service\CommerceGate;
-use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
@@ -526,7 +526,7 @@ describe('which source delivers a download', function (): void {
 	it('offers nothing, and logs once, when the products collection cannot be read; the order page does not break', function (): void {
 		$config           = $this->c->get(Config::class);
 		$config->commerce = ['collections' => ['products' => 'no-such-collection']] + $config->commerce;
-		[$sources, $log] = ($this->logged)();
+		[$sources, $log]  = ($this->logged)();
 
 		expect($sources->for('no-such-collection', ['id' => 'guide']))->toBeNull()
 			->and($log->getRecords())->toHaveCount(1)

@@ -202,7 +202,7 @@ final readonly class CommerceTwigAdapter
 
 		try {
 			return (new MoneyConverter())->fromPrice($product->minPrice, $currency)->amount();
-		} catch (\InvalidArgumentException | \OverflowException) {
+		} catch (\InvalidArgumentException|\OverflowException) {
 			return 0;
 		}
 	}
