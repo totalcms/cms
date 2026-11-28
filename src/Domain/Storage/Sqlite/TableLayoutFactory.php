@@ -13,11 +13,19 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 /**
  * Builds a collection's table layout from its schema.
  */
-final readonly class TableLayoutFactory
+final class TableLayoutFactory
 {
+	/**
+	 * Layouts already built, by what they were built from. A layout is asked
+	 * for on every save and every listing, and a schema rarely changes.
+	 *
+	 * @var array<string,TableLayout>
+	 */
+	private array $built = [];
+
 	public function __construct(
-		private SchemaFetcher $schemaFetcher,
-		private PropertyFactory $propertyFactory,
+		private readonly SchemaFetcher $schemaFetcher,
+		private readonly PropertyFactory $propertyFactory,
 	) {
 	}
 
@@ -31,6 +39,13 @@ final readonly class TableLayoutFactory
 	 * @throws \UnexpectedValueException for a property of an unknown type
 	 */
 	public function forSchema(SchemaData $schema): TableLayout
+	{
+		$key = md5(serialize([$schema->properties, $schema->index]));
+
+		return $this->built[$key] ??= $this->build($schema);
+	}
+
+	private function build(SchemaData $schema): TableLayout
 	{
 		$columns = [];
 		$secret  = [];

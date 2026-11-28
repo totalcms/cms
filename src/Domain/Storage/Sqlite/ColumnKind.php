@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Storage\Sqlite;
 
-use TotalCMS\Domain\Property\Data\PropertyData;
-
 /**
  * How one property's value is stored in a column and read back.
  *
@@ -32,7 +30,7 @@ enum ColumnKind: string
 	 * Reflection and not a list of classes, so a field type that an extension
 	 * adds gets the right kind without registering anything.
 	 *
-	 * @param class-string<PropertyData> $class
+	 * @param class-string $class a PropertyData class
 	 */
 	public static function ofClass(string $class): self
 	{
@@ -105,7 +103,21 @@ enum ColumnKind: string
 			self::Bool   => (bool)$value,
 			self::Real   => (float)$value,
 			self::Number => is_int($value) || is_float($value) ? $value : (is_numeric($value) ? $value + 0 : 0),
-			self::Json   => json_decode((string)$value, true, 512, JSON_THROW_ON_ERROR),
+			self::Json   => self::decode((string)$value),
 		};
+	}
+
+	/**
+	 * Text that is not JSON is returned as it is. A column that changed kind
+	 * holds values of its old kind until the table is rebuilt, and a read in
+	 * that window must not fail.
+	 */
+	private static function decode(string $json): mixed
+	{
+		try {
+			return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+		} catch (\JsonException) {
+			return $json;
+		}
 	}
 }

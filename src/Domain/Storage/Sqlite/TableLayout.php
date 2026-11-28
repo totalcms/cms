@@ -21,6 +21,8 @@ final readonly class TableLayout
 
 	public const string ID = 'id';
 
+	private string $hash;
+
 	/**
 	 * @param array<string,ColumnKind> $columns property => kind, without id
 	 * @param list<string>             $listed  id first, then the schema's index list, or every column when that list is empty; never a password
@@ -33,6 +35,12 @@ final readonly class TableLayout
 		public array $indexed,
 		public array $secret = [],
 	) {
+		$this->hash = sha1((string)json_encode([
+			self::VERSION,
+			array_map(static fn (ColumnKind $kind): string => $kind->value, $columns),
+			$listed,
+			$indexed,
+		]));
 	}
 
 	public function has(string $column): bool
@@ -62,12 +70,7 @@ final readonly class TableLayout
 	 */
 	public function hash(): string
 	{
-		return sha1((string)json_encode([
-			self::VERSION,
-			array_map(static fn (ColumnKind $kind): string => $kind->value, $this->columns),
-			$this->listed,
-			$this->indexed,
-		]));
+		return $this->hash;
 	}
 
 	/**

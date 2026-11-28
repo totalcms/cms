@@ -260,6 +260,8 @@ use TotalCMS\Domain\Skill\Service\ExtensionSkillSync;
 use TotalCMS\Domain\Skill\Service\SkillInstaller;
 use TotalCMS\Domain\Storage\AtomicJsonStore;
 use TotalCMS\Domain\Storage\FileLock;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
+use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 use TotalCMS\Domain\Template\Service\TemplateFetcher;
@@ -468,6 +470,14 @@ return [
 	// back one file (collection index and metadata, AtomicJsonStore).
 	FileLock::class => fn (ContainerInterface $container): FileLock => new FileLock(
 		(string)$container->get(Config::class)->datadir,
+	),
+
+	// One registry of collection databases for the whole request: each
+	// collection's table lives at {collection}/.collection.sqlite under the
+	// datadir, and every service must share the one open connection.
+	CollectionDatabases::class => fn (ContainerInterface $container): CollectionDatabases => new CollectionDatabases(
+		(string)$container->get(Config::class)->datadir,
+		$container->get(TableLayoutFactory::class),
 	),
 
 	// Read-modify-write for the `.system` JSON documents (extension state,
