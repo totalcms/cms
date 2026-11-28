@@ -16,16 +16,19 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  *
  * Each collection's index used to be one JSON file, read and rewritten whole.
  * It is now a table in `{collection}/.collection.sqlite`, built from the
- * object files. This removes the old file, which nothing reads any more, and
- * queues a build of the table for the next job run.
+ * object files. This queues a build of the table for every collection that
+ * still has the old file, so the next job run builds them.
  *
  * Nothing waits for that build: a collection read before it has run builds
  * its table on that read, as a missing index always did. Queueing only moves
  * the cost of the first build off a visitor's request where it can.
  *
- * The old lock file (`.index.json.lock`) is left where it is. A lock file is
- * never deleted: a process waiting on it would be handed a different lock
- * from the one the holder has.
+ * The old file is not removed here. The build removes it when the table is
+ * complete (IndexBuilder), and until then its presence is what says the
+ * table cannot be trusted: a site that is updated, rolled back to a version
+ * that writes `.index.json` and no rows, and updated again has tables that
+ * call themselves built and are missing rows. This migration runs once, so
+ * it could not catch that; the file does, every time.
  */
 final readonly class SqliteIndexMigration implements MigrationInterface
 {
@@ -59,9 +62,8 @@ final readonly class SqliteIndexMigration implements MigrationInterface
 				continue;
 			}
 
-			$this->filesystem->delete($oldIndex);
 			$this->jobQueuer->queueBuildIndex($collection->id);
-			$this->logger->info('Removed the old index file and queued a build of the collection table', [
+			$this->logger->info('Queued a build of the collection table to replace the old index file', [
 				'collection' => $collection->id,
 			]);
 			$changed++;

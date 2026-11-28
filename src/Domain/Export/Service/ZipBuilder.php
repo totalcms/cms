@@ -53,8 +53,12 @@ final class ZipBuilder
 		$this->entries++;
 	}
 
-	/** Add a directory's contents under `$zipPath`, leaving out `.cache` folders. */
-	public function addTree(string $realPath, string $zipPath): void
+	/**
+	 * Add a directory's contents under `$zipPath`, leaving out `.cache` folders.
+	 *
+	 * @param (\Closure(string): bool)|null $keep given a file's name, false leaves it out
+	 */
+	public function addTree(string $realPath, string $zipPath, ?\Closure $keep = null): void
 	{
 		// Resolve to canonical path to match getRealPath() results
 		$canonicalPath = realpath($realPath);
@@ -72,6 +76,9 @@ final class ZipBuilder
 			$relativePath = substr($filePath, strlen($canonicalPath) + 1);
 
 			if (str_contains($relativePath, '.cache')) {
+				continue;
+			}
+			if ($keep instanceof \Closure && $file->isFile() && !$keep($file->getFilename())) {
 				continue;
 			}
 

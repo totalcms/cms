@@ -198,10 +198,12 @@ final class CollectionDatabase
 		$rows  = $this->connection->rows(sprintf('SELECT * FROM %s ORDER BY "id" LIMIT ? OFFSET ?', TableSync::TABLE), [$limit, $offset]);
 
 		foreach ($rows as $index => $row) {
+			$object = [];
 			foreach ($row as $column => $value) {
-				$row[$column] = ($kinds[strtolower((string)$column)] ?? ColumnKind::Text)->fromSql($value);
+				// Keyed by property: a column's name is not always its property's.
+				$object[$this->layout->property((string)$column)] = ($kinds[strtolower((string)$column)] ?? ColumnKind::Text)->fromSql($value);
 			}
-			$rows[$index] = $row;
+			$rows[$index] = $object;
 		}
 
 		return $rows;
@@ -396,7 +398,7 @@ final class CollectionDatabase
 			sprintf(
 				'INSERT OR REPLACE INTO %s (%s) VALUES (%s)',
 				$table,
-				implode(', ', array_map(Connection::quote(...), array_keys($row))),
+				implode(', ', array_map(fn (string $property): string => Connection::quote($this->layout->column($property)), array_keys($row))),
 				implode(', ', array_fill(0, count($row), '?')),
 			),
 			array_values($row),
@@ -465,7 +467,7 @@ final class CollectionDatabase
 	private function select(array $columns): string
 	{
 		return implode(', ', array_map(
-			static fn (string $column): string => TableSync::column($column) . ' AS ' . Connection::quote($column),
+			fn (string $property): string => TableSync::column($this->layout->column($property)) . ' AS ' . Connection::quote($property),
 			$columns,
 		));
 	}

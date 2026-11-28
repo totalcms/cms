@@ -37,6 +37,9 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  */
 class IndexRepository extends StorageRepository
 {
+	/** The index file of versions before the table: read and rewritten whole on every save. */
+	private const string LEGACY_INDEX = '.index.json';
+
 	/**
 	 * Request-level memoization cache for indexes.
 	 * Stores IndexData objects to avoid multiple cache/filesystem reads within a single request.
@@ -103,7 +106,7 @@ class IndexRepository extends StorageRepository
 	 */
 	public function isBuilt(string $collection): bool
 	{
-		if (!$this->databases->exists($collection)) {
+		if (!$this->databases->exists($collection) || $this->hasLegacyIndex($collection)) {
 			return false;
 		}
 
@@ -186,13 +189,16 @@ class IndexRepository extends StorageRepository
 	 * build finishes fetchIndex() answers null and the reader builds, and the
 	 * build reads this object's file like any other.
 	 *
-	 * @param array<string,mixed> $object every property, as the object file holds it
+	 * @param array<string,mixed>    $object    every property, as the object file holds it
+	 * @param (\Closure(): void)|null $writeFile writes the object's file. Run under the same lock, just before the
+	 *                                          row: two saves of one object at once must not leave one's file with
+	 *                                          the other's row. What it throws is the save's own failure
 	 *
-	 * @throws IndexWriteException when the row cannot be written
+	 * @throws IndexWriteException for a sqlite collection, when the row cannot be written
 	 */
-	public function putObject(string $collection, array $object): void
+	public function putObject(string $collection, array $object, ?\Closure $writeFile = null): void
 	{
-		$this->writeRow($collection, (string)($object['id'] ?? ''), function () use ($collection, $object): void {
+		$this->writeRow($collection, (string)($object['id'] ?? ''), $writeFile, function () use ($collection, $object): void {
 			// A sqlite collection's table holds every object it has from its
 			// first row on, so it is built from the start: there is nothing
 			// else to build it from later.
@@ -206,6 +212,99 @@ class IndexRepository extends StorageRepository
 
 			$database->upsert($object);
 		});
+	}
+
+	/**
+	 * Remove an object's row. Takes the index lock.
+	 *
+	 * @param (\Closure(): void)|null $deleteFile deletes the object's file, under the same lock, just before the row
+	 *
+	 * @throws IndexWriteException for a sqlite collection, when the row cannot be removed
+	 */
+	public function removeObject(string $collection, string $id, ?\Closure $deleteFile = null): void
+	{
+		$this->writeRow($collection, $id, $deleteFile, function () use ($collection, $id): void {
+			if ($this->databases->exists($collection)) {
+				$this->databases->for($collection)->delete($id);
+			}
+		});
+	}
+
+	/**
+	 * Run one row write under the index lock, then drop the cached listing.
+	 *
+	 * When the row cannot be written:
+	 *  - in a sqlite collection the row is the object, so nothing was saved
+	 *    and the caller is told (IndexWriteException);
+	 *  - in a collection of files the object is saved (its file is written),
+	 *    and the table is only a copy. The failure is logged, the copy is
+	 *    deleted so the next read rebuilds it from the files, and the save
+	 *    goes on to fire its event. A database the web user cannot write
+	 *    (made by root from the CLI, say) is replaced by one it can.
+	 *
+	 * @param (\Closure(): void)|null $file  the file write that goes with the row
+	 * @param \Closure(): void        $write the row write
+	 *
+	 * @throws IndexWriteException
+	 */
+	private function writeRow(string $collection, string $id, ?\Closure $file, \Closure $write): void
+	{
+		$failure = null;
+
+		try {
+			$this->withIndexLock($collection, static function () use ($file, $write, &$failure): void {
+				if ($file instanceof \Closure) {
+					$file();
+				}
+
+				try {
+					$write();
+				} catch (\Throwable $throwable) {
+					$failure = $throwable;
+				}
+			});
+		} finally {
+			$this->forgetIndex($collection);
+		}
+
+		if (!$failure instanceof \Throwable) {
+			return;
+		}
+
+		$this->logger->error('A row could not be written to a collection\'s table', [
+			'collection' => $collection,
+			'id'         => $id,
+			'error'      => $failure->getMessage(),
+			'exception'  => $failure::class,
+		]);
+
+		if ($this->databases->holdsData($collection)) {
+			throw new IndexWriteException($failure);
+		}
+
+		$this->discardCopy($collection);
+	}
+
+	/**
+	 * Delete the table of a collection of files, so the next read builds a
+	 * new one. Best effort: when even that fails, the listing is stale until
+	 * someone fixes the folder's permissions and runs `tcms repair:index`,
+	 * and the log says so.
+	 */
+	private function discardCopy(string $collection): void
+	{
+		try {
+			$this->withIndexLock($collection, function () use ($collection): void {
+				$this->databases->destroy($collection);
+			});
+		} catch (\Throwable $throwable) {
+			$this->logger->error('A collection\'s table could not be written or replaced; its listings are stale until it is rebuilt', [
+				'collection' => $collection,
+				'error'      => $throwable->getMessage(),
+			]);
+		}
+
+		$this->forgetIndex($collection);
 	}
 
 	/**
@@ -246,56 +345,43 @@ class IndexRepository extends StorageRepository
 	}
 
 	/**
-	 * Remove an object's row. Takes the index lock.
-	 *
-	 * @throws IndexWriteException when the row cannot be removed
-	 */
-	public function removeObject(string $collection, string $id): void
-	{
-		$this->writeRow($collection, $id, function () use ($collection, $id): void {
-			if ($this->databases->exists($collection)) {
-				$this->databases->for($collection)->delete($id);
-			}
-		});
-	}
-
-	/**
-	 * Run one row write under the index lock, then drop the cached listing.
-	 *
-	 * A failure is reported, never swallowed: for a file-format collection
-	 * the object file is already written by now, and a save that quietly
-	 * left a stale listing would hide the fault behind it (a full disk, a
-	 * database locked past its timeout).
-	 *
-	 * @param \Closure(): void $write
-	 *
-	 * @throws IndexWriteException
-	 */
-	private function writeRow(string $collection, string $id, \Closure $write): void
-	{
-		try {
-			$this->withIndexLock($collection, $write);
-		} catch (\PDOException|CorruptedStorageFileException $exception) {
-			$this->logger->error('An index row could not be written', [
-				'collection' => $collection,
-				'id'         => $id,
-				'error'      => $exception->getMessage(),
-			]);
-
-			throw new IndexWriteException($exception);
-		} finally {
-			$this->invalidateIndexCache($collection);
-		}
-	}
-
-	/**
 	 * The rows that match a query. The table is built first when it is not:
 	 * a lookup that answered "nothing" for a table that was never built would
 	 * let a duplicate past the unique check.
 	 */
 	public function find(string $collection, RowQuery $query): RowResult
 	{
-		return $this->builtDatabase($collection)->find($query);
+		try {
+			return $this->builtDatabase($collection)->find($query);
+		} catch (CorruptedStorageFileException $exception) {
+			// Damage past the first page is only met when the rows are read.
+			// A copy is thrown away and built again; a sqlite collection's
+			// database is not, and discardDamaged() throws for it.
+			$this->discardDamaged($collection, $exception);
+
+			return $this->builtDatabase($collection)->find($query);
+		}
+	}
+
+	/**
+	 * Remove the index file an older version kept (`.index.json`). After a
+	 * build: from then on the table says everything that file said.
+	 */
+	public function retireLegacyIndex(string $collection): void
+	{
+		$legacy = PathUtils::buildPath(collection: $collection, filename: self::LEGACY_INDEX);
+		if ($this->filesystem->fileExists($legacy)) {
+			$this->filesystem->delete($legacy);
+		}
+	}
+
+	/**
+	 * The collection exists: it has its settings file. A lock or a database
+	 * must not be made for an id that names no collection.
+	 */
+	public function collectionExists(string $collection): bool
+	{
+		return $this->filesystem->fileExists(PathUtils::buildPath(collection: $collection, filename: '.meta.json'));
 	}
 
 	/**
@@ -315,16 +401,7 @@ class IndexRepository extends StorageRepository
 	public function reopenDatabase(string $collection): void
 	{
 		$this->databases->forget($collection);
-		$this->invalidateIndexCache($collection);
-	}
-
-	/**
-	 * Drop the cached copies of a collection's index. After the table was
-	 * changed through database().
-	 */
-	public function forgetIndex(string $collection): void
-	{
-		$this->invalidateIndexCache($collection);
+		$this->forgetIndex($collection);
 	}
 
 	/**
@@ -402,9 +479,10 @@ class IndexRepository extends StorageRepository
 	}
 
 	/**
-	 * Invalidate index-related caches for a collection.
+	 * Drop the cached copies of a collection's index: after a row write, and
+	 * after the table was changed through database().
 	 */
-	private function invalidateIndexCache(string $collection): void
+	public function forgetIndex(string $collection): void
 	{
 		// Clear request cache (in-memory)
 		unset($this->requestCache["index:{$collection}"]);
@@ -414,6 +492,17 @@ class IndexRepository extends StorageRepository
 
 		// Clear object IDs cache (index changes usually mean object list changed)
 		$this->cacheManager->clearComputedData("object_ids:{$collection}");
+	}
+
+	/**
+	 * An older version's index file is still there. That version writes it
+	 * on every save and knows nothing of the table, so while the file exists
+	 * the table may be missing rows whatever it says of itself: a site that
+	 * was updated, rolled back and updated again. A build removes the file.
+	 */
+	private function hasLegacyIndex(string $collection): bool
+	{
+		return $this->filesystem->fileExists(PathUtils::buildPath(collection: $collection, filename: self::LEGACY_INDEX));
 	}
 
 	/**
@@ -430,7 +519,7 @@ class IndexRepository extends StorageRepository
 	 */
 	private function readListing(string $collection): ?IndexData
 	{
-		if (!$this->databases->exists($collection)) {
+		if (!$this->databases->exists($collection) || $this->hasLegacyIndex($collection)) {
 			return null;
 		}
 
@@ -459,13 +548,18 @@ class IndexRepository extends StorageRepository
 	 */
 	private function idsFromTable(string $collection, bool $builtOnly = true): ?array
 	{
+		if ($this->hasLegacyIndex($collection)) {
+			return null;
+		}
+
 		try {
 			return $this->databases->tableIds($collection, $builtOnly);
-		} catch (CorruptedStorageFileException) {
-			// Not discarded here. Counting objects happens whenever a
-			// collection is read, and `tcms repair:index --check` must still
-			// find the damaged file to report it. The listing and the build
-			// paths discard it.
+		} catch (CorruptedStorageFileException|\PDOException) {
+			// A database that is damaged, locked or cannot be opened: the
+			// caller falls back to the object files. Not discarded here.
+			// Counting objects happens whenever a collection is read, and
+			// `tcms repair:index --check` must still find a damaged file to
+			// report it. The listing and the build paths discard it.
 			return null;
 		}
 	}
@@ -491,9 +585,11 @@ class IndexRepository extends StorageRepository
 	 * objects, damaged or not. There the damage is reported, and what to do
 	 * about the file is for a person to decide.
 	 *
+	 * Public for the builder, which can meet the damage while it rebuilds.
+	 *
 	 * @throws CorruptedStorageFileException for a sqlite collection
 	 */
-	private function discardDamaged(string $collection, CorruptedStorageFileException $exception): void
+	public function discardDamaged(string $collection, CorruptedStorageFileException $exception): void
 	{
 		if ($this->databases->holdsData($collection)) {
 			throw $exception;
@@ -508,7 +604,7 @@ class IndexRepository extends StorageRepository
 			$this->databases->destroy($collection);
 		});
 
-		$this->invalidateIndexCache($collection);
+		$this->forgetIndex($collection);
 	}
 
 	/**

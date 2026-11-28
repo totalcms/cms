@@ -7,6 +7,7 @@ use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
@@ -136,7 +137,9 @@ class IndexBuilder
 	 */
 	public function syncLayout(string $collection): void
 	{
-		if (isset($this->building[$collection]) || $this->storage->isBuilt($collection)) {
+		// Nothing is made for an id that names no collection: no folder, no
+		// lock file, no database.
+		if (isset($this->building[$collection]) || !$this->storage->collectionExists($collection) || $this->storage->isBuilt($collection)) {
 			return;
 		}
 
@@ -170,15 +173,46 @@ class IndexBuilder
 	}
 
 	/**
+	 * The collection's table is a copy of object files, which a rebuild
+	 * reads again. False for a sqlite collection: its rows are the data.
+	 */
+	public function rebuildsFromFiles(string $collection): bool
+	{
+		return $this->storage->collectionExists($collection) && !$this->storage->holdsData($collection);
+	}
+
+	/**
 	 * Called holding the rebuild lock.
 	 */
 	private function rebuild(string $collection): void
 	{
 		$this->building[$collection] = true;
 
+		// A build may run inside a web request: the first listing of a large
+		// collection after an update, before the queued build has run. Cut
+		// short by PHP's time limit, or by the visitor closing the page, it
+		// would start again from nothing on the next request, with every
+		// other request for the collection waiting on the rebuild lock.
+		if (function_exists('set_time_limit')) {
+			@set_time_limit(0);
+		}
+		$abort = ignore_user_abort(true);
+
 		try {
-			$this->fill($collection);
+			try {
+				$this->fill($collection);
+			} catch (CorruptedStorageFileException $exception) {
+				// Damage met while reading or swapping the old table. A copy
+				// is thrown away and built once more from nothing; for a
+				// sqlite collection this throws, and its database is kept.
+				$this->storage->discardDamaged($collection, $exception);
+				$this->fill($collection);
+			}
+
+			// The table now says everything an older version's index file said.
+			$this->storage->retireLegacyIndex($collection);
 		} finally {
+			ignore_user_abort((bool)$abort);
 			unset($this->building[$collection]);
 		}
 	}

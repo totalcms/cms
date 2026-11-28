@@ -35,7 +35,6 @@ final class TableLayoutFactory
 	}
 
 	/**
-	 * @throws \DomainException          when two properties differ only by case
 	 * @throws \UnexpectedValueException for a property of an unknown type
 	 */
 	public function forSchema(SchemaData $schema): TableLayout
@@ -67,7 +66,7 @@ final class TableLayoutFactory
 			}
 		}
 
-		$this->refuseCaseClash(array_keys($columns));
+		$renamed = $this->renamedColumns(array_keys($columns));
 
 		// The names a listing may hold: the schema's list, less what is not a
 		// column and less every password.
@@ -84,7 +83,7 @@ final class TableLayoutFactory
 
 		$indexed = array_values(array_filter($named, static fn (string $name): bool => $columns[$name] !== ColumnKind::Json));
 
-		return new TableLayout($columns, [TableLayout::ID, ...$listed], $indexed, $secret, $empty);
+		return new TableLayout($columns, [TableLayout::ID, ...$listed], $indexed, $secret, $empty, $renamed);
 	}
 
 	/**
@@ -104,20 +103,42 @@ final class TableLayoutFactory
 
 	/**
 	 * SQLite column names ignore case, so `Title` and `title` would be one
-	 * column holding two properties.
+	 * column holding two properties. A new schema cannot be saved that way
+	 * (SchemaSaver refuses it), but an older version allowed it, and a site
+	 * that has such a schema must keep working after the update. So the
+	 * first of the pair keeps its name as its column, and each later one gets
+	 * a column name of its own.
 	 *
 	 * @param list<string> $names
+	 *
+	 * @return array<string,string> property => column, only for the properties that needed one
 	 */
-	private function refuseCaseClash(array $names): void
+	private function renamedColumns(array $names): array
 	{
-		$seen = [strtolower(TableLayout::ID) => TableLayout::ID];
+		$taken   = [strtolower(TableLayout::ID) => true];
+		$clashes = [];
 
 		foreach ($names as $name) {
 			$key = strtolower($name);
-			if (isset($seen[$key])) {
-				throw new \DomainException(sprintf("Properties '%s' and '%s' differ only by case. Rename one of them.", $seen[$key], $name));
+			if (isset($taken[$key])) {
+				$clashes[] = $name;
+
+				continue;
 			}
-			$seen[$key] = $name;
+			$taken[$key] = true;
 		}
+
+		$renamed = [];
+		foreach ($clashes as $name) {
+			$suffix = 2;
+			do {
+				$column = $name . '~' . $suffix++;
+			} while (isset($taken[strtolower($column)]));
+
+			$taken[strtolower($column)] = true;
+			$renamed[$name]             = $column;
+		}
+
+		return $renamed;
 	}
 }

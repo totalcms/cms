@@ -86,7 +86,7 @@ final readonly class RowQuery
 
 		foreach ($this->conditions as $condition) {
 			$kind   = self::usable($layout, $condition['column'], 'filter');
-			$column = TableSync::column($condition['column']);
+			$column = TableSync::column($layout->column($condition['column']));
 			$value  = $condition['value'];
 			$op     = $condition['op'];
 
@@ -156,7 +156,7 @@ final readonly class RowQuery
 
 		foreach ($this->order as $order) {
 			self::usable($layout, $order['column'], 'sort');
-			$parts[] = TableSync::column($order['column']) . ($order['desc'] ? ' DESC' : ' ASC');
+			$parts[] = TableSync::column($layout->column($order['column'])) . ($order['desc'] ? ' DESC' : ' ASC');
 			$byId    = $byId || $order['column'] === TableLayout::ID;
 		}
 

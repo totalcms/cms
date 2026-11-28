@@ -10,7 +10,7 @@ use TotalCMS\Domain\AccessGroup\Service\AccessGroupManager;
 use TotalCMS\Domain\Auth\Service\FirstLoginChecker;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Index\Data\IndexData;
-use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Support\Config;
@@ -20,7 +20,7 @@ final class FirstLoginCheckerTest extends TestCase
 	private FirstLoginChecker $checker;
 	private MockObject $objectSaver;
 	private MockObject $collectionFetcher;
-	private MockObject $indexReader;
+	private MockObject $index;
 	private MockObject $accessGroupManager;
 	private Config $config;
 
@@ -28,7 +28,7 @@ final class FirstLoginCheckerTest extends TestCase
 	{
 		$this->objectSaver        = $this->createMock(ObjectSaver::class);
 		$this->collectionFetcher  = $this->createMock(CollectionFetcher::class);
-		$this->indexReader        = $this->createMock(IndexReader::class);
+		$this->index              = $this->createMock(IndexRepository::class);
 		$this->accessGroupManager = $this->createMock(AccessGroupManager::class);
 
 		// Config is a plain data class; instantiate without ctor and set the
@@ -39,7 +39,7 @@ final class FirstLoginCheckerTest extends TestCase
 		$this->checker = new FirstLoginChecker(
 			$this->objectSaver,
 			$this->collectionFetcher,
-			$this->indexReader,
+			$this->index,
 			$this->config,
 			$this->accessGroupManager,
 			systemActors(),
@@ -52,7 +52,7 @@ final class FirstLoginCheckerTest extends TestCase
 		// setup wizard reached it on finished installs through an encoded
 		// path, and created an admin for an anonymous visitor (2026-10-30).
 		$this->config->datadir = sys_get_temp_dir();
-		$this->indexReader->method('fetchIndex')->willReturn(new IndexData([['id' => 'joe']]));
+		$this->index->method('fetchObjectIdsFromDisk')->willReturn(['joe']);
 		$this->objectSaver->expects($this->never())->method('saveObject');
 
 		$this->expectException(\DomainException::class);

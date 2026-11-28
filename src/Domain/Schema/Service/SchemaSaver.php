@@ -195,10 +195,18 @@ readonly class SchemaSaver
 				$schemaData['properties'],
 				fn (mixed $property): bool => is_array($property) && PropertyDefinition::fromArray($property)->isPassword()
 			));
+			$named               = $schemaData['index'] !== [];
 			$schemaData['index'] = array_values(array_filter(
 				$schemaData['index'],
 				fn ($prop): bool => in_array($prop, $validProperties, true) && !in_array($prop, $passwords, true)
 			));
+
+			// A list that named something and now names nothing (its
+			// properties are gone) must not turn into "every property": an
+			// empty list means that. It was a narrow list, so it stays one.
+			if ($named && $schemaData['index'] === []) {
+				$schemaData['index'] = ['id'];
+			}
 		}
 
 		return $schemaData;

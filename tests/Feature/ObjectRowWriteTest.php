@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
-use TotalCMS\Domain\Index\Exception\IndexWriteException;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
@@ -128,57 +127,5 @@ it('still reads the object by id from its file', function (): void {
 	expect($this->index->fetchIndex('rowthings')->objects->firstWhere('id', 'b')['name'])->toBe('Edited by hand');
 });
 
-/**
- * Make a collection's database read-only for $during, so a row write fails
- * after the object file was written. SQLite creates its -wal and -shm files
- * with the database's own permissions, so they are removed on the way out.
- */
-function withReadOnlyIndex(string $collection, Closure $during): void
-{
-	CollectionDatabases::resetAll();
-	array_map(unlink(...), glob(indexPath($collection) . '-*') ?: []);
-	chmod(indexPath($collection), 0444);
-
-	try {
-		$during();
-	} finally {
-		CollectionDatabases::resetAll();
-		chmod(indexPath($collection), 0644);
-		array_map(unlink(...), glob(indexPath($collection) . '-*') ?: []);
-	}
-}
-
-it('reports a row that could not be written, with the file already holding the new data', function (): void {
-	withReadOnlyIndex('rowthings', function (): void {
-		expect(fn () => $this->saver->saveObject('rowthings', ['id' => 'c', 'name' => 'C']))
-			->toThrow(IndexWriteException::class, 'The object was saved, but its index row could not be written. Save it again, or run tcms repair:index.');
-	});
-
-	// The file holds the new data, reading by id returns it, and the listing
-	// does not show it yet.
-	expect(json_decode((string)file_get_contents(objectPath('rowthings', 'c')), true)['name'])->toBe('C');
-	expect($this->container->get(ObjectFetcher::class)->fetchObject('rowthings', 'c')->toArray()['name'])->toBe('C');
-	expect(indexIdsOnDiskOf('rowthings'))->toBe(['a']);
-
-	// Saving it again writes the row.
-	$this->container->get(ObjectUpdater::class)->updateObject('rowthings', 'c', ['id' => 'c', 'name' => 'C']);
-	expect($this->index->fetchIndex('rowthings')->objects->pluck('id')->all())->toBe(['a', 'c']);
-});
-
-it('puts the listing right with a rebuild after a row could not be written', function (): void {
-	withReadOnlyIndex('rowthings', function (): void {
-		expect(fn () => $this->saver->saveObject('rowthings', ['id' => 'c', 'name' => 'C']))->toThrow(IndexWriteException::class);
-	});
-
-	$this->container->get(IndexBuilder::class)->buildIndex('rowthings');
-
-	expect($this->index->fetchIndex('rowthings')->objects->pluck('id')->all())->toBe(['a', 'c']);
-});
-
-it('reports a row that could not be removed', function (): void {
-	withReadOnlyIndex('rowthings', function (): void {
-		expect(fn () => $this->container->get(ObjectRemover::class)->deleteObject('rowthings', 'a'))->toThrow(IndexWriteException::class);
-	});
-
-	expect(is_file(objectPath('rowthings', 'a')))->toBeFalse();
-});
+// What happens when a row cannot be written (the save goes on, and the copy
+// is replaced) is in IndexResilienceTest.

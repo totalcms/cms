@@ -16,6 +16,8 @@ use TotalCMS\Domain\Event\Payload\ObjectEventPayload;
 use TotalCMS\Domain\Event\Payload\SchemaEventPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
+use TotalCMS\Domain\JobQueue\Service\JobQueuer;
+use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
 /**
  * A save and a delete write their own row in ObjectRepository, so this
@@ -28,6 +30,8 @@ final class IndexBuildListenerTest extends TestCase
 	private EventDispatcher $dispatcher;
 	private MockObject $indexBuilder;
 	private MockObject $collectionLister;
+	private MockObject $schemaFetcher;
+	private MockObject $jobQueuer;
 
 	protected function setUp(): void
 	{
@@ -35,7 +39,12 @@ final class IndexBuildListenerTest extends TestCase
 		$this->collectionLister = $this->createMock(CollectionLister::class);
 		$this->dispatcher       = new EventDispatcher(new NullLogger());
 
-		(new IndexBuildListener($this->indexBuilder, $this->collectionLister, $this->dispatcher))->register($this->dispatcher);
+		// isOrInherits() answers false for every pair here: these collections
+		// use their schema directly.
+		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$this->jobQueuer     = $this->createMock(JobQueuer::class);
+
+		(new IndexBuildListener($this->indexBuilder, $this->collectionLister, $this->dispatcher, $this->schemaFetcher, $this->jobQueuer))->register($this->dispatcher);
 	}
 
 	public function testASaveOrADeleteBuildsNothing(): void
@@ -82,6 +91,39 @@ final class IndexBuildListenerTest extends TestCase
 		$this->dispatcher->dispatch('schema.saved', new SchemaEventPayload('blog'));
 
 		$this->assertSame(['posts', 'news'], $synced);
+	}
+
+	public function testSchemaSavedReachesACollectionWhoseSchemaInheritsTheSavedOne(): void
+	{
+		$child         = $this->createMock(CollectionData::class);
+		$child->id     = 'recipes';
+		$child->schema = 'recipe';   // inherits from blog
+
+		$this->collectionLister->method('listAllCollections')->willReturn([$child]);
+		$this->schemaFetcher->method('isOrInherits')->with('recipe', 'blog')->willReturn(true);
+		$this->indexBuilder->method('rebuildsFromFiles')->willReturn(true);
+
+		$this->indexBuilder->expects($this->once())->method('schemaChanged')->with('recipes');
+		// And a rebuild from the files is queued: a changed definition can
+		// change what an old value reads as.
+		$this->jobQueuer->expects($this->once())->method('queueBuildIndex')->with('recipes');
+
+		$this->dispatcher->dispatch('schema.saved', new SchemaEventPayload('blog'));
+	}
+
+	public function testSchemaSavedQueuesNoRebuildForACollectionThatHasNoFilesToReadAgain(): void
+	{
+		$orders         = $this->createMock(CollectionData::class);
+		$orders->id     = 'orders';
+		$orders->schema = 'blog';
+
+		$this->collectionLister->method('listAllCollections')->willReturn([$orders]);
+		$this->indexBuilder->method('rebuildsFromFiles')->willReturn(false);
+
+		$this->indexBuilder->expects($this->once())->method('schemaChanged')->with('orders');
+		$this->jobQueuer->expects($this->never())->method('queueBuildIndex');
+
+		$this->dispatcher->dispatch('schema.saved', new SchemaEventPayload('blog'));
 	}
 
 	public function testImportCompletedBuildsOnceAndResumes(): void

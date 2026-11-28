@@ -8,6 +8,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Export\Service\CollectionZipper;
 use TotalCMS\Support\Config;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
+use TotalCMS\Domain\Object\Repository\ObjectRepository;
 
 final class CollectionZipperTest extends TestCase
 {
@@ -24,7 +26,11 @@ final class CollectionZipperTest extends TestCase
 		$this->config          = $this->createMock(Config::class);
 		$this->config->datadir = $this->tempDir;
 
-		$this->collectionZipper = new CollectionZipper($this->config);
+		// Collections of files: nothing to read from a table.
+		$index = $this->createMock(IndexRepository::class);
+		$index->method('holdsData')->willReturn(false);
+
+		$this->collectionZipper = new CollectionZipper($this->config, $this->createMock(ObjectRepository::class), $index);
 	}
 
 	protected function tearDown(): void

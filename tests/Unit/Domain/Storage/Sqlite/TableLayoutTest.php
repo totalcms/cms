@@ -103,13 +103,42 @@ it('decodes whichever columns a row has', function (): void {
 	expect($this->layout->toObject(['id' => 'a', 'draft' => 1, 'tags' => '["x"]']))->toBe(['id' => 'a', 'draft' => true, 'tags' => ['x']]);
 });
 
-it('refuses two properties that differ only by case', function (): void {
-	$this->factory->forSchema(layoutSchema(extra: ['Title' => ['type' => 'string', 'field' => 'text']]));
-})->throws(DomainException::class, 'differ only by case');
+it('gives the second of two properties that differ only by case a column of its own', function (): void {
+	// SQLite column names ignore case. A new schema like this is refused when
+	// it is saved; one an older version let through must keep working.
+	$layout = $this->factory->forSchema(layoutSchema(extra: ['Title' => ['type' => 'string', 'field' => 'text']]));
 
-it('refuses a property that differs from id only by case', function (): void {
-	$this->factory->forSchema(layoutSchema(extra: ['ID' => ['type' => 'string', 'field' => 'text']]));
-})->throws(DomainException::class, 'differ only by case');
+	expect($layout->column('title'))->toBe('title');
+	expect($layout->column('Title'))->toBe('Title~2')->and($layout->property('Title~2'))->toBe('Title');
+	expect($layout->has('Title'))->toBeTrue()->and($layout->kind('Title'))->toBe(ColumnKind::Text);
+
+	$object = ['id' => 'a', 'title' => 'lower', 'draft' => null, 'price' => null, 'tags' => null, 'image' => null, 'password' => null, 'Title' => 'Upper'];
+	expect($layout->toObject($layout->toRow($object)))->toBe($object);
+});
+
+it('gives a property that differs from id only by case a column of its own', function (): void {
+	$layout = $this->factory->forSchema(layoutSchema(extra: ['ID' => ['type' => 'string', 'field' => 'text']]));
+
+	expect($layout->column('ID'))->toBe('ID~2')->and($layout->column('id'))->toBe('id');
+});
+
+it('never gives two properties the same column, whatever they are called', function (): void {
+	$layout = $this->factory->forSchema(layoutSchema(extra: [
+		'Title'   => ['type' => 'string', 'field' => 'text'],
+		'TITLE'   => ['type' => 'string', 'field' => 'text'],
+		'title~2' => ['type' => 'string', 'field' => 'text'],
+	]));
+
+	$columns = array_map(fn (string $property): string => strtolower($layout->column($property)), array_keys($layout->columns));
+	expect($columns)->toBe(array_values(array_unique($columns)));
+});
+
+it('has another hash when a property is given a column of its own', function (): void {
+	$plain = $this->factory->forSchema(layoutSchema());
+	$clash = $this->factory->forSchema(layoutSchema(extra: ['Title' => ['type' => 'string', 'field' => 'text']]));
+
+	expect($clash->hash())->not->toBe($plain->hash());
+});
 
 it('builds a layout for every reserved schema', function (string $schema): void {
 	expect($this->factory->forSchema($this->schemas->fetchSchema($schema)))->toBeInstanceOf(TableLayout::class);

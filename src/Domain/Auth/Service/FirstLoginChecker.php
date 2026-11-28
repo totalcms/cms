@@ -5,7 +5,7 @@ namespace TotalCMS\Domain\Auth\Service;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupManager;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
-use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Support\Config;
@@ -17,7 +17,7 @@ readonly class FirstLoginChecker
 	public function __construct(
 		private ObjectSaver $objectSaver,
 		private CollectionFetcher $collectionFetcher,
-		private IndexReader $indexReader,
+		private IndexRepository $index,
 		private Config $config,
 		private AccessGroupManager $accessGroupManager,
 		private ActorContext $actors,
@@ -36,12 +36,25 @@ readonly class FirstLoginChecker
 		// Ensure the auth collection exists (reserved collections don't auto-create)
 		try {
 			$this->collectionFetcher->fetchOrCreateReserved($this->collection);
-			$index = $this->indexReader->fetchIndex($this->collection);
-
-			return $index->objects->isEmpty();
 		} catch (\Exception) {
 			// If collection doesn't exist and can't be created, it's a new installation
 			return true;
+		}
+
+		// The answer opens the door to making an admin, so it comes from the
+		// users themselves, not from a listing of them. A listing is a copy
+		// that can be empty, stale or unreadable while user files sit beside
+		// it (copied in from a backup, or a table that would not open), and
+		// "no users" from a copy must never be believed.
+		try {
+			$users = $this->index->holdsData($this->collection)
+				? $this->index->fetchObjectIdsFromTable($this->collection)
+				: $this->index->fetchObjectIdsFromDisk($this->collection);
+
+			return $users === [];
+		} catch (\Throwable) {
+			// Could not look: assume there are users.
+			return false;
 		}
 	}
 

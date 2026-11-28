@@ -36,7 +36,8 @@ final readonly class TableSync
 	}
 
 	/**
-	 * A column of the live table, written so SQLite cannot mistake it.
+	 * A column of the live table (by its column name, see
+	 * TableLayout::column()), written so SQLite cannot mistake it.
 	 *
 	 * SQLite reads a double-quoted name that matches no column as a string
 	 * literal: `SELECT "legacy"` from a table without that column returns
@@ -95,8 +96,8 @@ final readonly class TableSync
 		// any number of times.
 		$columns = ['"id" TEXT PRIMARY KEY NOT NULL'];
 
-		foreach ($this->layout->columns as $column => $kind) {
-			$columns[] = Connection::quote($column) . ' ' . $kind->sqlType();
+		foreach ($this->layout->columns as $property => $kind) {
+			$columns[] = Connection::quote($this->layout->column($property)) . ' ' . $kind->sqlType();
 		}
 
 		$connection->exec(sprintf('CREATE TABLE %s (%s)', $table, implode(', ', $columns)));
@@ -110,8 +111,8 @@ final readonly class TableSync
 	{
 		$connection->exec('DELETE FROM columns');
 
-		foreach ($this->layout->columns as $column => $kind) {
-			$connection->run('INSERT OR REPLACE INTO columns (name, kind) VALUES (?, ?)', [$column, $kind->value]);
+		foreach ($this->layout->columns as $property => $kind) {
+			$connection->run('INSERT OR REPLACE INTO columns (name, kind) VALUES (?, ?)', [$this->layout->column($property), $kind->value]);
 		}
 	}
 
@@ -122,7 +123,8 @@ final readonly class TableSync
 	public function syncIndexes(Connection $connection): void
 	{
 		$wanted = [];
-		foreach ($this->layout->indexed as $column) {
+		foreach ($this->layout->indexed as $property) {
+			$column                               = $this->layout->column($property);
 			$wanted[self::INDEX_PREFIX . $column] = $column;
 		}
 
@@ -216,14 +218,15 @@ final readonly class TableSync
 
 		$stale = false;
 
-		foreach ($this->layout->columns as $column => $kind) {
-			$key = strtolower($column);
+		foreach ($this->layout->columns as $property => $kind) {
+			$column = $this->layout->column($property);
+			$key    = strtolower($column);
 
 			if (!isset($physical[$key])) {
 				$connection->exec(sprintf('ALTER TABLE %s ADD COLUMN %s %s', self::TABLE, Connection::quote($column), $kind->sqlType()));
 				$connection->run('INSERT OR REPLACE INTO columns (name, kind) VALUES (?, ?)', [$column, $kind->value]);
 
-				$empty = $kind->toSql($this->layout->empty[$column] ?? null);
+				$empty = $kind->toSql($this->layout->empty[$property] ?? null);
 				if ($empty !== null) {
 					$connection->run(sprintf('UPDATE %s SET %s = ?', self::TABLE, Connection::quote($column)), [$empty]);
 				}

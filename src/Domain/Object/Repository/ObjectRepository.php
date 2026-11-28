@@ -105,16 +105,18 @@ class ObjectRepository extends StorageRepository
 		}
 
 		$objectFile = $this->writePath($collection, $object->id);
-		$this->filesystem->write($objectFile, $this->codec->encode($data, $this->format($collection), $this->bodyProperty($collection)));
+		$contents   = $this->codec->encode($data, $this->format($collection), $this->bodyProperty($collection));
 
-		// Invalidate object cache when saved (data has changed)
-		$this->invalidateObjectCache($cacheKey, $collection);
+		// The file and its row are written under one lock, the file first:
+		// it is the truth, and two saves of one object at once must not
+		// leave one's file with the other's row. A row that cannot be
+		// written does not fail the save (see IndexRepository::putObject()).
+		$this->indexRepository->putObject($collection, $data, function () use ($objectFile, $contents, $cacheKey, $collection): void {
+			$this->filesystem->write($objectFile, $contents);
 
-		// The row holds exactly what the file holds. The file is written
-		// first: it is the truth, and a row without its file would list an
-		// object that cannot be read. A row that cannot be written throws
-		// IndexWriteException with the file already holding $data.
-		$this->indexRepository->putObject($collection, $data);
+			// Invalidate object cache when saved (data has changed)
+			$this->invalidateObjectCache($cacheKey, $collection);
+		});
 	}
 
 	public function existsObject(string $collection, string $id): bool
@@ -268,21 +270,22 @@ class ObjectRepository extends StorageRepository
 
 		$this->filesystem->deleteDirectory($filesPath);
 		$deleted = false;
-		foreach ([CollectionData::FORMAT_JSON, CollectionData::FORMAT_MARKDOWN] as $format) {
-			$path = PathUtils::buildPath(collection: $collection, filename: $id . $this->codec->extension($format));
-			if ($this->filesystem->fileExists($path)) {
-				$deleted = $this->filesystem->delete($path) || $deleted;
+
+		// The file and its row go under one lock, like a save's. Whether or
+		// not a file was there: a row with no file must go too.
+		$this->indexRepository->removeObject($collection, $id, function () use ($collection, $id, &$deleted): void {
+			foreach ([CollectionData::FORMAT_JSON, CollectionData::FORMAT_MARKDOWN] as $format) {
+				$path = PathUtils::buildPath(collection: $collection, filename: $id . $this->codec->extension($format));
+				if ($this->filesystem->fileExists($path)) {
+					$deleted = $this->filesystem->delete($path) || $deleted;
+				}
 			}
-		}
 
-		// Invalidate object cache when deleted
-		if ($deleted) {
-			$cacheKey = "object:{$collection}:{$id}";
-			$this->invalidateObjectCache($cacheKey, $collection);
-		}
-
-		// Whether or not a file was there: a row with no file must go too.
-		$this->indexRepository->removeObject($collection, $id);
+			// Invalidate object cache when deleted
+			if ($deleted) {
+				$this->invalidateObjectCache("object:{$collection}:{$id}", $collection);
+			}
+		});
 
 		return $deleted;
 	}

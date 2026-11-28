@@ -55,13 +55,25 @@ beforeEach(function (): void {
 	);
 });
 
-it('removes each collection\'s .index.json and queues a build', function (): void {
+it('queues a build for each collection that still has a .index.json', function (): void {
 	$touched = $this->migration->run();
 
-	expect(file_exists($this->oldIndex))->toBeFalse();
-	expect(glob(cmsDataDir() . '*/.index.json'))->toBe([]);
 	expect($this->queued)->toContain('oldthings')->not->toContain('newthings');
 	expect($touched)->toBe(count($this->queued));
+});
+
+it('leaves the old file until the table is built, and the build removes it', function (): void {
+	// While the file is there the table is not trusted. That is what catches
+	// a site updated, rolled back and updated again, which this migration,
+	// recorded as done the first time, never sees.
+	$this->migration->run();
+	expect(file_exists($this->oldIndex))->toBeTrue();
+	expect($this->container->get(IndexRepository::class)->isBuilt('oldthings'))->toBeFalse();
+
+	$this->container->get(TotalCMS\Domain\Index\Service\IndexBuilder::class)->buildIndex('oldthings');
+
+	expect(file_exists($this->oldIndex))->toBeFalse();
+	expect($this->container->get(IndexRepository::class)->isBuilt('oldthings'))->toBeTrue();
 });
 
 it('leaves the old lock file where it is', function (): void {
@@ -80,8 +92,11 @@ it('lists the collection again on the first read, before the queued build has ru
 	expect($this->container->get(IndexRepository::class)->isBuilt('oldthings'))->toBeTrue();
 });
 
-it('touches nothing on a second run', function (): void {
+it('has nothing left to queue once the tables are built', function (): void {
 	$this->migration->run();
+	foreach ($this->queued as $collection) {
+		$this->container->get(IndexReader::class)->fetchIndex($collection);
+	}
 	$this->queued = [];
 
 	expect($this->migration->run())->toBe(0);

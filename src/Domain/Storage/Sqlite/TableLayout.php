@@ -32,6 +32,9 @@ final readonly class TableLayout
 	 *                                          (`''`, `false`, `[]`, the schema's default). A column added to a table
 	 *                                          that already has rows is filled with it, so a listing shows what reading
 	 *                                          the object shows. Not part of the hash: it changes no column
+	 * @param array<string,string>     $renamed property => column name, for the few properties whose column cannot
+	 *                                          carry the property's own name: SQLite column names ignore case, so of
+	 *                                          two properties `name` and `Name` only one can be the column `name`
 	 */
 	public function __construct(
 		public array $columns,
@@ -39,6 +42,7 @@ final readonly class TableLayout
 		public array $indexed,
 		public array $secret = [],
 		public array $empty = [],
+		public array $renamed = [],
 	) {
 		$this->hash = sha1((string)json_encode([
 			self::VERSION,
@@ -46,6 +50,7 @@ final readonly class TableLayout
 			$listed,
 			$indexed,
 			$secret,
+			$renamed,
 		]));
 	}
 
@@ -64,6 +69,25 @@ final readonly class TableLayout
 		}
 
 		return $this->columns[$column] ?? throw new \InvalidArgumentException(sprintf('The collection has no property "%s".', $column));
+	}
+
+	/**
+	 * The name of a property's column in the table. The property's own name,
+	 * except where two properties differ only by case.
+	 */
+	public function column(string $property): string
+	{
+		return $this->renamed[$property] ?? $property;
+	}
+
+	/**
+	 * The property a column of the table holds: the reverse of column().
+	 */
+	public function property(string $column): string
+	{
+		$property = array_search($column, $this->renamed, true);
+
+		return is_string($property) ? $property : $column;
 	}
 
 	public function isSecret(string $column): bool

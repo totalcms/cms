@@ -519,6 +519,29 @@ function indexIdsOnDiskOf(string $collection): array
 	return array_map(static fn (array $row): string => (string)$row['id'], indexRowsOnDisk($collection));
 }
 
+/**
+ * Make a collection's database read-only for $during, so a row write fails. SQLite creates its -wal and -shm files
+ * with the database's own permissions, so they are removed on the way out.
+ */
+function withReadOnlyIndex(string $collection, Closure $during): void
+{
+	CollectionDatabases::resetAll();
+	array_map(unlink(...), glob(indexPath($collection) . '-*') ?: []);
+	chmod(indexPath($collection), 0444);
+
+	try {
+		$during();
+	} finally {
+		CollectionDatabases::resetAll();
+		// A collection of files replaces a table it could not write, so the
+		// file may be gone by now.
+		if (is_file(indexPath($collection))) {
+			chmod(indexPath($collection), 0644);
+		}
+		array_map(unlink(...), glob(indexPath($collection) . '-*') ?: []);
+	}
+}
+
 function objectPath(string $collection, string $id): string
 {
 	return cmsDataDir() . "$collection/$id.json";

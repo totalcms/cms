@@ -3,7 +3,6 @@
 namespace TotalCMS\Domain\Auth\Service;
 
 use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectPatcher;
 use TotalCMS\Domain\Property\Service\PropertyFetcher;
@@ -13,7 +12,6 @@ readonly class LastLoginUpdateService
 	public function __construct(
 		private ObjectPatcher $objectPatcher,
 		private PropertyFetcher $propertyFetcher,
-		private JobQueuer $jobQueuer,
 		private ActorContext $actors,
 	) {
 	}
@@ -31,9 +29,5 @@ readonly class LastLoginUpdateService
 			'lastlogin'  => date('c'),
 			'loginCount' => $loginCount + 1,
 		], silent: true));
-
-		// lastlogin / loginCount are part of the auth schema's index, so queue
-		// a background rebuild — keeps "users by last login" sort accurate.
-		$this->jobQueuer->queueBuildIndex($collection);
 	}
 }
