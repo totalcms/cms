@@ -12,7 +12,8 @@ namespace TotalCMS\Domain\Storage\Sqlite;
  * here reads as few as it can:
  *
  * - the first sort is written as the bare column wherever that is the same
- *   order (OrderProbe), so its index gives the page by reading the page;
+ *   order and matches are common enough (OrderProbe), so its index gives
+ *   the page by reading the page;
  * - a total the caller already knows is not counted again;
  * - a PHP row test runs once for each row, not once for the page and again
  *   for the count.
@@ -45,29 +46,33 @@ final readonly class RowFinder
 	 */
 	public function find(RowQuery $query): RowResult
 	{
-		$plain = (bool)($this->guard)(fn (): bool => $this->probe->isPlain($query->leadingOrder()));
-
-		return $this->matchers->during($this->layout, $query->matchers, function (string $tests, array $handles) use ($query, $plain): RowResult {
+		return $this->matchers->during($this->layout, $query->matchers, function (string $tests, array $handles) use ($query): RowResult {
 			$select = sprintf('SELECT %s FROM %s', ($this->select)($query->whole), TableSync::TABLE);
-			$order  = ' ORDER BY ' . $query->orderSql($this->layout, $plain);
+			$sorted = ' ORDER BY ' . $query->orderSql($this->layout);
 
 			if ($query->limit === null) {
 				[$where, $values] = $this->where($query, $tests, $handles);
-				$rows             = $this->objects($select . $where . $order, $values);
+				$rows             = $this->objects($select . $where . $sorted, $values);
 
 				return new RowResult($rows, count($rows));
 			}
 
 			if ($query->total === null && $query->matchers !== []) {
-				return $this->pageOfTested($query, $select, $order, $tests, $handles);
+				return $this->pageOfTested($query, $select, $sorted, $tests, $handles);
 			}
 
-			// With the first sort left to its index, a test on a boolean
-			// must not tempt SQLite to that column's index instead.
-			[$where, $values] = $this->where($query, $tests, $handles, !$plain);
-			$rows             = $this->objects($select . $where . $order . ' LIMIT ? OFFSET ?', [...$values, $query->limit, $query->offset]);
+			// The total first: it says whether the index of the sort is the
+			// quick way to this page.
+			$total = $query->total ?? $this->count($query, $tests, $handles);
+			$walk  = OrderProbe::worthWalking($total, $query->limit, $query->offset)
+				&& (bool)($this->guard)(fn (): bool => $this->probe->isPlain($query->leadingOrder()));
 
-			return new RowResult($rows, $query->total ?? $this->count($query, $tests, $handles));
+			// With the sort left to its index, a test on a boolean must not
+			// tempt SQLite to that column's index instead.
+			[$where, $values] = $this->where($query, $tests, $handles, !$walk);
+			$order            = $walk ? ' ORDER BY ' . $query->orderSql($this->layout, true) : $sorted;
+
+			return new RowResult($this->objects($select . $where . $order . ' LIMIT ? OFFSET ?', [...$values, $query->limit, $query->offset]), $total);
 		});
 	}
 

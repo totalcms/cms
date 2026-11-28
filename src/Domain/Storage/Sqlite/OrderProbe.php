@@ -18,10 +18,31 @@ namespace TotalCMS\Domain\Storage\Sqlite;
  */
 final readonly class OrderProbe
 {
+	/**
+	 * A row reached through an index costs about this many rows read
+	 * straight through the table. Measured at 50,000 rows: nearer 3 when
+	 * SQLite tests the row by itself, nearer 1.5 when it calls PHP to.
+	 */
+	private const int WALK_COST = 2;
+
 	public function __construct(
 		private Connection $connection,
 		private TableLayout $layout,
 	) {
+	}
+
+	/**
+	 * Walking the index of the sort is the quick way to a page: it reads
+	 * rows in sorted order until the page is full, so it pays when matches
+	 * are common and the page is near the start. With few matches, or far
+	 * into them, that is most of the table one row at a time, and reading
+	 * the table through and sorting the matches is quicker.
+	 *
+	 * @param int $total how many rows match
+	 */
+	public static function worthWalking(int $total, int $limit, int $offset): bool
+	{
+		return $total > self::WALK_COST * ($offset + $limit);
 	}
 
 	/**

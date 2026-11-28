@@ -263,3 +263,28 @@ it('reads the page by walking the index of the first sort', function (): void {
 	expect($result->rows)->toHaveCount(20)->and($result->rows[0]['date'])->toBe('2026-01-28T00:00:00+00:00');
 	expect($calls)->toBeLessThan(100);
 });
+
+it('walks the index of the sort only when matches are common enough to fill the page soon', function (int $total, int $limit, int $offset, bool $walk): void {
+	// Walking the index reads rows in sorted order until the page is full.
+	// With few matches that is most of the table, one row at a time, where
+	// reading the table through and sorting the few is quicker.
+	expect(OrderProbe::worthWalking($total, $limit, $offset))->toBe($walk);
+})->with([
+	'half the table matches'    => [24938, 20, 60, true],
+	'a tenth, first page'       => [4993, 20, 0, true],
+	'a few rows match'          => [100, 20, 60, false],
+	'just enough'               => [161, 20, 60, true],
+	'just short'                => [160, 20, 60, false],
+	'nothing matches'           => [0, 20, 0, false],
+	'a deep page of many'       => [50000, 20, 30000, false],
+	'a middling page of many'   => [50000, 20, 20000, true],
+]);
+
+it('gives the same page whether it walks the index or sorts the matches', function (int $total): void {
+	$db    = ($this->open)(($this->column)('date', array_map(static fn (int $n): string => sprintf('2026-%02d-%02dT00:00:00+00:00', ($n % 12) + 1, ($n % 28) + 1), range(1, 120))));
+	$query = RowQuery::all()->matching(['id'], static fn (array $record): bool => (int)substr((string)$record['id'], 1) % 10 === 0)->orderBy('date', true, emptyLast: true);
+	$all   = array_column($db->find($query)->rows, 'id');
+
+	// A known total of 12 is too few to walk for; 1,000 is plenty.
+	expect(array_column($db->find($query->limit(5, 3, total: $total))->rows, 'id'))->toBe(array_slice($all, 3, 5));
+})->with([12, 1000]);
