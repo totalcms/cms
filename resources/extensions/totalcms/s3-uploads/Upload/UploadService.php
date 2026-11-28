@@ -43,7 +43,7 @@ final readonly class UploadService
 	 */
 	private const TOKEN_EXPIRES = 86400;
 
-	private const LOCK_DIR = '.system/extension-data/totalcms/s3-uploads/locks/';
+	private const LOCK_DIR = 'extensions/totalcms/s3-uploads/';
 
 	/** Longest duration accepted from the browser: a day. */
 	private const MAX_DURATION = 86400;

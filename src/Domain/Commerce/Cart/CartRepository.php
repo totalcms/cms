@@ -83,7 +83,7 @@ final readonly class CartRepository
 				return $this->saver->saveObject($carts, ['status' => self::ACTIVE] + $fields)->id;
 			}
 
-			return $this->lock->withLock("{$carts}/{$cartId}", function () use ($carts, $cartId, $fields): string {
+			return $this->lock->withRecordLock($carts, $cartId, function () use ($carts, $cartId, $fields): string {
 				// From the file, not this request's first read of it: another
 				// request may have changed the cart while this one waited.
 				$stored = $this->objects->fetchObjectFromDisk($carts, $cartId)->toArray();

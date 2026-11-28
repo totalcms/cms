@@ -119,8 +119,7 @@ When that list is empty, a listing returns every property.
 Passwords are never returned.
 
 SQLite keeps two working files beside the database while it is in use,
-`.collection.db-wal` and `.collection.db-shm`,
-and Total CMS keeps two lock files, `.collection.db.lock` and `.collection.db.rebuild.lock`.
+`.collection.db-wal` and `.collection.db-shm`.
 Leave them alone. Do not copy the database while the site is writing to it,
 and do not commit any of these files to git: see [Deployment](docs/operations/deployment#versioning-content-optional).
 A collection's zip export leaves all of them out.
@@ -189,6 +188,8 @@ Custom schemas will be stored inside of a
 ## The .system Directory
 
 `tcms-data/.system/` holds the installation's operational state — settings (`settings.json`), setup-wizard progress, extension state and permissions, OAuth signing keys, and (on zip installs) logs.
+
+Lock files are kept in `tcms-data/.system/locks/`, in folders named after what each one guards. They are empty files that stop two requests from changing the same thing at once. No collection folder holds one. The job runner removes the ones nobody holds once a day, so their number does not grow with your orders and uploads. The folder can be left out of backups and git. A site updated from an earlier version has its old lock files (`.meta.json.lock` and others beside the data) removed by the update.
 
 One file deserves a special call-out: **`site.key`** is your deployment's encryption secret, generated automatically the first time the `encrypt` Twig filter or an encrypted download URL is used. Values encrypted on this site can only be decrypted with this key. It is part of your deployment's identity: **always include `tcms-data/.system/` in backups**, and know that `tcms pull`/`push` sync it between environments automatically.
 

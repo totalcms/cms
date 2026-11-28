@@ -129,7 +129,7 @@ final readonly class SubscriptionRepository
 			throw CommerceException::subscriptionNotFound();
 		}
 
-		return $this->lock->withLock($this->collection() . '/' . $id, function () use ($id, $fn): SubscriptionData {
+		return $this->lock->withRecordLock($this->collection(), $id, function () use ($id, $fn): SubscriptionData {
 			$subscription = $this->find($id) ?? throw CommerceException::subscriptionNotFound();
 			$changed      = $fn($subscription);
 			if ($changed->toArray() === $subscription->toArray()) {

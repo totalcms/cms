@@ -16,6 +16,7 @@ use TotalCMS\Domain\Mailer\Job\BulkEmailJob;
 use TotalCMS\Domain\Mailer\Repository\BulkMailerRepository;
 use TotalCMS\Domain\Object\Service\ObjectExporter;
 use TotalCMS\Domain\Object\Service\ObjectImporter;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Search\Job\ReindexJob;
 use TotalCMS\Domain\Seo\IndexNow\IndexNowJob;
 use TotalCMS\Factory\LogChannel;
@@ -45,6 +46,7 @@ readonly class JobRunner
 		private Config $config,
 		private ActorContext $actors,
 		private FileBackupStore $fileBackups,
+		private FileLock $locks,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory
@@ -458,11 +460,16 @@ readonly class JobRunner
 		// every object. It throttles itself to once a day and never throws.
 		$swept = $this->fileBackups->sweep();
 
+		// Lock files nobody holds: one is made per order, cart and upload.
+		// Also once a day, and it never throws either.
+		$locks = $this->locks->sweep();
+
 		$this->logger->info('Job queue maintenance completed', [
 			'pruned_jobs'       => $result['pruned'],
 			'days_old'          => $daysOld,
 			'vacuumed'          => $result['vacuumed'],
 			'kept_files_swept'  => $swept,
+			'lock_files_swept'  => $locks,
 		]);
 
 		return $result;

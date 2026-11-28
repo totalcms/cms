@@ -5,6 +5,7 @@ declare(strict_types=1);
 use DI\Container;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\CLI\Command\JobsProcessCommand;
 use TotalCMS\Domain\JobQueue\Service\JobQueueDrainer;
 use TotalCMS\Domain\JobQueue\Service\JobRunner;
@@ -81,7 +82,7 @@ beforeEach(function (): void {
 	// about 500 files further on. Put the limit back after each case.
 	$this->memoryLimit = (string)ini_get('memory_limit');
 	// Each test gets its own datadir because the command takes an exclusive
-	// flock on {datadir}/.system/.processJobs.lock and only releases it at
+	// flock on {datadir}/.system/locks/system/processJobs.lock and only releases it at
 	// shutdown — a shared path would make every test after the first report
 	// "already running".
 	$this->datadir = sys_get_temp_dir() . '/tcms-jobs-test-' . uniqid('', true);
@@ -90,14 +91,7 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
 	ini_set('memory_limit', $this->memoryLimit);
-	// scandir, not glob('/*'): the lock is .processJobs.lock and glob skips
-	// dotfiles, which left the directory non-empty and rmdir() warning.
-	$system = $this->datadir . '/.system';
-	foreach (array_diff(scandir($system) ?: [], ['.', '..']) as $entry) {
-		unlink($system . '/' . $entry);
-	}
-	rmdir($system);
-	rmdir($this->datadir);
+	exec('/bin/rm -rf ' . escapeshellarg($this->datadir));
 });
 
 describe('jobs:process with an empty queue', function (): void {
@@ -136,7 +130,7 @@ describe('jobs:process with an empty queue', function (): void {
 describe('jobs:process locking', function (): void {
 	it('refuses to start when another processor already holds the lock', function (): void {
 		// Two cron runs overlapping would otherwise process the same jobs twice.
-		$lock   = $this->datadir . '/.system/.processJobs.lock';
+		$lock   = new FileLock($this->datadir)->file(FileLock::JOBS);
 		$handle = fopen($lock, 'c');
 		flock($handle, LOCK_EX | LOCK_NB);
 

@@ -210,6 +210,7 @@ use TotalCMS\Domain\Migration\Migration\EnsureMcpPromptCollectionMigration;
 use TotalCMS\Domain\Migration\Migration\FoldReverseSortIntoSortByMigration;
 use TotalCMS\Domain\Migration\Migration\LegacyTemplatesMigration;
 use TotalCMS\Domain\Migration\Migration\ProtectDataDirectoryMigration;
+use TotalCMS\Domain\Migration\Migration\RetireSidecarLocksMigration;
 use TotalCMS\Domain\Migration\Migration\SqliteIndexMigration;
 use TotalCMS\Domain\Migration\Repository\MigrationStateRepository;
 use TotalCMS\Domain\Migration\Service\MigrationRunner;
@@ -472,8 +473,9 @@ return [
 		(string)$container->get(Config::class)->datadir,
 	),
 
-	// The sidecar flock shared by everything that reads, changes and writes
-	// back one file (collection index and metadata, AtomicJsonStore).
+	// The lock shared by everything that reads, changes and writes back one
+	// thing (collection table and settings, single records, AtomicJsonStore,
+	// the cron entry points). Every lock file is under {datadir}/.system/locks.
 	FileLock::class => fn (ContainerInterface $container): FileLock => new FileLock(
 		(string)$container->get(Config::class)->datadir,
 	),
@@ -1239,6 +1241,12 @@ return [
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
 	),
 
+	RetireSidecarLocksMigration::class => fn (ContainerInterface $container): RetireSidecarLocksMigration => new RetireSidecarLocksMigration(
+		$container->get(CollectionLister::class),
+		(string)$container->get(Config::class)->datadir,
+		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
+	),
+
 	MigrationRunner::class => fn (ContainerInterface $container): MigrationRunner => new MigrationRunner(
 		[
 			// First: protect the data folder before anything else writes to it.
@@ -1251,6 +1259,7 @@ return [
 			$container->get(EnableCollectionFeedsMigration::class),
 			$container->get(FoldReverseSortIntoSortByMigration::class),
 			$container->get(SqliteIndexMigration::class),
+			$container->get(RetireSidecarLocksMigration::class),
 		],
 		$container->get(MigrationStateRepository::class),
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),

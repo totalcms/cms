@@ -108,7 +108,7 @@ describe('changing an order', function (): void {
 	});
 
 	it('holds the order\'s lock while the callback runs', function (): void {
-		$lockFile = cmsDataDir() . 'orders/' . $this->order->id() . '.lock';
+		$lockFile = cmsDataDir() . '.system/locks/orders/' . $this->order->id() . '.lock';
 		$held     = null;
 
 		$this->orders->withLock($this->order->id(), function (OrderData $o) use ($lockFile, &$held): OrderData {

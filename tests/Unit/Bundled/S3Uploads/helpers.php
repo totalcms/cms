@@ -131,7 +131,7 @@ if (!function_exists('s3SchemaFetcher')) {
 			/** @return list<string> */
 			public function lockFiles(): array
 			{
-				$files = glob($this->datadir . '/.system/extension-data/totalcms/s3-uploads/locks/*') ?: [];
+				$files = glob($this->datadir . '/.system/locks/extensions/totalcms/s3-uploads/*') ?: [];
 
 				return array_map(basename(...), $files);
 			}

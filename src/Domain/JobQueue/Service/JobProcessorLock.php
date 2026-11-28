@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\JobQueue\Service;
 
-use TotalCMS\Infrastructure\Filesystem\PathUtils;
-use TotalCMS\Support\Config;
+use TotalCMS\Domain\Storage\FileLock;
 
 /**
  * Reports whether `tcms jobs:process` is currently running.
@@ -19,16 +18,14 @@ use TotalCMS\Support\Config;
  */
 readonly class JobProcessorLock
 {
-	private const LOCK_FILE = '.system/.processJobs.lock';
-
 	public function __construct(
-		private Config $config,
+		private FileLock $locks,
 	) {
 	}
 
 	public function isRunning(): bool
 	{
-		$lockPath = PathUtils::absolutePath($this->config->datadir, self::LOCK_FILE);
+		$lockPath = $this->locks->file(FileLock::JOBS);
 
 		$handle = @fopen($lockPath, 'c');
 		if ($handle === false) {

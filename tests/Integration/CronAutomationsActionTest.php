@@ -8,6 +8,7 @@ use TotalCMS\Action\Cron\CronAutomationsAction;
 use TotalCMS\Domain\Automation\Service\AutomationQueue;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\ProcessLock;
 
@@ -61,7 +62,7 @@ it('drains the queue and fires due schedules over HTTP', function (): void {
 
 it('reports already-running while another tick holds the lock', function (): void {
 	$container = $this->app->getContainer();
-	$lock      = ProcessLock::open($container->get(Config::class)->datadir . '/.system/.processAutomations.lock');
+	$lock      = ProcessLock::open($container->get(FileLock::class)->file(FileLock::AUTOMATIONS));
 	expect($lock->acquire())->toBeTrue();
 
 	try {

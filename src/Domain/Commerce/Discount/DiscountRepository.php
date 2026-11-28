@@ -81,7 +81,7 @@ final readonly class DiscountRepository
 			return;
 		}
 
-		$this->lock->withLock("{$collection}/{$id}", function () use ($collection, $id): void {
+		$this->lock->withRecordLock($collection, $id, function () use ($collection, $id): void {
 			$stored              = $this->objects->fetchObjectFromDisk($collection, $id)->toArray();
 			$used                = $stored['usedCount'] ?? 0;
 			$stored['usedCount'] = (is_numeric($used) ? (int)$used : 0) + 1;

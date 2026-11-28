@@ -209,7 +209,7 @@ describe('a rebuild somebody asks for', function (): void {
 describe('a lock file another user made', function (): void {
 	it('is still a lock: readable is enough', function (): void {
 		$lock = new FileLock($this->c->get(Config::class)->datadir);
-		$path = cmsDataDir() . 'posts/readonly-thing.lock';
+		$path = $lock->file('posts/readonly-thing');
 		touch($path);
 		chmod($path, 0444);
 
@@ -221,7 +221,8 @@ describe('a lock file another user made', function (): void {
 	});
 
 	it('does not stop a save', function (): void {
-		$locks = [indexPath('posts') . '.lock', indexPath('posts') . '.rebuild.lock'];
+		$lock  = $this->c->get(FileLock::class);
+		$locks = [$lock->file('posts/.collection.db'), $lock->file('posts/.collection.db.rebuild')];
 		foreach ($locks as $path) {
 			touch($path);
 			chmod($path, 0444);

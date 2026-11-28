@@ -11,6 +11,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectPatcher;
 use TotalCMS\Domain\Property\Service\SaverFactory;
 use TotalCMS\Domain\Security\Upload\FileUploadValidator;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;
@@ -36,7 +37,7 @@ function createFileSaveAction(HttpClientInterface $httpClient, ?Config $config =
 
 	$store = new PropertyFileStore($factory, $config, $heicConverter, new RemoteFileDownloader($config, stubPublicHttp($httpClient)), new FileUploadValidator(), test()->createMock(ObjectPatcher::class));
 
-	return new FileSaveAction($renderer, $store, new ChunkedUploadAssembler($config), $config, test()->createMock(PublicUploadPolicy::class), test()->createMock(ObjectFetcher::class));
+	return new FileSaveAction($renderer, $store, new ChunkedUploadAssembler($config), test()->createMock(PublicUploadPolicy::class), test()->createMock(ObjectFetcher::class), new FileLock($config->tmpdir));
 }
 
 /** The URL fetch FileSaveAction hands to PropertyFileStore, with the same downloader. */

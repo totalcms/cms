@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
 use Slim\Psr7\UploadedFile;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Action\Property\File\FileSaveAction;
 use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\Domain\Cache\CacheManager;
@@ -692,7 +693,7 @@ test('the total limit is read inside the lock the store holds', function (): voi
 	// Another upload is mid-store: it holds the property lock and, before it
 	// lets go, adds a file to the record. A check made before waiting for the
 	// lock would see an empty depot and let this upload past the limit too.
-	$lock = $config->tmpdir . '/locks/' . sha1('full/inbox/depot') . '.lock';
+	$lock = new FileLock($config->datadir)->file('uploads/' . sha1('full/inbox/depot'));
 	$held = sys_get_temp_dir() . '/drop-held-' . uniqid('', true);
 	if (!is_dir(dirname($lock))) {
 		mkdir(dirname($lock), 0700, true);

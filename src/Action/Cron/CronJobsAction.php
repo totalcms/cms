@@ -8,9 +8,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\JobQueue\Service\JobQueueDrainer;
 use TotalCMS\Domain\JobQueue\Service\JobRunner;
-use TotalCMS\Infrastructure\Filesystem\PathUtils;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Renderer\JsonRenderer;
-use TotalCMS\Support\Config;
 use TotalCMS\Support\ProcessLock;
 
 /**
@@ -38,19 +37,17 @@ final readonly class CronJobsAction
 	/** Mirrors JobsProcessCommand::FAILED_JOB_RETENTION_DAYS. */
 	private const FAILED_JOB_RETENTION_DAYS = 15;
 
-	private const LOCK_FILE = '.system/.processJobs.lock';
-
 	public function __construct(
 		private JsonRenderer $renderer,
 		private JobQueueDrainer $drainer,
 		private JobRunner $jobRunner,
-		private Config $config,
+		private FileLock $locks,
 	) {
 	}
 
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
-		$lock = ProcessLock::open(PathUtils::absolutePath($this->config->datadir, self::LOCK_FILE));
+		$lock = ProcessLock::open($this->locks->file(FileLock::JOBS));
 		if (!$lock instanceof ProcessLock) {
 			return $this->renderer->json($response, ['skipped' => 'no-lock-file'], 200);
 		}

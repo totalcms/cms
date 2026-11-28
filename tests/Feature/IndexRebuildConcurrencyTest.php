@@ -9,6 +9,7 @@ use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Factory\LoggerFactory;
 
 /*
@@ -110,7 +111,7 @@ dataset('collection sizes', [
 test('a rebuild does not hold the index lock while it reads the files', function (int $size): void {
 	writeOldRebuildNotes($size);
 	$probes = [];
-	$lock   = indexPath('rebuildnotes') . '.lock';
+	$lock   = $this->app->getContainer()->get(FileLock::class)->file('rebuildnotes/.collection.db');
 
 	pausingIndexBuilder($this->app->getContainer(), function () use ($lock, &$probes): void {
 		$code     = sprintf('$h = fopen(%s, "c"); echo flock($h, LOCK_EX | LOCK_NB) ? "free" : "held";', var_export($lock, true));

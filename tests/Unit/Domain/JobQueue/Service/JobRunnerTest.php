@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Psr\Log\NullLogger;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
 use TotalCMS\Domain\DataView\Service\DataViewBuilder;
 use TotalCMS\Domain\Factory\Service\FactoryImporter;
@@ -87,6 +88,7 @@ function jobRunnerFrom(array $m, array $smtp = []): JobRunner
 		$config,
 		systemActors(),
 		$m['fileBackups'] ?? test()->createMock(FileBackupStore::class),
+		new FileLock($m['datadir'] ?? sys_get_temp_dir() . '/tcms-jobrunner-locks'),
 		$loggerFactory,
 	);
 }

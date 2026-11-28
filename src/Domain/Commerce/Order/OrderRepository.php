@@ -157,7 +157,7 @@ final readonly class OrderRepository
 			throw CommerceException::orderNotFound();
 		}
 
-		return $this->lock->withLock($this->collection() . '/' . $id, function () use ($id, $fn): OrderData {
+		return $this->lock->withRecordLock($this->collection(), $id, function () use ($id, $fn): OrderData {
 			$order   = $this->find($id) ?? throw CommerceException::orderNotFound();
 			$changed = $fn($order);
 

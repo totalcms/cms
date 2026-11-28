@@ -114,7 +114,8 @@ describe('counting a use', function (): void {
 	it('holds the code\'s lock while it counts', function (): void {
 		$this->repo->recordUse('save10');
 
-		expect(is_file(cmsDataDir() . 'discounts/save10.lock'))->toBeTrue();
+		expect(is_file(cmsDataDir() . '.system/locks/discounts/save10.lock'))->toBeTrue()
+			->and(is_file(cmsDataDir() . 'discounts/save10.lock'))->toBeFalse();
 	});
 
 	it('does nothing for a code that is not there', function (): void {

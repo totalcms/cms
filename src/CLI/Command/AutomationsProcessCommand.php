@@ -8,6 +8,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\Domain\Automation\Service\AutomationTicker;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Support\ProcessLock;
 
 /**
@@ -27,7 +28,7 @@ class AutomationsProcessCommand extends BaseCommand
 
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
-		$lock = ProcessLock::open($this->totalcms->config->systemDir() . '/.processAutomations.lock');
+		$lock = ProcessLock::open(new FileLock($this->totalcms->config->datadir)->file(FileLock::AUTOMATIONS));
 		if (!$lock instanceof ProcessLock || !$lock->acquire()) {
 			$output->writeln('Automations processor already running.');
 

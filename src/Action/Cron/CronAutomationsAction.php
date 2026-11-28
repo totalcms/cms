@@ -7,9 +7,8 @@ namespace TotalCMS\Action\Cron;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Automation\Service\AutomationTicker;
-use TotalCMS\Infrastructure\Filesystem\PathUtils;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Renderer\JsonRenderer;
-use TotalCMS\Support\Config;
 use TotalCMS\Support\ProcessLock;
 
 /**
@@ -24,18 +23,17 @@ use TotalCMS\Support\ProcessLock;
  */
 final readonly class CronAutomationsAction
 {
-	private const LOCK_FILE = '.system/.processAutomations.lock';
 
 	public function __construct(
 		private JsonRenderer $renderer,
 		private AutomationTicker $ticker,
-		private Config $config,
+		private FileLock $locks,
 	) {
 	}
 
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
-		$lock = ProcessLock::open(PathUtils::absolutePath($this->config->datadir, self::LOCK_FILE));
+		$lock = ProcessLock::open($this->locks->file(FileLock::AUTOMATIONS));
 		if (!$lock instanceof ProcessLock) {
 			return $this->renderer->json($response, ['skipped' => 'no-lock-file'], 200);
 		}

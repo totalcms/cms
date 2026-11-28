@@ -58,7 +58,7 @@ final readonly class InventoryService
 			return StockResult::untracked();
 		}
 
-		return $this->lock->withLock("{$products}/{$productId}", function () use ($products, $productId, $variantId, $by): StockResult {
+		return $this->lock->withRecordLock($products, $productId, function () use ($products, $productId, $variantId, $by): StockResult {
 			$product = $this->objects->fetchObjectFromDisk($products, $productId)->toArray();
 			if (($product['trackInventory'] ?? false) !== true) {
 				return StockResult::untracked();

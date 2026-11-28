@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Event\Data\CoreEvent;
@@ -91,7 +92,7 @@ test('a row removal keeps a row written since the index was cached', function ()
 });
 
 test('a row write waits for another process that holds the index lock', function (): void {
-	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.lock', 1.0);
+	[$proc, $pipes] = holdLockInChild($this->app->getContainer()->get(FileLock::class)->file('racenotes/.collection.db'), 1.0);
 
 	$start = microtime(true);
 	$this->index->putObject('racenotes', ['id' => 'd', 'title' => 'D']);
@@ -104,7 +105,7 @@ test('a row write waits for another process that holds the index lock', function
 });
 
 test('a save waits for another process that holds the index lock', function (): void {
-	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.lock', 1.0);
+	[$proc, $pipes] = holdLockInChild($this->app->getContainer()->get(FileLock::class)->file('racenotes/.collection.db'), 1.0);
 
 	$start = microtime(true);
 	$this->app->getContainer()->get(ObjectSaver::class)->saveObject('racenotes', ['id' => 'd', 'title' => 'D']);
@@ -117,7 +118,7 @@ test('a save waits for another process that holds the index lock', function (): 
 });
 
 test('a second rebuild waits for the one that holds the rebuild lock', function (): void {
-	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.rebuild.lock', 1.0);
+	[$proc, $pipes] = holdLockInChild($this->app->getContainer()->get(FileLock::class)->file('racenotes/.collection.db.rebuild'), 1.0);
 
 	$start = microtime(true);
 	$this->builder->buildIndex('racenotes');
@@ -130,7 +131,7 @@ test('a second rebuild waits for the one that holds the rebuild lock', function 
 });
 
 test('a save does not wait for a rebuild that is reading files', function (): void {
-	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.rebuild.lock', 1.0);
+	[$proc, $pipes] = holdLockInChild($this->app->getContainer()->get(FileLock::class)->file('racenotes/.collection.db.rebuild'), 1.0);
 
 	$start = microtime(true);
 	$this->app->getContainer()->get(ObjectSaver::class)->saveObject('racenotes', ['id' => 'd', 'title' => 'D']);
@@ -142,7 +143,7 @@ test('a save does not wait for a rebuild that is reading files', function (): vo
 });
 
 test('a rebuild waits for another process that holds the index lock', function (): void {
-	[$proc, $pipes] = holdLockInChild(indexPath('racenotes') . '.lock', 1.0);
+	[$proc, $pipes] = holdLockInChild($this->app->getContainer()->get(FileLock::class)->file('racenotes/.collection.db'), 1.0);
 
 	$start = microtime(true);
 	$this->builder->buildIndex('racenotes');
@@ -157,7 +158,7 @@ test('a rebuild waits for another process that holds the index lock', function (
 test('a metadata change waits for another process that holds the meta lock', function (): void {
 	$saver          = $this->app->getContainer()->get(CollectionSaver::class);
 	$before         = json_decode((string)file_get_contents(collectionPath('racenotes') . '.meta.json'), true);
-	[$proc, $pipes] = holdLockInChild(collectionPath('racenotes') . '.meta.json.lock', 1.0);
+	[$proc, $pipes] = holdLockInChild($this->app->getContainer()->get(FileLock::class)->file('racenotes/.meta.json'), 1.0);
 
 	$start = microtime(true);
 	$saver->recordCreated('racenotes', true);
@@ -175,7 +176,7 @@ test('collection.updated fires after the meta lock is released', function (): vo
 	// index triggers a rebuild that patches totalObjects). Fired under the
 	// lock, that second save waited on the first forever.
 	$container = $this->app->getContainer();
-	$lockFile  = collectionPath('racenotes') . '.meta.json.lock';
+	$lockFile  = $container->get(FileLock::class)->file('racenotes/.meta.json');
 	$seen      = [];
 	$container->get(EventDispatcher::class)->listen(CoreEvent::COLLECTION_UPDATED, function () use ($lockFile, &$seen): void {
 		$code   = sprintf('$h = fopen(%s, "c"); echo flock($h, LOCK_EX | LOCK_NB) ? "free" : "held";', var_export($lockFile, true));

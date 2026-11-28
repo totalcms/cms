@@ -141,7 +141,7 @@ final class AtomicJsonStoreTest extends TestCase
 	{
 		$this->store->mutate('.system/x.json', fn (array $d): array => ['n' => 1], CorruptPolicy::Throw, lock: true);
 
-		$lockPath = $this->root . '/.system/x.json.lock';
+		$lockPath = $this->root . '/.system/locks/system/x.json.lock';
 		expect(file_exists($lockPath))->toBeTrue();
 
 		// A second exclusive lock succeeds only if the first was released.

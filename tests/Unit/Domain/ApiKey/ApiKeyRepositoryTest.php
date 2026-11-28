@@ -22,7 +22,7 @@ final class ApiKeyRepositoryTest extends TestCase
 		// Clean up any existing test data before starting
 		// The sidecar lock is cleared alongside the data file so the .system
 		// directory can still be removed when it is otherwise empty.
-		foreach (['/.system/apikeys.json', '/.system/apikeys.json.lock'] as $relative) {
+		foreach (['/.system/apikeys.json', '/.system/locks/system/apikeys.json.lock'] as $relative) {
 			$testFile = sys_get_temp_dir() . $relative;
 			if (file_exists($testFile)) {
 				unlink($testFile);
@@ -47,7 +47,7 @@ final class ApiKeyRepositoryTest extends TestCase
 		// Clean up test file
 		// The sidecar lock is cleared alongside the data file so the .system
 		// directory can still be removed when it is otherwise empty.
-		foreach (['/.system/apikeys.json', '/.system/apikeys.json.lock'] as $relative) {
+		foreach (['/.system/apikeys.json', '/.system/locks/system/apikeys.json.lock'] as $relative) {
 			$testFile = sys_get_temp_dir() . $relative;
 			if (file_exists($testFile)) {
 				unlink($testFile);

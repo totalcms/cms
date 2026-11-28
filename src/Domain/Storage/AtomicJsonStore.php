@@ -16,7 +16,7 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  *  - Writes replace the file atomically (the storage adapter's write() goes
  *    through a temp file and rename()), so a reader sees the old document
  *    or the new one, never a torn one.
- *  - An optional exclusive flock on a sidecar `.lock` file spans the whole
+ *  - An optional exclusive lock (FileLock, kept under .system/locks) spans the whole
  *    load → change → save cycle, for files with concurrent writers.
  *  - A malformed read is handled by a policy the caller must name. In
  *    particular RefuseWrites remembers the path and declines every save to it
@@ -111,7 +111,7 @@ final class AtomicJsonStore
 	}
 
 	/**
-	 * load → $fn → save, optionally under an exclusive sidecar lock.
+	 * load → $fn → save, optionally under an exclusive lock (FileLock).
 	 *
 	 * @param callable(array<string,mixed>): array<string,mixed> $fn
 	 */

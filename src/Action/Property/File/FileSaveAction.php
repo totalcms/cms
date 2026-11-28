@@ -16,8 +16,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
 use TotalCMS\Middleware\Security\PublicUploadGuardMiddleware;
 use TotalCMS\Renderer\JsonRenderer;
-use TotalCMS\Support\BlockingFileLock;
-use TotalCMS\Support\Config;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Support\QuietCall;
 use TotalCMS\Transformer\ObjectMetaTransformer;
 
@@ -38,9 +37,9 @@ readonly class FileSaveAction
 		private JsonRenderer $renderer,
 		private PropertyFileStore $store,
 		private ChunkedUploadAssembler $assembler,
-		private Config $config,
 		private PublicUploadPolicy $policy,
 		private ObjectFetcher $objects,
+		private FileLock $lock,
 	) {
 	}
 
@@ -274,7 +273,7 @@ readonly class FileSaveAction
 	{
 		$key = sha1($args['collection'] . '/' . $args['id'] . '/' . $args['property']);
 
-		return BlockingFileLock::run($this->config->tmpdir . '/locks/' . $key . '.lock', $critical);
+		return $this->lock->withLock('uploads/' . $key, $critical);
 	}
 
 	/** @param array<string> $errors */

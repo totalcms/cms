@@ -111,7 +111,7 @@ final readonly class AccessGrantService
 		$grantable = $this->settings->grantableGroups();
 
 		try {
-			$this->lock->withLock("{$collection}/{$customerId}", function () use ($collection, $customerId, $entitled, $grantable): void {
+			$this->lock->withRecordLock($collection, $customerId, function () use ($collection, $customerId, $entitled, $grantable): void {
 				$user = $this->objects->fetchObjectFromDisk($collection, $customerId)->toArray();
 				$had  = array_values(array_filter(is_array($user[self::GROUPS] ?? null) ? $user[self::GROUPS] : [], is_string(...)));
 				$now  = array_values(array_unique([...array_diff($had, $grantable), ...$entitled]));

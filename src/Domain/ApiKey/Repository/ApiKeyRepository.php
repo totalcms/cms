@@ -27,7 +27,7 @@ use TotalCMS\Domain\Storage\StorageRepository;
  * Two concurrent authenticated requests were enough, which is why it only ever
  * showed up on live sites. Three rules close it, and all three matter:
  *
- *   - Mutations hold an exclusive flock on a sidecar .lock file, so a
+ *   - Mutations hold an exclusive lock (FileLock, under .system/locks), so a
  *     read-modify-write cycle cannot interleave with another one.
  *   - Writes go to a sibling .tmp file and rename() into place. rename() is
  *     atomic on POSIX, so a reader sees the old file or the new one, never a
@@ -249,7 +249,7 @@ class ApiKeyRepository extends StorageRepository
 	}
 
 	/**
-	 * Read-modify-write under the store's exclusive sidecar lock, committed
+	 * Read-modify-write under the store's exclusive lock, committed
 	 * atomically with 0600 on the temp file. A malformed file throws and is
 	 * never overwritten (CorruptPolicy::Throw).
 	 *

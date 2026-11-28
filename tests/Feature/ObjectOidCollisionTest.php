@@ -8,6 +8,7 @@ use TotalCMS\Domain\Collection\Service\OidAllocator;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Storage\FileLock;
 
 /*
  * ${oid} used to be the collection's count plus one, read before the save,
@@ -125,7 +126,7 @@ test('a create with a submitted id still advances the count once it is written',
 });
 
 test('a create waits for another process that holds the collection create lock', function (): void {
-	$lock  = oidNotesDir() . '.create.lock';
+	$lock  = new FileLock(cmsDataDir())->file('oidnotes/.create');
 	$code  = sprintf('$h = fopen(%s, "c"); flock($h, LOCK_EX); echo "locked\n"; usleep(800000);', var_export($lock, true));
 	$child = proc_open([PHP_BINARY, '-r', $code], [1 => ['pipe', 'w']], $pipes);
 	expect(trim((string)fgets($pipes[1])))->toBe('locked');

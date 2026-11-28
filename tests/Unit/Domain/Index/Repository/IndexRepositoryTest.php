@@ -7,6 +7,7 @@ use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 
@@ -158,8 +159,9 @@ it('reads from disk past the caches, and has nothing for a table never built', f
 	expect($this->index->fetchIndexFromDisk('repothings')->objects->all())->toBe([['id' => 'a', 'name' => 'A']]);
 });
 
-it('guards the database with a lock file beside it', function (): void {
+it('guards the database with a lock file kept out of the collection folder', function (): void {
 	$this->index->withIndexLock('repothings', fn () => null);
 
-	expect(is_file(indexPath('repothings') . '.lock'))->toBeTrue();
+	expect(is_file(cmsDataDir() . FileLock::lockPath('repothings/.collection.db')))->toBeTrue()
+		->and(is_file(indexPath('repothings') . '.lock'))->toBeFalse();
 });

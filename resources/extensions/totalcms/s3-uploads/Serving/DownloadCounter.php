@@ -192,7 +192,7 @@ final readonly class DownloadCounter
 			sort($files);
 
 			foreach ($files as $file) {
-				// The folder also holds the store's ".lock" files.
+				// Only the counts: a site updated from an older version may still hold a stray file.
 				if (str_ends_with($file, '.json')) {
 					$objects[] = [$name, basename($file, '.json')];
 				}

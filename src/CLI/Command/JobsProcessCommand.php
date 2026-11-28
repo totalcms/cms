@@ -9,7 +9,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\Domain\JobQueue\Service\JobQueueDrainer;
-use TotalCMS\Infrastructure\Filesystem\PathUtils;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Support\ProcessLock;
 
 /**
@@ -52,7 +52,7 @@ class JobsProcessCommand extends BaseCommand
 			ini_set('memory_limit', $memory);
 		}
 
-		$lock = ProcessLock::open(PathUtils::absolutePath($this->totalcms->config->systemDir(), '.processJobs.lock'));
+		$lock = ProcessLock::open(new FileLock($this->totalcms->config->datadir)->file(FileLock::JOBS));
 		if (!$lock instanceof ProcessLock) {
 			return $this->outputError($input, $output, 'Unable to open lock file.');
 		}
