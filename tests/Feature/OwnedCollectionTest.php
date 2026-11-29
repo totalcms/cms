@@ -23,11 +23,11 @@ use function TotalCMS\Slim\Pest\put;
  * the other's; ownership must not.
  */
 beforeEach(function (): void {
-	recursiveDelete(cmsDataDir());
-	restoreFixtures();
-	$this->setUpApp(bootstrap());
-
+	$build = bootKeptSite('owned-collection');
 	signInAs($this->app, 'admin-user-test-com', 'auth');
+	if (!$build) {
+		return;
+	}
 
 	postJson('/api/schemas', [
 		'id'          => 'portfolio-schema',
@@ -68,6 +68,8 @@ beforeEach(function (): void {
 		'groups'   => ['editor'],
 		'active'   => true,
 	])->assertOk();
+
+	keepSite('owned-collection');
 });
 
 /** @return array<string,mixed> */

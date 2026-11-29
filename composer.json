@@ -185,6 +185,8 @@
       "phpbench run --report=perf --dump-file=tmp/perf/bench.xml --ref=baseline"
     ],
     "test:clean": "php bin/clean-test-sandboxes.php",
+    "test:ramdisk": "bin/test-ramdisk.sh mount",
+    "test:ramdisk:eject": "bin/test-ramdisk.sh eject",
     "test:shards": "php -d apc.enable_cli=1 -d pcov.enabled=0 vendor/bin/pest --update-shards",
     "test:arch": [
       "@putenv TCMS_TEST_MEMORY_LIMIT=2G",

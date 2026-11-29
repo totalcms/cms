@@ -311,6 +311,15 @@ run_step "Composer validate" 'valid'        composer validate --no-ansi
 run_step "Bundle integrity" 'Bundle check'  composer run bundle:check
 run_step "Static analysis"  '\[OK\]|error'  composer run stan
 
+# tests/worker-paths.php uses the RAM disk whenever it is mounted.
+if [ "$(uname)" = "Darwin" ] && [ "$SERIAL" != true ]; then
+	if [ -d /Volumes/tcms-tests ]; then
+		print_info "Test sandboxes are on the RAM disk (composer run test:ramdisk:eject to stop)."
+	else
+		print_info "composer run test:ramdisk puts the test sandboxes on a RAM disk: about 15s faster."
+	fi
+fi
+
 # The checks below share nothing with the PHP suite, which keeps only about
 # 5 of 12 cores busy, so they run beside it. Each still stops its own group at
 # the first failure; the group's report prints when the suite has finished.

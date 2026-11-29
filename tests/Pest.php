@@ -2125,38 +2125,83 @@ function saveParityCollection(ContainerInterface $container): void
 }
 
 /**
- * Boot a site with the `parity` collection in it, for the query parity tests,
- * and return its container.
+ * Boot a site for a file whose every test starts from the same data, and say
+ * whether this test has to put that data there.
  *
- * Saving the sixty objects took most of each test's time: a parity file spent
- * 46 of its 54 seconds there. So a worker saves them once, keeps a copy of the
- * data folder, and every later test starts from the copy, as
- * bootCommerceStore() does. `$built` is per process: a new run never trusts a
- * copy that an earlier run, on earlier code, left behind. A test that saves
- * more changes only its own data folder, never the copy.
+ * A file's own setup, not its assertions, is often most of its time: the
+ * query parity files spent 46 of their 54 seconds saving the same sixty
+ * objects. So the first test in each worker builds the site and keeps a copy
+ * of its data folder, and every later test starts from the copy, as
+ * bootCommerceStore() does:
+ *
+ *     $build = bootKeptSite('owned-collection');  // true: this test builds it
+ *     // ... what lives in memory, needed every time: signing in, config ...
+ *     if ($build) {
+ *         // ... what is written to the site's data ...
+ *         keepSite('owned-collection');
+ *     }
+ *
+ * The site is in test()->keptApp (and set up as the test's app). Only the
+ * data folder is kept: the session, config and listeners are gone when the
+ * next test boots, so they are set outside the `if`. The copy is per process,
+ * so a new run never trusts one an earlier run left behind. A name belongs to
+ * one file.
  */
-function bootParitySite(): ContainerInterface
+function bootKeptSite(string $name): bool
 {
-	static $built = false;
-	$kept         = rtrim(tcmsTestTmpDir(), '/') . '/parity-site';
-	$fromCopy     = $built && is_dir($kept);
+	$kept     = keptSiteDir($name);
+	$fromCopy = isset(keptSites()[$name]) && is_dir($kept);
 
 	recursiveDelete(cmsDataDir());
 	$fromCopy ? recursiveCopy($kept, rtrim(cmsDataDir(), '/')) : restoreFixtures();
 	$app = bootstrap();
 	test()->setUpApp($app);
-	$container = $app->getContainer();
-	if ($fromCopy) {
-		return $container;
-	}
+	test()->keptApp = $app;
 
-	saveParityCollection($container);
-	// Close the collection's database, so its write-ahead log is in the file
-	// that is copied. The app opens it again on its next query.
+	return !$fromCopy;
+}
+
+/** Keep the site's data as it is now under $name, for the tests that follow in this worker. */
+function keepSite(string $name): void
+{
+	// Close the collection databases, so their write-ahead logs are in the
+	// files that are copied. The app opens them again on its next query.
 	CollectionDatabases::resetAll();
-	recursiveDelete($kept);
-	recursiveCopy(rtrim(cmsDataDir(), '/'), $kept);
-	$built = true;
+	$dir = keptSiteDir($name);
+	recursiveDelete($dir);
+	recursiveCopy(rtrim(cmsDataDir(), '/'), $dir);
+	keptSites()[$name] = true;
+}
+
+/**
+ * The sites this process has kept.
+ *
+ * @return array<string,true>
+ */
+function &keptSites(): array
+{
+	static $kept = [];
+
+	return $kept;
+}
+
+function keptSiteDir(string $name): string
+{
+	return rtrim(tcmsTestTmpDir(), '/') . '/kept-site-' . $name;
+}
+
+/**
+ * Boot a site with the `parity` collection in it, for the query parity tests,
+ * and return its container. See bootKeptSite().
+ */
+function bootParitySite(): ContainerInterface
+{
+	$build     = bootKeptSite('parity');
+	$container = test()->keptApp->getContainer();
+	if ($build) {
+		saveParityCollection($container);
+		keepSite('parity');
+	}
 
 	return $container;
 }

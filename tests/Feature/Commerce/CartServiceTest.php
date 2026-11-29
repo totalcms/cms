@@ -31,23 +31,24 @@ use TotalCMS\Support\Config;
  */
 
 beforeEach(function (): void {
-	recursiveDelete(cmsDataDir());
-	restoreFixtures();
-	$this->setUpApp(bootstrap());
+	$build   = bootKeptSite('cart-service');
 	$this->c = $this->app->getContainer();
-	$this->c->get(CommerceInstaller::class)->install();
+	if ($build) {
+		$this->c->get(CommerceInstaller::class)->install();
 
-	$save = fn (array $product) => $this->c->get(ObjectSaver::class)->saveObject('products', $product);
-	$save(['id' => 'mug', 'title' => 'Mug', 'status' => 'active', 'price' => 12.5]);
-	$save(['id' => 'poster', 'title' => 'Poster', 'status' => 'active', 'price' => 8]);
-	$save(['id' => 'print', 'title' => 'Signed Print', 'status' => 'active', 'price' => 40, 'trackInventory' => true, 'stock' => 3]);
-	$save(['id' => 'vinyl', 'title' => 'Vinyl', 'status' => 'active', 'price' => 25, 'trackInventory' => true, 'stock' => 1, 'allowBackorder' => true]);
-	$save(['id' => 'give', 'title' => 'Give', 'status' => 'active', 'price' => 10, 'customPrice' => true, 'minPrice' => 5]);
-	$save(['id' => 'tip', 'title' => 'Tip', 'status' => 'active', 'price' => 3, 'customPrice' => true]);
-	$save(['id' => 'tee', 'title' => 'Tee', 'status' => 'active', 'price' => 20, 'trackInventory' => true, 'stock' => 99, 'variants' => [
-		'large' => ['id' => 'large', 'title' => 'Large', 'price' => 22, 'stock' => 2],
-		'small' => ['id' => 'small', 'title' => 'Small', 'stock' => 50],
-	]]);
+		$save = fn (array $product) => $this->c->get(ObjectSaver::class)->saveObject('products', $product);
+		$save(['id' => 'mug', 'title' => 'Mug', 'status' => 'active', 'price' => 12.5]);
+		$save(['id' => 'poster', 'title' => 'Poster', 'status' => 'active', 'price' => 8]);
+		$save(['id' => 'print', 'title' => 'Signed Print', 'status' => 'active', 'price' => 40, 'trackInventory' => true, 'stock' => 3]);
+		$save(['id' => 'vinyl', 'title' => 'Vinyl', 'status' => 'active', 'price' => 25, 'trackInventory' => true, 'stock' => 1, 'allowBackorder' => true]);
+		$save(['id' => 'give', 'title' => 'Give', 'status' => 'active', 'price' => 10, 'customPrice' => true, 'minPrice' => 5]);
+		$save(['id' => 'tip', 'title' => 'Tip', 'status' => 'active', 'price' => 3, 'customPrice' => true]);
+		$save(['id' => 'tee', 'title' => 'Tee', 'status' => 'active', 'price' => 20, 'trackInventory' => true, 'stock' => 99, 'variants' => [
+			'large' => ['id' => 'large', 'title' => 'Large', 'price' => 22, 'stock' => 2],
+			'small' => ['id' => 'small', 'title' => 'Small', 'stock' => 50],
+		]]);
+		keepSite('cart-service');
+	}
 
 	$this->session = new MemorySession();
 	$this->store   = new CartStore($this->session);

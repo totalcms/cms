@@ -26,6 +26,11 @@ declare(strict_types=1);
 // `composer run test:clean` removes it; TCMS_TEST_WORKERS_DIR names another
 // place for it.
 //
+// While the RAM disk from `composer run test:ramdisk` is mounted, {base} is on
+// it instead: the suite ran in 81s there against 95-97s in the temp folder
+// (2026-11-29), the difference being the kernel's time writing files to disk.
+// See bin/test-ramdisk.sh.
+//
 // A serial run has no TEST_TOKEN and keeps the original paths untouched.
 //
 // Required by tests/bootstrap.php, tests/Pest.php and config/local.test.php —
@@ -67,12 +72,20 @@ if (!function_exists('tcmsTestWorkerToken')) {
 			return rtrim($named, '/');
 		}
 
+		$folder = '/totalcms-tests-' . substr(md5(dirname(__DIR__)), 0, 8);
+
+		// bin/test-ramdisk.sh's volume. Only a mount can be there: /Volumes
+		// belongs to root.
+		if (is_dir('/Volumes/tcms-tests') && is_writable('/Volumes/tcms-tests')) {
+			return '/Volumes/tcms-tests' . $folder;
+		}
+
 		// The real path: on macOS the temp folder is reached through a link
 		// (/var → /private/var), and code that compares resolved paths must
 		// be given the resolved one.
 		$temp = realpath(sys_get_temp_dir());
 
-		return ($temp === false ? sys_get_temp_dir() : $temp) . '/totalcms-tests-' . substr(md5(dirname(__DIR__)), 0, 8);
+		return ($temp === false ? sys_get_temp_dir() : $temp) . $folder;
 	}
 
 	/**
