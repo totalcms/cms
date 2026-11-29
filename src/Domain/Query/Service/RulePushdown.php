@@ -120,7 +120,7 @@ final readonly class RulePushdown
 	 */
 	public function reorder(array $rows): array
 	{
-		return $this->reorders ? array_values((new CollectionRefiner($rows))->filter($this->rules)) : $rows;
+		return $this->reorders ? array_values(new CollectionRefiner($rows)->filter($this->rules)) : $rows;
 	}
 
 	/**

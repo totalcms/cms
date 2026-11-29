@@ -50,7 +50,7 @@ readonly class ViewTwigAdapter
 			return $this->templateQuery->view($viewId, $options)->forTemplate();
 		} catch (\Exception) {
 			// A missing or unbuildable view renders as empty, as get() does.
-			return (new QueryResult([], 0, 0, 0))->forTemplate();
+			return new QueryResult([], 0, 0, 0)->forTemplate();
 		}
 	}
 

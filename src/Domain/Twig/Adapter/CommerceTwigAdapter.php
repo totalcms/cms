@@ -120,7 +120,7 @@ final readonly class CommerceTwigAdapter
 	public function products(array $options = []): array
 	{
 		if (!$this->gate->allowed()) {
-			return (new QueryResult([], 0, 0, 0))->forTemplate();
+			return new QueryResult([], 0, 0, 0)->forTemplate();
 		}
 
 		$asked  = is_array($options['filter'] ?? null) ? $options['filter'] : [];
@@ -131,7 +131,7 @@ final readonly class CommerceTwigAdapter
 		try {
 			return $this->query->collection($this->settings->collection('products'), $options)->forTemplate();
 		} catch (\Throwable) {
-			return (new QueryResult([], 0, 0, 0))->forTemplate();
+			return new QueryResult([], 0, 0, 0)->forTemplate();
 		}
 	}
 
@@ -201,7 +201,7 @@ final readonly class CommerceTwigAdapter
 		}
 
 		try {
-			return (new MoneyConverter())->fromPrice($product->minPrice, $currency)->amount();
+			return new MoneyConverter()->fromPrice($product->minPrice, $currency)->amount();
 		} catch (\InvalidArgumentException|\OverflowException) {
 			return 0;
 		}

@@ -509,7 +509,7 @@ readonly class PostMapper
 		foreach ([$gmtKey, $localKey] as $key) {
 			if (is_string($struct[$key] ?? null) && trim($struct[$key]) !== '') {
 				try {
-					return (new \DateTimeImmutable($struct[$key]))->setTimezone($zone)->format('c');
+					return new \DateTimeImmutable($struct[$key])->setTimezone($zone)->format('c');
 				} catch (\Exception) {
 					return null;
 				}
@@ -567,7 +567,7 @@ readonly class PostMapper
 
 		if (is_string($date) && trim($date) !== '') {
 			try {
-				return (new \DateTimeImmutable($date))->setTimezone($zone);
+				return new \DateTimeImmutable($date)->setTimezone($zone);
 			} catch (\Exception) {
 				// fall through to now
 			}

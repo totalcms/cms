@@ -130,7 +130,7 @@ class DepotDropField extends FormField
 		$token = HTMLUtils::inlineElement('input', [
 			'type'  => 'hidden',
 			'name'  => BotProtection::TIMESTAMP_FIELD,
-			'value' => (new BotProtection())->issue($this->form->collection, 'upload'),
+			'value' => new BotProtection()->issue($this->form->collection, 'upload'),
 		]);
 
 		return HTMLUtils::element('div', $honeypot . $token, ['class' => 'depot-drop-bot', 'aria-hidden' => 'true']);

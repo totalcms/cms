@@ -86,7 +86,7 @@ class VideoRenderer
 			return '';
 		}
 
-		$info = (new VideoUrlResolver(VideoUrlResolver::defaultProviders()))->resolve($url);
+		$info = new VideoUrlResolver(VideoUrlResolver::defaultProviders())->resolve($url);
 
 		$title       = (string)($value['title'] ?? '');
 		$storedRatio = (string)($value['aspectRatio'] ?? '');

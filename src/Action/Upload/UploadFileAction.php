@@ -135,12 +135,6 @@ readonly class UploadFileAction
 	 */
 	private function matchesMime(string $mime, array $prefixes): bool
 	{
-		foreach ($prefixes as $prefix) {
-			if (str_starts_with($mime, $prefix)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($prefixes, fn (string $prefix): bool => str_starts_with($mime, $prefix));
 	}
 }

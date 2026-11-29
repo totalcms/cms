@@ -90,14 +90,7 @@ final readonly class TableShippingCalculator implements ShippingCalculator
 		if ($regions === []) {
 			return true;
 		}
-
-		foreach ($regions as $candidate) {
-			if ($region !== '' && Regions::same($country, $candidate, $region)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($regions, fn ($candidate): bool => $region !== '' && Regions::same($country, $candidate, $region));
 	}
 
 	private function rate(string $id, string $label, string $amount, string $freeOver, Money $subtotal): ShippingRate

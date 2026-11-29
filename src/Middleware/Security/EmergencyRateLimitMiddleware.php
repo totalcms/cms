@@ -56,7 +56,7 @@ readonly class EmergencyRateLimitMiddleware implements MiddlewareInterface
 	private function tooManyRequests(int $retryAfter): ResponseInterface
 	{
 		return $this->renderer->json(
-			(new Response())->withStatus(429),
+			new Response()->withStatus(429),
 			[
 				'error'    => 'Emergency cache clear was used recently. Wait 15 minutes before calling again.',
 				'limit'    => self::LIMIT,

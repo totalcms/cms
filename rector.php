@@ -6,7 +6,6 @@ use Rector\Config\RectorConfig;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
-use Rector\Set\ValueObject\LevelSetList;
 use Rector\Set\ValueObject\SetList;
 
 return RectorConfig::configure()
@@ -74,13 +73,10 @@ return RectorConfig::configure()
 		RemoveDefaultValueFromAssignedPropertyRector::class,
 	])
 	->withSets([
-		// Apply PHP 8.2 level set (current project requirement)
-		LevelSetList::UP_TO_PHP_82,
-
-		// Additional useful sets
+		// The PHP version rules come from withPhpSets() below.
 		SetList::CODE_QUALITY,
 		SetList::DEAD_CODE,
 		SetList::TYPE_DECLARATION,
 		SetList::PRIVATIZATION,
 	])
-	->withPhpSets(php82: true);
+	->withPhpSets(php84: true); // the project's floor, composer.json `require.php`

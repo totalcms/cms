@@ -81,7 +81,7 @@ class CollectionRefiner
 	 */
 	public static function matchesRecord(array $record, array $rules): bool
 	{
-		return (new self([$record]))->filter($rules) !== [];
+		return new self([$record])->filter($rules) !== [];
 	}
 
 	/**
@@ -403,14 +403,7 @@ class CollectionRefiner
 	/** @param array<int,mixed> $items */
 	protected static function filterArrayByRule(array $items, mixed $value, string $operator): bool
 	{
-		// Use array_filter for better performance and early exit
-		foreach ($items as $item) {
-			if (self::$operator($item, $value)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($items, fn ($item) => self::$operator($item, $value));
 	}
 
 	protected static function equal(mixed $haystack, mixed $needle): bool

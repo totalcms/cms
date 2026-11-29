@@ -75,12 +75,6 @@ class ListField extends MultiselectField
 	/** @param array<mixed> $options */
 	private function hasGroupedOptions(array $options): bool
 	{
-		foreach ($options as $key => $option) {
-			if (is_string($key) && is_array($option) && !isset($option['value'])) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($options, fn ($option, $key): bool => is_string($key) && is_array($option) && !isset($option['value']));
 	}
 }

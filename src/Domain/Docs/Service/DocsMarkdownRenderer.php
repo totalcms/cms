@@ -24,7 +24,7 @@ class DocsMarkdownRenderer
 	{
 		$document = FrontMatterChain::create()->parse($markdown);
 
-		$html         = (new \ParsedownExtra())->text($document->getContent());
+		$html         = new \ParsedownExtra()->text($document->getContent());
 		$html         = $this->unescapeTablePipes($html);
 		[$html, $toc] = $this->withHeadingAnchors($html);
 

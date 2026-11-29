@@ -168,6 +168,6 @@ readonly class ObjectSection
 
 		// Same rule for media inside cards and decks: the card arrives whole
 		// and would otherwise replace the destination's, image and all.
-		return (new NestedMediaFields($this->schemaFetcher))->preserve($schema, $objectData, $existing);
+		return new NestedMediaFields($this->schemaFetcher)->preserve($schema, $objectData, $existing);
 	}
 }

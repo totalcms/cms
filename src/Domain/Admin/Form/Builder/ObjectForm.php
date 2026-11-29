@@ -221,7 +221,7 @@ class ObjectForm extends TotalForm
 			['class' => 'form-field text-field bot-field', 'data-type' => 'text', 'aria-hidden' => 'true'],
 		);
 
-		$token = (new BotProtection())->issue($this->collection, $this->register ? 'register' : 'create');
+		$token = new BotProtection()->issue($this->collection, $this->register ? 'register' : 'create');
 
 		return $honeypot . $this->field(BotProtection::TIMESTAMP_FIELD, ['field' => 'hidden', 'value' => $token]);
 	}

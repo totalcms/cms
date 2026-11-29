@@ -59,13 +59,13 @@ readonly class PageAuthMiddleware implements PageMiddlewareInterface
 		// Bring the visitor back to the page they were trying to reach.
 		$loginUrl = $this->loginUrl->forAccessCollection($page->accessCollection, (string)$request->getUri());
 
-		return (new Psr17Factory())->createResponse(302)
+		return new Psr17Factory()->createResponse(302)
 			->withHeader('Location', $loginUrl);
 	}
 
 	private function plainForbidden(): ResponseInterface
 	{
-		$response = (new Psr17Factory())->createResponse(403)
+		$response = new Psr17Factory()->createResponse(403)
 			->withHeader('Content-Type', 'text/plain; charset=utf-8');
 		$response->getBody()->write('403 Forbidden');
 

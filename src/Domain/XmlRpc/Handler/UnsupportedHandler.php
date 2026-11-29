@@ -15,11 +15,11 @@ use TotalCMS\Domain\XmlRpc\Transport\XmlRpcFault;
  */
 readonly class UnsupportedHandler implements MethodHandler
 {
-	private const MEDIA_MESSAGE = 'Total CMS does not accept media uploads over XML-RPC yet. '
+	private const string MEDIA_MESSAGE = 'Total CMS does not accept media uploads over XML-RPC yet. '
 		. 'Publish the text from your writing app, then add images in the Total CMS admin, '
 		. 'where you also get cropping and alt text.';
 
-	private const PAGE_MESSAGE = 'Total CMS does not expose pages over XML-RPC. '
+	private const string PAGE_MESSAGE = 'Total CMS does not expose pages over XML-RPC. '
 		. 'Site Builder pages are managed in the Total CMS admin.';
 
 	/** @return array<string,callable(array<int,mixed>,?string):mixed> */

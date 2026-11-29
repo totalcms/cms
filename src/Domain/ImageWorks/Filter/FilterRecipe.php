@@ -90,13 +90,7 @@ final readonly class FilterRecipe implements ImageFilter
 	/** True when any step is one of $ops. */
 	public function hasStep(string ...$ops): bool
 	{
-		foreach ($this->steps as $step) {
-			if (in_array($step->op, $ops, true)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($this->steps, fn (\TotalCMS\Domain\ImageWorks\Filter\FilterStep $step): bool => in_array($step->op, $ops, true));
 	}
 
 	/**

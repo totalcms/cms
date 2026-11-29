@@ -164,13 +164,7 @@ final readonly class OrderQuery
 
 	private function hasUndeliveredDownload(OrderData $order): bool
 	{
-		foreach ($order->lines() as $line) {
-			if (($line['type'] ?? '') === self::DIGITAL && !in_array($line['fulfillmentStatus'] ?? '', [OrderStateMachine::FULFILLED, OrderStateMachine::NOT_REQUIRED], true)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($order->lines(), fn (array $line): bool => ($line['type'] ?? '') === self::DIGITAL && !in_array($line['fulfillmentStatus'] ?? '', [OrderStateMachine::FULFILLED, OrderStateMachine::NOT_REQUIRED], true));
 	}
 
 	/** What to look for: lower case, without the store's order number prefix. */

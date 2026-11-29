@@ -48,13 +48,7 @@ class ListData extends PropertyData implements \Stringable
 		if (!array_is_list($list)) {
 			return false;
 		}
-		foreach ($list as $item) {
-			if (!is_scalar($item)) {
-				return false;
-			}
-		}
-
-		return true;
+		return array_all($list, fn ($item): bool => is_scalar($item));
 	}
 
 	/** @return array<string> */

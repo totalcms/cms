@@ -80,7 +80,7 @@ class DateData extends PropertyData implements \Stringable
 		}
 
 		try {
-			return (new \DateTimeImmutable($utcDate, new \DateTimeZone('UTC')))
+			return new \DateTimeImmutable($utcDate, new \DateTimeZone('UTC'))
 				->setTimezone(new \DateTimeZone($timezone !== '' ? $timezone : 'UTC'))
 				->format($format);
 		} catch (\Exception) {

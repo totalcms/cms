@@ -198,13 +198,7 @@ class ServerChecker
 
 	private function isSensitiveKey(string $key): bool
 	{
-		foreach (['password', 'secret', 'token', 'key', 'credentials'] as $sensitive) {
-			if (stripos($key, $sensitive) !== false) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any(['password', 'secret', 'token', 'key', 'credentials'], fn (string $sensitive): bool => stripos($key, $sensitive) !== false);
 	}
 
 	/** @return array<string,bool> */
@@ -510,7 +504,7 @@ class ServerChecker
 	 */
 	private function getHeicInfo(): array
 	{
-		$result = (new HeicConverter())->selfTest();
+		$result = new HeicConverter()->selfTest();
 
 		if ($result->success) {
 			return ['HEIC/HEIF Conversion' => 'Working'];

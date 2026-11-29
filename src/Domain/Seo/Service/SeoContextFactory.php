@@ -38,7 +38,7 @@ readonly class SeoContextFactory
 	 * Site Builder pages carry a `title`; their description and social image
 	 * live on the `seo` card only, so there is nothing else to map.
 	 */
-	private const PAGE_BLOCK = self::EMPTY_BLOCK;
+	private const array PAGE_BLOCK = self::EMPTY_BLOCK;
 
 	/**
 	 * Per-schema default mappings, keyed by schema id. Each reserved schema that

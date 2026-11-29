@@ -69,7 +69,7 @@ final readonly class ImpersonationBannerMiddleware implements MiddlewareInterfac
 
 		$injected = $this->inject($body, $this->buildBanner($this->userLabel()));
 
-		return $response->withBody((new Psr17Factory())->createStream($injected));
+		return $response->withBody(new Psr17Factory()->createStream($injected));
 	}
 
 	private function inject(string $body, string $banner): string

@@ -62,9 +62,9 @@ final readonly class GlobalsRequestCreator implements ServerRequestCreatorInterf
 
 		// php://input cannot be re-read, so slim/psr7 caches it the same way
 		$cacheResource = fopen('php://temp', 'wb+');
-		$body          = (new StreamFactory())->createStreamFromFile('php://input', 'r', $cacheResource !== false ? new Stream($cacheResource) : null);
+		$body          = new StreamFactory()->createStreamFromFile('php://input', 'r', $cacheResource !== false ? new Stream($cacheResource) : null);
 
-		$request = new Request($method, (new UriFactory())->createFromGlobals($_SERVER), $headers, $cookies, $_SERVER, $body, UploadedFile::createFromGlobals($_SERVER));
+		$request = new Request($method, new UriFactory()->createFromGlobals($_SERVER), $headers, $cookies, $_SERVER, $body, UploadedFile::createFromGlobals($_SERVER));
 
 		$contentType = explode(';', $request->getHeaderLine('Content-Type'))[0];
 		if ($method === 'POST' && in_array(trim($contentType), ['application/x-www-form-urlencoded', 'multipart/form-data'], true)) {

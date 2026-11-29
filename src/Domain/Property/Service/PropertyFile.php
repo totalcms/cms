@@ -135,7 +135,7 @@ final readonly class PropertyFile
 					throw new \RuntimeException('Expected instance of DepotData');
 				}
 
-				(new DepotPropertyManager($depot))->patchMeta($this->name, ['count' => $file->count + 1], $this->subpath);
+				new DepotPropertyManager($depot)->patchMeta($this->name, ['count' => $file->count + 1], $this->subpath);
 				$this->objectUpdater->updateObjectProperty($this->collection, $this->id, $this->property, $depot->transform(), silent: true);
 
 				return;

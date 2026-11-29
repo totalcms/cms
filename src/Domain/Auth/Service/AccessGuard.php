@@ -234,7 +234,7 @@ final class AccessGuard
 
 		$object = $this->objectFetcher->fetchObject($collection, $objectId)->toArray();
 
-		return (new OwnerScope($ownerProperty, $actor->userId))->matches($object) ? Decision::Allow : Decision::DenyOwner;
+		return new OwnerScope($ownerProperty, $actor->userId)->matches($object) ? Decision::Allow : Decision::DenyOwner;
 	}
 
 	/**

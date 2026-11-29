@@ -67,7 +67,7 @@ abstract readonly class BaseEditionMiddleware implements MiddlewareInterface
 			? sprintf("Path: %s\nEdition: %s", $request->getUri()->getPath(), ucfirst($this->editionFeatures->getEdition()->value))
 			: null;
 
-		return (new ForbiddenRenderer($this->twigRenderer, $this->jsonRenderer, $this->responseFactory))
+		return new ForbiddenRenderer($this->twigRenderer, $this->jsonRenderer, $this->responseFactory)
 			->forbidden($request, $message, $details);
 	}
 }

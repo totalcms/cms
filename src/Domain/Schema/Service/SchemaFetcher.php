@@ -80,13 +80,7 @@ readonly class SchemaFetcher
 
 		// Match on the ids named in inheritFrom, so a parent that cannot be
 		// read still counts when it is the target itself.
-		foreach ([$schema, ...$parents] as $ancestor) {
-			if (array_intersect($targets, $ancestor->inheritFrom) !== []) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any([$schema, ...$parents], fn ($ancestor): bool => array_intersect($targets, $ancestor->inheritFrom) !== []);
 	}
 
 	public function schemaExists(string $id): bool

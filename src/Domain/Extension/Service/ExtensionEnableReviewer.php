@@ -44,7 +44,7 @@ final class ExtensionEnableReviewer
 		// update re-consent gate). Capability FYIs still show; only the
 		// pattern findings are skipped.
 		$findings = ($extPath !== null && !$manifest->bundled)
-			? (new DangerousCodeScanner())->scan($extPath)
+			? new DangerousCodeScanner()->scan($extPath)
 			: [];
 
 		$risky = [];

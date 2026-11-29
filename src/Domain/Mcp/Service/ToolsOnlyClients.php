@@ -32,12 +32,6 @@ final readonly class ToolsOnlyClients
 		}
 
 		$name = strtolower($clientName);
-		foreach (self::NEEDLES as $needle) {
-			if (str_contains($name, $needle)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any(self::NEEDLES, fn (string $needle): bool => str_contains($name, $needle));
 	}
 }

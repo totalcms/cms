@@ -249,7 +249,7 @@ readonly class CollectionTwigAdapter
 		} catch (\Exception $e) {
 			$this->logger->warning("Failed to query collection '{$collection}'", ['error' => $e->getMessage()]);
 
-			return (new QueryResult([], 0, 0, 0))->forTemplate();
+			return new QueryResult([], 0, 0, 0)->forTemplate();
 		}
 	}
 

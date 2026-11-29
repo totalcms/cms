@@ -41,7 +41,7 @@ final class CustomAmount
 			throw self::refusal($product, $recurring, $settings);
 		}
 
-		$money = (new MoneyConverter())->fromDecimal($raw, $settings->currency());
+		$money = new MoneyConverter()->fromDecimal($raw, $settings->currency());
 		if (!self::within($money->amount(), $product, $recurring, $settings)) {
 			throw self::refusal($product, $recurring, $settings);
 		}
@@ -57,7 +57,7 @@ final class CustomAmount
 		}
 
 		try {
-			$minor = (new MoneyConverter())->fromPrice($amount, $settings->currency())->amount();
+			$minor = new MoneyConverter()->fromPrice($amount, $settings->currency())->amount();
 		} catch (\InvalidArgumentException|\OverflowException) {
 			return false;
 		}

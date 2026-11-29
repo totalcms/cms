@@ -15,7 +15,7 @@ use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 final class OwnerPropertyKind
 {
 	public const string SCALAR = 'scalar';
-	public const LIST   = 'list';
+	public const string LIST   = 'list';
 
 	/**
 	 * How a schema property may hold an owner: SCALAR for a string property

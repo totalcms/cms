@@ -93,15 +93,12 @@ class McpAnonymousCheck implements SecurityCheck
 	private function hasSensitiveField(CollectionData $collection): bool
 	{
 		$schema = $this->schemas->fetchSchemaForCollection($collection->id);
-		foreach ($schema->properties as $name => $property) {
-			// Only fields MCP actually returns count: password fields are hidden by default and `mcp.expose: false` hides any field.
-			if (is_array($property)
+		// Only fields MCP actually returns count: password fields are hidden by default and `mcp.expose: false` hides any field.
+		return array_any(
+			$schema->properties,
+			fn ($property, $name): bool => is_array($property)
 				&& in_array($property['field'] ?? '', ['password', 'email'], true)
-				&& $this->resolver->isPropertyExposed($schema, (string)$name)) {
-				return true;
-			}
-		}
-
-		return false;
+				&& $this->resolver->isPropertyExposed($schema, (string)$name),
+		);
 	}
 }

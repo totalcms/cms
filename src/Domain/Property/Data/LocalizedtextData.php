@@ -52,7 +52,7 @@ class LocalizedtextData extends PropertyData implements \Stringable
 			// fields get the same htmlclean / trim / textTransform behavior
 			// as their non-localized counterparts. Field-level settings
 			// (htmlclean, textTransform) flow through unchanged.
-			$this->values[$locale] = (new StringData($text, $this->settings))->transform();
+			$this->values[$locale] = new StringData($text, $this->settings)->transform();
 		}
 	}
 

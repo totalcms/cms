@@ -411,14 +411,7 @@ class PersistentLoginService
 	private function isValidTokenData(array $tokenData): bool
 	{
 		$requiredKeys = ['user_id', 'collection', 'token_hash', 'created_at', 'expires_at'];
-
-		foreach ($requiredKeys as $key) {
-			if (!isset($tokenData[$key])) {
-				return false;
-			}
-		}
-
-		return true;
+		return array_all($requiredKeys, fn (string $key): bool => isset($tokenData[$key]));
 	}
 
 	/**

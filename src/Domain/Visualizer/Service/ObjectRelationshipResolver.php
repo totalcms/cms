@@ -232,13 +232,7 @@ readonly class ObjectRelationshipResolver
 	private function valueReferences(mixed $value, string $targetId): bool
 	{
 		if (is_array($value)) {
-			foreach ($value as $item) {
-				if ((string)$item === $targetId) {
-					return true;
-				}
-			}
-
-			return false;
+			return array_any($value, fn ($item): bool => (string)$item === $targetId);
 		}
 
 		return $value !== null && (string)$value === $targetId;

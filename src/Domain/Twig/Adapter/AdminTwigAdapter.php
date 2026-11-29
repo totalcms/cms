@@ -487,7 +487,7 @@ readonly class AdminTwigAdapter
 	 */
 	public function docsMenu(): array
 	{
-		return (new DocsPageLoader())->pages();
+		return new DocsPageLoader()->pages();
 	}
 
 	/**

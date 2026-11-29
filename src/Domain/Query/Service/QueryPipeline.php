@@ -86,7 +86,7 @@ readonly class QueryPipeline
 		if ($sort !== '') {
 			$rules = SortRuleParser::parse($sort);
 			if ($rules !== []) {
-				$items = (new CollectionSorter($items))->sortByRules($rules);
+				$items = new CollectionSorter($items)->sortByRules($rules);
 			}
 		}
 
@@ -197,7 +197,7 @@ readonly class QueryPipeline
 			// An order SQL cannot give exactly (a shuffle, a nested or list
 			// property, text PHP has no consistent order for): only the
 			// matches are read, and PHP orders them.
-			$items  = (new CollectionSorter($find($query)->rows))->sortByRules($rules);
+			$items  = new CollectionSorter($find($query)->rows)->sortByRules($rules);
 			$result = new QueryResult(array_slice($items, $offset, $limit), count($items), $limit, $offset);
 		}
 

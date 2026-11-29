@@ -73,7 +73,7 @@ class OAuthServerFactory
 		// the only way to remove plain after construction. We require
 		// S256 only — `plain` would let an attacker who steals an
 		// authorization code use it directly without the verifier.
-		$verifiersProp = (new \ReflectionClass(AuthCodeGrant::class))
+		$verifiersProp = new \ReflectionClass(AuthCodeGrant::class)
 			->getProperty('codeChallengeVerifiers');
 		/** @var array<string,mixed> $verifiers */
 		$verifiers = $verifiersProp->getValue($authCodeGrant);

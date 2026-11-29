@@ -226,7 +226,7 @@ class ExtensionManager
 		}
 
 		foreach (self::BOOT_STEPS as $stepClass) {
-			(new $stepClass($this->container, $this->logger))->wire($this);
+			new $stepClass($this->container, $this->logger)->wire($this);
 		}
 
 		$this->booted = true;
@@ -351,7 +351,7 @@ class ExtensionManager
 		// disabled only for code beyond this (ExtensionEnrollment, ExtensionInstaller).
 		$path                    = $this->discovery->getExtensionPath($extensionId);
 		$state->approvedFindings = $path !== null
-			? DangerousCodeScanner::fingerprints((new DangerousCodeScanner())->scan($path))
+			? DangerousCodeScanner::fingerprints(new DangerousCodeScanner()->scan($path))
 			: [];
 
 		$this->stateRepository->saveState($extensionId, $state);

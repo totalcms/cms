@@ -139,7 +139,7 @@ readonly class WatermarkFactory
 			return null;
 		}
 
-		$path = (new ImageLocation($collection, $id, $property))->path($imageData->name);
+		$path = new ImageLocation($collection, $id, $property)->path($imageData->name);
 
 		if (($layer['markpos'] ?? '') === 'tile') {
 			return $this->tiledLayer($path, $layer['markrepeat'] ?? null, $layer['markalpha'] ?? null);

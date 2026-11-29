@@ -58,14 +58,7 @@ readonly class DeckCompatibilityChecker
 			return true; // Empty schema is compatible
 		}
 
-		// Check each property for compatibility
-		foreach ($schema['properties'] as $property) {
-			if (!$this->isPropertyCompatible($property)) {
-				return false;
-			}
-		}
-
-		return true;
+		return array_all($schema['properties'], fn ($property): bool => $this->isPropertyCompatible($property));
 	}
 
 	/**

@@ -139,12 +139,6 @@ final readonly class AccessGrantService
 	 */
 	public function grants(OrderData $order): bool
 	{
-		foreach ($order->lines() as $line) {
-			if (is_string($line['accessGroup'] ?? null) && $line['accessGroup'] !== '') {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($order->lines(), fn (array $line): bool => is_string($line['accessGroup'] ?? null) && $line['accessGroup'] !== '');
 	}
 }

@@ -78,7 +78,7 @@ readonly class OAuthRestScopeMiddleware implements MiddlewareInterface
 				],
 			]) ?: '{}';
 
-			return (new Response(403))
+			return new Response(403)
 				->withHeader('Content-Type', 'application/json')
 				->withHeader('WWW-Authenticate', 'Bearer realm="T3", error="insufficient_scope"')
 				->withBody(Stream::create($body));

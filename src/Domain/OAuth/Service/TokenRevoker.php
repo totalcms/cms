@@ -74,7 +74,7 @@ readonly class TokenRevoker
 		}
 
 		try {
-			$jwt = (new Parser(new JoseEncoder()))->parse($token);
+			$jwt = new Parser(new JoseEncoder())->parse($token);
 		} catch (\Throwable) {
 			return false;
 		}

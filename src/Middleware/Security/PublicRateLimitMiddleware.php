@@ -38,7 +38,7 @@ readonly class PublicRateLimitMiddleware implements MiddlewareInterface
 
 		if (!$result->allowed) {
 			return $this->renderer->json(
-				(new Response())->withStatus(429),
+				new Response()->withStatus(429),
 				['error' => ['message' => $this->translator->trans('security.too_many_requests', ['seconds' => (string)$result->retryAfter])]],
 			)
 				->withHeader('Retry-After', (string)$result->retryAfter)

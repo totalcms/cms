@@ -99,13 +99,7 @@ readonly class BuilderFrontendInstaller
 
 	private function hasLegacyFrontend(string $root): bool
 	{
-		foreach (self::VITE_CONFIGS as $name) {
-			if (is_file("{$root}/frontend/{$name}")) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any(self::VITE_CONFIGS, fn (string $name): bool => is_file("{$root}/frontend/{$name}"));
 	}
 
 	/**

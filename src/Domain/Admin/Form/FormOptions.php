@@ -129,7 +129,7 @@ final readonly class FormOptions
 
 		if ($names === null) {
 			$names = [];
-			foreach ((new \ReflectionMethod(self::class, '__construct'))->getParameters() as $parameter) {
+			foreach (new \ReflectionMethod(self::class, '__construct')->getParameters() as $parameter) {
 				$names[] = $parameter->getName();
 			}
 		}

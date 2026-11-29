@@ -91,14 +91,7 @@ final class ImagickSupport
 		if ($formats === []) {
 			return false;
 		}
-
-		foreach (self::REQUIRED_FORMATS as $required) {
-			if (!in_array($required, $formats, true)) {
-				return false;
-			}
-		}
-
-		return true;
+		return array_all(self::REQUIRED_FORMATS, fn (string $required): bool => in_array($required, $formats, true));
 	}
 
 	/**

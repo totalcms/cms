@@ -40,22 +40,9 @@ readonly class ObjectSearcher
 
 		return array_values(array_filter($items, static function (array $item) use ($terms, $matchOR): bool {
 			if ($matchOR) {
-				foreach ($terms as $term) {
-					if (self::itemMatchesTerm($item, $term)) {
-						return true;
-					}
-				}
-
-				return false;
+				return array_any($terms, fn ($term): bool => self::itemMatchesTerm($item, $term));
 			}
-
-			foreach ($terms as $term) {
-				if (!self::itemMatchesTerm($item, $term)) {
-					return false;
-				}
-			}
-
-			return true;
+			return array_all($terms, fn ($term): bool => self::itemMatchesTerm($item, $term));
 		}));
 	}
 

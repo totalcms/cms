@@ -67,7 +67,7 @@ readonly class RateLimitMiddleware implements MiddlewareInterface
 	private function createRateLimitResponse(RateLimitResult $result, string $type): ResponseInterface
 	{
 		return $this->renderer->json(
-			(new Response())->withStatus(429),
+			new Response()->withStatus(429),
 			[
 				'success'     => false,
 				'message'     => 'Rate limit exceeded',

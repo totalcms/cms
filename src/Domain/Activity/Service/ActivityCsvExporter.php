@@ -41,7 +41,7 @@ final readonly class ActivityCsvExporter
 		}
 
 		$csv = Writer::fromStream($stream);
-		$csv->addFormatter((new EscapeFormula())->escapeRecord(...));
+		$csv->addFormatter(new EscapeFormula()->escapeRecord(...));
 		$csv->insertOne(self::HEADERS);
 
 		foreach ($this->repository->each($filter) as $entry) {

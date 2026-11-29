@@ -141,7 +141,7 @@ readonly class PageRouterMiddleware implements MiddlewareInterface
 		// because a redirected page has nothing to gate. GET/HEAD only — a
 		// redirect is a rendering decision, not a gate.
 		if ($rendersPage && $match->redirectTo !== '' && $match->status >= 300 && $match->status < 400) {
-			return (new Response())
+			return new Response()
 				->withStatus($match->status)
 				->withHeader('Location', $match->redirectTo);
 		}
@@ -177,7 +177,7 @@ readonly class PageRouterMiddleware implements MiddlewareInterface
 			if ($redirect instanceof PageRedirectException) {
 				$this->logger->info(sprintf('%d: %s %s → %s', $redirect->status, $method, $path, $redirect->url));
 
-				return (new Response())->withStatus($redirect->status)->withHeader('Location', $redirect->url);
+				return new Response()->withStatus($redirect->status)->withHeader('Location', $redirect->url);
 			}
 
 			// The template answered with its own response (`protect_page()`).
@@ -274,7 +274,7 @@ readonly class PageRouterMiddleware implements MiddlewareInterface
 			return $response;
 		}
 
-		$stream = (new Psr17Factory())->createStream($injected);
+		$stream = new Psr17Factory()->createStream($injected);
 
 		return $response->withBody($stream);
 	}

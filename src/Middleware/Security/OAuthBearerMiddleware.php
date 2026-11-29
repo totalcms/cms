@@ -70,14 +70,14 @@ readonly class OAuthBearerMiddleware implements MiddlewareInterface
 		try {
 			$resourceServer = $this->serverFactory->buildResourceServer();
 		} catch (\Throwable) {
-			return (new Response(401))
+			return new Response(401)
 				->withHeader('WWW-Authenticate', 'Bearer realm="T3", error="invalid_token"');
 		}
 
 		try {
 			$validated = $resourceServer->validateAuthenticatedRequest($request);
 		} catch (OAuthServerException $e) {
-			$response = (new Response(401))
+			$response = new Response(401)
 				->withHeader('WWW-Authenticate', 'Bearer realm="T3", error="invalid_token"');
 
 			return $e->generateHttpResponse($response);
@@ -101,7 +101,7 @@ readonly class OAuthBearerMiddleware implements MiddlewareInterface
 
 	private function invalidToken(string $reason, string $description): ResponseInterface
 	{
-		return (new Response(401))
+		return new Response(401)
 			->withHeader('Content-Type', 'application/json')
 			->withHeader(
 				'WWW-Authenticate',

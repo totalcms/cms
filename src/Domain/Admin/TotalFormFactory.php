@@ -120,7 +120,7 @@ readonly class TotalFormFactory
 	 */
 	public function fieldset(string $legend = '', string $content = '', array $options = []): string
 	{
-		return (new FieldsetRenderer())->wrap(
+		return new FieldsetRenderer()->wrap(
 			$legend === '' ? null : $legend,
 			$content,
 			(string)($options['formgrid'] ?? ''),
@@ -144,7 +144,7 @@ readonly class TotalFormFactory
 	 */
 	public function accordion(array $panels = [], array $options = []): string
 	{
-		return (new AccordionRenderer())->wrap(
+		return new AccordionRenderer()->wrap(
 			$panels,
 			(string)($options['class'] ?? ''),
 		);

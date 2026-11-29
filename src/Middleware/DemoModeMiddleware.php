@@ -112,7 +112,7 @@ final readonly class DemoModeMiddleware implements MiddlewareInterface
 		}
 
 		if (str_contains($request->getHeaderLine('Accept'), 'text/html') && ForbiddenRenderer::isAdminUi($request)) {
-			return (new ForbiddenRenderer($this->twigRenderer, $this->jsonRenderer, $this->responseFactory))
+			return new ForbiddenRenderer($this->twigRenderer, $this->jsonRenderer, $this->responseFactory)
 				->forbidden($request, $message);
 		}
 

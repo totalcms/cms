@@ -195,7 +195,7 @@ final readonly class ExtensionEnrollment
 				));
 
 				$extPath  = $this->discovery->getExtensionPath($id);
-				$findings = $extPath !== null ? (new DangerousCodeScanner())->scan($extPath) : [];
+				$findings = $extPath !== null ? new DangerousCodeScanner()->scan($extPath) : [];
 
 				if ($extPath === null) {
 					// No path to scan — treat as clean (nothing to load anyway;

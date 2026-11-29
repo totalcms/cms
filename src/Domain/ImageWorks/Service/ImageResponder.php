@@ -108,7 +108,7 @@ final readonly class ImageResponder
 	/** @param array{etag: string, cache_control: string} $cacheHeaders */
 	private function notModified(array $cacheHeaders): ResponseInterface
 	{
-		return (new Response())
+		return new Response()
 			->withStatus(304)
 			->withHeader('Cache-Control', $cacheHeaders['cache_control'])
 			->withHeader('ETag', $cacheHeaders['etag']);

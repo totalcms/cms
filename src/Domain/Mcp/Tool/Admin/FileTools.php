@@ -259,7 +259,7 @@ final readonly class FileTools
 	{
 		$depot = $this->propertyFetcher->fetchProperty($collection, $id, $property);
 
-		return $depot instanceof DepotData && (new DepotPropertyManager($depot))->fileExists($name, $subpath);
+		return $depot instanceof DepotData && new DepotPropertyManager($depot)->fileExists($name, $subpath);
 	}
 
 	/**
@@ -283,7 +283,7 @@ final readonly class FileTools
 	private function applyMeta(string $tool, string $collection, string $id, string $property, string $type, array $edit): void
 	{
 		$stored = $this->objectFetcher->fetchObject($collection, $id)->toArray()[$property] ?? null;
-		$value  = (new MediaMetaEdit($tool, $collection))->apply($property, $type, $stored, $edit);
+		$value  = new MediaMetaEdit($tool, $collection)->apply($property, $type, $stored, $edit);
 
 		try {
 			$this->patcher->patchObject($collection, $id, ['id' => $id, $property => $value]);

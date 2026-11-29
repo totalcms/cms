@@ -21,7 +21,7 @@ final readonly class TextWatermarkStyle
 	public const array ALIGNMENTS    = ['left', 'center', 'right'];
 
 	/** Marks across the longer side of the image in tiled mode. */
-	public const DEFAULT_TILES = WatermarkPatternBuilder::DEFAULT_TILES;
+	public const int DEFAULT_TILES = WatermarkPatternBuilder::DEFAULT_TILES;
 	/** Tiled marks run diagonally unless an angle is set. */
 	public const int DEFAULT_TILE_ANGLE = 30;
 

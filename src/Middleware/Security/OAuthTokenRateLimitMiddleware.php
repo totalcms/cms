@@ -88,7 +88,7 @@ readonly class OAuthTokenRateLimitMiddleware implements MiddlewareInterface
 	private function tooManyRequests(int $limit, int $window, int $retryAfter): ResponseInterface
 	{
 		return $this->renderer->json(
-			(new Response())->withStatus(429),
+			new Response()->withStatus(429),
 			[
 				'error'             => 'too_many_requests',
 				'error_description' => 'Rate limit exceeded for this OAuth endpoint.',

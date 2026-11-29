@@ -67,7 +67,7 @@ class JsonRenderer
 	): ResponseInterface {
 		$resource = new FractalCollection($collection, $transformer);
 
-		return $this->json($response, (new FractalManager())->createData($resource)->toArray());
+		return $this->json($response, new FractalManager()->createData($resource)->toArray());
 	}
 
 	/**
@@ -93,7 +93,7 @@ class JsonRenderer
 		if ($meta !== []) {
 			$resource->setMeta($meta);
 		}
-		$data = (new FractalManager())->createData($resource)->toArray();
+		$data = new FractalManager()->createData($resource)->toArray();
 
 		return $this->json($response, $data);
 	}

@@ -50,7 +50,7 @@ readonly class IncrementRateLimitMiddleware implements MiddlewareInterface
 
 		if (!$result->allowed) {
 			return $this->renderer->json(
-				(new Response())->withStatus(429)->withHeader('Retry-After', (string)$result->retryAfter),
+				new Response()->withStatus(429)->withHeader('Retry-After', (string)$result->retryAfter),
 				['error' => ['message' => 'Too many anonymous counter updates from this IP. Slow down.']],
 			);
 		}

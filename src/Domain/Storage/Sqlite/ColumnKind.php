@@ -39,7 +39,7 @@ enum ColumnKind: string
 	 */
 	public static function ofClass(string $class): self
 	{
-		$type = (new \ReflectionMethod($class, 'transform'))->getReturnType();
+		$type = new \ReflectionMethod($class, 'transform')->getReturnType();
 
 		if ($type instanceof \ReflectionNamedType) {
 			return match ($type->getName()) {

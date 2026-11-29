@@ -104,7 +104,7 @@ readonly class SchemaLinter
 			}
 		}
 
-		foreach ((new FormGridBuilder($raw->formgrid))->unevenRows() as $row) {
+		foreach (new FormGridBuilder($raw->formgrid)->unevenRows() as $row) {
 			$errors[] = "formgrid row '{$row}' has a different number of names than the widest row. Every row needs the same count (pad with '.' or repeat a name), or the admin drops the form's layout.";
 		}
 		array_push($errors, ...$this->lintJoinedLayout($raw, $flattened));
@@ -131,7 +131,7 @@ readonly class SchemaLinter
 		}
 
 		$errors = [];
-		foreach ((new FormGridBuilder($flattened->formgrid))->unevenRows() as $row) {
+		foreach (new FormGridBuilder($flattened->formgrid)->unevenRows() as $row) {
 			$errors[] = "The formgrid joined from the parents has row '{$row}' with a different number of names than the widest row, so the admin drops the form's layout. Give this schema a formgrid of its own.";
 		}
 

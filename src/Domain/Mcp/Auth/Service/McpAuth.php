@@ -107,14 +107,7 @@ readonly class McpAuth
 					: (string)$s,
 				$oauthScopes,
 			));
-
-			$hasMcpScope = false;
-			foreach ($scopes as $scope) {
-				if (str_starts_with($scope, 'mcp:')) {
-					$hasMcpScope = true;
-					break;
-				}
-			}
+			$hasMcpScope = array_any($scopes, fn (string $scope): bool => str_starts_with($scope, 'mcp:'));
 
 			if (!$hasMcpScope) {
 				throw new McpAuthException(

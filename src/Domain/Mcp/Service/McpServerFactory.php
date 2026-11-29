@@ -372,7 +372,7 @@ readonly class McpServerFactory
 			$elapsed = static fn (): int => (int)((hrtime(true) - $started) / 1_000_000);
 
 			try {
-				$result = (new ReferenceHandler())->handle(new ElementReference($inner), $arguments);
+				$result = new ReferenceHandler()->handle(new ElementReference($inner), $arguments);
 			} catch (\Throwable $e) {
 				$activity->record($toolName, $arguments, false, $elapsed(), $e->getMessage());
 
@@ -464,7 +464,7 @@ readonly class McpServerFactory
 				if ($isObjectsRead && $requires->collectionArg !== null) {
 					$target = $arguments[$requires->collectionArg] ?? null;
 					if (is_string($target) && $target !== '' && $personaContext->isCollectionExposedPublic($target)) {
-						return (new ReferenceHandler())->handle(new ElementReference($innerHandler), $arguments);
+						return new ReferenceHandler()->handle(new ElementReference($innerHandler), $arguments);
 					}
 				}
 
@@ -538,7 +538,7 @@ readonly class McpServerFactory
 
 			// Replay the SDK's normal reflection-based dispatch for the real
 			// handler — see the argument-binding note above.
-			return (new ReferenceHandler())->handle(new ElementReference($innerHandler), $arguments);
+			return new ReferenceHandler()->handle(new ElementReference($innerHandler), $arguments);
 		};
 
 		// ReferenceHandler::class always exists, so Closure::bind() cannot

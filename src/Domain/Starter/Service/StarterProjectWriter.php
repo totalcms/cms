@@ -46,7 +46,7 @@ final readonly class StarterProjectWriter
 			file_put_contents($dest . '/README.md', $this->render('README.md', $options));
 		}
 
-		$credits                  = (new StarterCredits())->collect($dest . '/tcms-data');
+		$credits                  = new StarterCredits()->collect($dest . '/tcms-data');
 		$result->creditedImages   = $credits->count();
 		$result->uncreditedImages = $credits->uncredited();
 		if ($this->isGeneratedCredits($dest . '/CREDITS.md')) {

@@ -98,14 +98,7 @@ readonly class ClientIpResolver
 		if ($this->shouldTrustHeaders($this->peerAddress($request))) {
 			return false;
 		}
-
-		foreach (self::FORWARD_HEADERS as $header) {
-			if ($request->hasHeader($header)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any(self::FORWARD_HEADERS, fn (string $header): bool => $request->hasHeader($header));
 	}
 
 	/**
@@ -124,14 +117,7 @@ readonly class ClientIpResolver
 	{
 		$peer      = (string)($serverParams['REMOTE_ADDR'] ?? '');
 		$peer      = $peer === '' ? self::UNKNOWN : $peer;
-		$hasHeader = false;
-
-		foreach (self::FORWARD_HEADERS as $header) {
-			if (isset($serverParams[$this->cgiName($header)])) {
-				$hasHeader = true;
-				break;
-			}
-		}
+		$hasHeader = array_any(self::FORWARD_HEADERS, fn (string $header): bool => isset($serverParams[$this->cgiName($header)]));
 
 		// A request stamped by Cloudflare from an address outside the bundled
 		// ranges means the list has drifted since this release was built. It is

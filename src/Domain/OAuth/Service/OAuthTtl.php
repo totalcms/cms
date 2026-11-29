@@ -26,7 +26,7 @@ final class OAuthTtl
 		}
 
 		try {
-			$seconds = (new \DateTimeImmutable('@0'))->add(new \DateInterval($spec))->getTimestamp();
+			$seconds = new \DateTimeImmutable('@0')->add(new \DateInterval($spec))->getTimestamp();
 		} catch (\Exception) {
 			return $fallback;
 		}

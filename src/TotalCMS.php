@@ -685,7 +685,7 @@ class TotalCMS
 	private function sendResponse(ResponseInterface $response): never
 	{
 		$this->buffer->end();
-		(new ResponseEmitter())->emit($response);
+		new ResponseEmitter()->emit($response);
 
 		exit(0);
 	}

@@ -172,7 +172,7 @@ readonly class PublicUploadPolicy
 			throw new UploadRejectedException(['There is no room left for this file.']);
 		}
 
-		$type = QuietCall::run(fn (): string|false => (new \finfo(FILEINFO_MIME_TYPE))->file($path));
+		$type = QuietCall::run(fn (): string|false => new \finfo(FILEINFO_MIME_TYPE)->file($path));
 		if ($type === false) {
 			throw new UploadRejectedException(['The file could not be read.']);
 		}

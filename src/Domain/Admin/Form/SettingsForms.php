@@ -285,7 +285,7 @@ final readonly class SettingsForms
 	 */
 	private function wrapFieldsets(string $formgrid, array $fields): string
 	{
-		$fieldsets = $formgrid === '' ? [] : (new FormGridBuilder($formgrid))->getFieldsets();
+		$fieldsets = $formgrid === '' ? [] : new FormGridBuilder($formgrid)->getFieldsets();
 		$renderer  = new FieldsetRenderer();
 		$wrapped   = '';
 

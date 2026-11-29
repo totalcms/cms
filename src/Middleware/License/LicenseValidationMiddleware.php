@@ -186,14 +186,7 @@ readonly class LicenseValidationMiddleware implements MiddlewareInterface
 
 		// Fallback to URI-based checking if route info not available
 		$uri = $request->getUri()->getPath();
-
-		foreach ($authRoutes as $endpoint) {
-			if ($uri === $endpoint || str_ends_with($uri, $endpoint)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($authRoutes, fn (string $endpoint): bool => $uri === $endpoint || str_ends_with($uri, $endpoint));
 	}
 
 	/** Check if request is read-only (GET, HEAD, OPTIONS). */

@@ -121,7 +121,7 @@ readonly class TemplateQuery
 				$this->cacheManager->storeApiResponse($key . ':matches', $match, $items);
 			}
 
-			return $this->result(array_values((new CollectionSorter($items))->sortByRules($rules)), $limit, $offset);
+			return $this->result(array_values(new CollectionSorter($items)->sortByRules($rules)), $limit, $offset);
 		}
 
 		$params = $match + ['sort' => $sort, 'limit' => $limit, 'offset' => $offset];
@@ -133,7 +133,7 @@ readonly class TemplateQuery
 		$result = $this->tablePage($table, $key, $match, $rules, $limit, $offset);
 		if (!$result instanceof QueryResult) {
 			$items  = $table?->matches() ?? $this->match($load(), $search, $priority, $filter);
-			$result = $this->result($rules === [] ? $items : array_values((new CollectionSorter($items))->sortByRules($rules)), $limit, $offset);
+			$result = $this->result($rules === [] ? $items : array_values(new CollectionSorter($items)->sortByRules($rules)), $limit, $offset);
 		}
 		$this->cacheManager->storeApiResponse($key, $params, $result);
 
@@ -236,13 +236,7 @@ readonly class TemplateQuery
 	/** @param array<int,array<string,mixed>> $rules */
 	private function shuffles(array $rules): bool
 	{
-		foreach ($rules as $rule) {
-			if (!empty($rule['shuffle'])) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($rules, fn (array $rule): bool => !empty($rule['shuffle']));
 	}
 
 	/**

@@ -31,7 +31,7 @@ final readonly class MoneyFormatter
 	{
 		if ($this->useIntl && class_exists(\NumberFormatter::class)) {
 			// Only for display: the float never goes back into arithmetic.
-			$formatted = (new \NumberFormatter($locale ?? self::DEFAULT_LOCALE, \NumberFormatter::CURRENCY))
+			$formatted = new \NumberFormatter($locale ?? self::DEFAULT_LOCALE, \NumberFormatter::CURRENCY)
 				->formatCurrency((float)$money->toDecimal(), $money->currency());
 			if (is_string($formatted)) {
 				return $formatted;

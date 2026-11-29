@@ -44,14 +44,7 @@ final readonly class TableTaxCalculator implements TaxCalculator
 		if ($country === '' || $this->mode() === self::NONE) {
 			return false;
 		}
-
-		foreach ($this->settings->taxRates() as $rate) {
-			if ($rate['country'] === $country && $rate['region'] !== '') {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($this->settings->taxRates(), fn (array $rate): bool => $rate['country'] === $country && $rate['region'] !== '');
 	}
 
 	#[\Override]

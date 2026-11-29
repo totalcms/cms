@@ -70,7 +70,7 @@ readonly class QueryActionRenderer
 		$paginator = new OffsetPaginator($result->total, $result->limit, $result->offset, $baseUrl);
 		$resource->setPaginator($paginator);
 
-		$data     = (new FractalManager())->createData($resource)->toArray();
+		$data     = new FractalManager()->createData($resource)->toArray();
 		$response = $result->withPaginationHeaders($response);
 
 		return $this->jsonRenderer->json($response, $data);

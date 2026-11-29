@@ -139,7 +139,7 @@ class SetupStateManager
 		// the account step.
 		if (!$state instanceof SetupState && $this->authCollectionHasUsers()) {
 			$this->stateRepository->write(
-				(new SetupState(self::STEPS))->markComplete(),
+				new SetupState(self::STEPS)->markComplete(),
 			);
 
 			return true;
@@ -150,13 +150,7 @@ class SetupStateManager
 
 	private function allStepsCompleteFromSignals(): bool
 	{
-		foreach (self::STEPS as $step) {
-			if (!$this->isStepComplete($step)) {
-				return false;
-			}
-		}
-
-		return true;
+		return array_all(self::STEPS, fn (string $step): bool => $this->isStepComplete($step));
 	}
 
 	/**
@@ -217,12 +211,6 @@ class SetupStateManager
 
 		// A user is an object file. The collection's own .meta.json and
 		// table are there whether it has users or not.
-		foreach ($entries as $entry) {
-			if (!str_starts_with($entry, '.') && str_ends_with($entry, '.json')) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($entries, fn (string $entry): bool => !str_starts_with($entry, '.') && str_ends_with($entry, '.json'));
 	}
 }

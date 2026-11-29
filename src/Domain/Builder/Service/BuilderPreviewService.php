@@ -103,14 +103,14 @@ readonly class BuilderPreviewService
 		}
 
 		if (!str_starts_with($path, 'pages/')) {
-			return ['page' => (new PageData([]))->toArray(), 'params' => []];
+			return ['page' => new PageData([])->toArray(), 'params' => []];
 		}
 
 		$collectionId = $this->builderConfig->getPagesCollectionId();
 		$pageRecord   = $this->resolvePageRecord($collectionId, $path, $pageId);
 
 		return [
-			'page'   => $pageRecord !== null ? (new PageData($pageRecord))->toArray() : (new PageData([]))->toArray(),
+			'page'   => $pageRecord !== null ? new PageData($pageRecord)->toArray() : new PageData([])->toArray(),
 			'params' => [],
 		];
 	}

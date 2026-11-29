@@ -57,14 +57,7 @@ final class UserAuthority
 			if ($this->isAdmin) {
 				return true;
 			}
-
-			foreach ($this->groups as $group) {
-				if ($group->allowsCollection($op, $collection)) {
-					return true;
-				}
-			}
-
-			return false;
+			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsCollection($op, $collection));
 		});
 	}
 
@@ -74,14 +67,7 @@ final class UserAuthority
 			if ($this->isAdmin) {
 				return true;
 			}
-
-			foreach ($this->groups as $group) {
-				if ($group->allowsCollectionMeta($op, $collection)) {
-					return true;
-				}
-			}
-
-			return false;
+			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsCollectionMeta($op, $collection));
 		});
 	}
 
@@ -91,14 +77,7 @@ final class UserAuthority
 			if ($this->isAdmin) {
 				return true;
 			}
-
-			foreach ($this->groups as $group) {
-				if ($group->allowsSchema($op, $schema)) {
-					return true;
-				}
-			}
-
-			return false;
+			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsSchema($op, $schema));
 		});
 	}
 
@@ -112,14 +91,7 @@ final class UserAuthority
 			if (in_array($util, self::SUPER_ADMIN_ONLY_UTILS, true)) {
 				return false;
 			}
-
-			foreach ($this->groups as $group) {
-				if ($group->allowsUtil($util)) {
-					return true;
-				}
-			}
-
-			return false;
+			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsUtil($util));
 		});
 	}
 
@@ -194,14 +166,7 @@ final class UserAuthority
 			if ($this->isAdmin) {
 				return true;
 			}
-
-			foreach ($this->groups as $group) {
-				if (($group->permissions['builder'] ?? ($group->permissions['templates'] ?? false)) === true) {
-					return true;
-				}
-			}
-
-			return false;
+			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => ($group->permissions['builder'] ?? ($group->permissions['templates'] ?? false)) === true);
 		});
 	}
 
@@ -278,14 +243,7 @@ final class UserAuthority
 			}
 
 			if (!$this->isAdmin) {
-				$granted = false;
-				foreach ($this->groups as $group) {
-					if ($group->allowsInlineEdit()) {
-						$granted = true;
-						break;
-					}
-				}
-
+				$granted = array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsInlineEdit());
 				if (!$granted) {
 					return false;
 				}
@@ -334,14 +292,7 @@ final class UserAuthority
 		if ($this->isAdmin) {
 			return true;
 		}
-
-		foreach ($this->groups as $group) {
-			if (($group->permissions[$permissionKey] ?? false) === true) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => ($group->permissions[$permissionKey] ?? false) === true);
 	}
 
 	/**

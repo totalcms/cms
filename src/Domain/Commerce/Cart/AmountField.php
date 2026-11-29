@@ -66,7 +66,7 @@ final readonly class AmountField
 	/** An amount as plain digits in the store currency: 10, 19.99, never 10.00. */
 	private function plain(float $amount): string
 	{
-		$text = (new MoneyConverter())->fromPrice($amount, $this->settings->currency())->toDecimal();
+		$text = new MoneyConverter()->fromPrice($amount, $this->settings->currency())->toDecimal();
 
 		return str_contains($text, '.') ? rtrim(rtrim($text, '0'), '.') : $text;
 	}

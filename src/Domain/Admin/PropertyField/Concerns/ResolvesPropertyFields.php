@@ -33,7 +33,7 @@ trait ResolvesPropertyFields
 
 	protected function newPropertyTemplate(): string
 	{
-		return (new PropertyField(form: $this->form, property: ''))->template();
+		return new PropertyField(form: $this->form, property: '')->template();
 	}
 
 	/**

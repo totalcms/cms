@@ -53,7 +53,7 @@ class SkillInstallCommand extends BaseCommand
 			return $this->runCheck($input, $output, $source, $target);
 		}
 
-		$result = (new SkillInstaller())->install($source, $target, true, PathResolver::isComposerInstall());
+		$result = new SkillInstaller()->install($source, $target, true, PathResolver::isComposerInstall());
 
 		// Enabled extensions that ship a skill land beside the core one, in
 		// their own folders; disabled or removed ones are swept.
@@ -72,7 +72,7 @@ class SkillInstallCommand extends BaseCommand
 	 */
 	private function runCheck(InputInterface $input, OutputInterface $output, string $source, string $target): int
 	{
-		$check               = (new SkillInstaller())->check($source, $target);
+		$check               = new SkillInstaller()->check($source, $target);
 		$extensions          = $this->sync()->check(dirname($target));
 		$check['extensions'] = $extensions;
 		$staleExtensions     = array_values(array_filter($extensions, static fn (array $e): bool => !$e['current']));

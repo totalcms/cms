@@ -143,13 +143,7 @@ final readonly class StarterExporter
 	/** @param list<string> $ignore */
 	private function isIgnored(string $relative, array $ignore): bool
 	{
-		foreach ($ignore as $pattern) {
-			if (fnmatch($pattern, $relative, FNM_PATHNAME | FNM_PERIOD)) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($ignore, fn (string $pattern): bool => fnmatch($pattern, $relative, FNM_PATHNAME | FNM_PERIOD));
 	}
 
 	/**

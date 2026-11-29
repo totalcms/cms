@@ -282,7 +282,7 @@ final readonly class FormOptionSources
 	 */
 	public function grantableGroupOptions(): array
 	{
-		return (new CommerceSettings($this->services->config))->grantableGroups();
+		return new CommerceSettings($this->services->config)->grantableGroups();
 	}
 
 	/**
@@ -303,7 +303,7 @@ final readonly class FormOptionSources
 		}
 
 		$roles   = new CollectionRoles($this->services->schemaFetcher);
-		$current = (new CommerceSettings($this->services->config))->collection($role);
+		$current = new CommerceSettings($this->services->config)->collection($role);
 		$options = [];
 		$missing = $current . ' (not created yet)';
 
@@ -451,7 +451,7 @@ final readonly class FormOptionSources
 	/** The currency the store sells in, as Settings → Commerce has it. */
 	public function storeCurrency(): string
 	{
-		return (new CommerceSettings($this->services->config))->currency();
+		return new CommerceSettings($this->services->config)->currency();
 	}
 
 	/**

@@ -168,7 +168,7 @@ class CollectionSorter
 
 		$rules = [['property' => $property, 'reverse' => $reverse, 'natural' => false]];
 
-		return (new self($items))->sortByRules($rules);
+		return new self($items)->sortByRules($rules);
 	}
 
 	/**

@@ -202,7 +202,7 @@ abstract readonly class BaseAccessMiddleware implements MiddlewareInterface
 			? sprintf("Path: %s\nMethod: %s\nUser: %s", $request->getUri()->getPath(), $request->getMethod(), $userId !== '' ? $userId : 'none')
 			: null;
 
-		return (new ForbiddenRenderer($this->twigRenderer, $this->jsonRenderer, $this->responseFactory))
+		return new ForbiddenRenderer($this->twigRenderer, $this->jsonRenderer, $this->responseFactory)
 			->forbidden($request, $message, $details);
 	}
 
