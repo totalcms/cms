@@ -22,7 +22,7 @@ namespace TotalCMS\Domain\Security\Request;
 final class CloudflareIpRanges
 {
 	/** When these ranges were last read from cloudflare.com. */
-	public const string LAST_VERIFIED = '2026-08-31';
+	public const string LAST_VERIFIED = '2026-11-29';
 
 	/** @var list<string> */
 	public const array V4 = [

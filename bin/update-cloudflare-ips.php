@@ -107,7 +107,7 @@ function render(array $sets, string $verifiedOn): string
 			static fn (string $r): string => "\t\t'{$r}',\n",
 			$ranges,
 		));
-		$constants .= "\n\t/** @var list<string> */\n\tpublic const {$name} = [\n{$entries}\t];\n";
+		$constants .= "\n\t/** @var list<string> */\n\tpublic const array {$name} = [\n{$entries}\t];\n";
 	}
 
 	return <<<PHP
@@ -135,7 +135,7 @@ function render(array $sets, string $verifiedOn): string
 		final class CloudflareIpRanges
 		{
 			/** When these ranges were last read from cloudflare.com. */
-			public const LAST_VERIFIED = '{$verifiedOn}';
+			public const string LAST_VERIFIED = '{$verifiedOn}';
 		{$constants}}
 
 		PHP;
