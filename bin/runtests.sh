@@ -49,35 +49,53 @@ if command -v script >/dev/null 2>&1; then
 fi
 usage() {
 	cat <<'USAGE'
-Usage: bin/runtests.sh [FILTER] [--lint] [--serial] [-v]
+Usage: bin/runtests.sh [FILTER] [--affected] [--map] [--force] [--lint] [--serial] [-v]
 
-  bin/runtests.sh                          Full battery (~45s): every check CI runs
+  bin/runtests.sh                          Full battery (~85s): every check CI runs
                                              dependencies, composer validate, bundle:check,
                                              stan, md, docs:validate, JS lint,
                                              JS tests (coverage gate), PHP tests, snapshots
+  bin/runtests.sh --affected               Only the PHP tests that run the files changed
+                                             since the last green battery (or HEAD)
+  bin/runtests.sh --map                    Rebuild the test map --affected reads (a full
+                                             PHP run with coverage, a few minutes)
+  bin/runtests.sh --force                  Run the battery even when nothing changed
+                                             since it last passed
   bin/runtests.sh Barcode                  Only PHP tests matching "Barcode"
   bin/runtests.sh tests/Feature/Foo.php    Only that file or directory
   bin/runtests.sh --lint                   Also run phplint (~36s, off by default)
   bin/runtests.sh --serial                 Run the PHP suite serially, exactly as CI
-                                             does (~140s instead of ~40s parallel)
+                                             does (~11 min instead of ~85s parallel)
   bin/runtests.sh -v                       Stream full output instead of summaries
 
-A FILTER runs ONLY the matching PHP tests — the static checks and JS tests are
-skipped to keep the edit-run loop fast. Run with no arguments before committing.
+A FILTER or --affected runs ONLY PHP tests (and the JS tests or docs check when
+those changed) — the static checks are skipped to keep the edit-run loop fast.
+Run with no arguments before committing.
+
+The battery remembers the last working copy it passed on. Run again on the
+same files, PHP and packages, it says so and stops; when only Markdown files
+outside resources/ changed since, it stops too.
 
 FILTER is passed to Pest as a path when it names an existing file or directory,
-and as --filter otherwise.
+and as --filter otherwise. A single file runs in one process, which starts
+about a second sooner than the parallel runner.
 USAGE
 }
 
 RUN_LINT=false
 SERIAL=false
 VERBOSE=false
+AFFECTED=false
+BUILD_MAP=false
+FORCE=false
 FILTER=""
 
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--lint)        RUN_LINT=true ;;
+		--affected)    AFFECTED=true ;;
+		--map)         BUILD_MAP=true ;;
+		--force)       FORCE=true ;;
 		--serial)      SERIAL=true ;;
 		-v|--verbose)  VERBOSE=true ;;
 		-h|--help)     usage; exit 0 ;;
@@ -92,6 +110,11 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
+
+if [ -n "$FILTER" ] && { [ "$AFFECTED" = true ] || [ "$BUILD_MAP" = true ]; }; then
+	print_error "--affected and --map pick their own tests; drop the filter '$FILTER'"
+	exit 1
+fi
 
 # ─── Run on the PHP version CI runs ──────────────────────────────────────────
 # The workflow pins one PHP; a newer local PHP passes tests CI fails, and the
@@ -110,7 +133,7 @@ if [ -n "$CI_PHP" ] && [ "$LOCAL_PHP" != "$CI_PHP" ]; then
 		fi
 	done
 	if [ "$LOCAL_PHP" != "$CI_PHP" ]; then
-		if [ -n "$FILTER" ]; then
+		if [ -n "$FILTER" ] || [ "$AFFECTED" = true ] || [ "$BUILD_MAP" = true ]; then
 			print_warning "CI runs PHP $CI_PHP; this run uses $LOCAL_PHP (brew install php@$CI_PHP for parity)"
 		else
 			print_error "CI runs PHP $CI_PHP but only $LOCAL_PHP is available — brew install php@$CI_PHP, then rerun"
@@ -283,6 +306,71 @@ deps_check() {
 	echo "vendor/ matches what CI installs"
 }
 
+# ─── What a run tested ───────────────────────────────────────────────────────
+# The working copy as a git tree: edits and new files alike, minus what
+# .gitignore hides, hashed through a scratch index so the real one is never
+# touched (~0.1s). Two runs on the same tree test the same files.
+GIT_DIR_PATH=$(git rev-parse --git-dir)
+GREEN_STAMP="$GIT_DIR_PATH/tcms-tests-green"
+TEST_MAP="build/test-map.json"
+
+work_tree() {
+	local tmp tree=""
+	tmp=$(mktemp)
+	/bin/cp -f "$GIT_DIR_PATH/index" "$tmp" 2>/dev/null
+	if GIT_INDEX_FILE="$tmp" git add -A >/dev/null 2>&1; then
+		tree=$(GIT_INDEX_FILE="$tmp" git write-tree 2>/dev/null)
+	fi
+	/bin/rm -f "$tmp"
+	echo "$tree"
+}
+
+# The rest of what decides a result, which git does not see: the PHP the
+# tests run on and the installed packages (composer.lock is not in git).
+run_env() { php -r 'echo PHP_VERSION, " ", @md5_file("composer.lock") ?: "no-lock";'; }
+
+# The battery writes the tree it passed on here, and the next battery (and
+# --affected) starts from it. In .git/, so it is never committed or copied.
+record_green() { printf '%s\n%s\n' "$1" "$2" > "$GREEN_STAMP"; }
+green_tree()   { [ -f "$GREEN_STAMP" ] && sed -n 1p "$GREEN_STAMP"; }
+green_env()    { [ -f "$GREEN_STAMP" ] && sed -n 2p "$GREEN_STAMP"; }
+
+# The PHP suite with coverage, turned into build/test-map.json: for each file
+# in src/, the test files that ran it. TCMS_TEST_KEEP_SITES=0 makes every test
+# build its own site rather than copy one a worker kept (tests/Pest.php), or
+# the setup would be charged to whichever test built the copy. A failing test
+# still leaves its coverage, so the map is written either way.
+build_map() {
+	local tree head status
+	tree=$(work_tree)
+	head=$(git rev-parse HEAD)
+	mkdir -p build
+	/bin/rm -f build/test-map.cov.php
+	( run_step_live "PHP tests (coverage)" '^ *Tests:' composer run test:map -- --colors=always )
+	status=$?
+	if [ -f build/test-map.cov.php ]; then
+		run_step "Test map" 'Test map' php -d memory_limit=4G bin/build-test-map.php build/test-map.cov.php "$tree" "$head"
+		/bin/rm -f build/test-map.cov.php
+	fi
+	return "$status"
+}
+
+# ─── RAM disk for the test sandboxes (macOS) ─────────────────────────────────
+# tests/worker-paths.php puts the sandboxes on /Volumes/tcms-tests whenever it
+# is mounted: the suite writes thousands of small files, and on a RAM disk the
+# parallel run is ~77s against ~85s. Mounting takes ~2s and lasts until a
+# restart, so the first run after one mounts it. TCMS_RAMDISK=0 keeps the
+# sandboxes on disk; TCMS_TEST_WORKERS_DIR wins over both, so it skips this.
+if [ "$(uname)" = "Darwin" ] && [ "${TCMS_RAMDISK:-1}" != 0 ] && [ -z "${TCMS_TEST_WORKERS_DIR:-}" ]; then
+	if [ ! -d /Volumes/tcms-tests ]; then
+		if bin/test-ramdisk.sh mount >/dev/null 2>&1; then
+			print_info "Mounted a RAM disk for the test sandboxes (gone after a restart; composer run test:ramdisk:eject removes it)."
+		else
+			print_warning "Could not mount the test RAM disk; the sandboxes stay in the system temp folder."
+		fi
+	fi
+fi
+
 # ─── Filtered run: PHP tests only ────────────────────────────────────────────
 if [ -n "$FILTER" ]; then
 	# Pest prints no "Tests:" summary when a filter matches nothing — and still
@@ -290,7 +378,12 @@ if [ -n "$FILTER" ]; then
 	# nothing at all.
 	[ "$VERBOSE" != true ] && REQUIRE_SUMMARY="Filter '$FILTER' matched no tests"
 
-	if [ -e "$FILTER" ]; then
+	if [ -f "$FILTER" ]; then
+		# One file: one process. The parallel runner spends about a second
+		# starting its workers, which is most of a small file's run.
+		echo "Running PHP tests in $FILTER"
+		run_step_live "PHP tests" '^ *Tests:' composer run test:solo -- "$FILTER" --colors=always
+	elif [ -e "$FILTER" ]; then
 		echo "Running PHP tests in $FILTER"
 		run_step_live "PHP tests" '^ *Tests:' composer run test:parallel -- "$FILTER" --colors=always
 	else
@@ -304,21 +397,128 @@ if [ -n "$FILTER" ]; then
 	exit 0
 fi
 
+# ─── Test map ────────────────────────────────────────────────────────────────
+if [ "$BUILD_MAP" = true ]; then
+	echo "Building the test map: the whole PHP suite with coverage"
+	build_map || exit 1
+	echo
+	print_success "Test map built in $(elapsed)"
+	exit 0
+fi
+
+# ─── Affected run: the PHP tests that run what changed ───────────────────────
+# What changed is the working copy against the tree the last battery passed
+# on, or against HEAD when there is none: so the tests a battery already ran
+# on the same files are not run again. bin/affected-tests.php turns that into
+# test files with build/test-map.json, or decides the whole suite has to run.
+if [ "$AFFECTED" = true ]; then
+	if [ ! -f "$TEST_MAP" ]; then
+		print_info "No test map yet: building it, which runs the whole PHP suite with coverage."
+		build_map || exit 1
+		echo
+		print_success "Test map built and the whole PHP suite run in $(elapsed)"
+		exit 0
+	fi
+
+	base=$(green_tree)
+	since="the last green battery"
+	if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then
+		base=$(git rev-parse 'HEAD^{tree}')
+		since="HEAD"
+	fi
+	changed=$(git diff --name-only "$base" "$(work_tree)")
+	if [ -z "$changed" ]; then
+		print_success "Nothing changed since $since."
+		exit 0
+	fi
+
+	map_head=$(php -r '$m = json_decode((string)file_get_contents($argv[1]), true); echo $m["head"] ?? "";' "$TEST_MAP")
+	map_age=$(git rev-list --count "$map_head..HEAD" 2>/dev/null || echo "?")
+	echo "$(echo "$changed" | wc -l | tr -d ' ') files changed since $since; test map is $map_age commits old"
+	if [ "$map_age" = "?" ] || [ "$map_age" -gt 100 ]; then
+		print_warning "The test map is old: bin/runtests.sh --map rebuilds it."
+	fi
+
+	decision=$(echo "$changed" | php bin/affected-tests.php)
+	tests=$(echo "$decision" | sed -n 's/^test //p')
+	full=$(echo "$decision" | sed -n 's/^full //p')
+	[ "$VERBOSE" != true ] && REQUIRE_SUMMARY="The selected tests ran no tests"
+
+	if [ -n "$full" ]; then
+		echo "Running the whole PHP suite: $full"
+		run_step_live "PHP tests" '^ *Tests:' composer run test:parallel -- --colors=always
+	elif [ -n "$tests" ]; then
+		count=$(echo "$tests" | wc -l | tr -d ' ')
+		echo "Running $count test files:"
+		echo "$tests" | sed 's/^/  /'
+		if [ "$count" -eq 1 ]; then
+			run_step_live "PHP tests" '^ *Tests:' composer run test:solo -- "$tests" --colors=always
+		else
+			# The parallel runner takes one path, so the files go in a suite of
+			# their own: phpunit.xml's settings, with these files as its tests.
+			mkdir -p build
+			{
+				echo '<?xml version="1.0" encoding="UTF-8"?>'
+				echo "<phpunit bootstrap=\"$PWD/tests/bootstrap.php\" colors=\"true\" resolveDependencies=\"false\">"
+				echo '	<testsuites><testsuite name="Affected">'
+				echo "$tests" | sed "s|^|		<file>$PWD/|; s|$|</file>|"
+				echo '	</testsuite></testsuites>'
+				echo "	<source><include><directory suffix=\".php\">$PWD/src</directory></include></source>"
+				echo '	<php><ini name="memory_limit" value="512M"/><ini name="max_execution_time" value="300"/></php>'
+				echo '</phpunit>'
+			} > build/phpunit-affected.xml
+			run_step_live "PHP tests" '^ *Tests:' composer run test:parallel -- --configuration=build/phpunit-affected.xml --colors=always
+		fi
+	else
+		echo "No PHP test runs the files that changed."
+	fi
+	REQUIRE_SUMMARY=""
+
+	if echo "$decision" | grep -qx 'js'; then
+		run_step "JS tests" '^ *Tests ' node_modules/.bin/vp run test:js
+	fi
+	if echo "$decision" | grep -qx 'docs'; then
+		run_step "Docs validation" '^OK:|^ *OK:' composer run docs:validate
+	fi
+
+	echo
+	print_success "Affected run finished in $(elapsed)"
+	print_warning "Static checks skipped — run the full battery once before calling the work done."
+	exit 0
+fi
+
 # ─── Full battery ────────────────────────────────────────────────────────────
+# A battery on the same files, PHP and packages as the last green one would
+# only repeat it. Only the default battery is skipped: --lint and --serial ask
+# for more than it checked. Packagist is the one input this cannot see: a new
+# release that CI would install shows up in the Dependencies step next time
+# something changes (--force runs it now).
+TREE_AT_START=$(work_tree)
+ENV_AT_START=$(run_env)
+if [ "$FORCE" != true ] && [ "$RUN_LINT" != true ] && [ "$SERIAL" != true ] \
+	&& [ -n "$TREE_AT_START" ] && [ "$(green_env)" = "$ENV_AT_START" ]; then
+	last=$(green_tree)
+	if [ "$last" = "$TREE_AT_START" ]; then
+		print_success "Nothing changed since the last green battery: skipped (--force runs it anyway)."
+		exit 0
+	fi
+	# Markdown outside resources/ (CHANGELOG.md, CLAUDE.md, docs/) is read by
+	# no test and no check: resources/docs/ is, by docs:validate and the
+	# reference index test.
+	changed=$(git diff --name-only "$last" "$TREE_AT_START" 2>/dev/null)
+	if [ -n "$changed" ] && ! echo "$changed" | grep -qvE '^(docs/.*|[^/]+)\.md$'; then
+		record_green "$TREE_AT_START" "$ENV_AT_START"
+		print_success "Only Markdown outside resources/ changed since the last green battery: skipped."
+		echo "$changed" | sed 's/^/  /'
+		exit 0
+	fi
+fi
+
 # Quick gates first: a broken checkout fails in seconds, not after the suite.
 run_step "PHP version"      'PHP [0-9]'     php -r 'echo "PHP ", PHP_VERSION, " (CI pins ", getenv("CI_PHP") ?: "'"$CI_PHP"'", ")\n";'
 run_step "Composer validate" 'valid'        composer validate --no-ansi
 run_step "Bundle integrity" 'Bundle check'  composer run bundle:check
 run_step "Static analysis"  '\[OK\]|error'  composer run stan
-
-# tests/worker-paths.php uses the RAM disk whenever it is mounted.
-if [ "$(uname)" = "Darwin" ] && [ "$SERIAL" != true ]; then
-	if [ -d /Volumes/tcms-tests ]; then
-		print_info "Test sandboxes are on the RAM disk (composer run test:ramdisk:eject to stop)."
-	else
-		print_info "composer run test:ramdisk puts the test sandboxes on a RAM disk: about 15s faster."
-	fi
-fi
 
 # The checks below share nothing with the PHP suite, which keeps only about
 # 5 of 12 cores busy, so they run beside it. Each still stops its own group at
@@ -373,6 +573,14 @@ fi
 
 # A golden test whose snapshot is not in git proves nothing (bin/check-snapshots.php).
 run_step "Golden snapshots" '.'             composer run snapshots:check
+
+# Remembered only if nothing changed while it ran: an edit mid-run may or may
+# not have been tested.
+if [ -n "$TREE_AT_START" ] && [ "$(work_tree)" = "$TREE_AT_START" ]; then
+	record_green "$TREE_AT_START" "$ENV_AT_START"
+else
+	print_warning "Files changed while the battery ran, so this run is not remembered as green."
+fi
 
 echo
 print_success "All checks passed in $(elapsed)"

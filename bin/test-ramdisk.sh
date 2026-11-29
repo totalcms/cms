@@ -12,8 +12,9 @@
 # is mounted, tests/worker-paths.php puts the sandboxes on it; ejected, they
 # go back to the system temp folder. Nothing else changes.
 #
-# The disk is gone after a restart: mount it again once per boot. It takes
-# memory only as files are written; the sandboxes need about 75 MB.
+# The disk is gone after a restart. bin/runtests.sh mounts it when it is
+# missing (TCMS_RAMDISK=0 stops that), so the first run after a restart does.
+# It takes memory only as files are written; the sandboxes need about 75 MB.
 
 set -euo pipefail
 

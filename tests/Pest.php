@@ -1672,9 +1672,9 @@ function bootCommerceStore(bool $open = true, ?Closure $beforeBoot = null, strin
 	// the one that is kept.
 	static $built = false;
 	$kept         = rtrim(tcmsTestTmpDir(), '/') . '/commerce-store';
-	$copy         = $built ? $kept : '';
+	$copy         = $built && keepingSites() ? $kept : '';
 	// A scene is a store with more in it, kept the same way: see bootCommerceScene().
-	if ($scene !== '' && isset(commerceScenes()[$scene])) {
+	if ($scene !== '' && keepingSites() && isset(commerceScenes()[$scene])) {
 		$copy = commerceSceneDir($scene);
 	}
 	$fromCopy = $copy !== '' && !$beforeBoot instanceof Closure && is_dir($copy);
@@ -1760,7 +1760,7 @@ function bootCommerceScene(string $name): bool
 {
 	bootCommerceStore(true, null, $name);
 
-	return !isset(commerceScenes()[$name]);
+	return !keepingSites() || !isset(commerceScenes()[$name]);
 }
 
 /** Keep the site's data as it is now as the scene $name, for the tests that follow in this worker. */
@@ -2150,7 +2150,7 @@ function saveParityCollection(ContainerInterface $container): void
 function bootKeptSite(string $name): bool
 {
 	$kept     = keptSiteDir($name);
-	$fromCopy = isset(keptSites()[$name]) && is_dir($kept);
+	$fromCopy = keepingSites() && isset(keptSites()[$name]) && is_dir($kept);
 
 	recursiveDelete(cmsDataDir());
 	$fromCopy ? recursiveCopy($kept, rtrim(cmsDataDir(), '/')) : restoreFixtures();
@@ -2171,6 +2171,17 @@ function keepSite(string $name): void
 	recursiveDelete($dir);
 	recursiveCopy(rtrim(cmsDataDir(), '/'), $dir);
 	keptSites()[$name] = true;
+}
+
+/**
+ * False while bin/build-test-map.php builds the test map: every test then
+ * builds its own site, kept site, commerce store and scene alike, so the
+ * coverage of that setup is charged to every test that needs it rather than
+ * to whichever test happened to build the copy in its worker.
+ */
+function keepingSites(): bool
+{
+	return getenv('TCMS_TEST_KEEP_SITES') !== '0';
 }
 
 /**
