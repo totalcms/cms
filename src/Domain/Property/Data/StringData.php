@@ -51,11 +51,22 @@ class StringData extends PropertyData implements \Stringable
 			'lowercase'          => mb_strtolower($text),
 			'uppercase'          => mb_strtoupper($text),
 			'titlecase'          => mb_convert_case($text, MB_CASE_TITLE),
-			'sentencecase'       => mb_strtoupper(mb_substr($text, 0, 1)) . mb_strtolower(mb_substr($text, 1)),
+			'sentencecase'       => $this->sentenceCase($text),
 			'smart-titlecase'    => $this->isUniformCase($text) ? mb_convert_case($text, MB_CASE_TITLE) : $text,
-			'smart-sentencecase' => $this->isUniformCase($text) ? mb_strtoupper(mb_substr($text, 0, 1)) . mb_strtolower(mb_substr($text, 1)) : $text,
+			'smart-sentencecase' => $this->isUniformCase($text) ? $this->sentenceCase($text) : $text,
 			default              => $text,
 		};
+	}
+
+	/**
+	 * The first letter in title case and the rest in lowercase. Title case,
+	 * not uppercase, is what a letter takes at the start of a sentence: German
+	 * ß becomes Ss, not SS. The first letter is not lowered first, which would
+	 * split Turkish İ into I and a separate dot.
+	 */
+	private function sentenceCase(string $text): string
+	{
+		return mb_ucfirst(mb_substr($text, 0, 1)) . mb_strtolower(mb_substr($text, 1));
 	}
 
 	/**

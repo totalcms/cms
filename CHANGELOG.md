@@ -29,6 +29,8 @@ All notable changes to Total CMS will be documented in this file.
 - **An object with an empty `json` property saves.** Leaving an optional `json` field blank failed with "Schema Validation Failed" when the object was created through the API, the CLI or an import
 - **The schema editor shows the JSON icon for a property stored as JSON.** A property whose data type is `json` but whose field comes from an extension showed a question mark as its type icon
 - **A Livid video starts with sound on the first click in Safari.** `cms.render.video()` built the player after the click, and Safari kept it paused. The player now loads behind the poster when the pointer rests on it or the play button takes keyboard focus, and the click starts it. It also starts sooner in every browser. See [Video](https://docs.totalcms.co/fields/video)
+- **The `humanize` filter capitalizes a first letter such as é or ü.** `"élan-vital"|humanize` gave "élan vital"; it now gives "Élan vital". The alt text Stock Photos takes from Pixabay's tags is capitalized the same way
+- **Sentence case gets German ß right.** The `sentencecase` and `smart-sentencecase` text transforms turned "ß" at the start of a value into "SS"; it is now "Ss"
 
 ## [3.6.12] - 2026-11-25
 

@@ -178,7 +178,7 @@ class TotalCMSTwigFilters
 
 	public static function humanize(string $slug, string $sep = '-'): string
 	{
-		return ucfirst(str_replace($sep, ' ', $slug));
+		return mb_ucfirst(str_replace($sep, ' ', $slug));
 	}
 
 	public static function titleize(string $slug, string $sep = '-'): string

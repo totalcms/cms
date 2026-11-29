@@ -33,6 +33,25 @@ describe('StringData', function (): void {
 		expect($string->transform())->toBeString();
 	});
 
+	test('StringData → sentence case capitalizes the first letter and lowers the rest', function (): void {
+		$sentence = fn (string $text): string => new StringData($text, ['textTransform' => 'sentencecase'])->text;
+
+		expect($sentence('JOHN DOE'))->toBe('John doe')
+			->and($sentence('élan VITAL'))->toBe('Élan vital')
+			// German ß has no capital of its own: SS in capitals, Ss at the start of a sentence.
+			->and($sentence('ß IST'))->toBe('Ss ist')
+			// Turkish İ stays one character, not I with a separate dot.
+			->and($sentence('İSTANBUL'))->toBe('İstanbul')
+			->and($sentence(''))->toBe('');
+	});
+
+	test('StringData → smart sentence case leaves mixed case alone', function (): void {
+		$sentence = fn (string $text): string => new StringData($text, ['textTransform' => 'smart-sentencecase'])->text;
+
+		expect($sentence('ÉLAN VITAL'))->toBe('Élan vital')
+			->and($sentence('Maria de Silva'))->toBe('Maria de Silva');
+	});
+
 	test('StringData → converts to string with __toString', function (): void {
 		$string = new StringData('toString test');
 

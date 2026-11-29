@@ -139,7 +139,7 @@ final readonly class PixabayProvider implements PhotoProvider
 				'filename' => self::filename($tags, $id),
 				'width'    => (int)($hit['imageWidth'] ?? 0),
 				'height'   => (int)($hit['imageHeight'] ?? 0),
-				'alt'      => ucfirst(implode(', ', $tags)),
+				'alt'      => mb_ucfirst(implode(', ', $tags)),
 				'credit'   => array_filter([
 					'author'    => $user,
 					'authorUrl' => $user !== '' && isset($hit['user_id']) ? 'https://pixabay.com/users/' . rawurlencode($user) . '-' . (int)$hit['user_id'] . '/' : '',

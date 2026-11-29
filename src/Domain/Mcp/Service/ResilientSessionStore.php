@@ -56,14 +56,13 @@ final readonly class ResilientSessionStore implements SessionStoreInterface
 			return false;
 		}
 
-		try {
-			json_decode($data, true, 512, \JSON_THROW_ON_ERROR);
-		} catch (\JsonException $exception) {
+		// json_validate() checks it without building the whole session in memory.
+		if (!json_validate($data)) {
 			// Drop the unreadable file so the next request starts clean rather
 			// than re-reading the same corruption forever.
 			$this->logger?->warning('Discarding corrupt MCP session', [
 				'session' => $id->toRfc4122(),
-				'error'   => $exception->getMessage(),
+				'error'   => json_last_error_msg(),
 			]);
 			$this->inner->destroy($id);
 

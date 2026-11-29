@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Seo\Service;
 
+use Dom\HTMLDocument;
 use TotalCMS\Domain\Builder\Data\RouteMatch;
 use TotalCMS\Domain\Builder\Exception\PageNotFoundException;
 use TotalCMS\Domain\Builder\Exception\PageRedirectException;
@@ -165,12 +166,13 @@ readonly class ShareCardRenderer
 			return $og;
 		}
 
-		$doc = new \DOMDocument();
-		@$doc->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_NOWARNING);
+		// The HTML5 parser reads the page as a browser and a share crawler do,
+		// so a <meta> inside a <template> is not taken for the page's own.
+		$doc = HTMLDocument::createFromString($html, LIBXML_NOERROR);
 		foreach ($doc->getElementsByTagName('meta') as $meta) {
-			$property = $meta->getAttribute('property');
+			$property = (string)$meta->getAttribute('property');
 			if (array_key_exists($property, $og) && $og[$property] === '') {
-				$og[$property] = $meta->getAttribute('content');
+				$og[$property] = (string)$meta->getAttribute('content');
 			}
 		}
 

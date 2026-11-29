@@ -136,6 +136,13 @@ function pixabayHttp(HttpResponse $reply): HttpClientInterface
 	};
 }
 
+test('a Pixabay alt text starts with a capital in any language', function (): void {
+	$http     = pixabayHttp(new HttpResponse(200, (string)json_encode(['totalHits' => 1, 'hits' => [pixabayHit(['tags' => 'école, enfants'])]])));
+	$provider = new PixabayProvider($http, stockPhotosCache(), 'secret-key');
+
+	expect($provider->search('école', 1, 'horizontal')['photos'][0]['alt'])->toBe('École, enfants');
+});
+
 test('a Pixabay hit becomes a photo with alt from its tags and a full credit', function (): void {
 	$http     = pixabayHttp(new HttpResponse(200, (string)json_encode(['totalHits' => 1, 'hits' => [pixabayHit()]])));
 	$provider = new PixabayProvider($http, stockPhotosCache(), 'secret-key');

@@ -78,6 +78,11 @@ describe('TotalCMSTwigFilters', function (): void {
 		expect(TotalCMSTwigFilters::humanize('no-separators'))->toBe('No separators');
 	});
 
+	test('TotalCMSTwigFilters → humanize capitalizes a first letter outside ASCII', function (): void {
+		expect(TotalCMSTwigFilters::humanize('élan-vital'))->toBe('Élan vital');
+		expect(TotalCMSTwigFilters::humanize('über-uns'))->toBe('Über uns');
+	});
+
 	test('TotalCMSTwigFilters → titleize converts slug to title case', function (): void {
 		expect(TotalCMSTwigFilters::titleize('hello-world'))->toBe('Hello World');
 		expect(TotalCMSTwigFilters::titleize('my_awesome_post', '_'))->toBe('My Awesome Post');

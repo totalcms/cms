@@ -35,6 +35,8 @@ beforeEach(function (): void {
 		'about'  => '<html><head>{% set p = cms.builder.page() %}{{ cms.seo.head(p) }}</head></html>',
 		'feed'   => '<rss>{{ page.title }}</rss>',
 		'cdn'    => '<html><head><meta property="og:image" content="https://cdn.example.net/share/a.jpg"><meta property="og:title" content="CDN"><meta property="og:description" content="Hosted elsewhere."></head></html>',
+		// A <template> is inert: browsers and share crawlers skip what is inside it.
+		'inert'  => '<html><head><template><meta property="og:title" content="Inside a template"></template><meta property="og:title" content="The real title"></head></html>',
 	];
 	is_dir(cmsDataDir() . 'builder/pages') || mkdir(cmsDataDir() . 'builder/pages', 0755, true);
 	foreach ($templates as $name => $body) {
@@ -73,6 +75,7 @@ beforeEach(function (): void {
 	($this->save)('builder-pages', ['id' => 'feed', 'title' => 'Feed', 'route' => '/feed.xml', 'template' => 'feed']);
 	($this->save)('builder-pages', ['id' => 'soon', 'title' => 'Coming Soon', 'route' => '/soon', 'template' => 'about', 'draft' => true]);
 	($this->save)('builder-pages', ['id' => 'cdn', 'title' => 'CDN', 'route' => '/cdn', 'template' => 'cdn']);
+	($this->save)('builder-pages', ['id' => 'inert', 'title' => 'Inert', 'route' => '/inert', 'template' => 'inert']);
 	($this->save)('builder-pages', ['id' => 'post', 'title' => 'Post', 'route' => '/posts/{id}', 'template' => 'about']);
 	($this->save)('builder-pages', ['id' => 'moved', 'title' => 'Moved', 'route' => '/old', 'template' => 'about', 'status' => 301, 'redirectTo' => '/about']);
 	$c->get(IndexBuilder::class)->buildIndex('builder-pages');
@@ -100,7 +103,7 @@ it('lists Pages first, then each collection the Site Builder serves, and names t
 
 	$pages = $result['sections'][0];
 	$blog  = $result['sections'][array_search('blog', $ids, true)];
-	expect($pages->count)->toBe(4) // about, cdn, feed and the draft soon: no dynamic route, no redirect
+	expect($pages->count)->toBe(5) // about, cdn, feed, inert and the draft soon: no dynamic route, no redirect
 		->and($pages->settingsUrl)->toBe('collections/seo-site/seo-site')
 		->and($blog->count)->toBe(2)
 		->and($blog->settingsUrl)->toBe('collections/blog/edit');
@@ -216,6 +219,10 @@ it('keeps a share image that lives on another host', function (): void {
 	$card = ($this->card)('builder-pages', '/cdn');
 
 	expect($card?->imageSrc)->toBe('https://cdn.example.net/share/a.jpg');
+});
+
+it('reads the head as a browser does, skipping what is inside a template', function (): void {
+	expect(($this->card)('builder-pages', '/inert')?->head->ogTitle)->toBe('The real title');
 });
 
 it('finds a draft page from cms.builder.page(), which the router alone skips', function (): void {

@@ -284,10 +284,7 @@ class ObjectImporter
 
 	private function isJson(string $data): bool
 	{
-		// Check if the data is valid JSON
-		json_decode($data);
-
-		return json_last_error() === JSON_ERROR_NONE;
+		return json_validate($data);
 	}
 
 	/**
