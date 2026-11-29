@@ -13,20 +13,16 @@ use TotalCMS\Domain\Admin\TotalForm;
 use TotalCMS\Domain\Automation\Service\AutomationRegistry;
 use TotalCMS\Domain\Builder\Service\PageMiddlewareRegistry;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
-use TotalCMS\Domain\Extension\Data\AdminNavItem;
 use TotalCMS\Domain\Extension\Data\AutomationDefinition;
 use TotalCMS\Domain\Extension\Data\FormAction;
-use TotalCMS\Domain\Extension\Service\Boot\AssetsStep;
 use TotalCMS\Domain\Extension\Service\Boot\AutomationsStep;
 use TotalCMS\Domain\Extension\Service\Boot\EventListenersStep;
 use TotalCMS\Domain\Extension\Service\Boot\FieldTypesStep;
 use TotalCMS\Domain\Extension\Service\Boot\FormActionsStep;
 use TotalCMS\Domain\Extension\Service\Boot\ImageFiltersStep;
-use TotalCMS\Domain\Extension\Service\Boot\McpStep;
 use TotalCMS\Domain\Extension\Service\Boot\PageMiddlewareStep;
 use TotalCMS\Domain\Extension\Service\Boot\SchemaDirectoriesStep;
 use TotalCMS\Domain\Extension\Service\Boot\SearchProvidersStep;
-use TotalCMS\Domain\Extension\Service\Boot\TwigStep;
 use TotalCMS\Domain\Extension\Service\ExtensionGuard;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Extension\Service\FormActionRegistry;
@@ -35,15 +31,9 @@ use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
 use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
 use TotalCMS\Domain\License\Data\Edition;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
-use TotalCMS\Domain\Mcp\Resource\Service\ResourceRegistry;
-use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 use TotalCMS\Domain\Schema\Repository\SchemaRepository;
 use TotalCMS\Domain\Search\Service\SearchProvider;
 use TotalCMS\Domain\Search\Service\SearchProviderRegistry;
-use TotalCMS\Domain\Twig\Adapter\TotalCMSTwigAdapter;
-use TotalCMS\Domain\Twig\Data\FrontendAsset;
-use TotalCMS\Domain\Twig\Extension\TotalCMSTwigExtension;
-use TotalCMS\Domain\Twig\Service\TwigEngine;
 
 /**
  * Each boot step reads one accessor on the manager and writes to one
@@ -244,19 +234,6 @@ final class BootStepsTest extends TestCase
 		self::assertSame(array_search(FormActionsStep::class, $steps, true) + 1, array_search(ImageFiltersStep::class, $steps, true));
 	}
 
-	public function testMcpRegistersToolsAndOnlyResolvesTheResourceRegistryWhenNeeded(): void
-	{
-		$tools = $this->createStub(ToolRegistry::class);
-		$this->manager->method('getAllMcpTools')->willReturn([]);
-		$this->manager->method('getAllMcpResources')->willReturn([]);
-		$this->manager->method('getAllMcpResourceTemplates')->willReturn([]);
-		$container = $this->createMock(ContainerInterface::class);
-		$container->method('has')->willReturnCallback(fn (string $id): bool => $id === ToolRegistry::class || $id === ResourceRegistry::class);
-		$container->expects($this->once())->method('get')->with(ToolRegistry::class)->willReturn($tools);
-
-		(new McpStep($container, new NullLogger()))->wire($this->manager);
-	}
-
 	public function testSearchProvidersRegisterEachAndSkipCollisions(): void
 	{
 		// SearchProviderRegistry is final — PHPUnit cannot double it, so use a
@@ -274,64 +251,5 @@ final class BootStepsTest extends TestCase
 
 		self::assertSame($p1, $registry->get('dupe'));
 		self::assertCount(1, $registry->all());
-	}
-
-	public function testTwigStepRegistersItemsNamespacesAndGlobals(): void
-	{
-		$engine    = $this->createMock(TwigEngine::class);
-		$extension = $this->createStub(TotalCMSTwigExtension::class);
-		$engine->expects($this->once())->method('addExtensionTemplatePath')->with('/x/templates', 'a-x');
-		$engine->expects($this->once())->method('registerExtensionItems')
-			->with([], [], $this->callback(fn (array $g): bool => isset($g['extensionNavItems']) && !isset($g['extensionDashWidgets'])));
-		$this->manager->method('getAllTwigFunctions')->willReturn([]);
-		$this->manager->method('getAllTwigFilters')->willReturn([]);
-		$this->manager->method('getAllTwigGlobals')->willReturn([]);
-		$this->manager->method('getAllTemplatePaths')->willReturn(['a-x' => '/x/templates']);
-		// AdminNavItem is final readonly, so PHPUnit cannot double it — build a real one.
-		$this->manager->method('getAllAdminNavItems')->willReturn([new AdminNavItem(label: 'Ext')]);
-		$this->manager->method('getAllDashboardWidgets')->willReturn([]);
-
-		(new TwigStep($this->container([TwigEngine::class => $engine, TotalCMSTwigExtension::class => $extension]), new NullLogger()))->wire($this->manager);
-	}
-
-	public function testTwigStepDoesNothingWithoutAnEngine(): void
-	{
-		$this->manager->expects($this->never())->method('getAllTwigFunctions');
-
-		(new TwigStep($this->container([]), new NullLogger()))->wire($this->manager);
-	}
-
-	public function testAssetsStepRequiresBothTheEngineAndTheAdapter(): void
-	{
-		$adapter = $this->createMock(TotalCMSTwigAdapter::class);
-		$adapter->expects($this->never())->method('addAdminAssets');
-		$this->manager->method('getAllAdminAssets')->willReturn([new FrontendAsset('css', 'a.css', 'head')]);
-
-		(new AssetsStep($this->container([TotalCMSTwigAdapter::class => $adapter]), new NullLogger()))->wire($this->manager);
-	}
-
-	public function testAssetsStepRegistersCoreThenExtensionAssets(): void
-	{
-		// CoreAdminAssetRegistrar/CoreFrontendAssetRegistrar run unconditionally
-		// inside AssetsStep before the extension-asset guard, so addAdminAssets
-		// is called once for core assets and once more for extension assets.
-		// Capture every call and assert the LAST one carries the extension list.
-		$engine     = $this->createStub(TwigEngine::class);
-		$adapter    = $this->createMock(TotalCMSTwigAdapter::class);
-		$adminCalls = [];
-		$adapter->expects($this->atLeastOnce())->method('addAdminAssets')
-			->willReturnCallback(function (array $assets) use (&$adminCalls): void {
-				$adminCalls[] = $assets;
-			});
-		// getAllFrontendAssets() is empty, so AssetsStep itself never calls
-		// addFrontendAssets — the single call observed here is CoreFrontendAssetRegistrar.
-		$adapter->expects($this->once())->method('addFrontendAssets');
-		$extensionAsset = new FrontendAsset('css', 'a.css', 'head');
-		$this->manager->method('getAllAdminAssets')->willReturn([$extensionAsset]);
-		$this->manager->method('getAllFrontendAssets')->willReturn([]);
-
-		(new AssetsStep($this->container([TwigEngine::class => $engine, TotalCMSTwigAdapter::class => $adapter]), new NullLogger()))->wire($this->manager);
-
-		self::assertSame([$extensionAsset], end($adminCalls));
 	}
 }

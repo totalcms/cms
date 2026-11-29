@@ -269,6 +269,9 @@ test('bootAll wires every extension point into its core registry, and runs boot(
 	// Required for the asset-wiring step: collectAssetRecords() looks the
 	// manifest up here and has no id-based fallback (see docblock above).
 	(new ReflectionProperty(ExtensionManager::class, 'discoveredManifests'))->setValue($manager, ['test/wiring' => $manifest]);
+	// The MCP registries take extension tools from the container's manager when
+	// they are first built, after boot, so this manager has to be that one.
+	$this->container->set(ExtensionManager::class, $manager);
 
 	$manager->bootAll();
 

@@ -28,20 +28,17 @@ use TotalCMS\Domain\Extension\Exception\EntrypointLoadException;
 use TotalCMS\Domain\Extension\ExtensionContext;
 use TotalCMS\Domain\Extension\ExtensionInterface;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
-use TotalCMS\Domain\Extension\Service\Boot\AssetsStep;
 use TotalCMS\Domain\Extension\Service\Boot\AutomationsStep;
 use TotalCMS\Domain\Extension\Service\Boot\EventListenersStep;
 use TotalCMS\Domain\Extension\Service\Boot\ExtensionBootStep;
 use TotalCMS\Domain\Extension\Service\Boot\FieldTypesStep;
 use TotalCMS\Domain\Extension\Service\Boot\FormActionsStep;
 use TotalCMS\Domain\Extension\Service\Boot\ImageFiltersStep;
-use TotalCMS\Domain\Extension\Service\Boot\McpStep;
 use TotalCMS\Domain\Extension\Service\Boot\PageMiddlewareStep;
 use TotalCMS\Domain\Extension\Service\Boot\PaymentProvidersStep;
 use TotalCMS\Domain\Extension\Service\Boot\PriceResolversStep;
 use TotalCMS\Domain\Extension\Service\Boot\SchemaDirectoriesStep;
 use TotalCMS\Domain\Extension\Service\Boot\SearchProvidersStep;
-use TotalCMS\Domain\Extension\Service\Boot\TwigStep;
 use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
 use TotalCMS\Domain\Mcp\Resource\Data\McpResourceDefinition;
 use TotalCMS\Domain\Mcp\Resource\Data\McpResourceTemplateDefinition;
@@ -85,22 +82,10 @@ class ExtensionManager
 
 	/**
 	 * The wiring steps bootAll() runs, in order, after the register/boot
-	 * lifecycle. Ordering constraints:
-	 *  - McpStep runs before TwigStep so the MCP tool/resource registries
-	 *    are already filled by the time the first /mcp request can arrive
-	 *    (Twig wiring is what makes the rest of the app, including any
-	 *    request that could race an /mcp call, servable).
-	 *  - AssetsStep runs last. It was deliberately moved out from inside the
-	 *    old monolithic Twig-wiring block, where it ran before
-	 *    registerExtensionItems() (functions/filters/globals/nav/widgets).
-	 *    The two are independent: AssetsStep only touches
-	 *    TotalCMSTwigAdapter's asset lists, TwigStep's registerExtensionItems()
-	 *    only touches TwigEngine's callable/global registries, so reordering
-	 *    one after the other is safe.
-	 *  - Core assets rendering before extension assets is enforced inside
-	 *    AssetsStep itself (it registers CoreAdminAssetRegistrar /
-	 *    CoreFrontendAssetRegistrar before reading the extension asset
-	 *    accessors), not by AssetsStep's position in this list.
+	 * lifecycle. There is no MCP step and no Twig step: the MCP registries,
+	 * the Twig engine and the `cms` adapter take what extensions registered
+	 * when they are first built, so booting builds none of them (see their
+	 * factories in config/container.php and ExtensionTwigWiring).
 	 *
 	 * @var list<class-string<ExtensionBootStep>>
 	 */
@@ -112,12 +97,9 @@ class ExtensionManager
 		PageMiddlewareStep::class,
 		FormActionsStep::class,
 		ImageFiltersStep::class,
-		McpStep::class,
 		SearchProvidersStep::class,
 		PriceResolversStep::class,
 		PaymentProvidersStep::class,
-		TwigStep::class,
-		AssetsStep::class,
 	];
 
 	public function __construct(

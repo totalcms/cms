@@ -15,6 +15,7 @@ All notable changes to Total CMS will be documented in this file.
 ### Changed
 
 - **Total CMS needs PHP 8.4.1 or newer.** 3.6 ran on PHP 8.2. Check your server before you update. See [System Requirements](docs/get-started/requirements).
+- **Requests start faster.** Every request built the Twig engine and the MCP tools before it did anything, about 220 parts of the app, even an image or a REST API call that uses neither. They are now built only by a request that needs them, so the app starts in about two thirds of the time.
 - **ImageWorks runs on Glide 4 and Intervention Image 4.** Your images render as they did: of 113 test renders across both image drivers, 102 are the same pixel for pixel. The one change you may see is `con` (contrast) on Imagick, which was far too strong and now matches GD. `filt=greyscale` on Imagick is also a shade closer to GD. On Imagick, a small image made from a large JPEG is ready about four times sooner and uses about a fifth of the memory, because the photo is read at a fraction of its size.
 - **`/favicon.ico` holds the icon at 16, 32 and 48 pixels.** It held 32 only, which a browser tab on a plain screen had to scale down.
 - **A gradient fill (`markgradient`) fades evenly on a server with only GD.** It was three quarters solid half way along, where Imagick is half. Such overlays are lighter on GD after this update; images already cached keep the old look until the cache is cleared.

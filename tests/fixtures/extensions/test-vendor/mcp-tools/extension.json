@@ -1,0 +1,12 @@
+{
+    "id": "test-vendor/mcp-tools",
+    "name": "MCP Tools Test Fixture",
+    "description": "Test extension that adds one MCP tool and one MCP resource.",
+    "version": "1.0.0",
+    "requires": {
+        "totalcms": ">=3.0.0",
+        "php": ">=8.4"
+    },
+    "entrypoint": "Extension.php",
+    "license": "MIT"
+}

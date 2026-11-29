@@ -65,6 +65,11 @@ use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Builder\Service\PageMiddlewareRegistry;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Cache\FragmentCache;
+use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
+use TotalCMS\Domain\Cache\Service\DevModeManager;
+use TotalCMS\Domain\Twig\Designer\TemplateDesignerPreprocessor;
+use TotalCMS\Domain\Twig\Designer\TemplateDesignerSync;
+use TotalCMS\Domain\Twig\Extension\TotalCMSTwigExtension;
 use TotalCMS\Domain\Cache\Service\OPcacheService;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionEditionService;
@@ -134,6 +139,8 @@ use TotalCMS\Domain\Extension\Service\ExtensionDependencySorter;
 use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
 use TotalCMS\Domain\Extension\Service\ExtensionGuard;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
+use TotalCMS\Domain\Extension\Service\ExtensionTwigWiring;
+use TotalCMS\Domain\Extension\Service\McpExtensionRegistrar;
 use TotalCMS\Domain\Extension\Service\ExtensionProfiler;
 use TotalCMS\Domain\Extension\Service\ExtensionSettingsManager;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionArchive;
@@ -729,30 +736,64 @@ return [
 		paymentProviders        : $container->get(PaymentProviderRegistry::class),
 	),
 
-	TotalCMSTwigAdapter::class => fn (ContainerInterface $container): TotalCMSTwigAdapter => new TotalCMSTwigAdapter(
-		$container->get(Config::class),
-		$container->get(TotalFormFactory::class),
-		$container->get(LicenseStatus::class),
-		$container->get(EditionTwigAdapter::class),
-		$container->get(LoggerFactory::class),
-		$container->get(RenderTwigAdapter::class),
-		$container->get(ViewTwigAdapter::class),
-		$container->get(SchemaTwigAdapter::class),
-		$container->get(AuthTwigAdapter::class),
-		$container->get(DataTwigAdapter::class),
-		$container->get(MediaTwigAdapter::class),
-		$container->get(CollectionTwigAdapter::class),
-		$container->get(AdminTwigAdapter::class),
-		$container->get(BuilderTwigAdapter::class),
-		$container->get(FeedTwigAdapter::class),
-		new LocaleTwigAdapter($container->get(TranslationService::class), $container->get(Config::class)),
-		new UtilsTwigAdapter(),
-		$container->get(SeoTwigAdapter::class),
-		new BadgeTwigAdapter(),
-		$container->get(CartTwigAdapter::class),
-		$container->get(CommerceTwigAdapter::class),
-		// Lazy: the engine's `cms` global is this adapter.
-		fn (): TwigEngine => $container->get(TwigEngine::class),
+	// Built with the engine, and given the core and extension assets then.
+	TotalCMSTwigAdapter::class => function (ContainerInterface $container): TotalCMSTwigAdapter {
+		$adapter = new TotalCMSTwigAdapter(
+			$container->get(Config::class),
+			$container->get(TotalFormFactory::class),
+			$container->get(LicenseStatus::class),
+			$container->get(EditionTwigAdapter::class),
+			$container->get(LoggerFactory::class),
+			$container->get(RenderTwigAdapter::class),
+			$container->get(ViewTwigAdapter::class),
+			$container->get(SchemaTwigAdapter::class),
+			$container->get(AuthTwigAdapter::class),
+			$container->get(DataTwigAdapter::class),
+			$container->get(MediaTwigAdapter::class),
+			$container->get(CollectionTwigAdapter::class),
+			$container->get(AdminTwigAdapter::class),
+			$container->get(BuilderTwigAdapter::class),
+			$container->get(FeedTwigAdapter::class),
+			new LocaleTwigAdapter($container->get(TranslationService::class), $container->get(Config::class)),
+			new UtilsTwigAdapter(),
+			$container->get(SeoTwigAdapter::class),
+			new BadgeTwigAdapter(),
+			$container->get(CartTwigAdapter::class),
+			$container->get(CommerceTwigAdapter::class),
+			// Lazy: the engine's `cms` global is this adapter.
+			fn (): TwigEngine => $container->get(TwigEngine::class),
+		);
+		$container->get(ExtensionTwigWiring::class)->wireAssets($adapter);
+
+		return $adapter;
+	},
+
+	// A PHP 8.4 lazy proxy. Building the engine builds every Twig adapter and
+	// what each needs, about 170 services, and the page router, which every
+	// request passes through, takes it in its constructor. Holding the proxy
+	// costs nothing; the first call on it builds the engine, adds what the
+	// extensions registered, and from then on the proxy passes calls to it.
+	TwigEngine::class => fn (ContainerInterface $container): TwigEngine => new ReflectionClass(TwigEngine::class)->newLazyProxy(
+		function () use ($container): TwigEngine {
+			$core   = $container->get(TotalCMSTwigExtension::class);
+			$engine = new TwigEngine(
+				$container->get(Config::class),
+				$core,
+				$container->get(DevModeManager::class),
+				$container->get(TemplateDesignerPreprocessor::class),
+				$container->get(TemplateDesignerSync::class),
+				$container->get(BuilderTemplatePaths::class),
+				$container->get(FragmentCache::class),
+			);
+			$container->get(ExtensionTwigWiring::class)->wireEngine($engine, $core);
+
+			return $engine;
+		},
+	),
+
+	ExtensionTwigWiring::class => fn (ContainerInterface $container): ExtensionTwigWiring => new ExtensionTwigWiring(
+		$container->get(ExtensionManager::class),
+		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Extensions),
 	),
 
 	// Spelled out for the lazy engine: `cms.cart` renders the cart partials,
@@ -1281,11 +1322,12 @@ return [
 	},
 
 	// MCP (Model Context Protocol) Server.
-	// ToolRegistry is a singleton; each tool's register() method is invoked at
-	// container build time so the registry is fully populated before any
-	// request reaches McpServerFactory. Tools then expose persona-aware
-	// description builders (Phase 1) that the factory invokes per-request to
-	// render the field catalog matching the resolved persona.
+	// ToolRegistry is a singleton, built the first time something uses it: an
+	// MCP request, a schema save that checks tool names, `tcms mcp:*`. Building
+	// it builds every core tool and what each needs (about 230 services), so
+	// nothing may ask for it while the app boots. Tools then expose
+	// persona-aware description builders (Phase 1) that the factory invokes
+	// per-request to render the field catalog matching the resolved persona.
 	ToolRegistry::class => function (ContainerInterface $container): ToolRegistry {
 		$registry = new ToolRegistry();
 
@@ -1333,18 +1375,30 @@ return [
 		$container->get(GetViewTool::class)->register($registry);
 		$container->get(DescribeViewTool::class)->register($registry);
 
+		// Extension tools last, so a name a core tool has is refused (logged).
+		// The extensions registered theirs while the app booted, before
+		// anything could use this registry.
+		new McpExtensionRegistrar($container->get(LoggerFactory::class)->channelLogger(LogChannel::Extensions))
+			->register($registry, $container->get(ExtensionManager::class)->getAllMcpTools());
+
 		return $registry;
 	},
 
-	// ResourceRegistry is a singleton, fully populated at container build time
+	// ResourceRegistry is a singleton, built on first use like ToolRegistry,
 	// via CollectionResourceRegistrar + DataViewResourceRegistrar. The DataView
 	// registrar adds per-view tcms://view/{id} resources plus a single
-	// tcms://view/{id} template. Per-resource access is enforced by
-	// McpServerFactory::build()'s persona-filtered iteration.
+	// tcms://view/{id} template. Extension resources go in last, under the
+	// same strict-deny rule as extension tools. Per-resource access is enforced
+	// by McpServerFactory::build()'s persona-filtered iteration.
 	ResourceRegistry::class => function (ContainerInterface $container): ResourceRegistry {
 		$registry = new ResourceRegistry();
 		$container->get(CollectionResourceRegistrar::class)->registerAll($registry);
 		$container->get(DataViewResourceRegistrar::class)->registerAll($registry);
+
+		$extensions = $container->get(ExtensionManager::class);
+		$registrar  = new McpExtensionRegistrar($container->get(LoggerFactory::class)->channelLogger(LogChannel::Extensions));
+		$registrar->registerResources($registry, $extensions->getAllMcpResources());
+		$registrar->registerResourceTemplates($registry, $extensions->getAllMcpResourceTemplates());
 
 		return $registry;
 	},
