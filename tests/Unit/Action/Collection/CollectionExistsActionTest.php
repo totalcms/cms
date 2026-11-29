@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Collection;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Action\Collection\CollectionExistsAction;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CollectionExistsActionTest extends TestCase
 {
 	private CollectionExistsAction $action;

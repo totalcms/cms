@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\ImageWorks;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,7 @@ use TotalCMS\Action\ImageWorks\ImageWorksGalleryFetchAction;
 use TotalCMS\Domain\ImageWorks\Exception\RenderBusyException;
 use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ImageWorksGalleryFetchActionTest extends TestCase
 {
 	private ImageWorksGalleryFetchAction $action;

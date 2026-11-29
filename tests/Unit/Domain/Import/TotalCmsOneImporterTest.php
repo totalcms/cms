@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Import;
 
 use Illuminate\Support\Collection;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Factory\LoggerFactory;
 
+#[AllowMockObjectsWithoutExpectations]
 final class TotalCmsOneImporterTest extends TestCase
 {
 	private TotalCmsOneImporter $importer;

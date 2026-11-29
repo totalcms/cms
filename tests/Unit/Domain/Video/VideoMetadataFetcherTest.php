@@ -21,7 +21,7 @@ final class VideoMetadataFetcherTest extends TestCase
 		$http = $this->createMock(HttpClientInterface::class);
 		$http->expects($this->never())->method('request');
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 
 		$info = new VideoInfo(
 			provider: 'YouTube',
@@ -62,7 +62,7 @@ final class VideoMetadataFetcherTest extends TestCase
 		$http = $this->createMock(HttpClientInterface::class);
 		$http->expects($this->once())->method('request')->willReturn($response);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 
 		$info = new VideoInfo(
 			provider: 'publitio',
@@ -106,7 +106,7 @@ final class VideoMetadataFetcherTest extends TestCase
 			)
 			->willReturn($response);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 
 		$info = new VideoInfo(
 			provider: 'Vimeo',
@@ -147,7 +147,7 @@ final class VideoMetadataFetcherTest extends TestCase
 			->method('request')
 			->willReturn($response);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 
 		$info = new VideoInfo(
 			provider: 'Provider',
@@ -296,7 +296,7 @@ final class VideoMetadataFetcherTest extends TestCase
 			->method('request')
 			->willReturn($response);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 
 		$info = new VideoInfo(
 			provider: 'Provider',
@@ -338,7 +338,7 @@ final class VideoMetadataFetcherTest extends TestCase
 			->method('request')
 			->willReturn($response);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 
 		$info = new VideoInfo(
 			provider: 'Provider',
@@ -379,7 +379,7 @@ final class VideoMetadataFetcherTest extends TestCase
 			->method('request')
 			->willReturn($response);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 
 		$info = new VideoInfo(
 			provider: 'Provider',
@@ -417,7 +417,7 @@ final class VideoMetadataFetcherTest extends TestCase
 			->method('request')
 			->willReturn($response);
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 
 		$info = new VideoInfo(
 			provider: 'Provider',

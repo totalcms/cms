@@ -54,7 +54,7 @@ final class RemoteFileDownloaderTest extends TestCase
 	public function testPassesTheOptionsAndCapsTheSize(): void
 	{
 		$captured = [];
-		$http     = $this->createMock(HttpClientInterface::class);
+		$http     = $this->createStub(HttpClientInterface::class);
 		$http->method('request')->willReturnCallback(function (string $method, string $url, array $options) use (&$captured): HttpResponse {
 			$captured = $options;
 
@@ -73,7 +73,7 @@ final class RemoteFileDownloaderTest extends TestCase
 
 	public function testKeepsTheUrlsFilenameWhenNoPrefixIsGiven(): void
 	{
-		$http = $this->createMock(HttpClientInterface::class);
+		$http = $this->createStub(HttpClientInterface::class);
 		$http->method('request')->willReturn(new HttpResponse(200, 'x'));
 
 		$path = $this->downloader($http)->downloadPublic('https://example.test/a%20b/my photo (1).jpg?x=1');
@@ -83,7 +83,7 @@ final class RemoteFileDownloaderTest extends TestCase
 
 	public function testGeneratesANameWhenTheUrlHasNoUsableFilename(): void
 	{
-		$http = $this->createMock(HttpClientInterface::class);
+		$http = $this->createStub(HttpClientInterface::class);
 		$http->method('request')->willReturn(new HttpResponse(200, 'x'));
 
 		$path = $this->downloader($http)->downloadPublic('https://example.test/download/');
@@ -93,7 +93,7 @@ final class RemoteFileDownloaderTest extends TestCase
 
 	public function testANonSuccessStatusIsAFailure(): void
 	{
-		$http = $this->createMock(HttpClientInterface::class);
+		$http = $this->createStub(HttpClientInterface::class);
 		$http->method('request')->willReturn(new HttpResponse(404, ''));
 
 		$this->expectException(\RuntimeException::class);
@@ -104,7 +104,7 @@ final class RemoteFileDownloaderTest extends TestCase
 
 	public function testTheSizeCapFailureIsReportedInMegabytes(): void
 	{
-		$http = $this->createMock(HttpClientInterface::class);
+		$http = $this->createStub(HttpClientInterface::class);
 		$http->method('request')->willReturn(new HttpResponse(200, str_repeat('x', 1024 * 1024 + 1)));
 
 		$this->expectException(\RuntimeException::class);

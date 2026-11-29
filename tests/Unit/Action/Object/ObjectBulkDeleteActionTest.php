@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Object;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -12,6 +13,7 @@ use TotalCMS\Action\Object\ObjectBulkDeleteAction;
 use TotalCMS\Domain\Object\Service\BulkObjectService;
 use TotalCMS\Renderer\JsonRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ObjectBulkDeleteActionTest extends TestCase
 {
 	private MockObject $bulk;

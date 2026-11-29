@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Auth\Service;
 
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +20,7 @@ use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 
+#[AllowMockObjectsWithoutExpectations]
 final class FileAccessManagerTest extends TestCase
 {
 	private FileAccessManager $fileAccessManager;

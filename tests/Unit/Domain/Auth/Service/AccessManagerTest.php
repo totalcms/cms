@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Auth\Service;
 
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -13,6 +14,7 @@ use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AccessManagerTest extends TestCase
 {
 	private AccessManager $accessManager;

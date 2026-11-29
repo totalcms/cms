@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Import;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ use TotalCMS\Support\HttpResponse;
  * one becomes a failed job, and the image download that precedes queueing would
  * refetch and leak a temp file on every poll.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class RssImporterSkipExistingTest extends TestCase
 {
 	private Stub $collectionFetcher;

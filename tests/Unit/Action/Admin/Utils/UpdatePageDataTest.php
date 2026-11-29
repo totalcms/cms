@@ -59,7 +59,7 @@ final class UpdatePageDataTest extends TestCase
 
 	public function testACheckFailureIsSwallowed(): void
 	{
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$applier = $this->createStub(UpdateApplier::class);
 		$request = $this->createStub(ServerRequestInterface::class);
 		$request->method('getQueryParams')->willReturn([]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Mailer;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -13,6 +14,7 @@ use TotalCMS\Action\Mailer\BulkObjectOptionsAction;
 use TotalCMS\Domain\Index\Service\IndexFilter;
 use TotalCMS\Renderer\JsonRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class BulkObjectOptionsActionTest extends TestCase
 {
 	private BulkObjectOptionsAction $action;

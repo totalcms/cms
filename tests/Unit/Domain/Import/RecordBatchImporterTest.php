@@ -72,7 +72,7 @@ final class RecordBatchImporterTest extends TestCase
 	{
 		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('existsObject')->willReturn(false);
-		$objects = $this->createMock(ObjectImporter::class);
+		$objects = $this->createStub(ObjectImporter::class);
 		$objects->method('importObject')->willReturnCallback(function (string $c, array $r): ObjectData {
 			if ($r['id'] === 'bad') {
 				throw new \RuntimeException('boom');

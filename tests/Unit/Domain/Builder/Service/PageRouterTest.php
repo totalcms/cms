@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Builder\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PageRouterTest extends TestCase
 {
 	private PageRouter $router;
@@ -148,7 +150,7 @@ final class PageRouterTest extends TestCase
 			['id' => 'home', 'title' => 'Home', 'route' => '/', 'template' => 'index', 'layout' => 'default'],
 		]);
 
-		$mockObject = $this->createMock(ObjectData::class);
+		$mockObject = $this->createStub(ObjectData::class);
 		$mockObject->method('toArrayWithoutPasswords')->willReturn([
 			'id'       => 'home',
 			'title'    => 'Home',
@@ -193,7 +195,7 @@ final class PageRouterTest extends TestCase
 				return array_values(array_unique($m[1]));
 			});
 
-		$mockObject = $this->createMock(ObjectData::class);
+		$mockObject = $this->createStub(ObjectData::class);
 		$mockObject->method('toArrayWithoutPasswords')->willReturn([
 			'id'    => 'hello',
 			'title' => 'Hello',
@@ -216,7 +218,7 @@ final class PageRouterTest extends TestCase
 			['id' => 'not-found', 'title' => '404', 'route' => '/404', 'template' => 'not-found', 'status' => 404],
 		]);
 
-		$mockObject = $this->createMock(ObjectData::class);
+		$mockObject = $this->createStub(ObjectData::class);
 		$mockObject->method('toArrayWithoutPasswords')->willReturn([
 			'id'       => 'not-found',
 			'title'    => '404',
@@ -310,7 +312,7 @@ final class PageRouterTest extends TestCase
 			['id' => 'gone', 'title' => 'Gone', 'route' => '/gone', 'template' => 'gone', 'layout' => 'default', 'status' => 410],
 		]);
 
-		$mockObject = $this->createMock(ObjectData::class);
+		$mockObject = $this->createStub(ObjectData::class);
 		$mockObject->method('toArrayWithoutPasswords')->willReturn([
 			'id'       => 'gone',
 			'title'    => 'Gone',

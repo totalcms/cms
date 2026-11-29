@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Import;
 
 use Illuminate\Support\Collection;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,7 @@ use TotalCMS\Domain\Property\Data\DeckData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Factory\LoggerFactory;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DeckJsonImporterTest extends TestCase
 {
 	private DeckJsonImporter $importer;

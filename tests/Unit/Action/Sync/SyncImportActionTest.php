@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Sync;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -17,6 +18,7 @@ use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\OperationResult;
 
+#[AllowMockObjectsWithoutExpectations]
 final class SyncImportActionTest extends TestCase
 {
 	private MockObject $jumpStartImporter;

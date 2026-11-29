@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Cache;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\Version;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CacheManagerVersionCheckTest extends TestCase
 {
 	private string $testCacheDir;

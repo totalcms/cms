@@ -255,3 +255,5 @@ describe('CsvImporter extra coverage', function (): void {
 		expect($count)->toBe(2);
 	});
 });
+
+allowMocksWithoutExpectations();

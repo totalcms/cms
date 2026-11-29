@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Property;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -27,6 +28,7 @@ use TotalCMS\Support\HttpResponse;
  * feeds the fetcher a controlled oEmbed response — call counts on those
  * interfaces stand in for "resolver called" / "fetcher called".
  */
+#[AllowMockObjectsWithoutExpectations]
 final class PropertyDataProcessorVideoTest extends TestCase
 {
 	/** Build a VideoProvider double that matches everything and returns $info. */

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +18,7 @@ use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AdminImageworksActionTest extends TestCase
 {
 	private AdminImageworksAction $action;

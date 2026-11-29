@@ -210,3 +210,5 @@ describe('collection:query', function (): void {
 		]);
 	});
 });
+
+allowMocksWithoutExpectations();

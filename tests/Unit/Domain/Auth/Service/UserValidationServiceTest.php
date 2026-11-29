@@ -16,8 +16,8 @@ final class UserValidationServiceTest extends TestCase
 {
 	public function testUserValidationServiceCanBeInstantiated(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$service = new UserValidationService($searcher, $objectFetcher, $config);
@@ -45,7 +45,7 @@ final class UserValidationServiceTest extends TestCase
 			->willReturn($searchResults);
 
 		// Mock object fetcher
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'john-doe',
 			'email'  => 'john@example.com',
@@ -76,7 +76,7 @@ final class UserValidationServiceTest extends TestCase
 	public function testValidateUserByEmailThrowsExceptionWhenNotFound(): void
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
@@ -99,13 +99,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserByIdSuccessfully(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'jane-doe',
 			'email'  => 'jane@example.com',
@@ -135,8 +135,8 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserByIdWithoutPasswordsOmitsHash(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 		$config->auth  = ['collection' => 'users'];
 
@@ -154,8 +154,8 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserByIdThrowsExceptionForEmptyUserId(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
@@ -170,7 +170,7 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserByIdThrowsExceptionWhenUserDoesNotExist(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
@@ -191,7 +191,7 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserByIdAllowsSuperAdminFromDifferentCollection(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
@@ -211,7 +211,7 @@ final class UserValidationServiceTest extends TestCase
 			});
 
 		// Mock super admin user in default collection
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'super-admin',
 			'email'  => 'admin@example.com',
@@ -235,13 +235,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserInGroupsWithStringGroup(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'editor-user',
 			'groups' => ['editor', 'writer'],
@@ -266,13 +266,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserInGroupsWithArrayGroups(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'multi-user',
 			'groups' => ['editor', 'writer', 'reviewer'],
@@ -297,7 +297,7 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserInGroupsReturnsFalseWhenUserNotFound(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
@@ -317,13 +317,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateUserInGroupsAllowsAdminUsers(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'admin-user',
 			'groups' => ['admin'],
@@ -349,13 +349,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testIsSuperAdminReturnsTrueForAdminUser(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'super-admin',
 			'groups' => ['admin', 'editor'],
@@ -380,13 +380,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testIsSuperAdminReturnsFalseForNonAdminUser(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'regular-user',
 			'groups' => ['editor', 'writer'],
@@ -411,7 +411,7 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testIsSuperAdminReturnsFalseWhenUserDoesNotExist(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
@@ -431,13 +431,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testUsesDefaultCollectionWhenNotSpecified(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'default-users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'test-user',
 			'groups' => ['member'],
@@ -469,7 +469,7 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testIsSuperAdminIsFalseWhenIdCollidesWithDefaultCollectionAdminButCallerIsInAnotherCollection(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
@@ -491,13 +491,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testIsSuperAdminIsTrueWhenCallerCollectionMatchesDefault(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'auth'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'shared-id',
 			'groups' => ['admin'],
@@ -513,13 +513,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testIsSuperAdminIsFalseForNonAdminInDefaultCollectionWithExplicitCollection(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'auth'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'regular-user',
 			'groups' => ['editor'],
@@ -535,13 +535,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testIsSuperAdminWithEmptyCollectionAssumesDefaultCollection(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'auth'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'shared-id',
 			'groups' => ['admin'],
@@ -561,14 +561,14 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateFileAccessWithDefaultGroupAllowsUserInAnotherGroup(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
 		// User belongs to 'editor' only — NOT 'default'.
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'editor-user',
 			'groups' => ['editor'],
@@ -586,13 +586,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateFileAccessWithDefaultGroupAllowsGrouplessUser(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'groupless-user',
 			'groups' => [],
@@ -608,7 +608,7 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateFileAccessWithDefaultGroupReturnsFalseWhenUserDoesNotExist(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
@@ -624,13 +624,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateFileAccessWithoutDefaultGroupExcludesNonMembers(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'editor-user',
 			'groups' => ['editor'],
@@ -647,13 +647,13 @@ final class UserValidationServiceTest extends TestCase
 
 	public function testValidateFileAccessWithoutDefaultGroupAllowsMembers(): void
 	{
-		$searcher      = $this->createMock(IndexSearcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
 		$objectFetcher = $this->createMock(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 		$mockUser->method('toArray')->willReturn([
 			'id'     => 'member-user',
 			'groups' => ['members'],
@@ -690,7 +690,7 @@ final class UserValidationServiceTest extends TestCase
 			->with('users', 'email', 'a@b.test')
 			->willReturn($searchResults);
 
-		$mockUser = $this->createMock(ObjectData::class);
+		$mockUser = $this->createStub(ObjectData::class);
 
 		$objectFetcher->expects($this->once())
 			->method('fetchObjectFresh')
@@ -730,8 +730,8 @@ final class UserValidationServiceTest extends TestCase
 		// Defensive: a broken index lookup must not bubble up as an exception
 		// in the anti-enumeration flows. Same posture as validateUser's miss
 		// — callers can't distinguish "user not there" from "lookup failed".
-		$searcher      = $this->createMock(IndexSearcher::class);
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$searcher      = $this->createStub(IndexSearcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		$config->auth = ['collection' => 'users'];
@@ -747,7 +747,7 @@ final class UserValidationServiceTest extends TestCase
 	public function testFindUserByEmailUsesGivenCollectionWhenSpecified(): void
 	{
 		$searcher      = $this->createMock(IndexSearcher::class);
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$config        = $this->createStub(Config::class);
 
 		// Default collection is 'admin' — but caller passes 'members'.

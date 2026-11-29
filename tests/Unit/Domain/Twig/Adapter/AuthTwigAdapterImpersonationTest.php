@@ -216,3 +216,5 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 		});
 	});
 });
+
+allowMocksWithoutExpectations();

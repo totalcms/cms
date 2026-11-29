@@ -25,7 +25,7 @@ test('cms.view.query() returns a page of the view with what pagination needs', f
 });
 
 test('a view that fails to load gives an empty result instead of an error', function (): void {
-	$query = $this->createMock(TemplateQuery::class);
+	$query = $this->createStub(TemplateQuery::class);
 	$query->method('view')->willThrowException(new RuntimeException('Data view not found'));
 
 	expect(viewAdapterWith($query)->query('missing'))->toMatchArray(['objects' => [], 'total' => 0, 'pages' => 0]);

@@ -334,3 +334,5 @@ describe('UploadService::commit', function (): void {
 		}
 	});
 });
+
+allowMocksWithoutExpectations();

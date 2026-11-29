@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Cache;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use TotalCMS\Action\Cache\CacheDeleteAction;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Renderer\JsonRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CacheDeleteActionTest extends TestCase
 {
 	private CacheDeleteAction $action;

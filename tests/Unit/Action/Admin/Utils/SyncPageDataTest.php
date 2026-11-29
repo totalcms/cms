@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Admin\Utils;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -20,6 +21,7 @@ use TotalCMS\Domain\Schema\Service\SchemaLister;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class SyncPageDataTest extends TestCase
 {
 	private Stub $templatePaths;

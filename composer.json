@@ -34,7 +34,7 @@
   ],
   "license": "proprietary",
   "require": {
-    "php": "^8.4",
+    "php": "^8.4.1",
     "ext-fileinfo": "*",
     "composer-plugin-api": "^2.4",
     "algolia/algoliasearch-client-php": "^4.43",
@@ -102,21 +102,21 @@
     "mikey179/vfsstream": "^1.6",
     "nikic/php-parser": "^5.0",
     "overtrue/phplint": "^9.0",
-    "pestphp/pest": "^3.0",
-    "pestphp/pest-plugin-arch": "^3.0",
-    "pestphp/pest-plugin-faker": "^3.0",
-    "pestphp/pest-plugin-type-coverage": "^3.0",
+    "pestphp/pest": "^5.0",
+    "pestphp/pest-plugin-arch": "^5.0",
+    "pestphp/pest-plugin-faker": "^5.0",
+    "pestphp/pest-plugin-type-coverage": "^5.0",
     "phpbench/phpbench": "^1.7",
     "phpmd/phpmd": "^3.0",
     "phpstan/phpstan": "^2.0",
-    "phpunit/phpunit": "^11.0",
+    "phpunit/phpunit": "^13.0",
     "rector/rector": "^2.1",
     "selective/test-traits": "^4.1",
     "spatie/pest-plugin-snapshots": "^2.0",
     "squizlabs/php_codesniffer": "^4.0",
     "symfony/var-dumper": "^7.1",
-    "totalcms/pest-plugin-slim": "^4.0",
-    "totalcms/slim-test": "^4.0"
+    "totalcms/pest-plugin-slim": "^5.0",
+    "totalcms/slim-test": "^5.0"
   },
   "config": {
     "process-timeout": 0,
@@ -126,7 +126,7 @@
       "php-http/discovery": true
     },
     "platform": {
-      "php": "8.4.0"
+      "php": "8.4.1"
     }
   },
   "bin": ["resources/bin/tcms"],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Update;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -15,6 +16,7 @@ use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
 use TotalCMS\Support\Version;
 
+#[AllowMockObjectsWithoutExpectations]
 final class UpdateCheckerTest extends TestCase
 {
 	private UpdateChecker $checker;

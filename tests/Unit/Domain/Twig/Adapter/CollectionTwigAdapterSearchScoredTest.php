@@ -62,7 +62,7 @@ final class CollectionTwigAdapterSearchScoredTest extends TestCase
 
 	public function testSearchScoredReturnsEmptyArrayOnException(): void
 	{
-		$indexSearcher = $this->createMock(IndexSearcher::class);
+		$indexSearcher = $this->createStub(IndexSearcher::class);
 		$indexSearcher->method('searchScored')
 			->willThrowException(new \RuntimeException('index unreadable'));
 

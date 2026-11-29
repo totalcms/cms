@@ -8,6 +8,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\ResourceServer;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,6 +20,7 @@ use TotalCMS\Domain\OAuth\Repository\OAuthStateStore;
 use TotalCMS\Domain\OAuth\Service\OAuthServerFactory;
 use TotalCMS\Middleware\Security\OAuthBearerMiddleware;
 
+#[AllowMockObjectsWithoutExpectations]
 final class OAuthBearerMiddlewareTest extends TestCase
 {
 	private string $stateDir = '';
@@ -226,7 +228,7 @@ final class OAuthBearerMiddlewareTest extends TestCase
 		$incomingRequest = $factory->createServerRequest('POST', '/mcp')
 			->withHeader('Authorization', 'Bearer valid.jwt.token');
 
-		$resourceServer = $this->createMock(ResourceServer::class);
+		$resourceServer = $this->createStub(ResourceServer::class);
 		$resourceServer->method('validateAuthenticatedRequest')->willReturn($incomingRequest
 			->withAttribute('oauth_access_token_id', 'jti-live')
 			->withAttribute('oauth_client_id', 'deleted-client')

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Feed\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +18,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Twig\Markdown\ParsedownMarkdown;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class RssBuilderTest extends TestCase
 {
 	private MockObject $indexFilter;

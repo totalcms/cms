@@ -7,7 +7,7 @@ use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 
 describe('MigrationStateRepository', function (): void {
 	test('hasRun returns false when ledger does not exist', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 
 		$repo = new MigrationStateRepository($storage);
@@ -16,7 +16,7 @@ describe('MigrationStateRepository', function (): void {
 	});
 
 	test('hasRun returns true for migrations recorded in the ledger', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'templates-to-builder' => ['ranAt' => '2026-05-18T12:00:00Z', 'result' => 14],
@@ -29,7 +29,7 @@ describe('MigrationStateRepository', function (): void {
 	});
 
 	test('corrupt ledger does not throw — treated as empty', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn('{not valid json');
 
@@ -39,7 +39,7 @@ describe('MigrationStateRepository', function (): void {
 	});
 
 	test('malformed entries are skipped', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'good'    => ['ranAt' => '2026-05-18T12:00:00Z', 'result' => 1],
@@ -82,7 +82,7 @@ describe('MigrationStateRepository', function (): void {
 	});
 
 	test('recordRan updates the cache so hasRun reflects it immediately', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturn(true);
 		$storage->method('move')->willReturn(true);

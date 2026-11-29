@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Property\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,7 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
  * "Cannot access offset of type string on string" — a 500 on every attempt to
  * delete the file from a single-image or single-file property.
  */
+#[AllowMockObjectsWithoutExpectations]
 class FileRemoverTest extends TestCase
 {
 	private MockObject $storage;

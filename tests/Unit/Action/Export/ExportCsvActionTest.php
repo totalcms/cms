@@ -4,6 +4,7 @@ namespace Tests\Unit\Action\Export;
 
 use Odan\Session\FlashInterface;
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use Psr\Http\Message\StreamInterface;
 use TotalCMS\Action\Export\ExportCsvAction;
 use TotalCMS\Domain\Object\Service\ObjectExporter;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ExportCsvActionTest extends TestCase
 {
 	private ExportCsvAction $action;

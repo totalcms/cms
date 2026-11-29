@@ -94,7 +94,7 @@ final class MediaTwigAdapterCacheTest extends TestCase
 
 	public function testDifferentPropertiesOnTheSameObjectAreCachedSeparately(): void
 	{
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('fetchObject')->willReturn($this->objectReturning([
 			'id'      => 'portfolio',
 			'gallery' => self::GALLERY,
@@ -115,7 +115,7 @@ final class MediaTwigAdapterCacheTest extends TestCase
 	{
 		$data = ['id' => 'portfolio', 'gallery' => self::GALLERY];
 
-		$fetcher = $this->createMock(ObjectFetcher::class);
+		$fetcher = $this->createStub(ObjectFetcher::class);
 		$fetcher->method('fetchObject')->willReturn($this->objectReturning($data));
 
 		$adapter = $this->adapter($fetcher);

@@ -199,3 +199,5 @@ describe('CacheAccessMiddleware', function (): void {
 		($this->make)()->process(($this->requestFor)('POST', '/api/cache/devmode'), $this->handler);
 	});
 });
+
+allowMocksWithoutExpectations();

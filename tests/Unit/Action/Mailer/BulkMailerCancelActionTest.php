@@ -45,3 +45,5 @@ it('shows why nothing was cancelled', function (): void {
 	expect($response->getHeaderLine('HX-Trigger'))->toBe('')
 		->and((string)$response->getBody())->toContain('cms-error')->toContain('&lt;none&gt;');
 });
+
+allowMocksWithoutExpectations();

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Mcp\Tool\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Mcp\Tool\Admin\ExtensionTools;
 use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ExtensionToolsTest extends TestCase
 {
 	private MockObject $extensionManager;

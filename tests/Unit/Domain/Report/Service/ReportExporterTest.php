@@ -303,3 +303,5 @@ describe('ReportExporter', function (): void {
 		expect($result['data'])->toHaveCount(2);
 	});
 });
+
+allowMocksWithoutExpectations();

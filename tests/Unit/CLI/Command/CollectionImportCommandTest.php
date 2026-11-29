@@ -110,7 +110,7 @@ it('passes --update flag to importer', function (): void {
 });
 
 it('outputs JSON with --json flag', function (): void {
-	$jsonImporter = $this->createMock(JsonImporter::class);
+	$jsonImporter = $this->createStub(JsonImporter::class);
 	$jsonImporter->method('import')->willReturn(5);
 	$this->totalcms->method('jsonImporter')->willReturn($jsonImporter);
 

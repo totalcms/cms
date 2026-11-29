@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\ImageWorks;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use TotalCMS\Domain\Auth\Service\RawUploadGate;
 use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
 use TotalCMS\Domain\Property\Service\UploadFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ImageWorksUploadFetchActionTest extends TestCase
 {
 	private ImageWorksUploadFetchAction $action;

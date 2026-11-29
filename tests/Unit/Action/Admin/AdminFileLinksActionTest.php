@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -10,6 +11,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\AdminFileLinksAction;
 use TotalCMS\Renderer\TwigRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AdminFileLinksActionTest extends TestCase
 {
 	private AdminFileLinksAction $action;

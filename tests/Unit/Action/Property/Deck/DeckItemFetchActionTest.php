@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Property\Deck;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use TotalCMS\Action\Property\Deck\DeckItemFetchAction;
 use TotalCMS\Domain\Property\Service\DeckItemFetcher;
 use TotalCMS\Renderer\JsonRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DeckItemFetchActionTest extends TestCase
 {
 	private DeckItemFetchAction $action;

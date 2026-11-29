@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Sitemap\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -24,6 +25,7 @@ use TotalCMS\Domain\Sitemap\Service\SitemapUrlResolver;
  * here for a single object, so the two can never disagree about whether a
  * URL is public. Real IndexFilter + ObjectFilter, as the builder tests do.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class SitemapUrlResolverTest extends TestCase
 {
 	private SitemapUrlResolver $resolver;

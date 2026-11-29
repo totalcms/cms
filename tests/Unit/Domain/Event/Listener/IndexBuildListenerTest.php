@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Event\Listener;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -25,6 +26,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  * table out of step in bulk: a schema change, the end of an import, the end
  * of a bulk delete.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class IndexBuildListenerTest extends TestCase
 {
 	private EventDispatcher $dispatcher;

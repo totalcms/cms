@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Bundled\AbSplit;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Bundled\AbSplit\AbSplitMiddleware;
@@ -30,6 +31,7 @@ class CapturingAbSplitMiddleware extends AbSplitMiddleware
 	}
 }
 
+#[AllowMockObjectsWithoutExpectations]
 final class AbSplitMiddlewareTest extends TestCase
 {
 	private TwigEngine&MockObject $twig;

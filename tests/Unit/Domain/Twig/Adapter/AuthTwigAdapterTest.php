@@ -663,3 +663,5 @@ describe('AuthTwigAdapter', function (): void {
 		});
 	});
 });
+
+allowMocksWithoutExpectations();

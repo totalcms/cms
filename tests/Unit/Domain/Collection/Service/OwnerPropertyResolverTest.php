@@ -143,3 +143,5 @@ describe('OwnerPropertyResolver::ownerCollection', function (): void {
 			->and($resolverFor($meta)->isOutsider('showcase', '', 'auth'))->toBeTrue();
 	});
 });
+
+allowMocksWithoutExpectations();

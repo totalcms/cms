@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Admin\Form\Builder\ObjectForm;
 use TotalCMS\Domain\Admin\Form\FormOptions;
@@ -25,6 +26,7 @@ use TotalCMS\Support\Config;
  * any object by `?id=` server-side and prefill it. ObjectForm::init() now
  * refuses before the object is fetched, so the data is never read.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class ObjectFormOwnerCheckTest extends TestCase
 {
 	private const MESSAGE = 'You do not have permission to edit this object.';

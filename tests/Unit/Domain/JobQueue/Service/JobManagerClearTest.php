@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\JobQueue\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Seo\IndexNow\IndexNowOutbox;
  * pending job's payload, so leaving it would only delay the submissions
  * until the next save queued a replacement job. Narrower clears leave it.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class JobManagerClearTest extends TestCase
 {
 	private Stub $repository;

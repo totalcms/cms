@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Cache\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\Service\APCuService;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Cache\Service\RedisService;
  * The four key/value backends in priority order, and the fan-out primitives
  * every CacheManager read/write/delete is built from.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class CacheBackendsTest extends TestCase
 {
 	private APCuService&MockObject $apcu;

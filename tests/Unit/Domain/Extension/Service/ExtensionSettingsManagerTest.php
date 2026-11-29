@@ -9,7 +9,7 @@ use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 
 describe('ExtensionSettingsManager', function (): void {
 	test('returns empty array when no settings exist', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 
 		$manager  = new ExtensionSettingsManager($storage);
@@ -19,7 +19,7 @@ describe('ExtensionSettingsManager', function (): void {
 	});
 
 	test('loads settings from storage', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'greeting' => 'Hello',
@@ -44,7 +44,7 @@ describe('ExtensionSettingsManager', function (): void {
 	});
 
 	test('getSetting returns specific key with default', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode(['greeting' => 'Hi']));
 
@@ -59,7 +59,7 @@ describe('ExtensionSettingsManager', function (): void {
 		$writtenPath    = '';
 		$writtenContent = '';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturnCallback(function (string $path, string $content) use (&$writtenPath, &$writtenContent): bool {
 			$writtenPath    = $path;
@@ -77,7 +77,7 @@ describe('ExtensionSettingsManager', function (): void {
 	});
 
 	test('saved settings are reflected in subsequent reads', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturn(true);
 
@@ -92,7 +92,7 @@ describe('ExtensionSettingsManager', function (): void {
 		$deletedPath = '';
 		$fileExists  = true;
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturnCallback(function () use (&$fileExists): bool {
 			return $fileExists;
 		});
@@ -117,7 +117,7 @@ describe('ExtensionSettingsManager', function (): void {
 	});
 
 	test('handles invalid JSON gracefully', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn('not valid json');
 
@@ -127,7 +127,7 @@ describe('ExtensionSettingsManager', function (): void {
 	});
 
 	test('isolates settings between extensions', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturn(true);
 

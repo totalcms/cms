@@ -202,3 +202,5 @@ describe('DeckItemFactory', function (): void {
 		expect($result)->toBe(['body' => 'x']);
 	});
 });
+
+allowMocksWithoutExpectations();

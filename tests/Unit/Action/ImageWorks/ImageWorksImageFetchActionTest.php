@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\ImageWorks;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Action\ImageWorks\ImageWorksImageFetchAction;
 use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ImageWorksImageFetchActionTest extends TestCase
 {
 	private ImageWorksImageFetchAction $action;

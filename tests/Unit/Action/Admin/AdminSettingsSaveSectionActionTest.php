@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -15,6 +16,7 @@ use TotalCMS\Domain\Settings\Services\SettingsValidator;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Renderer\TwigRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AdminSettingsSaveSectionActionTest extends TestCase
 {
 	private AdminSettingsSaveSectionAction $action;

@@ -39,7 +39,7 @@ it('allows commerce only with Pro and the entitlement', function (bool $pro, boo
 ]);
 
 it('is open on a running trial and closed on an expired one', function (): void {
-	$editions = $this->createMock(EditionFeatureService::class);
+	$editions = $this->createStub(EditionFeatureService::class);
 	$editions->method('can')->willReturn(true);
 
 	expect((new LicenseCommerceGate($editions, trialEntitlements(), commerceSwitch()))->status())->toBe(CommerceGateStatus::Allowed)
@@ -47,7 +47,7 @@ it('is open on a running trial and closed on an expired one', function (): void 
 });
 
 it('is closed on a licensed site that has not switched Commerce on', function (): void {
-	$editions = $this->createMock(EditionFeatureService::class);
+	$editions = $this->createStub(EditionFeatureService::class);
 	$editions->method('can')->willReturn(true);
 
 	$gate = new LicenseCommerceGate($editions, entitlements(['totalcms/commerce']), commerceSwitch(on: false));
@@ -59,7 +59,7 @@ it('is closed on a licensed site that has not switched Commerce on', function ()
 
 // What is missing is named in the order it has to be fixed: the license, then the switch.
 it('names the license before the switch', function (bool $pro, CommerceGateStatus $expected): void {
-	$editions = $this->createMock(EditionFeatureService::class);
+	$editions = $this->createStub(EditionFeatureService::class);
 	$editions->method('can')->willReturn($pro);
 
 	expect((new LicenseCommerceGate($editions, entitlements([]), commerceSwitch(on: false)))->status())->toBe($expected);

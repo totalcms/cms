@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -18,6 +19,7 @@ use TotalCMS\Action\Admin\Utils\UtilsPageDataResolver;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Renderer\TwigRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AdminUtilsActionTest extends TestCase
 {
 	private Stub $renderer;

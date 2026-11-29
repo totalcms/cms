@@ -331,3 +331,5 @@ describe('Relational Options', function (): void {
 		expect($result[0]['label'])->toBe('Hello / Hello');
 	});
 });
+
+allowMocksWithoutExpectations();

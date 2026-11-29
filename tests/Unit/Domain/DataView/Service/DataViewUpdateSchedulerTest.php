@@ -2,12 +2,14 @@
 
 namespace Tests\Unit\Domain\DataView\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\DataView\Service\DataViewDependencyResolver;
 use TotalCMS\Domain\DataView\Service\DataViewUpdateScheduler;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DataViewUpdateSchedulerTest extends TestCase
 {
 	private DataViewUpdateScheduler $scheduler;

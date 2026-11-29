@@ -2,12 +2,14 @@
 
 namespace Tests\Unit\Domain\Collection\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CollectionListerTest extends TestCase
 {
 	private CollectionLister $lister;

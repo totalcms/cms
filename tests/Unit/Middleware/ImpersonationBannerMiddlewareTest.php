@@ -6,6 +6,7 @@ namespace Tests\Unit\Middleware;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +20,7 @@ use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Middleware\ImpersonationBannerMiddleware;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ImpersonationBannerMiddlewareTest extends TestCase
 {
 	private Stub $impersonation;

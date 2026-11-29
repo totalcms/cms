@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Middleware;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -23,6 +24,7 @@ use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Middleware\PageRouterMiddleware;
 use Twig\Error\RuntimeError;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PageRouterMiddlewareTest extends TestCase
 {
 	private PageRouterMiddleware $middleware;

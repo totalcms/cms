@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\Utils;
 
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,7 @@ use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Visualizer\Service\VisualizerService;
 
+#[AllowMockObjectsWithoutExpectations]
 final class VisualizerPageDataTest extends TestCase
 {
 	private MockObject $visualizer;

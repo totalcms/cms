@@ -108,8 +108,8 @@ final class TextSearchProviderTest extends TestCase
 
 	public function testSearchHonoursLimit(): void
 	{
-		$filter   = $this->createMock(IndexFilter::class);
-		$searcher = $this->createMock(ObjectSearcher::class);
+		$filter   = $this->createStub(IndexFilter::class);
+		$searcher = $this->createStub(ObjectSearcher::class);
 
 		$allItems = array_map(
 			fn (int $i): array => ['id' => "post-{$i}", 'title' => "T{$i}"],
@@ -143,7 +143,7 @@ final class TextSearchProviderTest extends TestCase
 
 	public function testRelevanceFalseKeepsLegacyAndBehavior(): void
 	{
-		$filter = $this->createMock(IndexFilter::class);
+		$filter = $this->createStub(IndexFilter::class);
 		$items  = [
 			['id' => 'burger', 'name' => 'Burger', 'tags' => ['nav', 'menu', 'hamburger']],
 		];
@@ -163,7 +163,7 @@ final class TextSearchProviderTest extends TestCase
 
 	public function testRelevanceTrueReturnsBestPartialFirstNormalized(): void
 	{
-		$filter = $this->createMock(IndexFilter::class);
+		$filter = $this->createStub(IndexFilter::class);
 		$items  = [
 			['id' => 'burger', 'name' => 'Burger', 'tags' => ['nav', 'menu', 'hamburger']], // 2 terms
 			['id' => 'glider', 'name' => 'Glider', 'description' => 'reading and navigation'], // 1 term

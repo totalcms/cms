@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\DataView\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -14,6 +15,7 @@ use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LoggerFactory;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DataViewBuilderTest extends TestCase
 {
 	private DataViewBuilder $builder;

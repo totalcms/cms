@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\ImageWorks;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use TotalCMS\Support\Config;
 /**
  * Tests for TextWatermarkFactory depot font loading and configuration.
  */
+#[AllowMockObjectsWithoutExpectations]
 class TextWatermarkFactoryTest extends TestCase
 {
 	private TextWatermarkFactory $textWatermarkFactory;

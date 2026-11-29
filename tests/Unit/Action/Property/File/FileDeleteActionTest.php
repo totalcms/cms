@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Property\File;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Property\Service\RemoverFactory;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Transformer\ObjectMetaTransformer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class FileDeleteActionTest extends TestCase
 {
 	private FileDeleteAction $action;
@@ -147,7 +149,7 @@ final class FileDeleteActionTest extends TestCase
 
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$remover = $this->createMock(FileRemover::class);
+		$remover = $this->createStub(FileRemover::class);
 
 		$this->factory->expects($this->once())
 			->method('generateRemoverService')
@@ -173,7 +175,7 @@ final class FileDeleteActionTest extends TestCase
 
 		$this->request->method('getQueryParams')->willReturn([]);
 
-		$remover = $this->createMock(FileRemover::class);
+		$remover = $this->createStub(FileRemover::class);
 
 		$this->factory->method('generateRemoverService')->willReturn($remover);
 

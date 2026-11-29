@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Object;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Transformer\ObjectMetaTransformer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ObjectUpdatePropertyActionTest extends TestCase
 {
 	private ObjectUpdatePropertyAction $action;

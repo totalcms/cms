@@ -60,7 +60,7 @@ describe('ImpersonateStartAction', function (): void {
 	});
 
 	test('start action redirects back with error on ImpersonationException', function (): void {
-		$svc = test()->createMock(ImpersonationServiceInterface::class);
+		$svc = test()->createStub(ImpersonationServiceInterface::class);
 		$svc->method('start')->willThrowException(new ImpersonationException('Only super-admins may impersonate.'));
 
 		$action  = new ImpersonateStartAction($svc, makeRouteParser(), makeConfig());
@@ -76,7 +76,7 @@ describe('ImpersonateStartAction', function (): void {
 	});
 
 	test('start action falls back to admin-index when no Referer on exception', function (): void {
-		$svc = test()->createMock(ImpersonationServiceInterface::class);
+		$svc = test()->createStub(ImpersonationServiceInterface::class);
 		$svc->method('start')->willThrowException(new ImpersonationException('Guard failure.'));
 
 		$action   = new ImpersonateStartAction($svc, makeRouteParser('/admin'), makeConfig());

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Extension;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -25,6 +26,7 @@ use TotalCMS\Renderer\JsonRenderer;
  * The API and admin dispatchers share the resolve-and-invoke body; only the
  * matcher and, for API routes, the credential check differ.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class ExtensionRouteActionsTest extends TestCase
 {
 	private ExtensionManager&MockObject $extensions;

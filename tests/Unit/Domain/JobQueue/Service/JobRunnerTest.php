@@ -536,3 +536,5 @@ describe('JobRunner bulk email', function (): void {
 		jobRunnerFrom($m)->processNextJobWithDetails();
 	});
 });
+
+allowMocksWithoutExpectations();

@@ -179,3 +179,5 @@ describe('OperationDetector', function (): void {
 		}
 	});
 });
+
+allowMocksWithoutExpectations();

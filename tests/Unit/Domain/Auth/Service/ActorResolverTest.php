@@ -88,3 +88,5 @@ test('scopeIds reads league scope entities and plain strings', function (): void
 	expect(ActorResolver::scopeIds([$entity, 'cms:read']))->toBe(['cms:write', 'cms:read']);
 	expect(ActorResolver::scopeIds(null))->toBe([]);
 });
+
+allowMocksWithoutExpectations();

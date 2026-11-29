@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Query\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
@@ -10,6 +11,7 @@ use TotalCMS\Domain\Query\Service\ObjectFilter;
 use TotalCMS\Domain\Query\Service\ObjectSearcher;
 use TotalCMS\Domain\Query\Service\QueryPipeline;
 
+#[AllowMockObjectsWithoutExpectations]
 final class QueryPipelineTest extends TestCase
 {
 	private MockObject&CacheManager $cacheManager;

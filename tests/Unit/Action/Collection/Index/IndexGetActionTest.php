@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Collection\Index;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Transformer\IndexTransformer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class IndexGetActionTest extends TestCase
 {
 	private IndexGetAction $action;

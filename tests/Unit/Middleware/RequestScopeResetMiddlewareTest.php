@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Middleware;
 
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -31,6 +32,7 @@ use TotalCMS\Support\Config;
  * and the guard's memoised rules from one request must be gone before the
  * next starts.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class RequestScopeResetMiddlewareTest extends TestCase
 {
 	private Config $config;
@@ -47,7 +49,7 @@ final class RequestScopeResetMiddlewareTest extends TestCase
 		$actors->set(Actor::system());
 
 		$seen    = null;
-		$handler = $this->createMock(RequestHandlerInterface::class);
+		$handler = $this->createStub(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturnCallback(function () use ($actors, &$seen): ResponseInterface {
 			$seen = $actors->current()->kind;
 
@@ -67,7 +69,7 @@ final class RequestScopeResetMiddlewareTest extends TestCase
 		$accessControl->expects($this->once())->method('authorityOf')->with('alex', 'auth')->willReturn(new UserAuthority(isAdmin: false, groups: []));
 
 		$seen    = null;
-		$handler = $this->createMock(RequestHandlerInterface::class);
+		$handler = $this->createStub(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturnCallback(function () use ($actors, &$seen): ResponseInterface {
 			$seen = $actors->current();
 

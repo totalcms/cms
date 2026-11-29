@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Export;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -9,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
 use TotalCMS\Action\Export\ExportJumpStartDemoAction;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ExportJumpStartDemoActionTest extends TestCase
 {
 	private ExportJumpStartDemoAction $action;

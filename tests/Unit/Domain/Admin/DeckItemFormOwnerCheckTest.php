@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Admin\Form\Builder\DeckItemForm;
 use TotalCMS\Domain\Admin\Form\Builder\ObjectForm;
@@ -27,6 +28,7 @@ use TotalCMS\Support\Config;
  * so another member's item is never loaded and the form renders only the
  * refusal message.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class DeckItemFormOwnerCheckTest extends TestCase
 {
 	protected function tearDown(): void

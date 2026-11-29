@@ -17,7 +17,7 @@ describe('update:apply', function (): void {
 	it('reports already up to date', function (): void {
 		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: false,
 			version: '3.2.2',
@@ -43,7 +43,7 @@ describe('update:apply', function (): void {
 	it('blocks when updates expired', function (): void {
 		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: true,
 			version: '3.3.0',
@@ -112,7 +112,7 @@ describe('update:apply', function (): void {
 	it('passes the backup preference through to the applier', function (array $options, bool $expected): void {
 		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: true,
 			version: '3.3.0',
@@ -124,7 +124,7 @@ describe('update:apply', function (): void {
 		));
 		$totalcms->method('updateChecker')->willReturn($checker);
 
-		$downloader = $this->createMock(UpdateDownloader::class);
+		$downloader = $this->createStub(UpdateDownloader::class);
 		$downloader->method('download')->willReturn('/tmp/update-3.3.0.zip');
 		$totalcms->method('updateDownloader')->willReturn($downloader);
 
@@ -149,7 +149,7 @@ describe('update:apply', function (): void {
 	it('outputs JSON on success', function (): void {
 		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: true,
 			version: '3.3.0',
@@ -161,11 +161,11 @@ describe('update:apply', function (): void {
 		));
 		$totalcms->method('updateChecker')->willReturn($checker);
 
-		$downloader = $this->createMock(UpdateDownloader::class);
+		$downloader = $this->createStub(UpdateDownloader::class);
 		$downloader->method('download')->willReturn('/tmp/update.zip');
 		$totalcms->method('updateDownloader')->willReturn($downloader);
 
-		$applier = $this->createMock(UpdateApplier::class);
+		$applier = $this->createStub(UpdateApplier::class);
 		$totalcms->method('updateApplier')->willReturn($applier);
 
 		$app     = new Application();
@@ -183,7 +183,7 @@ describe('update:apply', function (): void {
 	it('handles download failure', function (): void {
 		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: true,
 			version: '3.3.0',
@@ -195,7 +195,7 @@ describe('update:apply', function (): void {
 		));
 		$totalcms->method('updateChecker')->willReturn($checker);
 
-		$downloader = $this->createMock(UpdateDownloader::class);
+		$downloader = $this->createStub(UpdateDownloader::class);
 		$downloader->method('download')->willThrowException(new \RuntimeException('Network error'));
 		$totalcms->method('updateDownloader')->willReturn($downloader);
 
@@ -213,7 +213,7 @@ describe('update:apply', function (): void {
 	it('handles apply failure', function (): void {
 		$totalcms = $this->createStub(TotalCMS::class);
 
-		$checker = $this->createMock(UpdateChecker::class);
+		$checker = $this->createStub(UpdateChecker::class);
 		$checker->method('checkForUpdate')->willReturn(new UpdateInfo(
 			available: true,
 			version: '3.3.0',
@@ -225,11 +225,11 @@ describe('update:apply', function (): void {
 		));
 		$totalcms->method('updateChecker')->willReturn($checker);
 
-		$downloader = $this->createMock(UpdateDownloader::class);
+		$downloader = $this->createStub(UpdateDownloader::class);
 		$downloader->method('download')->willReturn('/tmp/update.zip');
 		$totalcms->method('updateDownloader')->willReturn($downloader);
 
-		$applier = $this->createMock(UpdateApplier::class);
+		$applier = $this->createStub(UpdateApplier::class);
 		$applier->method('apply')->willThrowException(new \RuntimeException('Disk full'));
 		$totalcms->method('updateApplier')->willReturn($applier);
 

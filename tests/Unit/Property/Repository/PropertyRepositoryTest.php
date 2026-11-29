@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Property\Repository;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Property\Repository\PropertyRepository;
@@ -12,6 +13,7 @@ use TotalCMS\Domain\Storage\StorageAdapterInterface;
 /**
  * Tests for PropertyRepository - critical file and directory operations for properties.
  */
+#[AllowMockObjectsWithoutExpectations]
 class PropertyRepositoryTest extends TestCase
 {
 	private PropertyRepository $propertyRepository;

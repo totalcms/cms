@@ -84,3 +84,5 @@ describe('DeckItemValidator', function (): void {
 			->toThrow(InvalidArgumentException::class, 'property "title" is required');
 	});
 });
+
+allowMocksWithoutExpectations();

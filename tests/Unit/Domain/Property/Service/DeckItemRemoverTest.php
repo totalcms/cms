@@ -70,3 +70,5 @@ describe('DeckItemRemover', function (): void {
 			->toThrow(InvalidArgumentException::class, "Deck item 'missing' does not exist");
 	});
 });
+
+allowMocksWithoutExpectations();

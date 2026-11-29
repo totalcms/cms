@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Import;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,7 @@ use TotalCMS\Support\HttpResponse;
  *
  * Sibling files cover duplicate skipping and the user-agent option.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class RssImporterBehaviourTest extends TestCase
 {
 	private Stub $collectionFetcher;

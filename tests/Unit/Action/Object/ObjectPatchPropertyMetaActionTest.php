@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Object;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,7 @@ use TotalCMS\Domain\Property\Service\FileFetcher;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Transformer\ObjectMetaTransformer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ObjectPatchPropertyMetaActionTest extends TestCase
 {
 	private ObjectPatchPropertyMetaAction $action;

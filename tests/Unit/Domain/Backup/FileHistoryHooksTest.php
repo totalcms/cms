@@ -243,3 +243,5 @@ describe('file history hooks', function (): void {
 		});
 	});
 });
+
+allowMocksWithoutExpectations();

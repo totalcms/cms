@@ -114,3 +114,5 @@ describe('DeckItemUpdater', function (): void {
 			->toThrow(InvalidArgumentException::class, 'schema mismatch');
 	});
 });
+
+allowMocksWithoutExpectations();

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Property\Deck;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,7 @@ use TotalCMS\Domain\Property\Service\DeckItemSaver;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Transformer\ObjectMetaTransformer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DeckItemCreateActionTest extends TestCase
 {
 	private DeckItemCreateAction $action;
@@ -168,7 +170,7 @@ final class DeckItemCreateActionTest extends TestCase
 			->with('blog', 'post-5', 'sections', 'section-1', $data)
 			->willReturn($objectData);
 
-		$response201 = $this->createMock(ResponseInterface::class);
+		$response201 = $this->createStub(ResponseInterface::class);
 		$response201->method('withStatus')->willReturn($response201);
 
 		$this->renderer->method('jsonItem')->willReturn($response201);
@@ -223,7 +225,7 @@ final class DeckItemCreateActionTest extends TestCase
 
 		$this->deckItemSaver->method('saveDeckItem')->willReturn($objectData);
 
-		$response201 = $this->createMock(ResponseInterface::class);
+		$response201 = $this->createStub(ResponseInterface::class);
 		$response201->method('withStatus')->willReturn($response201);
 
 		$this->renderer->expects($this->once())

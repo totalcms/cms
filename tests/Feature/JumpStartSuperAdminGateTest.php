@@ -173,3 +173,5 @@ describe('JumpStart utils admin-page gate (canAccessUtils)', function (): void {
 		expect($this->accessControl->canAccessUtils('blogger-user-test-com', 'jumpstart'))->toBeFalse();
 	});
 });
+
+allowMocksWithoutExpectations();

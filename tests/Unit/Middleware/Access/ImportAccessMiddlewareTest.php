@@ -159,3 +159,5 @@ it('guards every whole-site importer route', function (): void {
 		expect($routes)->toMatch("/->setName\\('import-{$name}'\\)->add\\(ImportAccessMiddleware::class\\)/");
 	}
 });
+
+allowMocksWithoutExpectations();

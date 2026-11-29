@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Auth\Service;
 
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Service\PasskeyService;
@@ -27,6 +28,7 @@ use TotalCMS\Support\Config;
  * decides *whose* account an assertion logs into, and the second maintains the
  * counter that is the only signal a credential has been cloned.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class PasskeyCredentialLookupTest extends TestCase
 {
 	private ObjectFetcher $objectFetcher;

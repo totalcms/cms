@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\Builder;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -12,6 +13,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Builder\BuilderReorderAction;
 use TotalCMS\Domain\Builder\Service\BuilderReorderService;
 
+#[AllowMockObjectsWithoutExpectations]
 final class BuilderReorderActionTest extends TestCase
 {
 	private BuilderReorderService&MockObject $service;

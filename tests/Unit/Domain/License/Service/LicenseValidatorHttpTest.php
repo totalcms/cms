@@ -221,7 +221,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 
 		$httpClient = createMockHttpClientWithException(new RuntimeException('Connection failed'));
 
-		$cache = test()->createMock(CacheManager::class);
+		$cache = test()->createStub(CacheManager::class);
 		// First call returns null (stale check), second returns cached data (fallback)
 		$cache->method('getLicenseData')->willReturn($cachedLicense);
 
@@ -368,7 +368,7 @@ describe('LicenseValidator trial registration', function (): void {
 
 	test('verifyTrial posts code and returns trial_created', function (): void {
 		$apiResponse = ['status' => 'trial_created', 'trial' => 'true', 'valid' => 'true', 'registered' => 'true'];
-		$httpClient  = test()->createMock(HttpClientInterface::class);
+		$httpClient  = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')->willReturn(new HttpResponse(200, (string)json_encode($apiResponse)));
 
 		$validator = new LicenseValidator(createMockConfig(), createMockCacheManager(), $httpClient);
@@ -377,7 +377,7 @@ describe('LicenseValidator trial registration', function (): void {
 	});
 
 	test('verifyTrial surfaces server error as LicenseException', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')
 			->willReturn(new HttpResponse(400, (string)json_encode(['error' => 'Incorrect verification code.'])));
 
@@ -388,7 +388,7 @@ describe('LicenseValidator trial registration', function (): void {
 
 	test('verifyTrial clears the license cache when the trial is created', function (): void {
 		$apiResponse = ['status' => 'trial_created', 'trial' => 'true', 'valid' => 'true', 'registered' => 'true'];
-		$httpClient  = test()->createMock(HttpClientInterface::class);
+		$httpClient  = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')->willReturn(new HttpResponse(200, (string)json_encode($apiResponse)));
 
 		$cache = test()->createMock(CacheManager::class);
@@ -401,7 +401,7 @@ describe('LicenseValidator trial registration', function (): void {
 
 	test('registerTrial does not clear the license cache when verification is still required', function (): void {
 		$apiResponse = ['status' => 'verification_required', 'email' => 'joe@example.com', 'expiresAt' => '2026-08-21 12:00:00'];
-		$httpClient  = test()->createMock(HttpClientInterface::class);
+		$httpClient  = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')->willReturn(new HttpResponse(200, (string)json_encode($apiResponse)));
 
 		$cache = test()->createMock(CacheManager::class);
@@ -435,3 +435,5 @@ describe('LicenseValidator store URL', function (): void {
 			->and($validator->getStoreUrl())->toEndWith('/store/client.co.uk');
 	});
 });
+
+allowMocksWithoutExpectations();

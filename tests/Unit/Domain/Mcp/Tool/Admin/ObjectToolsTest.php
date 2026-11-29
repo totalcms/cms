@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Admin;
 
 use Illuminate\Support\Collection;
 use Mcp\Server\Exception\ToolCallException;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -34,6 +35,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ObjectToolsTest extends TestCase
 {
 	private MockObject $saver;

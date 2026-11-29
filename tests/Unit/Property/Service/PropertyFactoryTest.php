@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Property\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Property\Data\CardData;
@@ -21,6 +22,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 /**
  * Tests for PropertyFactory service - critical component for property data creation and processing.
  */
+#[AllowMockObjectsWithoutExpectations]
 class PropertyFactoryTest extends TestCase
 {
 	private PropertyFactory $propertyFactory;

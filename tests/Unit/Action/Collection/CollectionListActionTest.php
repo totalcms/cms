@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Collection;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Transformer\CollectionMetaTransformer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CollectionListActionTest extends TestCase
 {
 	private CollectionListAction $action;

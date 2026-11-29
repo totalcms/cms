@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Template\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -10,6 +11,7 @@ use TotalCMS\Domain\Template\Exception\TemplatesLockedException;
 use TotalCMS\Domain\Template\Repository\TemplateRepository;
 use TotalCMS\Domain\Template\Service\TemplateRemover;
 
+#[AllowMockObjectsWithoutExpectations]
 final class TemplateRemoverTest extends TestCase
 {
 	private TemplateRemover $remover;

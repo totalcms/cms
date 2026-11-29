@@ -324,3 +324,5 @@ describe('s3:stats', function (): void {
 		expect($tester->execute([]))->toBe(0)->and($tester->getDisplay())->toContain('No downloads counted yet.');
 	});
 });
+
+allowMocksWithoutExpectations();

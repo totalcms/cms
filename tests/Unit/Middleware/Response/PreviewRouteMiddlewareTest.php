@@ -90,7 +90,7 @@ final class PreviewRouteMiddlewareTest extends TestCase
 		$request          = $this->factory->createServerRequest('GET', '/tcms/public/test');
 		$expectedResponse = $this->factory->createResponse(201);
 
-		$handler = $this->createMock(RequestHandlerInterface::class);
+		$handler = $this->createStub(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturn($expectedResponse);
 
 		$result = $middleware->process($request, $handler);

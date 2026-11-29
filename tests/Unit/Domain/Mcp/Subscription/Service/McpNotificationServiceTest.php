@@ -8,6 +8,7 @@ use Mcp\Server\Protocol;
 use Mcp\Server\Resource\SubscriptionManagerInterface;
 use Mcp\Server\Session\SessionInterface;
 use Mcp\Server\Session\SessionManagerInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use Symfony\Component\Uid\Uuid;
 use TotalCMS\Domain\Mcp\Subscription\Service\McpNotificationService;
 use TotalCMS\Domain\Mcp\Subscription\Service\SubscriptionIndex;
 
+#[AllowMockObjectsWithoutExpectations]
 final class McpNotificationServiceTest extends TestCase
 {
 	/** @var MockObject&SubscriptionIndex */

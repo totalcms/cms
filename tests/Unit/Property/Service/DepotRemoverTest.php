@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Property\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Property\Repository\PropertyRepository;
 use TotalCMS\Domain\Property\Service\DepotRemover;
 use TotalCMS\Domain\Property\Service\PropertyFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 class DepotRemoverTest extends TestCase
 {
 	private MockObject $mockStorage;

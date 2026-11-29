@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Feed;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use TotalCMS\Domain\Feed\Exception\FeedDisabledException;
 use TotalCMS\Domain\Feed\Service\RssBuilder;
 use TotalCMS\Renderer\XmlRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class RssFeedActionTest extends TestCase
 {
 	private RssFeedAction $action;

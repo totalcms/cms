@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use TotalCMS\Domain\Docs\Service\DocsMarkdownRenderer;
 use TotalCMS\Domain\Docs\Service\DocsPageLoader;
 use TotalCMS\Renderer\TwigRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AdminDocsActionTest extends TestCase
 {
 	private AdminDocsAction $action;

@@ -100,3 +100,5 @@ describe('TotalForm::pageCollectionOptions', function (): void {
 		expect($form->pageCollectionOptions())->toBe([]);
 	});
 });
+
+allowMocksWithoutExpectations();

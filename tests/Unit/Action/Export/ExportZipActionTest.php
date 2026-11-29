@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Export;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,7 @@ use TotalCMS\Action\Export\ExportZipAction;
 use TotalCMS\Domain\Export\Service\CollectionZipper;
 use TotalCMS\Domain\Export\Service\ObjectZipper;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ExportZipActionTest extends TestCase
 {
 	private ExportZipAction $action;

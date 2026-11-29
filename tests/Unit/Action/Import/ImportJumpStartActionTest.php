@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Import;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\OperationResult;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ImportJumpStartActionTest extends TestCase
 {
 	private ImportJumpStartAction $action;

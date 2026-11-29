@@ -303,3 +303,5 @@ describe('KeyCleanupListener', function (): void {
 		expect($kit->http->requests)->toBe([])->and($kit->patched)->toBe([])->and($kit->logger->records)->toBe([]);
 	});
 });
+
+allowMocksWithoutExpectations();

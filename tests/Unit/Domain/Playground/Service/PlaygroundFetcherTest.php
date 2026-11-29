@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Playground\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Object\Data\ObjectData;
@@ -9,6 +10,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Playground\Data\PlaygroundData;
 use TotalCMS\Domain\Playground\Service\PlaygroundFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PlaygroundFetcherTest extends TestCase
 {
 	private PlaygroundFetcher $fetcher;

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Admin\ApiKey;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use TotalCMS\Action\Admin\ApiKey\ApiKeyDeleteAction;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyDeleter;
 use TotalCMS\Renderer\JsonRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ApiKeyDeleteActionTest extends TestCase
 {
 	private ApiKeyDeleteAction $action;

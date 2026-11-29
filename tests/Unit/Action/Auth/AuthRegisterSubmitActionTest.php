@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Auth;
 
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -45,6 +46,7 @@ use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
 use TotalCMS\Transformer\ObjectMetaTransformer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AuthRegisterSubmitActionTest extends TestCase
 {
 	private AuthRegisterSubmitAction $action;

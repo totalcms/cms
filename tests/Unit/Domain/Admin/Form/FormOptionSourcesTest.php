@@ -312,3 +312,5 @@ describe('static and config-backed lists', function (): void {
 			->and(array_column($groups['Arts'], 'value'))->toContain('Arts > Books');
 	});
 });
+
+allowMocksWithoutExpectations();

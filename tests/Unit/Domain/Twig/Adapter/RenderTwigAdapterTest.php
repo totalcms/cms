@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Twig\Adapter;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class RenderTwigAdapterTest extends TestCase
 {
 	private MockObject&HtmxRenderer $htmxRenderer;
@@ -427,7 +429,7 @@ final class RenderTwigAdapterTest extends TestCase
 	{
 		$htmx        = $this->createMock(HtmxRenderer::class);
 		$index       = $this->createMock(IndexQueryService::class);
-		$dataView    = $this->createMock(DataViewQueryService::class);
+		$dataView    = $this->createStub(DataViewQueryService::class);
 		$twigEngine  = $this->createMock(TwigEngine::class);
 
 		$items = [['id' => 'a', 'title' => 'A'], ['id' => 'b', 'title' => 'B']];
@@ -462,7 +464,7 @@ final class RenderTwigAdapterTest extends TestCase
 	{
 		$htmx        = $this->createMock(HtmxRenderer::class);
 		$index       = $this->createMock(IndexQueryService::class);
-		$dataView    = $this->createMock(DataViewQueryService::class);
+		$dataView    = $this->createStub(DataViewQueryService::class);
 		$twigEngine  = $this->createMock(TwigEngine::class);
 
 		$items = [['id' => 'only']];
@@ -492,7 +494,7 @@ final class RenderTwigAdapterTest extends TestCase
 	{
 		$htmx        = $this->createMock(HtmxRenderer::class);
 		$index       = $this->createMock(IndexQueryService::class);
-		$dataView    = $this->createMock(DataViewQueryService::class);
+		$dataView    = $this->createStub(DataViewQueryService::class);
 		$twigEngine  = $this->createMock(TwigEngine::class);
 
 		// The empty check query runs first with limit=1
@@ -707,7 +709,7 @@ final class RenderTwigAdapterTest extends TestCase
 	public function testLoadOptionDataViewRendersItemsAndTrigger(): void
 	{
 		$htmx        = $this->createMock(HtmxRenderer::class);
-		$index       = $this->createMock(IndexQueryService::class);
+		$index       = $this->createStub(IndexQueryService::class);
 		$dataView    = $this->createMock(DataViewQueryService::class);
 		$twigEngine  = $this->createMock(TwigEngine::class);
 

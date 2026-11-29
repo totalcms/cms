@@ -135,3 +135,5 @@ describe('ExtensionRemover', function (): void {
 		expect(is_file($bundled . '/acme/core/extension.json'))->toBeTrue();
 	});
 });
+
+allowMocksWithoutExpectations();

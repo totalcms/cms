@@ -52,7 +52,7 @@ $dist = [
 	'extra'  => $source['extra'] ?? [],
 	'config' => [
 		'sort-packages' => true,
-		'platform'      => $source['config']['platform'] ?? ['php' => '8.4.0'],
+		'platform'      => $source['config']['platform'] ?? ['php' => '8.4.1'],
 	],
 ];
 

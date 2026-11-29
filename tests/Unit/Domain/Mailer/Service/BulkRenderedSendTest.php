@@ -147,3 +147,5 @@ it('cancels a batch from its own mailer', function (): void {
 
 	expect($this->service->cancelBatch('bulk_1', 'newsletter')->success)->toBeTrue();
 });
+
+allowMocksWithoutExpectations();

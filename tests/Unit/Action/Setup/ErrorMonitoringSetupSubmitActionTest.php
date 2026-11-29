@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Setup;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -13,6 +14,7 @@ use TotalCMS\Domain\Settings\Services\SettingsSaver;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\Renderer\RedirectRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ErrorMonitoringSetupSubmitActionTest extends TestCase
 {
 	private MockObject $settingsSaver;

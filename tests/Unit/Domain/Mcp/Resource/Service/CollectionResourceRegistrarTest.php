@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Mcp\Resource\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Mcp\Service\McpDescriptionResolver;
 use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CollectionResourceRegistrarTest extends TestCase
 {
 	// ── Helpers ──────────────────────────────────────────────────────────────

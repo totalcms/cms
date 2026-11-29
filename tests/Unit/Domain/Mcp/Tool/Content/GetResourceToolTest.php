@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Tool\Content;
 
 use Mcp\Server\Exception\ToolCallException;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Mcp\Tool\Content\GetObjectTool;
 use TotalCMS\Domain\Mcp\Tool\Content\GetResourceTool;
 use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 
+#[AllowMockObjectsWithoutExpectations]
 final class GetResourceToolTest extends TestCase
 {
 	private MockObject $getObject;

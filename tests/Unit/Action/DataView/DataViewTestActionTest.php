@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\DataView;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -12,6 +13,7 @@ use TotalCMS\Domain\DataView\Service\DataViewBuilder;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\OperationResult;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DataViewTestActionTest extends TestCase
 {
 	private DataViewTestAction $action;

@@ -426,3 +426,5 @@ describe('BaseAccessMiddleware', function (): void {
 		($this->make)(fn (): bool => false)->process(($this->requestFor)(), $this->handler);
 	});
 });
+
+allowMocksWithoutExpectations();

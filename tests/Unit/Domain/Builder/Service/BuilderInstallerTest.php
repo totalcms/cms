@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Builder\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Template\Service\TemplateMigrationService;
 
+#[AllowMockObjectsWithoutExpectations]
 final class BuilderInstallerTest extends TestCase
 {
 	private BuilderInstaller $installer;

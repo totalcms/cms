@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Export;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -12,6 +13,7 @@ use TotalCMS\Action\Export\ExportSchemaAction;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ExportSchemaActionTest extends TestCase
 {
 	private ExportSchemaAction $action;
@@ -30,7 +32,7 @@ final class ExportSchemaActionTest extends TestCase
 
 	public function testExportsSchemaSuccessfully(): void
 	{
-		$schemaData     = $this->createMock(SchemaData::class);
+		$schemaData     = $this->createStub(SchemaData::class);
 		$schemaData->id = 'blog';
 		$schemaData->method('toJson')->willReturn('{"id":"blog","name":"Blog Schema"}');
 
@@ -54,7 +56,7 @@ final class ExportSchemaActionTest extends TestCase
 
 	public function testSetsJsonContentType(): void
 	{
-		$schemaData     = $this->createMock(SchemaData::class);
+		$schemaData     = $this->createStub(SchemaData::class);
 		$schemaData->id = 'test';
 		$schemaData->method('toJson')->willReturn('{}');
 
@@ -70,7 +72,7 @@ final class ExportSchemaActionTest extends TestCase
 
 	public function testSetsContentDispositionWithSchemaId(): void
 	{
-		$schemaData     = $this->createMock(SchemaData::class);
+		$schemaData     = $this->createStub(SchemaData::class);
 		$schemaData->id = 'product';
 		$schemaData->method('toJson')->willReturn('{}');
 
@@ -110,7 +112,7 @@ final class ExportSchemaActionTest extends TestCase
 
 	public function testReturnsResponseWithSchemaBody(): void
 	{
-		$schemaData     = $this->createMock(SchemaData::class);
+		$schemaData     = $this->createStub(SchemaData::class);
 		$schemaData->id = 'test';
 		$schemaData->method('toJson')->willReturn('{"id":"test"}');
 
@@ -131,7 +133,7 @@ final class ExportSchemaActionTest extends TestCase
 
 	public function testFetchesCorrectSchema(): void
 	{
-		$schemaData     = $this->createMock(SchemaData::class);
+		$schemaData     = $this->createStub(SchemaData::class);
 		$schemaData->id = 'custom-schema';
 		$schemaData->method('toJson')->willReturn('{}');
 

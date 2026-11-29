@@ -113,3 +113,5 @@ describe('DeckItemSaver', function (): void {
 			->toThrow(InvalidArgumentException::class, 'bad data');
 	});
 });
+
+allowMocksWithoutExpectations();

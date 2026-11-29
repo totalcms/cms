@@ -131,3 +131,5 @@ describe('CollectionForm registration fields', function (): void {
 		}
 	});
 });
+
+allowMocksWithoutExpectations();

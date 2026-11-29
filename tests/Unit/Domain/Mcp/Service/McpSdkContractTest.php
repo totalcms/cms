@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Mcp\Service;
 use Mcp\Server\Capability\Registry\ElementReference;
 use Mcp\Server\Capability\Registry\ReferenceHandler;
 use Mcp\Server\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  * for receiving raw arguments — do NOT weaken the authorization checks to make
  * it pass. See McpServerFactory::guardHandler().
  */
+#[AllowMockObjectsWithoutExpectations]
 final class McpSdkContractTest extends TestCase
 {
 	public function testClosureBoundToReferenceHandlerScopeReceivesTheRawArgumentBag(): void

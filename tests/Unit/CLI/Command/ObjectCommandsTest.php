@@ -197,3 +197,5 @@ describe('object:delete', function (): void {
 		expect($this->tester->getStatusCode())->toBe(1);
 	});
 });
+
+allowMocksWithoutExpectations();

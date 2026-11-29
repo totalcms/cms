@@ -147,3 +147,5 @@ test('stop is a no-op when not impersonating', function (): void {
 	$svc->stop();
 	expect($sess->all())->toBe([]);
 });
+
+allowMocksWithoutExpectations();

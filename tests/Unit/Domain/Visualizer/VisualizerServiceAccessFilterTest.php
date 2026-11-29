@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Visualizer;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ use TotalCMS\Domain\Visualizer\Service\VisualizerService;
  * Verifies that collectionGraph() and objectGraph() filter out collections
  * a non-super-admin operator cannot read, and that super-admins are unaffected.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class VisualizerServiceAccessFilterTest extends TestCase
 {
 	private RelationshipAnalyzer&Stub $analyzer;

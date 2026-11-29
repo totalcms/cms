@@ -1095,3 +1095,5 @@ describe('CSV export behaviour', function (): void {
 		]);
 	});
 });
+
+allowMocksWithoutExpectations();

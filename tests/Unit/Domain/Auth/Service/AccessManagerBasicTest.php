@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Auth\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\AccessManager;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AccessManagerBasicTest extends TestCase
 {
 	public function testAccessManagerCanBeInstantiatedViaPartialMock(): void

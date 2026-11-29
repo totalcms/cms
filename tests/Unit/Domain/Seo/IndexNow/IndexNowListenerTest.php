@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Seo\IndexNow;
 
 use Monolog\Level;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +31,7 @@ use TotalCMS\Factory\LoggerFactory;
  * reading a key the payload does not carry passes a hand-built unit test and
  * does nothing in production.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class IndexNowListenerTest extends TestCase
 {
 	private EventDispatcher $dispatcher;
@@ -187,7 +189,7 @@ final class IndexNowListenerTest extends TestCase
 
 	public function testNothingIsAppendedWhenIndexNowIsOff(): void
 	{
-		$submitter = $this->createMock(IndexNowSubmitter::class);
+		$submitter = $this->createStub(IndexNowSubmitter::class);
 		$submitter->method('isConfigured')->willReturn(false);
 		$listener = new IndexNowListener($this->resolver, $submitter, $this->outbox, $this->repository, $this->jobs, $this->loggerFactory);
 		$this->resolver->method('urlFor')->willReturn('https://example.com/blog/hello');

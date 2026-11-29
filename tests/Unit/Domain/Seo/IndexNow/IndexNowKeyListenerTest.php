@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Seo\IndexNow;
 
 use Monolog\Level;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -21,6 +22,7 @@ use TotalCMS\Factory\LoggerFactory;
  * Driven through a real EventDispatcher, as IndexNowListenerTest is, so the
  * payload arrives with `object` and `previous` as live ObjectData.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class IndexNowKeyListenerTest extends TestCase
 {
 	private const SHARED = '36rgpfrs4itk3z6qes1ejtbco78tsu6a';

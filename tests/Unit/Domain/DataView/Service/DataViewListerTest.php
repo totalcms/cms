@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\DataView\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -10,6 +11,7 @@ use TotalCMS\Domain\DataView\Service\DataViewLister;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexReader;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DataViewListerTest extends TestCase
 {
 	private DataViewLister $lister;

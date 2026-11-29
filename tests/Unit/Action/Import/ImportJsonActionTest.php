@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Import;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use TotalCMS\Action\Import\ImportJsonAction;
 use TotalCMS\Domain\Import\JsonImporter;
 use TotalCMS\Renderer\JsonRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ImportJsonActionTest extends TestCase
 {
 	private ImportJsonAction $action;

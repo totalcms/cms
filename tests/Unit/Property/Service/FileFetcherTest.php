@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Property\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Object\Data\ObjectData;
@@ -19,6 +20,7 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
  * files. Top-level files defer to PropertyFetcher (legacy path); nested files
  * walk the parent's raw object data.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class FileFetcherTest extends TestCase
 {
 	private MockObject $storage;

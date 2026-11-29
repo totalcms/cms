@@ -511,3 +511,5 @@ describe('SchemaFetcher', function (): void {
 		expect($this->fetcher->fetchSchema('child')->formgrid)->toBe("a a a a a\nb b b b b b b");
 	});
 });
+
+allowMocksWithoutExpectations();

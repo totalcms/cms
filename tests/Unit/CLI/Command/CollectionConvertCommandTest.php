@@ -87,3 +87,5 @@ test('errors are reported, not thrown', function (): void {
 	$this->tester->execute(['collection' => 'docs', '--to' => 'toml']);
 	expect($this->tester->getStatusCode())->not->toBe(0)->and($this->tester->getDisplay())->toContain('Unknown storage format');
 });
+
+allowMocksWithoutExpectations();

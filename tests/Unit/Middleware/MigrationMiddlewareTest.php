@@ -28,7 +28,7 @@ describe('MigrationMiddleware', function (): void {
 		$runner->expects(test()->once())->method('runPending');
 
 		$response = test()->createStub(ResponseInterface::class);
-		$handler  = test()->createMock(RequestHandlerInterface::class);
+		$handler  = test()->createStub(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturn($response);
 
 		$middleware = new MigrationMiddleware($runner);
@@ -41,7 +41,7 @@ describe('MigrationMiddleware', function (): void {
 		$runner = test()->createMock(MigrationRunner::class);
 		$runner->expects(test()->once())->method('runPending');
 
-		$handler = test()->createMock(RequestHandlerInterface::class);
+		$handler = test()->createStub(RequestHandlerInterface::class);
 		$handler->method('handle')->willReturn(test()->createStub(ResponseInterface::class));
 
 		$middleware = new MigrationMiddleware($runner);
@@ -51,7 +51,7 @@ describe('MigrationMiddleware', function (): void {
 	});
 
 	test('always delegates to the next handler', function (): void {
-		$runner = test()->createMock(MigrationRunner::class);
+		$runner = test()->createStub(MigrationRunner::class);
 
 		$response = test()->createStub(ResponseInterface::class);
 		$handler  = test()->createMock(RequestHandlerInterface::class);

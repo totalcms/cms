@@ -199,3 +199,5 @@ describe('a rendered send', function (): void {
 		expect(fn () => ($this->rendered)())->toThrow(RuntimeException::class);
 	});
 });
+
+allowMocksWithoutExpectations();

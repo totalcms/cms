@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Mcp\Prompt\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -18,6 +19,7 @@ use TotalCMS\Domain\Mcp\Service\McpDescriptionResolver;
 use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PromptDiscoveryServiceTest extends TestCase
 {
 	private MockObject $indexFilter;
@@ -122,7 +124,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 		]);
 		$this->collections->method('fetchCollection')->willReturn(null);
 
-		$views = $this->createMock(DataViewLister::class);
+		$views = $this->createStub(DataViewLister::class);
 		$views->method('listViews')->willReturn([
 			['id' => 'recent-posts', 'mcp' => ['access' => 'public']],
 		]);
@@ -144,7 +146,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 		]);
 		$this->collections->method('fetchCollection')->willReturn($this->makeCollection('authenticated'));
 
-		$views = $this->createMock(DataViewLister::class);
+		$views = $this->createStub(DataViewLister::class);
 		$views->method('listViews')->willReturn([
 			['id' => 'blog', 'mcp' => ['access' => 'public']],
 		]);
@@ -165,7 +167,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 		]);
 		$this->collections->method('fetchCollection')->willReturn($this->makeCollection(''));
 
-		$views = $this->createMock(DataViewLister::class);
+		$views = $this->createStub(DataViewLister::class);
 		$views->method('listViews')->willReturn([
 			['id' => 'blog', 'mcp' => ['access' => 'public']],
 		]);
@@ -181,7 +183,7 @@ final class PromptDiscoveryServiceTest extends TestCase
 		]);
 		$this->collections->method('fetchCollection')->willReturn(null);
 
-		$views = $this->createMock(DataViewLister::class);
+		$views = $this->createStub(DataViewLister::class);
 		$views->method('listViews')->willReturn([]);
 
 		$svc = new PromptDiscoveryService($this->indexFilter, $this->collections, $this->resolver($this->collections), new NullLogger(), $views);

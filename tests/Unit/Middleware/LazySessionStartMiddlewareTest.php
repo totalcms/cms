@@ -4,6 +4,7 @@ namespace Tests\Unit\Middleware;
 
 use Odan\Session\Exception\SessionException;
 use Odan\Session\SessionManagerInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,7 @@ use Psr\Http\Message\UriInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use TotalCMS\Middleware\LazySessionStartMiddleware;
 
+#[AllowMockObjectsWithoutExpectations]
 final class LazySessionStartMiddlewareTest extends TestCase
 {
 	private MockObject $session;

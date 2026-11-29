@@ -211,3 +211,5 @@ describe('Subfield name-collision protection', function (): void {
 		expect($options['settings'])->toBe(['rows' => 20]);
 	});
 });
+
+allowMocksWithoutExpectations();

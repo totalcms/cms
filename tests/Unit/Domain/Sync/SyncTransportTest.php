@@ -60,3 +60,5 @@ test('remote errors read the nested message, flat strings, or a trimmed body', f
 		->and(SyncTransport::remoteError('   '))->toBe('(empty response body)')
 		->and(SyncTransport::remoteError(str_repeat('x', 600)))->toHaveLength(501);
 });
+
+allowMocksWithoutExpectations();

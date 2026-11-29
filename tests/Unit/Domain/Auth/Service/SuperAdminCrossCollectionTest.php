@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Auth\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\AccessManager;
 use TotalCMS\Domain\Auth\Service\UserValidationService;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Auth\Service\UserValidationService;
  * The solution is implemented in LoginService which authenticates SuperAdmins
  * against the default collection when they attempt to log in through other collections.
  */
+#[AllowMockObjectsWithoutExpectations]
 class SuperAdminCrossCollectionTest extends TestCase
 {
 	public function testSuperAdminIdentificationLogic(): void
@@ -23,7 +25,7 @@ class SuperAdminCrossCollectionTest extends TestCase
 		// This test documents the expected behavior of SuperAdmin identification
 
 		// Create mock user validator
-		$userValidator = $this->createMock(UserValidationService::class);
+		$userValidator = $this->createStub(UserValidationService::class);
 
 		// SuperAdmin is identified by being in 'admin' group in the DEFAULT auth collection only
 		$userValidator->method('isSuperAdmin')

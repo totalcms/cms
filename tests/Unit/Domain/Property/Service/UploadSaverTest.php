@@ -45,3 +45,5 @@ describe('UploadSaver', function (): void {
 		expect($result)->toBe('blog/post-1/mydeck/item-3/pic/photo.jpg');
 	});
 });
+
+allowMocksWithoutExpectations();

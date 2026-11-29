@@ -141,3 +141,5 @@ describe('groupsFor', function (): void {
 		expect($service->groupsFor('members'))->toBe([]);
 	});
 });
+
+allowMocksWithoutExpectations();

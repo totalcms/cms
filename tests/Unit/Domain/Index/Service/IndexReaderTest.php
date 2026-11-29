@@ -23,7 +23,7 @@ final class IndexReaderTest extends TestCase
 	public function testReturnsTheStoredIndexWhenOneExists(): void
 	{
 		$stored  = new IndexData([['id' => 'post-1']]);
-		$storage = $this->createMock(IndexRepository::class);
+		$storage = $this->createStub(IndexRepository::class);
 		$storage->method('fetchIndex')->willReturn($stored);
 
 		$builder = $this->createMock(IndexBuilder::class);
@@ -42,7 +42,7 @@ final class IndexReaderTest extends TestCase
 		// for a large collection that is an EMPTY IndexData, and returning it
 		// served an empty listing for exactly the collections too large for
 		// anyone to notice quickly.
-		$storage = $this->createMock(IndexRepository::class);
+		$storage = $this->createStub(IndexRepository::class);
 		$builder = $this->createMock(IndexBuilder::class);
 
 		$built = null;
@@ -63,9 +63,9 @@ final class IndexReaderTest extends TestCase
 		// A build asked for from inside the same collection's build returns at
 		// once (IndexBuilder), so there may be nothing to read yet. That is an
 		// empty listing, never a null handed to a caller that expects IndexData.
-		$storage = $this->createMock(IndexRepository::class);
+		$storage = $this->createStub(IndexRepository::class);
 		$storage->method('fetchIndex')->willReturn(null);
-		$builder = $this->createMock(IndexBuilder::class);
+		$builder = $this->createStub(IndexBuilder::class);
 
 		$reader = new IndexReader($storage, $builder);
 

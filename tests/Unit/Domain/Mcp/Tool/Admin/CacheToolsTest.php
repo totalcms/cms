@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Mcp\Tool\Admin;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Mcp\Tool\Admin\CacheTools;
 use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CacheToolsTest extends TestCase
 {
 	private MockObject $cacheManager;

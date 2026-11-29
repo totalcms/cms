@@ -194,3 +194,5 @@ describe('TotalForm fieldContent with formgrid fieldset', function (): void {
 		expect($fieldsetHtml)->not->toContain('field-title');
 	});
 });
+
+allowMocksWithoutExpectations();

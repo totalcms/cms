@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Bundled\Pushover;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -18,6 +19,7 @@ use TotalCMS\Factory\LoggerFactory;
 
 require_once dirname(__DIR__, 4) . '/resources/extensions/totalcms/pushover/PushoverService.php';
 
+#[AllowMockObjectsWithoutExpectations]
 final class PushoverServiceTest extends TestCase
 {
 	private PushoverService $service;
@@ -196,7 +198,7 @@ final class PushoverServiceTest extends TestCase
 
 	public function testSkipsAttachmentOnImageGenerationFailure(): void
 	{
-		$imageGenerator = $this->createMock(ImageGenerator::class);
+		$imageGenerator = $this->createStub(ImageGenerator::class);
 		$imageGenerator->method('generateImage')
 			->willThrowException(new \UnexpectedValueException('Invalid image property found'));
 
@@ -248,7 +250,7 @@ final class PushoverServiceTest extends TestCase
 		$imageResponse = $this->createStub(ResponseInterface::class);
 		$imageResponse->method('getBody')->willReturn($stream);
 
-		$imageGenerator = $this->createMock(ImageGenerator::class);
+		$imageGenerator = $this->createStub(ImageGenerator::class);
 		$imageGenerator->method('generateImage')->willReturn($imageResponse);
 
 		$service = $this->buildServiceWith($imageGenerator);

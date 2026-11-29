@@ -272,3 +272,5 @@ describe('ImageCacheService::clearAllCollectionImageCaches', function (): void {
 			->toThrow(RuntimeException::class, 'Data directory does not exist');
 	});
 });
+
+allowMocksWithoutExpectations();

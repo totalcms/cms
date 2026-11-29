@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Seo\IndexNow;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\JobQueue\Data\JobData;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Seo\IndexNow\IndexNowSubmitter;
  * as the 10,000-URL limit allows, and the unsent remainder restored when a
  * request must be retried.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class IndexNowJobTest extends TestCase
 {
 	private MockObject $submitter;

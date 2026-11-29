@@ -199,3 +199,5 @@ describe('ExtensionAdminAccessMiddleware', function (): void {
 		expect($response)->toBe($this->passthroughResponse);
 	});
 });
+
+allowMocksWithoutExpectations();

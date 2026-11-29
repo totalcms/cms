@@ -71,7 +71,7 @@ describe('FakerPicsum image download', function (): void {
 	});
 
 	test('throws exception when download fails', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')
 			->willThrowException(new RuntimeException('Connection failed'));
 
@@ -81,7 +81,7 @@ describe('FakerPicsum image download', function (): void {
 	})->throws(RuntimeException::class, 'unable to download the remote image');
 
 	test('throws exception when HTTP status is not 200', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')
 			->willReturn(new HttpResponse(404, ''));
 
@@ -95,7 +95,7 @@ describe('FakerPicsum image download', function (): void {
 	})->throws(InvalidArgumentException::class, 'Cannot write to directory');
 
 	test('uses system temp dir when no directory specified', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')
 			->willReturn(new HttpResponse(200, 'fake-image'));
 

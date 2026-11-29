@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Setup;
 
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +18,7 @@ use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\Renderer\TwigRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class LicenseSetupActionTest extends TestCase
 {
 	private MockObject $twigRenderer;

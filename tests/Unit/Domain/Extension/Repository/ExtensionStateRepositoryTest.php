@@ -9,7 +9,7 @@ use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 
 describe('ExtensionStateRepository', function (): void {
 	test('returns empty when no state file exists', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 
 		$repo = new ExtensionStateRepository($storage);
@@ -18,7 +18,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('loads states from storage', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'vendor/ext-a' => [
@@ -47,7 +47,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('getState returns null for unknown extension', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 
 		$repo = new ExtensionStateRepository($storage);
@@ -56,7 +56,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('getState returns state for known extension', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'vendor/ext' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -70,7 +70,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('isEnabled returns correct state', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'vendor/enabled'  => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -87,7 +87,7 @@ describe('ExtensionStateRepository', function (): void {
 	test('saveState persists to storage', function (): void {
 		$writtenContent = '';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturnCallback(function (string $path, string $content) use (&$writtenContent): bool {
 			$writtenContent = $content;
@@ -110,7 +110,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('saveState updates cache for subsequent reads', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 		$storage->method('write')->willReturn(true);
 
@@ -124,7 +124,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('removeState deletes from cache and persists', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'vendor/ext' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -143,7 +143,7 @@ describe('ExtensionStateRepository', function (): void {
 	test('recordError updates error field', function (): void {
 		$writtenContent = '';
 
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'vendor/ext' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -171,7 +171,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('clearError removes error field', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'vendor/ext' => ['enabled' => true, 'installed_at' => '', 'version' => '1.0.0', 'error' => 'old error'],
@@ -197,7 +197,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('bundled extension with default_enabled is on with no saved state', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 
 		$repo     = new ExtensionStateRepository($storage);
@@ -212,7 +212,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('bundled default_enabled can be explicitly disabled and stays disabled', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(true);
 		$storage->method('read')->willReturn(json_encode([
 			'totalcms/bundled-ext' => ['enabled' => false, 'installed_at' => '', 'version' => '1.0.0', 'error' => null],
@@ -230,7 +230,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('third party extension declaring default_enabled is still off', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 
 		$repo     = new ExtensionStateRepository($storage);
@@ -247,7 +247,7 @@ describe('ExtensionStateRepository', function (): void {
 	});
 
 	test('bundled extension without default_enabled is off', function (): void {
-		$storage = test()->createMock(StorageFilesystemAdapter::class);
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
 		$storage->method('fileExists')->willReturn(false);
 
 		$repo     = new ExtensionStateRepository($storage);

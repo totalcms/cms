@@ -2,12 +2,14 @@
 
 namespace Tests\Unit\Domain\Index\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexFilter;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Query\Service\ObjectFilter;
 
+#[AllowMockObjectsWithoutExpectations]
 final class IndexFilterTest extends TestCase
 {
 	private \PHPUnit\Framework\MockObject\MockObject&IndexReader $indexReader;

@@ -84,7 +84,7 @@ it('reports zero when no grants are expired', function (): void {
 		expiresAt: $future,
 	));
 
-	$container = $this->createMock(Container::class);
+	$container = $this->createStub(Container::class);
 	$container->method('get')->willReturnCallback(
 		fn (string $class): mixed => match ($class) {
 			EditionFeatureService::class => $allowed,
@@ -142,7 +142,7 @@ it('prunes expired grants and reports the count', function (): void {
 		expiresAt: $future,
 	));
 
-	$container = $this->createMock(Container::class);
+	$container = $this->createStub(Container::class);
 	$container->method('get')->willReturnCallback(
 		fn (string $class): mixed => match ($class) {
 			EditionFeatureService::class => $allowed,

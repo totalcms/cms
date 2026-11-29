@@ -61,7 +61,7 @@ final class ImportRssActionTest extends TestCase
 	#[DataProvider('actions')]
 	public function testRejectsAMissingUrl(string $actionClass): void
 	{
-		$importer = $this->createMock(RssImporter::class);
+		$importer = $this->createStub(RssImporter::class);
 		$renderer = $this->createMock(JsonRenderer::class);
 		$request  = $this->createStub(ServerRequestInterface::class);
 		$response = $this->createStub(ResponseInterface::class);

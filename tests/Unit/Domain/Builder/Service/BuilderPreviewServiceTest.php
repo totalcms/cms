@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Builder\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +18,7 @@ use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 
+#[AllowMockObjectsWithoutExpectations]
 final class BuilderPreviewServiceTest extends TestCase
 {
 	private TwigEngine&MockObject $twig;
@@ -157,7 +159,7 @@ final class BuilderPreviewServiceTest extends TestCase
 
 	public function testExplicitPageIdResolvesByObjectFetch(): void
 	{
-		$obj = $this->createMock(ObjectData::class);
+		$obj = $this->createStub(ObjectData::class);
 		$obj->method('toArrayWithoutPasswords')->willReturn([
 			'id'       => 'about',
 			'title'    => 'About From Fetch',
@@ -193,7 +195,7 @@ final class BuilderPreviewServiceTest extends TestCase
 			['id' => 'about-us', 'title' => 'About Us', 'template' => 'about'],
 		]));
 
-		$obj = $this->createMock(ObjectData::class);
+		$obj = $this->createStub(ObjectData::class);
 		$obj->method('toArrayWithoutPasswords')->willReturn(['id' => 'about', 'title' => 'About']);
 		$this->objectFetcher->expects($this->once())
 			->method('fetchObject')

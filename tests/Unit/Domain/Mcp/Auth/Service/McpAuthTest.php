@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Auth\Service;
 
 use Nyholm\Psr7\ServerRequest;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +24,7 @@ use TotalCMS\Domain\Mcp\Auth\Service\McpAuth;
 use TotalCMS\Domain\Security\CSRF\RequestOriginValidator;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class McpAuthTest extends TestCase
 {
 	private MockObject $authenticator;
@@ -126,7 +128,7 @@ final class McpAuthTest extends TestCase
 	public function testNoKeyAndPublicAccessOnReturnsPublicPersona(): void
 	{
 		$this->config->mcp = ['publicAccess' => true];
-		$request           = $this->createMock(ServerRequestInterface::class);
+		$request           = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(false);
 
 		$persona = $this->auth()->resolvePersona($request);
@@ -137,7 +139,7 @@ final class McpAuthTest extends TestCase
 	public function testNoKeyAndPublicAccessOffThrows(): void
 	{
 		$this->config->mcp = ['publicAccess' => false];
-		$request           = $this->createMock(ServerRequestInterface::class);
+		$request           = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(false);
 
 		$this->expectException(McpAuthException::class);
@@ -151,7 +153,7 @@ final class McpAuthTest extends TestCase
 		// Defensive: an MCP block missing publicAccess entirely should deny,
 		// not silently allow public.
 		$this->config->mcp = [];
-		$request           = $this->createMock(ServerRequestInterface::class);
+		$request           = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(false);
 
 		$this->expectException(McpAuthException::class);
@@ -177,7 +179,7 @@ final class McpAuthTest extends TestCase
 		// authenticate() returns ApiKeyData when the key is valid AND its
 		// scopes cover the actual request method + path. A key whose paths
 		// include `*` is the operator's admin key.
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn($this->makeApiKey());
 
@@ -197,7 +199,7 @@ final class McpAuthTest extends TestCase
 
 	public function testValidApiKeyOnNonProResolvesPublicNotAdmin(): void
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		// A genuinely valid key: the authenticator would happily accept it.
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->authenticator->method('authenticateIgnoringMethod')->willReturn($this->makeApiKey());
@@ -212,7 +214,7 @@ final class McpAuthTest extends TestCase
 	public function testValidApiKeyOnNonProIsRefusedWhenPublicAccessIsOff(): void
 	{
 		$this->config->mcp = ['publicAccess' => false];
-		$request           = $this->createMock(ServerRequestInterface::class);
+		$request           = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->authenticator->method('authenticateIgnoringMethod')->willReturn($this->makeApiKey());
 
@@ -234,7 +236,7 @@ final class McpAuthTest extends TestCase
 	public function testApiKeyStillResolvesAdminWhenTheEditionIncludesIt(): void
 	{
 		// The control for the two above: nothing changes on Pro.
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->authenticator->method('authenticateIgnoringMethod')->willReturn($this->makeApiKey());
 
@@ -246,7 +248,7 @@ final class McpAuthTest extends TestCase
 		// authenticate() returns null for both "key doesn't exist" and "valid
 		// key without /mcp scope". McpAuth collapses both into one error since
 		// they're functionally identical for the caller.
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
 
@@ -278,7 +280,7 @@ final class McpAuthTest extends TestCase
 		// A key scoped only to /collections/blog should not unlock MCP —
 		// expressed via authenticate() returning null because the scope check
 		// fails inside the standard pipeline.
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
 
@@ -294,7 +296,7 @@ final class McpAuthTest extends TestCase
 		// credentials vs invalid_token for bad credentials. Lazy-auth UX in
 		// Claude relies on the distinction.
 		$this->config->mcp = ['publicAccess' => false];
-		$request           = $this->createMock(ServerRequestInterface::class);
+		$request           = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(false);
 
 		try {
@@ -307,7 +309,7 @@ final class McpAuthTest extends TestCase
 
 	public function testInvalidKeyCarriesInvalidTokenReason(): void
 	{
-		$request = $this->createMock(ServerRequestInterface::class);
+		$request = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn(null);
 
@@ -323,7 +325,7 @@ final class McpAuthTest extends TestCase
 	{
 		// Even with publicAccess off, a valid key still authenticates as admin.
 		$this->config->mcp = ['publicAccess' => false];
-		$request           = $this->createMock(ServerRequestInterface::class);
+		$request           = $this->createStub(ServerRequestInterface::class);
 		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
 		$this->authenticator->expects($this->atLeastOnce())->method('authenticateIgnoringMethod')->with($request)->willReturn($this->makeApiKey());
 

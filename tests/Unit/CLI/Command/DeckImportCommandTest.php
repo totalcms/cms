@@ -76,7 +76,7 @@ it('imports CSV deck items', function (): void {
 });
 
 it('outputs JSON with --json', function (): void {
-	$importer = $this->createMock(DeckJsonImporter::class);
+	$importer = $this->createStub(DeckJsonImporter::class);
 	$importer->method('import')->willReturn(3);
 	$this->totalcms->method('deckJsonImporter')->willReturn($importer);
 

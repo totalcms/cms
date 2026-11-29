@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Middleware;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -15,6 +16,7 @@ use TotalCMS\Middleware\SetupCheckMiddleware;
 use TotalCMS\Renderer\RedirectRenderer;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class SetupCheckMiddlewareTest extends TestCase
 {
 	private Stub $app;

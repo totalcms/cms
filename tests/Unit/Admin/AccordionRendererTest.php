@@ -277,3 +277,5 @@ describe('TotalFormFactory::accordion', function (): void {
 		expect($html)->toContain('class="formgrid-accordion my-extra"');
 	});
 });
+
+allowMocksWithoutExpectations();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Tool\Admin;
 
 use Mcp\Server\Exception\ToolCallException;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -18,6 +19,7 @@ use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 use TotalCMS\Domain\Mcp\Tool\Admin\CollectionTools;
 use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CollectionToolsTest extends TestCase
 {
 	private MockObject $saver;

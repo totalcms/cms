@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Twig\Adapter;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +30,7 @@ use TotalCMS\Support\Config;
  * failure and lost image search traffic. So the fallback chain is the
  * behaviour, and every rung of it is worth holding.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class RenderTwigAdapterAltTextTest extends TestCase
 {
 	private MockObject&DataTwigAdapter $data;

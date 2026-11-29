@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Property\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Data\Actor;
@@ -23,6 +24,7 @@ use TotalCMS\Domain\Property\Service\PropertyFileResolver;
 // The dispatch heuristic used to be duplicated in DownloadFileFromDepotAction
 // and StreamFileFromDepotAction (and the stream copy 500'd on a depot
 // subfolder where the download copy 404'd).
+#[AllowMockObjectsWithoutExpectations]
 final class PropertyFileResolverTest extends TestCase
 {
 	private MockObject $depotFetcher;

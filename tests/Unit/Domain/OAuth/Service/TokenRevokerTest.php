@@ -8,6 +8,7 @@ use Defuse\Crypto\Crypto;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Hmac\Sha256;
 use Lcobucci\JWT\Signer\Key\InMemory;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -26,6 +27,7 @@ use TotalCMS\Domain\OAuth\Service\TokenRevoker;
  * the derivation would have made revocation a silent no-op behind a 200.
  * The revoker now asks the factory for the key.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class TokenRevokerTest extends TestCase
 {
 	private const KEY = 'unit-test-encryption-key';

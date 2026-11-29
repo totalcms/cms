@@ -227,7 +227,7 @@ describe('TemplateDesignerSync', function (): void {
 	});
 
 	test('badge shows error status when remote sync throws exception', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')->willThrowException(new RuntimeException('Connection refused'));
 
 		$registry = new TemplateDesignerRegistry();
@@ -284,7 +284,7 @@ describe('TemplateDesignerSync', function (): void {
  */
 describe('TemplateDesignerSync local path resolution', function (): void {
 	test('saves a bare id into the templates builder category', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')->willReturn(new HttpResponse(200, ''));
 
 		$saver = test()->createMock(TemplateSaver::class);
@@ -299,7 +299,7 @@ describe('TemplateDesignerSync local path resolution', function (): void {
 	});
 
 	test('does not double the category when the id already carries it', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')->willReturn(new HttpResponse(200, ''));
 
 		$saver = test()->createMock(TemplateSaver::class);
@@ -314,7 +314,7 @@ describe('TemplateDesignerSync local path resolution', function (): void {
 	});
 
 	test('nests a sub folder under the templates category', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')->willReturn(new HttpResponse(200, ''));
 
 		$saver = test()->createMock(TemplateSaver::class);

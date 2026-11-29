@@ -40,3 +40,5 @@ test('a depot path splits folders from the filename and checks the file exists',
 		->and($this->resolver->depotPath('kit', 'root.txt'))->toBe($this->root . '/depot/kit/depot/root.txt')
 		->and($this->resolver->depotPath('kit', 'docs/none.pdf'))->toBeNull();
 });
+
+allowMocksWithoutExpectations();

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Builder\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use TotalCMS\Domain\Builder\PageMiddleware\PageMiddlewareInterface;
 use TotalCMS\Domain\Builder\Service\PageMiddlewareRegistry;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PageMiddlewareRegistryTest extends TestCase
 {
 	private ContainerInterface&MockObject $container;

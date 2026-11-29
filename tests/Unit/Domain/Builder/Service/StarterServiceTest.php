@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Builder\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\OperationResult;
 use TotalCMS\Support\PathResolver;
 
+#[AllowMockObjectsWithoutExpectations]
 final class StarterServiceTest extends TestCase
 {
 	private string $tmpRoot;

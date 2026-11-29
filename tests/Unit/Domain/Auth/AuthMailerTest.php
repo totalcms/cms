@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Auth;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\AuthMailer;
@@ -20,6 +21,7 @@ use TotalCMS\Support\OperationResult;
  * The reset and verification emails, sent from one place. Three actions used
  * to each build the link, the expiry and the mailer-or-template choice.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class AuthMailerTest extends TestCase
 {
 	private EmailService&MockObject $emailService;

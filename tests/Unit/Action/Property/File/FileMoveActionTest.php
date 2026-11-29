@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Property\File;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use TotalCMS\Action\Property\File\FileMoveAction;
 use TotalCMS\Domain\Property\Service\DepotFileMover;
 use TotalCMS\Renderer\JsonRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class FileMoveActionTest extends TestCase
 {
 	private FileMoveAction $action;

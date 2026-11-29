@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Cache\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ use TotalCMS\Domain\License\Data\LicenseData;
  * backends + a mandatory filesystem copy); reset tokens use the configured
  * backends but a single layer.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class IdentityCacheTest extends TestCase
 {
 	private const PREFIX = 'abc123';

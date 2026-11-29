@@ -192,7 +192,7 @@ it('refuses to run on a license edition without RSS Import', function (): void {
 });
 
 it('surfaces importer exceptions as command failures', function (): void {
-	$importer = $this->createMock(RssImporter::class);
+	$importer = $this->createStub(RssImporter::class);
 	$importer->method('import')->willThrowException(new \RuntimeException('HTTP 500 fetching feed'));
 	$this->totalcms->method('rssImporter')->willReturn($importer);
 
@@ -208,7 +208,7 @@ it('surfaces importer exceptions as command failures', function (): void {
 });
 
 it('outputs JSON with --json', function (): void {
-	$importer = $this->createMock(RssImporter::class);
+	$importer = $this->createStub(RssImporter::class);
 	$importer->method('import')->willReturn(4);
 	$this->totalcms->method('rssImporter')->willReturn($importer);
 

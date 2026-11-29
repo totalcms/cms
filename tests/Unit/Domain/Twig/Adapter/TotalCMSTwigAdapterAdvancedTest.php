@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Twig\Adapter;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -17,6 +18,7 @@ use TotalCMS\Domain\Twig\Service\HtmxRenderer;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class TotalCMSTwigAdapterAdvancedTest extends TestCase
 {
 	public function testIsEncryptedPasswordDetectsEncryptedPasswords(): void

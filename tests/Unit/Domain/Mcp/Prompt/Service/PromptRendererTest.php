@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Mcp\Prompt\Service;
 use Mcp\Schema\Content\PromptMessage;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\Role;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Mcp\Prompt\Data\PromptArgData;
@@ -16,6 +17,7 @@ use TotalCMS\Domain\Mcp\Prompt\Service\PromptRenderer;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use Twig\Error\SyntaxError;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PromptRendererTest extends TestCase
 {
 	private MockObject $twig;

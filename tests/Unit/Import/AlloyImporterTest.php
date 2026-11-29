@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Import;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +20,7 @@ use TotalCMS\Factory\LoggerFactory;
 /**
  * AlloyImporter tests with proper mocking now that final keywords have been removed.
  */
+#[AllowMockObjectsWithoutExpectations]
 class AlloyImporterTest extends TestCase
 {
 	private AlloyImporter $alloyImporter;

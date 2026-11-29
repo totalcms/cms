@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Tool\Content;
 
 use Mcp\Server\Exception\ToolCallException;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,7 @@ use TotalCMS\Domain\Search\Data\SearchResult;
 use TotalCMS\Domain\Search\Service\SearchServiceInterface;
 use TotalCMS\Domain\Twig\Markdown\TiptapToMarkdownConverter;
 
+#[AllowMockObjectsWithoutExpectations]
 final class SearchCollectionsToolTest extends TestCase
 {
 	/** @var MockObject&SearchServiceInterface */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Setup;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
@@ -16,6 +17,7 @@ use function Tests\Unit\CLI\Command\createTestConfig;
 
 require_once __DIR__ . '/../../CLI/Command/helpers.php';
 
+#[AllowMockObjectsWithoutExpectations]
 final class DataPathInstallerTest extends TestCase
 {
 	private string $sandbox;

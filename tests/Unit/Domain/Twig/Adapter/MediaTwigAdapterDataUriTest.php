@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Twig\Adapter;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -20,6 +21,7 @@ use TotalCMS\Support\Config;
  * outside itself. It must never break the page around it: anything it
  * cannot embed is an empty string.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class MediaTwigAdapterDataUriTest extends TestCase
 {
 	private ImageGenerator&MockObject $generator;

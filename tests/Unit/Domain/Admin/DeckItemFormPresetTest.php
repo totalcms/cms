@@ -159,3 +159,5 @@ describe('DeckItemForm preset resolution', function (): void {
 		expect($attrs)->not->toHaveKey('height');
 	});
 });
+
+allowMocksWithoutExpectations();

@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Mcp\Service;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use Odan\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -42,6 +43,7 @@ use TotalCMS\Support\Config;
  * headers are asserted byte-for-byte because MCP clients key their UX off
  * them.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class McpRequestAuthorizerTest extends TestCase
 {
 	private Stub $mcpAuth;

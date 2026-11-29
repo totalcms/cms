@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\JobQueue;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use TotalCMS\Action\JobQueue\JobQueueStatsAction;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
 use TotalCMS\Renderer\JsonRenderer;
 
+#[AllowMockObjectsWithoutExpectations]
 final class JobQueueStatsActionTest extends TestCase
 {
 	private JobQueueStatsAction $action;

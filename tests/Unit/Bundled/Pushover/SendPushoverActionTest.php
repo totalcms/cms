@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Bundled\Pushover;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ use TotalCMS\Support\OperationResult;
 require_once dirname(__DIR__, 4) . '/resources/extensions/totalcms/pushover/PushoverService.php';
 require_once dirname(__DIR__, 4) . '/resources/extensions/totalcms/pushover/SendPushoverAction.php';
 
+#[AllowMockObjectsWithoutExpectations]
 final class SendPushoverActionTest extends TestCase
 {
 	private PushoverService&MockObject $pushoverService;

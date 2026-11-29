@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Resource\Handler;
 
 use Mcp\Server\Exception\ToolCallException;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +29,7 @@ use TotalCMS\Domain\Mcp\Service\McpObjectShaper;
 use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CollectionResourceTest extends TestCase
 {
 	private Stub $collectionFetcher;

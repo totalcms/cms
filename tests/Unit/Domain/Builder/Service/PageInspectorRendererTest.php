@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Builder\Service;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,7 @@ use TotalCMS\Support\Config;
  * and groups with the Site Builder permission) and not-yet-dismissed visitors. These tests cover both the gating logic and the snippet
  * structure for builder-page and collection-URL renders.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class PageInspectorRendererTest extends TestCase
 {
 	private AccessManager&Stub $accessManager;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Extension\Service\Boot;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -49,6 +50,7 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
  * registry, guarded by container->has(). The manager and registries are
  * mocked; the integration net is tests/Integration/ExtensionBootWiringTest.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class BootStepsTest extends TestCase
 {
 	private MockObject $manager;

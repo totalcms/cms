@@ -215,3 +215,5 @@ describe('OfflineLicenseValidator::getValidationError', function (): void {
 		expect(offlineLicenseValidator('garbage')->getValidationError())->not->toBeNull();
 	});
 });
+
+allowMocksWithoutExpectations();

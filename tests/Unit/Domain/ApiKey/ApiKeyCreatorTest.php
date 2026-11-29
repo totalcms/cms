@@ -2,11 +2,13 @@
 
 namespace Tests\Unit\Domain\ApiKey;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\ApiKey\Repository\ApiKeyRepository;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyCreator;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ApiKeyCreatorTest extends TestCase
 {
 	private ApiKeyCreator $apiKeyCreator;

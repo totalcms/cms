@@ -61,3 +61,5 @@ describe('S3Fields', function (): void {
 			->and(S3Fields::pointers([$a], 'file'))->toBe([]);
 	});
 });
+
+allowMocksWithoutExpectations();

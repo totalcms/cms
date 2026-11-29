@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Settings\Services;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
@@ -9,6 +10,7 @@ use TotalCMS\Domain\Settings\Repository\SettingsRepository;
 use TotalCMS\Domain\Settings\Services\SettingsSaver;
 use TotalCMS\Domain\Settings\Services\SettingsValidator;
 
+#[AllowMockObjectsWithoutExpectations]
 final class SettingsSaverTest extends TestCase
 {
 	private SettingsSaver $saver;

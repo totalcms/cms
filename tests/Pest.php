@@ -1,5 +1,10 @@
 <?php
 
+use Pest\Factories\Attribute as PestAttribute;
+use Pest\Factories\TestCaseFactory;
+use Pest\Support\Backtrace;
+use Pest\TestSuite;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use DI\Container;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
@@ -2112,3 +2117,28 @@ function saveParityCollection(ContainerInterface $container): void
 		$saver->saveObject('parity', $object);
 	}
 }
+
+/**
+ * Says that the doubles this Pest file's shared setup makes are mocks only
+ * some of its tests set expectations on. PHPUnit 13 raises a notice for a
+ * mock a test expects nothing of, and a notice fails the run.
+ *
+ * A double no test in the file sets an expectation on should be a stub
+ * (createStub), and needs none of this. This is for a beforeEach or a
+ * harness whose mocks serve tests that do and tests that do not.
+ *
+ * A class-style test says the same with the attribute on its class. Pest has
+ * no call for an attribute of its own, so this adds it to the class Pest
+ * generates for the file. Call it as the file's last statement: that class
+ * is described only once the file's first test has been read.
+ */
+function allowMocksWithoutExpectations(): void
+{
+	$file = TestSuite::getInstance()->tests->get(Backtrace::testFile());
+	if (!$file instanceof TestCaseFactory) {
+		throw new LogicException('allowMocksWithoutExpectations() goes after the tests of the file it is for.');
+	}
+
+	$file->attributes[] = new PestAttribute(AllowMockObjectsWithoutExpectations::class, []);
+}
+

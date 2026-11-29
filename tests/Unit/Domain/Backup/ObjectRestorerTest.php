@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Backup;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -32,6 +33,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  * real — the point of these tests is that a .json and a .md snapshot both
  * reach the updater as the same decoded shape.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class ObjectRestorerTest extends TestCase
 {
 	private ObjectRestorer $restorer;

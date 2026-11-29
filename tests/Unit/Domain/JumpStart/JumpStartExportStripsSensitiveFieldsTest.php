@@ -143,7 +143,7 @@ final class JumpStartExportStripsSensitiveFieldsTest extends TestCase
 			// password field absent — object may not have been set yet
 		]);
 
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('fetchObject')->willReturn($objectData);
 
 		$schema             = new SchemaData();
@@ -153,7 +153,7 @@ final class JumpStartExportStripsSensitiveFieldsTest extends TestCase
 			'name'     => ['field' => 'text'],
 		];
 
-		$schemaFetcher = $this->createMock(SchemaFetcher::class);
+		$schemaFetcher = $this->createStub(SchemaFetcher::class);
 		$schemaFetcher->method('fetchSchema')->willReturn($schema);
 
 		$exporter = $this->makeExporter($schemaFetcher, $objectFetcher, $collectionLister, $indexReader);

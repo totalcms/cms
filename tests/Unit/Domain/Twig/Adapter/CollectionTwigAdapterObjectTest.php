@@ -62,7 +62,7 @@ final class CollectionTwigAdapterObjectTest extends TestCase
 
 	public function testFetchExceptionReturnsEmptyArray(): void
 	{
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('fetchObject')
 			->willThrowException(new \RuntimeException('Unable to fetch object'));
 
@@ -71,7 +71,7 @@ final class CollectionTwigAdapterObjectTest extends TestCase
 
 	public function testObjectOmitsPasswordProperties(): void
 	{
-		$objectFetcher = $this->createMock(ObjectFetcher::class);
+		$objectFetcher = $this->createStub(ObjectFetcher::class);
 		$objectFetcher->method('fetchObject')->willReturn(new ObjectData('admin', [
 			'name'     => new StringData('Admin'),
 			'password' => new PasswordData('secret-pass'),

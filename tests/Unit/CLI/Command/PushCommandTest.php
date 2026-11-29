@@ -100,7 +100,7 @@ it('reports nothing to push when empty', function (): void {
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('push')->willReturn(OperationResult::success(
 		'Nothing to push — no matching schemas or templates found.',
 		['schemas' => 0, 'templates' => 0],
@@ -126,7 +126,7 @@ it('passes schema filter to exporter on dry-run', function (): void {
 	// syncableTemplateFilter must pass through (narrowing-only in production;
 	// the auto-stub would return null and widen [] back to "all"), and the
 	// remote fetch throwing keeps the dry-run on the plain manifest path.
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -152,7 +152,7 @@ it('passes template filter to exporter on dry-run', function (): void {
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
 	// See the schema-filter test above for why syncService is stubbed.
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -181,7 +181,7 @@ it('maps feature flags onto the collections filter', function (): void {
 	// (e.g. "passes schema filter to exporter on dry-run") — re-stubbing
 	// jumpStartExporter() on $this->totalcms a second time would just add a
 	// second matcher behind the one from beforeEach, which always wins.
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -214,7 +214,7 @@ it('narrows a feature flag to specific object ids', function (): void {
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -247,7 +247,7 @@ it('sends --collections to the collection SETTINGS filter', function (): void {
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -286,7 +286,7 @@ it('parses a bare --objects collection as all objects', function (): void {
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -313,7 +313,7 @@ it('parses collection:id,id into an object id filter', function (): void {
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -340,7 +340,7 @@ it('accepts --objects more than once', function (): void {
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -391,7 +391,7 @@ it('widens a bare mention over a previous id list for the same collection', func
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -418,7 +418,7 @@ it('keeps a bare mention recorded first from being narrowed by a later id list',
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -449,7 +449,7 @@ it('merges id lists for the same collection across repeats', function (): void {
 	$totalcms         = $this->createStub(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $this->tmpDir, 'sync' => ['url' => 'https://production.example.com', 'key' => 'test-key']]);
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willThrowException(new \RuntimeException('unreachable in test'));
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -663,7 +663,7 @@ it('lets --overwrite through in a non-interactive run with --dry-run', function 
 	$syncService->expects($this->never())->method('push');
 	$totalcms->method('syncService')->willReturn($syncService);
 
-	$exporter = $this->createMock(JumpStartExporter::class);
+	$exporter = $this->createStub(JumpStartExporter::class);
 	$exporter->method('setMetadata');
 	$exporter->method('exportSyncData')->willReturn($this->jumpstart);
 	$totalcms->method('jumpStartExporter')->willReturn($exporter);
@@ -685,7 +685,7 @@ it('shows the seed manifest in dry-run output when the diff succeeds', function 
 
 	$emptyDiff = ['schemas' => [], 'templates' => [], 'objects' => [], 'collections' => []];
 
-	$syncService = $this->createMock(SyncService::class);
+	$syncService = $this->createStub(SyncService::class);
 	$syncService->method('syncableTemplateFilter')->willReturnArgument(0);
 	$syncService->method('diff')->willReturn($emptyDiff);
 	$totalcms->method('syncService')->willReturn($syncService);
@@ -715,3 +715,5 @@ it('shows the seed manifest in dry-run output when the diff succeeds', function 
 	expect($output)->not->toContain('Nothing matches');
 	expect($tester->getStatusCode())->toBe(0);
 });
+
+allowMocksWithoutExpectations();

@@ -13,7 +13,7 @@ final class QueueViewUpdatesTest extends TestCase
 {
 	public function testEnqueuesInOrderAfterClearingExisting(): void
 	{
-		$repo = $this->createMock(JobRepository::class);
+		$repo = $this->createStub(JobRepository::class);
 
 		$deleted = [];
 		$repo->method('deletePendingJob')->willReturnCallback(

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Middleware\Cache;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +12,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Middleware\Cache\VersionCheckMiddleware;
 
+#[AllowMockObjectsWithoutExpectations]
 final class VersionCheckMiddlewareTest extends TestCase
 {
 	private VersionCheckMiddleware $middleware;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Builder\PageMiddleware;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Service\AccessManager;
@@ -14,6 +15,7 @@ use TotalCMS\Domain\Builder\PageMiddleware\PageAuthMiddleware;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Support\Config;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PageAuthMiddlewareTest extends TestCase
 {
 	private AccessManager&MockObject $accessManager;

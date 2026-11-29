@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Mcp\Prompt\Service;
 use Mcp\Server\Builder;
 use Mcp\Server\Exception\PromptGetException;
 use Mcp\Server\Server;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Mcp\Auth\Data\McpPersona;
 use TotalCMS\Domain\Mcp\Prompt\Data\PromptArgData;
@@ -15,6 +16,7 @@ use TotalCMS\Domain\Mcp\Prompt\Service\PromptRegistrar;
 use TotalCMS\Domain\Mcp\Prompt\Service\PromptRenderer;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PromptRegistrarTest extends TestCase
 {
 	private PromptRenderer $renderer;

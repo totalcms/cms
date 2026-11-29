@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Seo;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Data\RouteMatch;
 use TotalCMS\Domain\Builder\Service\PageRouter;
@@ -22,6 +23,7 @@ use TotalCMS\Support\Config;
  * collection but no record yet, and it has to hand SeoSettings absolute image
  * URLs rather than the raw image objects the record stores.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class SeoSettingsLoaderTest extends TestCase
 {
 	/**

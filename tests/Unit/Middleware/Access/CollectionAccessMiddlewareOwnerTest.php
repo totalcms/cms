@@ -870,3 +870,5 @@ describe('CollectionAccessMiddleware owner scoping', function (): void {
 		});
 	});
 });
+
+allowMocksWithoutExpectations();

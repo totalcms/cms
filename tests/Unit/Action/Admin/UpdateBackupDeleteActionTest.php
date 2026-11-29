@@ -18,7 +18,7 @@ final class UpdateBackupDeleteActionTest extends TestCase
 		$applier = $this->createMock(UpdateApplier::class);
 		$applier->expects($this->once())->method('discardRetainedBackup');
 
-		$response = $this->createMock(ResponseInterface::class);
+		$response = $this->createStub(ResponseInterface::class);
 		$renderer = $this->createMock(JsonRenderer::class);
 		$renderer->expects($this->once())
 			->method('json')
@@ -31,7 +31,7 @@ final class UpdateBackupDeleteActionTest extends TestCase
 
 	public function testReportsAFailureAsA500RatherThanThrowing(): void
 	{
-		$applier = $this->createMock(UpdateApplier::class);
+		$applier = $this->createStub(UpdateApplier::class);
 		$applier->method('discardRetainedBackup')->willThrowException(new \RuntimeException('disk on fire'));
 
 		$response = $this->createMock(ResponseInterface::class);

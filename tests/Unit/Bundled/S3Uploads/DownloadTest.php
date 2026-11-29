@@ -435,3 +435,5 @@ describe('DownloadRedirectAction', function (): void {
 			->and(fn () => $request($kit, 'files'))->toThrow(HttpNotFoundException::class);
 	});
 });
+
+allowMocksWithoutExpectations();

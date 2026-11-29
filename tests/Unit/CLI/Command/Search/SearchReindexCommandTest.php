@@ -89,7 +89,7 @@ it('exits 1 with error when active provider is not registered', function (): voi
 	// Empty registry — 'algolia' is not in it
 	$registry = new SearchProviderRegistry();
 
-	$container = $this->createMock(Container::class);
+	$container = $this->createStub(Container::class);
 	$container->method('get')->willReturnCallback(
 		fn (string $class): mixed => match ($class) {
 			Config::class                 => $config,
@@ -121,7 +121,7 @@ it('exits 1 with error when no collection and no --all given', function (): void
 	$registry = new SearchProviderRegistry();
 	$registry->register($provider);
 
-	$container = $this->createMock(Container::class);
+	$container = $this->createStub(Container::class);
 	$container->method('get')->willReturnCallback(
 		fn (string $class): mixed => match ($class) {
 			Config::class                 => $config,
@@ -171,7 +171,7 @@ it('queues one ReindexJob per object for a single collection argument', function
 			return new JobData();
 		});
 
-	$container = $this->createMock(Container::class);
+	$container = $this->createStub(Container::class);
 	$container->method('get')->willReturnCallback(
 		fn (string $class): mixed => match ($class) {
 			Config::class                 => $config,
@@ -223,7 +223,7 @@ it('queues jobs for every collection when --all is passed', function (): void {
 	$collectionRepo = $this->createStub(CollectionRepository::class);
 	$collectionRepo->method('listAllCollections')->willReturn([$cd1, $cd2]);
 
-	$reader = $this->createMock(IndexReader::class);
+	$reader = $this->createStub(IndexReader::class);
 	$reader->method('fetchIndex')->willReturnCallback(
 		fn (string $id): IndexData => match ($id) {
 			'blog'      => makeIndexData([['id' => 'b1'], ['id' => 'b2']]),
@@ -241,7 +241,7 @@ it('queues jobs for every collection when --all is passed', function (): void {
 			return new JobData();
 		});
 
-	$container = $this->createMock(Container::class);
+	$container = $this->createStub(Container::class);
 	$container->method('get')->willReturnCallback(
 		fn (string $class): mixed => match ($class) {
 			Config::class                 => $config,

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\DataView\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -12,6 +13,7 @@ use TotalCMS\Domain\DataView\Service\DataViewQueryService;
 use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\Domain\Query\Service\QueryPipeline;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DataViewQueryServiceTest extends TestCase
 {
 	private Stub&DataViewFetcher $fetcher;

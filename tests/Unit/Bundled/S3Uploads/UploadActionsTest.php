@@ -106,3 +106,5 @@ describe('S3 Uploads upload routes', function (): void {
 		expect(s3Json($response)['error'])->toBe('The bucket refused the request (SlowDown).');
 	});
 });
+
+allowMocksWithoutExpectations();

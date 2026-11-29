@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Twig\Adapter;
 
 use League\Flysystem\FilesystemOperator;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Activity\Data\ActivityFilter;
 use TotalCMS\Domain\Activity\Repository\ActivityRepository;
@@ -38,6 +39,7 @@ use TotalCMS\Support\Config;
  * AutomationRunReader and ExtensionStateRepository are declared `final`, so we
  * use hand-rolled stubs rather than createMock().
  */
+#[AllowMockObjectsWithoutExpectations]
 final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 {
 	// -------------------------------------------------------------------------
@@ -483,7 +485,7 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 
 	public function testUnregisteredTrialEmitsInfoAlert(): void
 	{
-		$mock = $this->createMock(LicenseStatus::class);
+		$mock = $this->createStub(LicenseStatus::class);
 		$mock->method('getSidebarStatus')->willReturn(new LicenseStatusData(showIcon: false));
 		$mock->method('isUnregisteredTrial')->willReturn(true);
 
@@ -497,7 +499,7 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 
 	public function testRegisteredTrialEmitsNoUnregisteredTrialAlert(): void
 	{
-		$mock = $this->createMock(LicenseStatus::class);
+		$mock = $this->createStub(LicenseStatus::class);
 		$mock->method('getSidebarStatus')->willReturn(new LicenseStatusData(showIcon: false));
 		$mock->method('isUnregisteredTrial')->willReturn(false);
 

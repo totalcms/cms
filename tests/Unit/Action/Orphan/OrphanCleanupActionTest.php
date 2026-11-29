@@ -6,6 +6,7 @@ namespace Tests\Unit\Action\Orphan;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Orphan\OrphanCleanupAction;
@@ -21,6 +22,7 @@ use TotalCMS\Support\OperationResult;
  * pinning is not the happy path but which branch a given body selects — a body
  * that selects the wrong branch deletes the wrong things.
  */
+#[AllowMockObjectsWithoutExpectations]
 final class OrphanCleanupActionTest extends TestCase
 {
 	private OrphanScanner $scanner;

@@ -120,7 +120,7 @@ describe('FileSaveAction URL Download', function (): void {
 	});
 
 	test('throws exception on HTTP error status', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')
 			->willReturn(new HttpResponse(404, 'Not Found'));
 
@@ -128,7 +128,7 @@ describe('FileSaveAction URL Download', function (): void {
 	})->throws(RuntimeException::class, 'HTTP error when downloading file: 404');
 
 	test('throws exception when connection fails', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')
 			->willThrowException(new RuntimeException('Connection timed out'));
 
@@ -136,7 +136,7 @@ describe('FileSaveAction URL Download', function (): void {
 	})->throws(RuntimeException::class, 'Failed to download file from URL');
 
 	test('throws size exceeded exception when download exceeds max size', function (): void {
-		$httpClient = test()->createMock(HttpClientInterface::class);
+		$httpClient = test()->createStub(HttpClientInterface::class);
 		$httpClient->method('request')
 			->willReturn(new HttpResponse(200, str_repeat('x', 1024 * 1024 + 1)));
 

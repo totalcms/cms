@@ -32,7 +32,7 @@ describe('update:rollback', function (): void {
 	it('outputs JSON on success', function (): void {
 		$totalcms = $this->createStub(TotalCMS::class);
 
-		$applier = $this->createMock(UpdateApplier::class);
+		$applier = $this->createStub(UpdateApplier::class);
 		$totalcms->method('updateApplier')->willReturn($applier);
 
 		$app     = new Application();
@@ -50,7 +50,7 @@ describe('update:rollback', function (): void {
 	it('handles rollback failure', function (): void {
 		$totalcms = $this->createStub(TotalCMS::class);
 
-		$applier = $this->createMock(UpdateApplier::class);
+		$applier = $this->createStub(UpdateApplier::class);
 		$applier->method('rollback')->willThrowException(new \RuntimeException('No backup found'));
 		$totalcms->method('updateApplier')->willReturn($applier);
 

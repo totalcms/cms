@@ -68,7 +68,7 @@ describe('ExtensionInstallAction', function (): void {
 	});
 
 	test('an update redirects to the extensions page', function (): void {
-		$installer = test()->createMock(ExtensionInstaller::class);
+		$installer = test()->createStub(ExtensionInstaller::class);
 		$installer->method('install')->willReturn(fakeResult(true));
 
 		$out = installInvoke(installActionWith($installer), uploadedZip());
@@ -126,7 +126,7 @@ describe('ExtensionInstallAction', function (): void {
 	});
 
 	test('a bad zip is a 400 with a code', function (): void {
-		$installer = test()->createMock(ExtensionInstaller::class);
+		$installer = test()->createStub(ExtensionInstaller::class);
 		$installer->method('install')->willThrowException(InstallException::invalidArchive('The uploaded file is not a zip archive, or it is damaged.'));
 
 		$out = installInvoke(installActionWith($installer), uploadedZip('not a zip'));
@@ -137,7 +137,7 @@ describe('ExtensionInstallAction', function (): void {
 	});
 
 	test('the temporary upload is deleted afterwards, success or failure', function (): void {
-		$installer = test()->createMock(ExtensionInstaller::class);
+		$installer = test()->createStub(ExtensionInstaller::class);
 		$installer->method('install')->willThrowException(InstallException::invalidArchive('bad'));
 		$action = installActionWith($installer);
 

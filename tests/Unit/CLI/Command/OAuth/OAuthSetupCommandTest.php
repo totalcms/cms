@@ -57,7 +57,7 @@ it('exits with code 1 when edition allows but key paths are not configured', fun
 
 	$config = makeConfigWithOAuth([]);   // No signingKeyPath or publicKeyPath
 
-	$container = $this->createMock(Container::class);
+	$container = $this->createStub(Container::class);
 	$container->method('get')->willReturnCallback(
 		fn (string $class): mixed => match ($class) {
 			EditionFeatureService::class    => $allowed,

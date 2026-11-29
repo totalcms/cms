@@ -30,7 +30,7 @@ describe('ExtensionRemoveAction', function (): void {
 	});
 
 	test('a refusal is a 400 with the owner message and code', function (): void {
-		$remover = test()->createMock(ExtensionRemover::class);
+		$remover = test()->createStub(ExtensionRemover::class);
 		$remover->method('remove')->willThrowException(InstallException::ownedElsewhere("Extension 'totalcms/podcast' is bundled with Total CMS and cannot be removed."));
 
 		$out = removeInvoke($remover, 'totalcms/podcast');
@@ -41,7 +41,7 @@ describe('ExtensionRemoveAction', function (): void {
 	});
 
 	test('an unknown id is a 404', function (): void {
-		$remover = test()->createMock(ExtensionRemover::class);
+		$remover = test()->createStub(ExtensionRemover::class);
 		$remover->method('remove')->willThrowException(InstallException::notFound("Extension 'acme/none' not found"));
 
 		expect(removeInvoke($remover, 'acme/none')['status'])->toBe(404);
