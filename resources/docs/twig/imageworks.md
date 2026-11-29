@@ -56,8 +56,10 @@ Use with `fit: 'crop-{position}'`:
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `fm` | string | Output format: `jpg`, `png`, `gif`, `webp`, `avif` |
+| `fm` | string | Output format: `jpg`, `png`, `gif`, `webp`, `avif`, `jxl` |
 | `q` | integer | Quality (1-100, default varies by format) |
+
+**JPEG XL** (`jxl`) makes smaller files than WebP and AVIF at the same quality, and Safari shows it. It needs [libvips](#faster-images-with-libvips) with JPEG XL, or Imagick with ImageMagick built for JPEG XL. Many servers have neither, and GD cannot write it. Where the server cannot, `fm=jxl` is refused as an unknown format, and [`cms.render.picture()`](docs/twig/render) leaves it out, so it is safe to list first in `formats` on any server.
 
 ```twig
 {# Convert to WebP at 80% quality #}
@@ -841,6 +843,38 @@ A card or deck image must be named as `parent/child`. Naming only the card or de
 Transformed images are cached automatically on disk. The cache directory is `.cache` within the image storage directory. When the source image changes, cached versions are regenerated on the next request.
 
 To make the cache ahead of time, see [Warming the cache](#warming-the-cache). To clear the ImageWorks cache, use the emergency cache clear endpoint or clear the `.cache` directories from storage.
+
+## Faster images with libvips
+
+On a server that has [libvips](https://www.libvips.org), ImageWorks makes plain images with it: a resize, a crop, a change of format or quality. libvips reads and writes an image in strips and never holds the whole of a large one in memory. For a 6000×4000 photo:
+
+| Made at | Imagick | libvips |
+|---|---|---|
+| 300 px | 55 ms, 158 MB | 35 ms, 63 MB |
+| 1200 px | 315 ms, 343 MB | 53 ms, 102 MB |
+| 3000 px | 382 ms, 488 MB | 95 ms, 184 MB |
+
+A request with a [filter](#photo-filters) or a [watermark](#image-watermarks) is made by Imagick or GD as before, on every server. The pictures match closely and are not identical: libvips resamples and encodes in its own way.
+
+**What the server needs.** Nothing changes until all three are there:
+
+1. The libvips library (`apt install libvips42`, `brew install vips`).
+2. PHP's `ffi` extension.
+3. `ffi.enable=true` in `php.ini`. PHP's default, `preload`, allows FFI on the command line only, so `tcms` would use libvips and the website would not.
+
+`ffi.enable=true` lets PHP code on the server call C libraries directly. On a server you share with code you do not trust, leave it off.
+
+**Is it on?** The Server Checker page lists `vips` with the optional software, and so does `tcms check`. Trust the Server Checker page: it runs under the web server. `tcms check` runs on the command line, where FFI is always allowed.
+
+**Installed with Composer?** The zip download includes the libvips driver. A Composer install adds it with `composer require intervention/image-driver-vips`, because Composer refuses that package on a server without `ffi`.
+
+**Turning it off.** In `tcms.php`:
+
+```php
+return ['imageworks' => ['vips' => false]];
+```
+
+Images already cached are kept either way. An image is made by whichever library the server has when it is first asked for.
 
 ## Request limits
 

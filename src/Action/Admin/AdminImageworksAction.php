@@ -8,6 +8,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
+use TotalCMS\Domain\ImageWorks\Service\OutputFormats;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**
@@ -47,6 +48,9 @@ readonly class AdminImageworksAction
 		return $this->twigRenderer->template($response, 'admin/imageworks.twig', [
 			'filters'    => $filters,
 			'filterRows' => $this->rows($filters),
+			// Whether the Format dropdown offers JPEG XL: only where this
+			// server can write it, or picking it would preview an error.
+			'jxl'        => OutputFormats::canWriteJxl(),
 		]);
 	}
 

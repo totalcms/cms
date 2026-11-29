@@ -73,6 +73,17 @@ final class ImagickSupport
 	 * than extension_loaded(), so a non-functional Imagick falls back instead of
 	 * being selected and failing at decode time.
 	 */
+	/**
+	 * This server can write the format ('JXL', 'AVIF'…). For a format most
+	 * installs of ImageMagick are built without, and GD does not write at
+	 * all: asking first is what keeps a page from pointing a browser at a
+	 * file that cannot be made.
+	 */
+	public static function canWrite(string $format): bool
+	{
+		return self::isUsable() && in_array(strtoupper($format), self::formats(), true);
+	}
+
 	public static function isUsable(): bool
 	{
 		$formats = self::formats();

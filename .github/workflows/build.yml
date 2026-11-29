@@ -11,11 +11,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
 
+      # libvips for ImageWorks' optional vips driver. Its tests skip where it is missing.
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: 8.4
-          extensions: mbstring, intl, zip, gd, apcu
+          extensions: mbstring, intl, zip, gd, apcu, ffi
+          # The CLI may use FFI without this; set so the vips tests match a web server that allows it.
+          ini-values: ffi.enable=true
           tools: composer:v2
           coverage: none
 

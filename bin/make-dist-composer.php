@@ -37,6 +37,19 @@ $repositories = array_values(array_filter(
 	)
 ));
 
+// The vips driver needs PHP's FFI extension (through jcupitt/vips), and
+// Composer would refuse to install Total CMS on a server without it. The zip
+// carries the driver in vendor/, where it is used only if the server has FFI
+// and libvips. A Composer install adds it on purpose.
+$require = $source['require'] ?? [];
+$suggest = $source['suggest'] ?? [];
+foreach (['intervention/image-driver-vips' => 'ImageWorks makes resized images with libvips where the server has it (needs ext-ffi and the libvips library)'] as $package => $why) {
+	if (isset($require[$package])) {
+		unset($require[$package]);
+		$suggest[$package] = $why;
+	}
+}
+
 $dist = [
 	'name'         => 'totalcms/cms',
 	'description'  => $source['description'] ?? 'Total CMS',
@@ -44,7 +57,8 @@ $dist = [
 	'license'      => $source['license'] ?? 'proprietary',
 	'keywords'     => $source['keywords'] ?? [],
 	'repositories' => $repositories,
-	'require'      => $source['require'] ?? [],
+	'require'      => $require,
+	'suggest'      => $suggest,
 	'autoload'     => [
 		'psr-4' => $source['autoload']['psr-4'] ?? [],
 	],

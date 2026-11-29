@@ -37,6 +37,7 @@ final readonly class PictureCandidates
 		'gif'  => 'image/gif',
 		'webp' => 'image/webp',
 		'avif' => 'image/avif',
+		'jxl'  => 'image/jxl',
 	];
 
 	/**
@@ -161,6 +162,12 @@ final readonly class PictureCandidates
 		$out = [];
 		foreach ($value as $format) {
 			$format = strtolower((string)$format);
+			// JPEG XL only where this server can write it: a `<source>` for a
+			// file that cannot be made is a broken image in the browsers that
+			// would have picked it.
+			if ($format === 'jxl' && !OutputFormats::canWriteJxl()) {
+				continue;
+			}
 			if (isset(self::MIME[$format]) && !in_array($format, $out, true)) {
 				$out[] = $format;
 			}

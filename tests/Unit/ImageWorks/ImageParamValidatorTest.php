@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Media\Service\ImagickSupport;
+use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\ImageWorks\Exception\InvalidImageParamException;
 use TotalCMS\Domain\ImageWorks\Service\ImageParamValidator;
 
@@ -200,5 +202,29 @@ describe('ImageParamValidator filter params', function (): void {
 
 	it('drops filtv from a URL', function (): void {
 		expect(ImageParamValidator::validate(['filtv' => 'abc']))->toBe([]);
+	});
+});
+
+describe('fm=jxl', function (): void {
+	afterEach(function (): void {
+		ImagickSupport::reset();
+		VipsSupport::reset();
+	});
+
+	it('is accepted on a server that can write JPEG XL', function (array $imagick, ?array $vips): void {
+		pretendImagickWrites($imagick);
+		pretendVipsWrites($vips);
+
+		expect(ImageParamValidator::validate(['fm' => 'jxl']))->toBe(['fm' => 'jxl']);
+	})->with([
+		'through Imagick' => [['JPEG', 'PNG', 'JXL'], null],
+		'through libvips' => [['JPEG', 'PNG'], ['jxl']],
+	]);
+
+	it('is refused on a server that cannot, like any format it cannot make', function (): void {
+		pretendImagickWrites(['JPEG', 'PNG']);
+		pretendVipsWrites(null);
+
+		expect(fn () => ImageParamValidator::validate(['fm' => 'jxl']))->toThrow(InvalidImageParamException::class, 'fm');
 	});
 });

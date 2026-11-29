@@ -57,7 +57,7 @@ final class ImageParamValidator
 	];
 
 	private const ENUMS = [
-		'fm'   => ['avif', 'gif', 'jpg', 'jpeg', 'pjpg', 'png', 'webp', 'tiff', 'heic'],
+		'fm'   => ['avif', 'gif', 'jpg', 'jpeg', 'pjpg', 'png', 'webp', 'tiff', 'heic', 'jxl'],
 		'flip' => ['v', 'h', 'both'],
 		'or'   => ['auto', '0', '90', '180', '270'],
 		// A markimage layer cut to a circle (a profile photo)
@@ -258,12 +258,7 @@ final class ImageParamValidator
 		}
 
 		if (isset(self::ENUMS[$key])) {
-			$value = strtolower($value);
-			if (!in_array($value, self::ENUMS[$key], true)) {
-				throw InvalidImageParamException::forKey($key);
-			}
-
-			return $value;
+			return self::oneOf($key, $value);
 		}
 
 		if ($key === 'marktext') {
@@ -276,6 +271,23 @@ final class ImageParamValidator
 
 		$isFile = in_array($key, ['mark', 'marktextfont', 'markimage'], true);
 		if (preg_match(self::PATTERNS[$key], $value) !== 1 || ($isFile && str_contains($value, '..'))) {
+			throw InvalidImageParamException::forKey($key);
+		}
+
+		return $value;
+	}
+
+	/** One of the values the parameter takes, lower-cased. */
+	private static function oneOf(string $key, string $value): string
+	{
+		$value = strtolower($value);
+		if (!in_array($value, self::ENUMS[$key], true)) {
+			throw InvalidImageParamException::forKey($key);
+		}
+		// JPEG XL is written only where ImageMagick or libvips has it (see
+		// OutputFormats). Elsewhere it is a format this server does not
+		// have, refused here and not as a failed render.
+		if ($key === 'fm' && $value === 'jxl' && !OutputFormats::canWriteJxl()) {
 			throw InvalidImageParamException::forKey($key);
 		}
 

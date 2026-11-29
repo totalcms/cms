@@ -37,6 +37,7 @@ final class MediaMimeGuesser
 			'gif'          => 'image/gif',
 			'webp'         => 'image/webp',
 			'avif'         => 'image/avif',
+			'jxl'          => 'image/jxl',
 			'svg'          => 'image/svg+xml',
 			'pdf'          => 'application/pdf',
 			'epub'         => 'application/epub+zip',

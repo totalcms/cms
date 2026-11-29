@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Media\Service\ImagickSupport;
+use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\ImageWorks\Service\PictureCandidates;
 use TotalCMS\Support\Config;
 
@@ -50,5 +52,35 @@ test('settings merge options over imageworks.picture over defaults', function ()
 		'widths'  => [300, 600],
 		'formats' => ['webp'],
 		'sizes'   => '10vw',
+	]);
+});
+
+describe('JPEG XL in picture()', function (): void {
+	afterEach(function (): void {
+		ImagickSupport::reset();
+		VipsSupport::reset();
+	});
+
+	test('is offered when the server can write it', function (array $imagick, ?array $vips): void {
+		pretendImagickWrites($imagick);
+		pretendVipsWrites($vips);
+
+		expect(PictureCandidates::formats(['jxl', 'avif', 'webp'], ['name' => 'a.jpg']))->toBe(['jxl', 'avif', 'webp', 'jpg'])
+			->and(PictureCandidates::MIME['jxl'])->toBe('image/jxl');
+	})->with([
+		'through Imagick'                   => [['JPEG', 'PNG', 'JXL'], null],
+		'through libvips, Imagick without'  => [['JPEG', 'PNG'], ['jxl']],
+		'through libvips, on a GD server'   => [[], ['jxl']],
+	]);
+
+	test('is left out when the server cannot, so no browser is sent to a file that cannot be made', function (array $imagick, ?array $vips): void {
+		pretendImagickWrites($imagick);
+		pretendVipsWrites($vips);
+
+		expect(PictureCandidates::formats(['jxl', 'avif', 'webp'], ['name' => 'a.jpg']))->toBe(['avif', 'webp', 'jpg']);
+	})->with([
+		'Imagick without the coder'       => [['JPEG', 'PNG', 'WEBP'], null],
+		'no usable Imagick (GD)'          => [[], null],
+		'a libvips built without JPEG XL' => [['JPEG', 'PNG'], ['webp']],
 	]);
 });

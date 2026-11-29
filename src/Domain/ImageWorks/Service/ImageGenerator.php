@@ -168,13 +168,17 @@ class ImageGenerator
 		$settings = $params['marksettings'] ?? [];
 		$marks    = $this->watermarkFactory->prepare(MarkLayers::withSettings($params, is_array($settings) ? $settings : []), $imageData->palette);
 
+		$glideParams = ImageRenderParams::withoutWatermarks($params);
+
 		$glide = $this->glideFactory->create(
 			source    : $location->path(),
 			imageData : $imageData,
 			marks     : $marks === [] ? null : $this->watermarkFactory->manipulator(),
+			// No watermark and no filter: nothing in the request is drawn by
+			// code that needs GD's or Imagick's own image.
+			plain     : $marks === [] && !isset($glideParams['filt']),
 		);
 
-		$glideParams = ImageRenderParams::withoutWatermarks($params);
 		if ($marks !== []) {
 			$glideParams['marks'] = $marks;
 		}

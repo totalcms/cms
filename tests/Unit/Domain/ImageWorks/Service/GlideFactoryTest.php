@@ -10,7 +10,7 @@ describe('GlideFactory', function (): void {
 	test('GlideFactory → has correct constant values', function (): void {
 		expect(GlideFactory::CACHEDIR)->toBe('.cache');
 		expect(GlideFactory::PALETTE)->toBe('palette');
-		expect(GlideFactory::IMG_TYPES)->toBe(['jpg', 'jpeg', 'pjpg', 'png', 'gif', 'webp', 'avif']);
+		expect(GlideFactory::IMG_TYPES)->toBe(['jpg', 'jpeg', 'pjpg', 'png', 'gif', 'webp', 'avif', 'jxl']);
 	});
 
 	test('GlideFactory → IMG_TYPES contains expected image formats', function (): void {
@@ -23,7 +23,8 @@ describe('GlideFactory', function (): void {
 		expect($imgTypes)->toContain('gif');
 		expect($imgTypes)->toContain('webp');
 		expect($imgTypes)->toContain('avif');
-		expect(count($imgTypes))->toBe(7);
+		expect($imgTypes)->toContain('jxl');
+		expect(count($imgTypes))->toBe(8);
 	});
 
 	// -------------------------

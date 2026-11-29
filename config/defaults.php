@@ -343,6 +343,13 @@ $settings['imageworks'] = [
 	// casual drag-to-desktop and right-click-save. Set false to drop both
 	// site-wide, or pass `protect: false` / `protect: true` per call.
 	'protect'             => true,
+	// Make plain images (a resize, a crop, a change of format) with libvips
+	// where the server has it: several times faster than Imagick and far
+	// lighter on memory. It needs PHP's FFI extension switched on for web
+	// requests (ffi.enable=true) and the libvips library; without either,
+	// nothing changes. Requests with a filter or a watermark always go to
+	// Imagick or GD. Set false to keep every request there.
+	'vips'                => true,
 	'watermarksGallery'   => 'watermarks',
 	'watermarkFontsDepot' => 'watermark-fonts',
 	// Round w and h in public /imageworks/ URLs up to the next multiple of

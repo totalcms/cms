@@ -10,6 +10,7 @@ use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Domain\Mcp\Service\McpConnectionChecker;
 use TotalCMS\Domain\Media\Service\HeicConverter;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
+use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\Security\Request\ClientIpResolver;
 use TotalCMS\Domain\Security\Request\CloudflareIpRanges;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
@@ -40,6 +41,7 @@ class ServerChecker
 	private const OPTIONAL_SOFTWARE = [
 		'intl',
 		'imagick',
+		'vips',
 		'opcache',
 		'apcu',
 		'redis',
@@ -272,6 +274,11 @@ class ServerChecker
 			'Recommended for sites with heavy image processing, advanced image effects, or PDF generation needs',
 			'High impact for image operations, no impact if not used',
 		],
+		'vips' => [
+			'libvips, reached through PHP\'s FFI extension: makes resized images several times faster than Imagick with far less memory',
+			'Recommended for sites with many or large photos. Needs the libvips library and ffi.enable=true in php.ini',
+			'High impact for image resizing; filters and watermarks still use Imagick or GD',
+		],
 		'opcache' => [
 			'PHP bytecode cache that dramatically improves performance',
 			'Recommended for all production sites - provides 2-5x performance improvement with no downsides',
@@ -323,6 +330,9 @@ class ServerChecker
 			// "Installed / High impact for image operations" while the site
 			// could not render a single JPEG. Report what it can actually do.
 			'imagick'   => ImagickSupport::isUsable(),
+			// FFI loaded is not libvips usable: it must be allowed for web
+			// requests, and the library must be there.
+			'vips'      => VipsSupport::isUsable(),
 			'apcu'      => extension_loaded('apcu') && function_exists('apcu_store') && function_exists('apcu_fetch'),
 			'redis'     => extension_loaded('redis') && class_exists('Redis'),
 			'memcached' => extension_loaded('memcached') && class_exists('Memcached'),

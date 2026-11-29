@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Admin;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,8 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Extension\Service\GuardedImageFilter;
 use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
 use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
+use TotalCMS\Domain\Media\Service\ImagickSupport;
+use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
@@ -147,6 +150,38 @@ final class AdminImageworksActionTest extends TestCase
 		$result = ($this->action)($this->request, $this->response);
 
 		$this->assertSame($expectedResponse, $result);
+	}
+
+	/**
+	 * The Format dropdown offers JPEG XL only where the server can write it:
+	 * picked elsewhere, the preview would be an error.
+	 */
+	#[DataProvider('jxlSupport')]
+	public function testSaysWhetherJpegXlCanBeOffered(?array $vips, bool $offered): void
+	{
+		pretendImagickWrites(['JPEG', 'PNG']);
+		pretendVipsWrites($vips);
+
+		$this->renderer->expects($this->once())
+			->method('template')
+			->with($this->response, 'admin/imageworks.twig', $this->callback(static fn (array $data): bool => ($data['jxl'] ?? null) === $offered))
+			->willReturn($this->createStub(ResponseInterface::class));
+
+		try {
+			($this->action)($this->request, $this->response);
+		} finally {
+			ImagickSupport::reset();
+			VipsSupport::reset();
+		}
+	}
+
+	/** @return array<string,array{?list<string>,bool}> */
+	public static function jxlSupport(): array
+	{
+		return [
+			'a server with libvips that writes it' => [['jxl'], true],
+			'a server with neither'                => [null, false],
+		];
 	}
 
 	public function testAThrowingExtensionLabelDoesNotBreakThePage(): void

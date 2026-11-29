@@ -119,6 +119,6 @@ final readonly class LazySessionStartMiddleware implements MiddlewareInterface
 			|| str_starts_with($path, '/commerce/download/')
 			|| str_starts_with($path, '/api/assets/')
 			|| preg_match('#^/api/ext/[^/]+/[^/]+/assets/#', $path) === 1
-			|| (preg_match('#\.(svg|png|jpe?g|gif|webp|avif|ico)$#i', $path) === 1 && preg_match('#^/(admin|api|download|stream)/#', $path) !== 1);
+			|| (preg_match('#\.(svg|png|jpe?g|gif|webp|avif|jxl|ico)$#i', $path) === 1 && preg_match('#^/(admin|api|download|stream)/#', $path) !== 1);
 	}
 }

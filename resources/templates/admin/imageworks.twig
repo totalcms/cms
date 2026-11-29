@@ -217,13 +217,13 @@
 					<section>
 						{{ _self.input("q", "number", t('imageworks.quality'), "icon-quality", help.q, values.q, { min:0, max:100 }) }}
 						{{ _self.select("fm", t('imageworks.format'), "icon-imageformat", help.fm, values.fm, [
-							{ value: "jpg", label: "JPG" },
-							{ value: "pjpg", label: "Progressive JPG" },
+							{ value: "jpg", label: "JPEG" },
+							{ value: "pjpg", label: "Progressive JPEG" },
 							{ value: "png", label: "PNG" },
 							{ value: "gif", label: "GIF" },
 							{ value: "webp", label: "WebP" },
 							{ value: "avif", label: "AVIF" },
-						]) }}
+						]|merge(jxl|default(false) ? [{ value: "jxl", label: "JPEG XL" }] : [])) }}
 						{{ _self.input("fit", "text", t('imageworks.fit_crop'), "icon-crop", help.fit, values.fit, {list : "fit-options"}) }}
 						<button type="button" class='open-fit-docs'>{{ t('imageworks.fit_docs') }}</button>
 					</section>

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Intervention\Image\Drivers\Vips\Driver as VipsDriver;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\DriverInterface;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Log\NullLogger;
@@ -11,6 +14,7 @@ use TotalCMS\Domain\ImageWorks\Service\ImageRenderParams;
 use TotalCMS\Domain\ImageWorks\Service\ImageResponder;
 use TotalCMS\Domain\ImageWorks\Service\ImageSourceResolver;
 use TotalCMS\Domain\ImageWorks\Service\WatermarkFactory;
+use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\Property\Data\ImageData;
 use TotalCMS\Domain\Property\Service\PropertyFetcher;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;
@@ -336,6 +340,122 @@ describe('ImageWorks rotation', function (): void {
 		$out = imageTransformRun($this->root, ['w' => 200, 'or' => 0], 'exif-6-or-0');
 
 		expect($out['width'])->toBe(200);
+	});
+});
+
+/*
+ * libvips, for the requests it is given: a resize, a crop, a change of
+ * format. These run only where libvips is installed and FFI may load it;
+ * elsewhere they are skipped, and the server makes every image with Imagick
+ * or GD as before.
+ */
+describe('ImageWorks with libvips', function (): void {
+	beforeEach(function (): void {
+		if (!VipsSupport::isUsable()) {
+			$this->markTestSkipped('libvips is not usable here');
+		}
+	});
+
+	/** The Glide server the factory builds for a request that is plain, or is not. */
+	$driverFor = function (bool $plain, array $imageworks = ['vips' => true]): DriverInterface {
+		$config             = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->imageworks = $imageworks + ['presets' => [], 'defaults' => []];
+		$loggerFactory      = test()->createStub(LoggerFactory::class);
+		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
+		$storage = new StorageFilesystemAdapter(new Filesystem(new LocalFilesystemAdapter($this->root)));
+		$glide   = (new GlideFactory($storage, $config, imageFilterRegistry($config), $loggerFactory))
+			->create(source: 'blog/post-1/image', imageData: new ImageData(['name' => 'photo.jpg']), plain: $plain);
+		$manager = $glide->getApi()->getImageManager();
+
+		return $manager instanceof ImageManager ? $manager->driver : throw new LogicException('no driver');
+	};
+
+	it('makes a plain request with libvips, and leaves the rest to Imagick or GD', function () use ($driverFor): void {
+		expect($driverFor->call($this, true))->toBeInstanceOf(VipsDriver::class)
+			// A filter or a watermark is drawn on GD's or Imagick's own image.
+			->and($driverFor->call($this, false))->not->toBeInstanceOf(VipsDriver::class)
+			// Switched off, or a config that does not say: no request goes to it.
+			->and($driverFor->call($this, true, ['vips' => false]))->not->toBeInstanceOf(VipsDriver::class)
+			->and($driverFor->call($this, true, []))->not->toBeInstanceOf(VipsDriver::class);
+	});
+
+	it('resizes, crops and converts as the other drivers do', function (array $params, array $size, string $mime): void {
+		$out = imageTransformRun($this->root, $params, 'vips-' . md5((string)json_encode($params)), ['vips' => true]);
+
+		expect([$out['width'], $out['height']])->toBe($size)
+			->and($out['mime'])->toBe($mime);
+	})->with([
+		'by width'       => [['w' => 400], [400, 224], 'image/jpeg'],
+		'by height'      => [['h' => 300], [536, 300], 'image/jpeg'],
+		'to a square'    => [['w' => 300, 'h' => 300, 'fit' => 'crop'], [300, 300], 'image/jpeg'],
+		'a crop rect'    => [['crop' => '600,400,200,100'], [600, 400], 'image/jpeg'],
+		'never upscaled' => [['w' => 5000, 'fit' => 'max'], [IMAGEWORKS_SOURCE_W, IMAGEWORKS_SOURCE_H], 'image/jpeg'],
+		'to webp'        => [['w' => 400, 'fm' => 'webp'], [400, 224], 'image/webp'],
+		'to png'         => [['w' => 200, 'fm' => 'png'], [200, 112], 'image/png'],
+		'to avif'        => [['w' => 400, 'fm' => 'avif'], [400, 224], 'image/avif'],
+		'at dpr 2'       => [['w' => 300, 'dpr' => 2], [600, 336], 'image/jpeg'],
+	]);
+
+	it('draws the same picture Imagick or GD draws', function (): void {
+		$vips  = imageTransformRun($this->root, ['w' => 400], 'vips-same', ['vips' => true]);
+		$other = imageTransformRun($this->root, ['w' => 400], 'vips-same-other');
+		$a     = imagecreatefromstring((string)file_get_contents($vips['file']));
+		$b     = imagecreatefromstring((string)file_get_contents($other['file']));
+		$sum   = 0;
+		$count = 0;
+		for ($y = 0; $y < 224; $y += 4) {
+			for ($x = 0; $x < 400; $x += 4) {
+				$p = imagecolorat($a, $x, $y);
+				$q = imagecolorat($b, $x, $y);
+				$sum += abs((($p >> 16) & 0xFF) - (($q >> 16) & 0xFF)) + abs((($p >> 8) & 0xFF) - (($q >> 8) & 0xFF)) + abs(($p & 0xFF) - ($q & 0xFF));
+				$count += 3;
+			}
+		}
+
+		// Another resampler and another JPEG writer: close, never identical.
+		expect($sum / $count)->toBeLessThan(6);
+	});
+
+	it('shows a phone photo upright and turns `or` counter-clockwise', function (int $orientation, array $params, array $size, string $red): void {
+		file_put_contents($this->root . '/blog/post-1/image/photo.jpg', jpegWithOrientation($orientation));
+		$out = imageTransformRun($this->root, $params, "vips-exif-{$orientation}-" . ($params['or'] ?? 'auto'), ['vips' => true]);
+
+		expect([$out['width'], $out['height']])->toBe($size)
+			->and(imageTransformRedQuarter($out['file']))->toBe($red);
+	})->with([
+		'EXIF 6'  => [6, ['w' => 200], [200, 300], 'top-right'],
+		'EXIF 3'  => [3, ['w' => 300], [300, 200], 'bottom-right'],
+		'EXIF 8'  => [8, ['w' => 200], [200, 300], 'bottom-left'],
+		'or=90'   => [1, ['w' => 200, 'or' => 90], [200, 300], 'bottom-left'],
+		'or=270'  => [1, ['w' => 200, 'or' => 270], [200, 300], 'top-right'],
+	]);
+
+	it('writes JPEG XL', function (): void {
+		if (!VipsSupport::canWrite('jxl')) {
+			$this->markTestSkipped('this libvips has no JPEG XL');
+		}
+		$body = (string)imageTransformGenerator($this->root, ['vips' => true])->generateImage('blog', 'post-1', 'image', ['w' => 400, 'fm' => 'jxl'])->getBody();
+		$read = ImageManager::usingDriver(VipsDriver::class)->decode($body);
+
+		// A JPEG XL file is a bare codestream (FF 0A) or sits in a box named "JXL ".
+		expect(str_starts_with($body, "\xFF\x0A") || substr($body, 4, 4) === 'JXL ')->toBeTrue()
+			->and([$read->width(), $read->height()])->toBe([400, 224]);
+	});
+
+	it('writes JPEG XL for a filtered image too, which Imagick or GD drew', function (): void {
+		if (!VipsSupport::canWrite('jxl')) {
+			$this->markTestSkipped('this libvips has no JPEG XL');
+		}
+		$generator = imageTransformGenerator($this->root, ['vips' => true]);
+		$plain     = (string)$generator->generateImage('blog', 'post-1', 'image', ['w' => 400, 'fm' => 'jxl'])->getBody();
+		$sepia     = (string)$generator->generateImage('blog', 'post-1', 'image', ['w' => 400, 'fm' => 'jxl', 'filt' => 'sepia'])->getBody();
+		$manager   = ImageManager::usingDriver(VipsDriver::class);
+		// Read back through PNG: PHP's GD does not read JPEG XL.
+		$a         = imagecolorat(imagecreatefromstring(imageAsPng($manager->decode($plain))), 200, 112);
+		$b         = imagecolorat(imagecreatefromstring(imageAsPng($manager->decode($sepia))), 200, 112);
+
+		expect(str_starts_with($sepia, "\xFF\x0A") || substr($sepia, 4, 4) === 'JXL ')->toBeTrue()
+			->and($a)->not->toBe($b);
 	});
 });
 

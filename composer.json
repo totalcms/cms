@@ -53,6 +53,7 @@
     "firebase/php-jwt": "^7.0",
     "guzzlehttp/guzzle": "^8",
     "illuminate/collections": "^13.0",
+    "intervention/image-driver-vips": "^4.2",
     "laminas/laminas-feed": "^2.26.3",
     "league/commonmark": "^2.7",
     "league/csv": "^9.27",

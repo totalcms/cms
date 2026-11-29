@@ -11,6 +11,7 @@ use Slim\Psr7\Stream;
 use TotalCMS\Domain\ImageWorks\Filter\FilterManipulator;
 use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
+use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\Property\Data\ImageData;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
 use TotalCMS\Factory\LogChannel;
@@ -21,7 +22,7 @@ readonly class GlideFactory
 {
 	public const CACHEDIR  = '.cache';
 	public const PALETTE   = 'palette';
-	public const IMG_TYPES = ['jpg', 'jpeg', 'pjpg', 'png', 'gif', 'webp', 'avif'];
+	public const IMG_TYPES = ['jpg', 'jpeg', 'pjpg', 'png', 'gif', 'webp', 'avif', 'jxl'];
 
 	public function __construct(
 		private StorageAdapterInterface $filesystem,
@@ -57,6 +58,7 @@ readonly class GlideFactory
 		?string $watermarkPath = null,
 		?string $cacheDir      = null,
 		?MarkLayersManipulator $marks = null,
+		bool $plain = false,
 	): Server {
 		// Create Glide server
 		$glide = ServerFactory::create([
@@ -66,11 +68,7 @@ readonly class GlideFactory
 			'source_path_prefix'     => $source,
 			'cache_path_prefix'      => sprintf('%s/%s', $source, $cacheDir ?? self::CACHEDIR),
 			'watermarks_path_prefix' => $watermarkPath ?? TextWatermarkFactory::WATERMARK_DIR,
-			// Capability, not presence: an Imagick that loads but has no coders
-			// registered would otherwise be chosen over a working GD, and every
-			// render would fail with Intervention's opaque "Unable to decode
-			// input" behind a 404. See ImagickSupport.
-			'driver'                 => ImagickSupport::isUsable() ? 'imagick' : 'gd',
+			'driver'                 => $this->driver($plain),
 			'defaults'               => is_array($this->config->imageworks['defaults'] ?? []) ? $this->config->imageworks['defaults'] : [],
 			'presets'                => $this->presets($imageData),
 			'response'               => new PsrResponseFactory(new Response(), fn ($stream): Stream => new Stream($stream)),
@@ -90,12 +88,35 @@ readonly class GlideFactory
 			$glide->setApi(new Api(
 				$api->getImageManager(),
 				ManipulatorSwap::apply($api->getManipulators(), $filter, $marks),
-				$api->getEncoder(),
+				new OutputEncoder(),
 				$api->getDecoder(),
 			));
 		}
 
 		return $glide;
+	}
+
+	/**
+	 * The image library's driver for a request.
+	 *
+	 * libvips when the server has it and the request is plain: a resize, a
+	 * crop, a change of format, with no filter and no watermark. Those are
+	 * drawn by code written for GD's and Imagick's own images, so a request
+	 * with either goes to Imagick or GD as before. `imageworks.vips` set
+	 * false keeps every request there.
+	 *
+	 * Between Imagick and GD it is capability, not presence: an Imagick that
+	 * loads but has no coders registered would otherwise be chosen over a
+	 * working GD, and every render would fail with Intervention's opaque
+	 * "Unable to decode input" behind a 404. See ImagickSupport.
+	 */
+	private function driver(bool $plain): string
+	{
+		if ($plain && ($this->config->imageworks['vips'] ?? false) === true && VipsSupport::isUsable()) {
+			return 'vips';
+		}
+
+		return ImagickSupport::isUsable() ? 'imagick' : 'gd';
 	}
 
 	/** @return array<string,array<string,mixed>> */

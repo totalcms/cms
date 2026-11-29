@@ -60,6 +60,7 @@ Not required, but they unlock features or improve performance.
 | `opcache` | PHP bytecode caching — **strongly recommended for production** |
 | `intl` | Internationalization and locale-aware formatting |
 | `imagick` | Higher-quality image processing |
+| `ffi` with libvips | Much faster image resizing with far less memory. See [Faster images with libvips](docs/twig/imageworks#faster-images-with-libvips) |
 | `apcu` | Fastest in-memory cache, ideal for single-server deployments |
 | `redis` | Redis cache backend, for multi-server deployments |
 | `memcached` | Memcached cache backend, also for multi-server deployments |

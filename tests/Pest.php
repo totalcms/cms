@@ -106,6 +106,7 @@ use TotalCMS\Domain\License\Service\EntitlementSource;
 use TotalCMS\Domain\License\Service\LicenseEntitlementSource;
 use TotalCMS\Domain\License\Service\LicenseStatus;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
+use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
@@ -2256,5 +2257,30 @@ function jpegWithOrientation(int $orientation): string
 	$exif = "Exif\x00\x00" . $tiff;
 
 	return "\xFF\xD8\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2);
+}
+
+/**
+ * Makes ImagickSupport answer as if ImageMagick had exactly these coders
+ * ('JPEG', 'PNG', 'JXL'…). Undo it with ImagickSupport::reset() in afterEach.
+ * For what depends on a coder most servers lack.
+ *
+ * @param list<string> $formats
+ */
+function pretendImagickWrites(array $formats): void
+{
+	(new ReflectionProperty(ImagickSupport::class, 'formats'))->setValue(null, $formats);
+}
+
+/**
+ * Makes VipsSupport answer as if the server had libvips (writing these
+ * formats) or did not have it at all. Undo it with VipsSupport::reset() in
+ * afterEach.
+ *
+ * @param list<string>|null $writes null: no libvips here
+ */
+function pretendVipsWrites(?array $writes): void
+{
+	(new ReflectionProperty(VipsSupport::class, 'usable'))->setValue(null, $writes !== null);
+	(new ReflectionProperty(VipsSupport::class, 'writes'))->setValue(null, array_fill_keys($writes ?? [], true) + ['jxl' => false]);
 }
 
