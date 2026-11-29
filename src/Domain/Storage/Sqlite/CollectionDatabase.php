@@ -61,6 +61,9 @@ final class CollectionDatabase
 	/** Marks the rebuild table as this rebuild's own. */
 	private string $rebuildToken = '';
 
+	/** Unix time this rebuild began reading its source; see builtFrom(). */
+	private int $rebuildFrom = 0;
+
 	/**
 	 * @param string $synchronous Connection::SYNC_COPY for a copy of object files, Connection::SYNC_DATA when the table is the data
 	 */
@@ -264,6 +267,17 @@ final class CollectionDatabase
 	}
 
 	/**
+	 * Unix time the last finished rebuild began reading its source, 0 if
+	 * none or if it finished before this was recorded. Everything on disk
+	 * at that moment is in the table, which is how a queued rebuild knows a
+	 * later one already did its work.
+	 */
+	public function builtFrom(): int
+	{
+		return (int)$this->sync->meta($this->connection, 'builtFrom');
+	}
+
+	/**
 	 * Start a rebuild: an empty second table with the current layout. A
 	 * table left by a rebuild that never finished is dropped.
 	 *
@@ -276,9 +290,12 @@ final class CollectionDatabase
 	 * and this rebuild then throws instead of swapping in a table that is
 	 * not its own.
 	 */
-	public function beginRebuild(): void
+	public function beginRebuild(?int $readFrom = null): void
 	{
 		$token = bin2hex(random_bytes(8));
+		// The caller passes the time it started listing the source, when that
+		// was before this call; see builtFrom().
+		$this->rebuildFrom = $readFrom ?? time();
 
 		$this->connection->transaction(function () use ($token): void {
 			$this->connection->exec('DROP TABLE IF EXISTS ' . TableSync::REBUILD_TABLE);
@@ -359,6 +376,7 @@ final class CollectionDatabase
 			$this->sync->setMeta($this->connection, 'version', (string)TableLayout::VERSION);
 			$this->sync->setMeta($this->connection, 'built', '1');
 			$this->sync->setMeta($this->connection, 'builtAt', (string)time());
+			$this->sync->setMeta($this->connection, 'builtFrom', (string)$this->rebuildFrom);
 		});
 
 		$this->rebuild = null;

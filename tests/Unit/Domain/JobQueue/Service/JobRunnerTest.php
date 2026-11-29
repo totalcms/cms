@@ -108,7 +108,7 @@ describe('JobRunner::processNextJobWithDetails lifecycle', function (): void {
 	it('deletes a job that ran cleanly', function (): void {
 		$job = jobRunnerJob(JobData::TYPE_REBUILD);
 		$m   = jobRunnerMocks();
-		$m['indexBuilder']->method('buildIndex')->willReturn(new IndexData([]));
+		$m['indexBuilder']->method('buildIndexQueuedAt')->willReturn(true);
 		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
 		$m['jobRepository']->method('fetchNextJob')->willReturn($job);
 		$m['jobRepository']->expects(test()->once())->method('delete')->with($job);
@@ -122,7 +122,7 @@ describe('JobRunner::processNextJobWithDetails lifecycle', function (): void {
 		// lose the work silently.
 		$job = jobRunnerJob(JobData::TYPE_REBUILD);
 		$m   = jobRunnerMocks();
-		$m['indexBuilder']->method('buildIndex')->willThrowException(new RuntimeException('index blew up'));
+		$m['indexBuilder']->method('buildIndexQueuedAt')->willThrowException(new RuntimeException('index blew up'));
 		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
 		$m['jobRepository']->method('fetchNextJob')->willReturn($job);
 		$m['jobRepository']->expects(test()->once())->method('markFailed')->with($job, 'index blew up');
@@ -136,7 +136,7 @@ describe('JobRunner::processNextJobWithDetails lifecycle', function (): void {
 		// would stop every remaining job behind one bad one.
 		$job = jobRunnerJob(JobData::TYPE_REBUILD);
 		$m   = jobRunnerMocks();
-		$m['indexBuilder']->method('buildIndex')->willThrowException(new RuntimeException('boom'));
+		$m['indexBuilder']->method('buildIndexQueuedAt')->willThrowException(new RuntimeException('boom'));
 		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
 		$m['jobRepository']->method('fetchNextJob')->willReturn($job);
 
@@ -212,7 +212,7 @@ describe('JobRunner::processNextJobWithDetails lifecycle', function (): void {
 	it('does not mark an ordinary failure as deferred', function (): void {
 		$job = jobRunnerJob(JobData::TYPE_REBUILD);
 		$m   = jobRunnerMocks();
-		$m['indexBuilder']->method('buildIndex')->willThrowException(new RuntimeException('boom'));
+		$m['indexBuilder']->method('buildIndexQueuedAt')->willThrowException(new RuntimeException('boom'));
 		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
 		$m['jobRepository']->method('fetchNextJob')->willReturn($job);
 
@@ -240,11 +240,41 @@ describe('JobRunner job dispatch', function (): void {
 		$m   = jobRunnerMocks();
 		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
 		$m['jobRepository']->method('fetchNextJob')->willReturn($job);
+		$m['indexBuilder']->expects(test()->once())->method('buildIndexQueuedAt')
+			->with('blog', 1767225600)->willReturn(true);
+
+		jobRunnerFrom($m)->processNextJobWithDetails();
+	});
+
+	it('reads the queue\'s timestamp as UTC', function (): void {
+		// The queue stores SQLite's CURRENT_TIMESTAMP: no zone, always UTC.
+		// Read in the server's zone it would be hours off, and a rebuild
+		// could skip a build that began before it was queued.
+		$job            = jobRunnerJob(JobData::TYPE_REBUILD);
+		$job->createdAt = '2026-11-29 21:59:06';
+		$m              = jobRunnerMocks();
+		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
+		$m['jobRepository']->method('fetchNextJob')->willReturn($job);
+		$m['indexBuilder']->expects(test()->once())->method('buildIndexQueuedAt')
+			->with('blog', 1795989546)->willReturn(false);
+
+		jobRunnerFrom($m)->processNextJobWithDetails();
+	});
+
+	it('builds without the skip check when the queue time cannot be read', function (string $createdAt): void {
+		// Skipping on a time it cannot read could leave changed files out of
+		// the table, so the job builds as it always did.
+		$job            = jobRunnerJob(JobData::TYPE_REBUILD);
+		$job->createdAt = $createdAt;
+		$m              = jobRunnerMocks();
+		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
+		$m['jobRepository']->method('fetchNextJob')->willReturn($job);
+		$m['indexBuilder']->expects(test()->never())->method('buildIndexQueuedAt');
 		$m['indexBuilder']->expects(test()->once())->method('buildIndex')
 			->with('blog')->willReturn(new IndexData([]));
 
 		jobRunnerFrom($m)->processNextJobWithDetails();
-	});
+	})->with(['', 'not a date']);
 
 	it('routes a search reindex job to the reindex job', function (): void {
 		$job = jobRunnerJob(JobData::TYPE_SEARCH_REINDEX);
@@ -348,7 +378,7 @@ describe('JobRunner::processNextJobWithDetails', function (): void {
 		$m = jobRunnerMocks();
 		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
 		$m['jobRepository']->method('fetchNextJob')->willReturn(jobRunnerJob(JobData::TYPE_REBUILD));
-		$m['indexBuilder']->method('buildIndex')->willReturn(new IndexData([]));
+		$m['indexBuilder']->method('buildIndexQueuedAt')->willReturn(true);
 		$m['jobRepository']->expects(test()->once())->method('delete');
 
 		$result = jobRunnerFrom($m)->processNextJobWithDetails();
@@ -364,7 +394,7 @@ describe('JobRunner::processNextJobWithDetails', function (): void {
 		$m = jobRunnerMocks();
 		$m['jobRepository']->method('hasPendingJobs')->willReturn(true);
 		$m['jobRepository']->method('fetchNextJob')->willReturn(jobRunnerJob(JobData::TYPE_REBUILD));
-		$m['indexBuilder']->method('buildIndex')->willThrowException(new RuntimeException('disk full'));
+		$m['indexBuilder']->method('buildIndexQueuedAt')->willThrowException(new RuntimeException('disk full'));
 		$m['jobRepository']->expects(test()->once())->method('markFailed');
 		$m['jobRepository']->expects(test()->never())->method('delete');
 

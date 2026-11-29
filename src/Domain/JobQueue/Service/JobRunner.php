@@ -2,6 +2,8 @@
 
 namespace TotalCMS\Domain\JobQueue\Service;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
@@ -121,13 +123,39 @@ readonly class JobRunner
 			'job_id'     => $job->id,
 		]);
 
-		$index = $this->indexBuilder->buildIndex($job->collection);
+		$queuedAt = $this->queuedAt($job);
+		if ($queuedAt === null) {
+			$this->indexBuilder->buildIndex($job->collection);
+			$built = true;
+		} else {
+			$built = $this->indexBuilder->buildIndexQueuedAt($job->collection, $queuedAt);
+		}
 
-		$this->logger->info('Rebuild job completed', [
+		// lastIndexedCount(), not the listing buildIndex() returns: above 500
+		// objects that listing is empty, so the log said 0 for every big one.
+		$this->logger->info($built ? 'Rebuild job completed' : 'Rebuild job skipped: the table was built after the job was queued', [
 			'collection'    => $job->collection,
 			'job_id'        => $job->id,
-			'indexed_count' => $index->objects->count(),
+			'indexed_count' => $this->indexBuilder->lastIndexedCount(),
 		]);
+	}
+
+	/**
+	 * When the job was queued, as Unix time. The queue stores SQLite's
+	 * CURRENT_TIMESTAMP, which is UTC. Null when it cannot be read, so the
+	 * job builds rather than wrongly skipping.
+	 */
+	private function queuedAt(JobData $job): ?int
+	{
+		if (trim($job->createdAt) === '') {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable($job->createdAt, new DateTimeZone('UTC'))->getTimestamp();
+		} catch (\Exception) {
+			return null;
+		}
 	}
 
 	private function processUpdateJob(JobData $job): void

@@ -142,6 +142,52 @@ class IndexBuilder
 	}
 
 	/**
+	 * The build a queued job asked for at $queuedAt (Unix time), skipped
+	 * when a build that began reading after that has finished: everything
+	 * the job would read is already in the table.
+	 *
+	 * Without this, a job that waited on the rebuild lock while a request
+	 * built the table built it all over again. After an update to 3.7 that
+	 * was over a minute of CPU for 50k objects on a one-CPU host, right when
+	 * the first visitors arrive. The check is made holding the lock, since
+	 * the build the job waited on is usually the one that makes it
+	 * unnecessary.
+	 *
+	 * @return bool false when nothing was built
+	 */
+	public function buildIndexQueuedAt(string $collection, int $queuedAt): bool
+	{
+		// buildIndex() already copies nothing for these.
+		if (isset($this->building[$collection]) || ($this->storage->holdsData($collection) && $this->storage->isBuilt($collection))) {
+			$this->buildIndex($collection);
+
+			return false;
+		}
+
+		$this->skippedIds = [];
+
+		$built = $this->storage->withRebuildLock($collection, function () use ($collection, $queuedAt): bool {
+			// Strictly later: both times are whole seconds, and a build that
+			// began in the second the job was queued may have read a file
+			// before the change that queued it.
+			if ($this->storage->isBuilt($collection) && $this->storage->database($collection)->builtFrom() > $queuedAt) {
+				return false;
+			}
+			$this->rebuild($collection);
+
+			return true;
+		});
+
+		if ($built) {
+			$this->afterBuild($collection);
+		} else {
+			$this->indexedCount = $this->storage->database($collection)->count();
+		}
+
+		return $built;
+	}
+
+	/**
 	 * Build the table only when it needs it: it is missing, was never built,
 	 * or a property changed kind. The cheap call for "make sure there is an
 	 * index": when several requests find it missing at once, the first
@@ -248,7 +294,8 @@ class IndexBuilder
 		// little early: a save's file keeps the time its temp file was
 		// written, which can be just before a rename that lands after the
 		// build read the old file.
-		$since = time() - self::CHANGE_MARGIN;
+		$readFrom = time();
+		$since    = $readFrom - self::CHANGE_MARGIN;
 
 		// Bypass cache to ensure we get the current filesystem state.
 		// Cached IDs may include deleted objects or miss newly added ones.
@@ -265,7 +312,8 @@ class IndexBuilder
 			'object_count' => count($objectIds),
 		]);
 
-		$database->beginRebuild();
+		// The listing above is where this build's view of the files begins.
+		$database->beginRebuild($readFrom);
 
 		$read = 0;
 		foreach ($objectIds as $id) {

@@ -237,6 +237,53 @@ it('rebuilds on syncLayout when a property changed kind', function (): void {
 	expect($this->index->database('buildthings')->get('a')['tags'])->toBe(['one']);
 });
 
+it('records when a build began reading the files', function (): void {
+	writeBuildThing('a', 'A');
+	$before = time();
+
+	$this->builder->buildIndex('buildthings');
+
+	expect($this->index->database('buildthings')->builtFrom())->toBeGreaterThanOrEqual($before)->toBeLessThanOrEqual(time());
+});
+
+it('skips a queued rebuild when a build that began after it was queued has finished', function (): void {
+	// A job waits on the rebuild lock while a request builds the table;
+	// building it again read every file a second time for nothing.
+	writeBuildThing('a', 'A');
+	$this->builder->buildIndex('buildthings');
+	$queuedAt = $this->index->database('buildthings')->builtFrom() - 1;
+	$reads    = 0;
+
+	$built = hookedIndexBuilder($this->container, function () use (&$reads): void {
+		$reads++;
+	})->buildIndexQueuedAt('buildthings', $queuedAt);
+
+	expect($built)->toBeFalse();
+	expect($reads)->toBe(0);
+});
+
+it('runs a queued rebuild when the last build began in the second it was queued, or earlier', function (int $secondsEarlier): void {
+	// The same second is not proof: that build may have read a file before
+	// the change that queued the job.
+	writeBuildThing('a', 'A');
+	$this->builder->buildIndex('buildthings');
+	$queuedAt = $this->index->database('buildthings')->builtFrom() + $secondsEarlier;
+	writeBuildThing('b', 'B');
+
+	$built = $this->builder->buildIndexQueuedAt('buildthings', $queuedAt);
+
+	expect($built)->toBeTrue();
+	expect($this->index->database('buildthings')->ids())->toBe(['a', 'b']);
+	expect($this->builder->lastIndexedCount())->toBe(2);
+})->with([0, 5]);
+
+it('runs a queued rebuild for a table that was never built', function (): void {
+	writeBuildThing('a', 'A');
+
+	expect($this->builder->buildIndexQueuedAt('buildthings', time() - 60))->toBeTrue();
+	expect($this->index->database('buildthings')->ids())->toBe(['a']);
+});
+
 it('does not build a collection again from inside its own build', function (): void {
 	writeBuildThing('a', 'A');
 	$nested  = null;
