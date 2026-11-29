@@ -26,6 +26,7 @@ describe('FaviconAction', function (): void {
 	// Built inside beforeEach so the closure is bound to the test case and can
 	// create PHPUnit mocks.
 	beforeEach(function () use ($factory): void {
+		$this->rendered = [];
 		$this->action = function (bool $hasIcon, ?string $pngBytes = null, ?string $svgBytes = null) use ($factory): FaviconAction {
 			// The touch icon is the Icon standing in, so the route must add the
 			// theme color as the background, exactly as the head's link does.
@@ -36,7 +37,8 @@ describe('FaviconAction', function (): void {
 			$images = $this->createStub(ImageGenerator::class);
 			$images->method('generateImage')->willReturnCallback(function (string $collection, string $id, string $property, array $params) use ($factory, $pngBytes) {
 				expect([$collection, $id])->toBe(['seo-site', 'seo-site']);
-				expect([$property, $params])->toBeIn([['icon', SeoSettings::ICON_32], ['icon', SeoSettings::touchIconFromIcon('#090e1b')]]);
+				expect([$property, $params])->toBeIn([...array_map(static fn (int $size): array => ['icon', SeoSettings::icon($size)], SeoSettings::ICO_SIZES), ['icon', SeoSettings::touchIconFromIcon('#090e1b')]]);
+				$this->rendered[] = $params['w'] ?? 0;
 
 				return $factory->createResponse(200)->withBody($factory->createStream((string)$pngBytes));
 			});
@@ -62,7 +64,11 @@ describe('FaviconAction', function (): void {
 		expect($response->getStatusCode())->toBe(200)
 			->and($response->getHeaderLine('Content-Type'))->toBe('image/x-icon')
 			->and($response->getHeaderLine('Cache-Control'))->toBe('public, max-age=86400')
-			->and(substr((string)$response->getBody(), 22))->toBe($source);
+			// 16, 32 and 48 pixels, each asked of ImageWorks and each in the file:
+			// a tab on a plain screen shows 16, a sharp screen 32, Windows 48.
+			->and($this->rendered)->toBe([16, 32, 48])
+			->and(substr((string)$response->getBody(), 0, 6))->toBe(pack('vvv', 0, 1, 3))
+			->and(substr((string)$response->getBody(), 6 + (3 * 16)))->toBe($source . $source . $source);
 	});
 
 	test('serves the touch icon as a PNG from the property the head links', function () use ($factory, $png): void {

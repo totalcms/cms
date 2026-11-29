@@ -60,8 +60,12 @@ final readonly class FaviconAction
 		}
 
 		try {
-			$png = (string)$this->images->generateImage(self::RECORD, self::RECORD, 'icon', SeoSettings::ICON_32, $request)->getBody();
-			$ico = IcoEncoder::fromPng($png);
+			// Each size is cut from the Icon by ImageWorks, which keeps what it
+			// has made, so only the first request for the file draws anything.
+			$ico = IcoEncoder::fromPngs(array_map(
+				fn (int $size): string => (string)$this->images->generateImage(self::RECORD, self::RECORD, 'icon', SeoSettings::icon($size), $request)->getBody(),
+				SeoSettings::ICO_SIZES,
+			));
 		} catch (\Exception $e) {
 			throw new HttpNotFoundException($request, 'Icon not found: ' . $e->getMessage());
 		}

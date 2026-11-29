@@ -34,6 +34,10 @@ final readonly class SeoSettings
 	 * forced: a favicon is one of the few places WebP is still not universal.
 	 */
 	public const ICON_32    = ['w' => 32, 'h' => 32, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
+
+	/** The sizes /favicon.ico holds: a tab on a plain screen, on a sharp one, and a Windows shortcut. */
+	public const ICO_SIZES = [16, 32, 48];
+
 	public const ICON_192   = ['w' => 192, 'h' => 192, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
 	public const ICON_512   = ['w' => 512, 'h' => 512, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
 	public const TOUCH_ICON = ['w' => 180, 'h' => 180, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
@@ -44,6 +48,16 @@ final readonly class SeoSettings
 	 * the inset Apple's own tiles sit at.
 	 */
 	public const TOUCH_ICON_PADDING = 20;
+
+	/**
+	 * The square Icon at $size pixels, as ICON_32 cuts it.
+	 *
+	 * @return array{w: int, h: int, fit: string, fm: string}
+	 */
+	public static function icon(int $size): array
+	{
+		return ['w' => $size, 'h' => $size] + self::ICON_32;
+	}
 
 	/**
 	 * The touch icon cut from the Icon when no Touch Icon was uploaded. iOS
