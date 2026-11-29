@@ -51,10 +51,19 @@ EOD;
 	/** Why the file on disk was rejected, when it was read but did not validate. */
 	private ?string $validationError = null;
 
+	/**
+	 * $publicKey is the key a license must be signed with. The container never
+	 * passes one (PHP-DI fills no optional parameter), so every site uses the
+	 * key above, and an extension cannot override a core service to swap it
+	 * (ExtensionManager drops such definitions). It is a parameter so tests can
+	 * sign licenses with a key pair of their own and reach the checks that
+	 * follow the signature: domain, edition, updates and version.
+	 */
 	public function __construct(
 		private readonly OfflineLicenseRepository $repository,
 		private readonly Config $config,
 		LoggerFactory $loggerFactory,
+		private readonly string $publicKey = self::RSA_PUBLIC_KEY,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::License);
 	}
@@ -148,7 +157,7 @@ EOD;
 	public function validateToken(string $token): LicenseData
 	{
 		// Decode and verify JWT with RSA public key
-		$decoded = JWT::decode($token, new Key(self::RSA_PUBLIC_KEY, 'RS256'));
+		$decoded = JWT::decode($token, new Key($this->publicKey, 'RS256'));
 
 		// Verify this is an offline license
 		if (!isset($decoded->type) || $decoded->type !== 'offline') {
@@ -157,7 +166,10 @@ EOD;
 
 		// Verify domain matches
 		$currentDomain = $this->config->domain;
-		if (!isset($decoded->domain) || $decoded->domain !== $currentDomain) {
+		if (!isset($decoded->domain)) {
+			throw new \InvalidArgumentException("Domain mismatch: license names no domain, but current domain is '{$currentDomain}'");
+		}
+		if ($decoded->domain !== $currentDomain) {
 			throw new \InvalidArgumentException(
 				"Domain mismatch: license is for '{$decoded->domain}', but current domain is '{$currentDomain}'"
 			);
@@ -281,7 +293,7 @@ EOD;
 		}
 
 		try {
-			$decoded = JWT::decode($token, new Key(self::RSA_PUBLIC_KEY, 'RS256'));
+			$decoded = JWT::decode($token, new Key($this->publicKey, 'RS256'));
 
 			$currentDomain = $this->config->domain;
 			$domainMatch   = isset($decoded->domain) && $decoded->domain === $currentDomain;

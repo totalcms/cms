@@ -28,6 +28,7 @@ use Psr\Log\NullLogger;
 use Random\RandomException;
 use Slim\App;
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Tester\CommandTester;
 use Tests\Fakes\ClosedCommerceGate;
 use Tests\Fakes\FakePaymentProvider;
 use Tests\Fakes\FakeSubscriptionProvider;
@@ -163,8 +164,12 @@ use TotalCMS\Support\Config;
 use TotalCMS\Support\ContainerFactory;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
+use TotalCMS\Support\PathResolver;
 use TotalCMS\Support\PublicHttpClient;
 use TotalCMS\Support\RemoteFileDownloader;
+// Aliased: a plain `TotalCMS` import would capture every unqualified
+// TotalCMS\… name in this file (TotalCMS\Slim\Pest\withHeader() among them).
+use TotalCMS\TotalCMS as TotalCMSFacade;
 
 $_SERVER['APP_ENV'] = 'test';
 
@@ -568,6 +573,13 @@ function objectFilesPath(string $collection, string $id): string
 function recursiveDelete(string $dir, array $preserve = [], bool $forceComplete = false)
 {
 	$isRootDataDir = rtrim($dir, '/') === rtrim(cmsDataDir(), '/');
+
+	// A link is removed, never followed: a link to a folder outside the
+	// sandbox would otherwise have that folder emptied. A broken link fails
+	// file_exists(), so it is caught here or not at all.
+	if (is_link($dir)) {
+		return unlink($dir);
+	}
 
 	// Wipe pass — only if the directory actually exists. A non-existent root
 	// data dir on a fresh clone (CI, new checkout) still needs the fixture
@@ -2378,3 +2390,57 @@ function pretendVipsWrites(?array $writes): void
 	(new ReflectionProperty(VipsSupport::class, 'writes'))->setValue(null, array_fill_keys($writes ?? [], true) + ['jxl' => false]);
 }
 
+
+/**
+ * Point PathResolver::projectRoot() at $dir, for code that reads or writes the
+ * project folder itself (the agent skill, the starter export, the setup
+ * wizard's rewrite rules). Without it such a test works on this checkout.
+ * The real root is cached in a static, so the file calls restoreProjectRoot()
+ * in afterEach; the next test in the process would see $dir otherwise.
+ */
+function useProjectRoot(string $dir): void
+{
+	$property = new ReflectionProperty(PathResolver::class, 'projectRoot');
+	$saved    = &savedProjectRoot();
+	if ($saved === []) {
+		$saved = [$property->getValue()];
+	}
+	$property->setValue(null, rtrim($dir, '/'));
+}
+
+/** Put back the project root useProjectRoot() replaced. Safe to call when it replaced nothing. */
+function restoreProjectRoot(): void
+{
+	$saved = &savedProjectRoot();
+	if ($saved === []) {
+		return;
+	}
+	(new ReflectionProperty(PathResolver::class, 'projectRoot'))->setValue(null, $saved[0]);
+	$saved = [];
+}
+
+/** @return array{0?: ?string} */
+function &savedProjectRoot(): array
+{
+	static $saved = [];
+
+	return $saved;
+}
+
+/**
+ * A CommandTester for the tcms command $class, built as CliApplication builds
+ * it: on the TotalCMS facade of $app, the test site booted by bootstrap().
+ * The facade builds a container of its own, as `tcms` does: the two share the
+ * data folder, but a setting changed on $app's Config does not reach the
+ * command. Change it on $app->getContainer()->get(TotalCMS::class)->container().
+ *
+ * @param class-string<\TotalCMS\CLI\Command\BaseCommand> $class
+ */
+function siteCommandTester(object $app, string $class): CommandTester
+{
+	$command     = new $class($app->getContainer()->get(TotalCMSFacade::class));
+	$application = new Application();
+	$application->addCommand($command);
+
+	return new CommandTester($command);
+}

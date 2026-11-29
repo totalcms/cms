@@ -8,6 +8,7 @@ use TotalCMS\Domain\License\Repository\OfflineLicenseRepository;
 use TotalCMS\Domain\License\Service\OfflineLicenseValidator;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
+use TotalCMS\Support\Version;
 
 // Offline licences are the air-gapped path: a signed JWT dropped on disk that
 // grants Pro/Enterprise without the licence server ever being contacted. The
@@ -15,10 +16,9 @@ use TotalCMS\Support\Config;
 // check, so the test that matters most here is that a token we sign ourselves
 // is refused.
 //
-// Coverage of this class is bounded by design: the verifying key is a private
-// const with no seam, so no test can mint a token it will accept. Everything
-// below therefore exercises the rejection, delegation and caching paths. See
-// the note at the end of this file.
+// The first half signs with keys the validator does not trust, as the site's
+// own validator is built. The second half ("Past the signature") hands the
+// validator a test key pair, to reach the checks a forged token never gets to.
 
 /**
  * Sign a token with a freshly generated key — deliberately NOT the key the
@@ -214,6 +214,250 @@ describe('OfflineLicenseValidator::getValidationError', function (): void {
 	it('runs the validation itself when nothing has asked for it yet', function (): void {
 		expect(offlineLicenseValidator('garbage')->getValidationError())->not->toBeNull();
 	});
+});
+
+
+// ─── Past the signature ──────────────────────────────────────────────────────
+// The validator takes the key to verify with as its last constructor argument
+// (the site never passes one, and so uses its own). With a key pair made here,
+// a test can sign a token the validator accepts, and so reach everything that
+// runs after the signature: the type, domain, edition, update and version checks.
+
+/**
+ * A key pair for this process: [private PEM, public PEM]. Made once, since
+ * each RSA key takes a noticeable fraction of a second.
+ *
+ * @return array{0: string, 1: string}
+ */
+function offlineSigningKeys(): array
+{
+	static $pair = null;
+	if ($pair === null) {
+		$key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+		openssl_pkey_export($key, $private);
+		$pair = [$private, (string)openssl_pkey_get_details($key)['key']];
+	}
+
+	return $pair;
+}
+
+/**
+ * A token signed with offlineSigningKeys(), with claims that pass every check
+ * for example.test unless $claims changes them. A claim set to null is left out.
+ *
+ * @param array<string,mixed> $claims
+ */
+function offlineSignedToken(array $claims = []): string
+{
+	$claims = array_filter(array_merge([
+		'type'              => 'offline',
+		'domain'            => 'example.test',
+		'edition'           => 'pro',
+		'licenseKey'        => 'T3-OFFLINE-1',
+		'updatesValidUntil' => '2099-12-31',
+		'issuedAt'          => '2026-01-01',
+	], $claims), static fn (mixed $value): bool => $value !== null);
+
+	return JWT::encode($claims, offlineSigningKeys()[0], 'RS256');
+}
+
+/** A validator that trusts offlineSigningKeys() and reads $token from its file. */
+function trustingOfflineValidator(?string $token, string $domain = 'example.test'): OfflineLicenseValidator
+{
+	$repo = test()->createStub(OfflineLicenseRepository::class);
+	$repo->method('read')->willReturn($token);
+
+	$config         = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+	$config->domain = $domain;
+
+	$loggerFactory = test()->createStub(LoggerFactory::class);
+	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
+
+	return new OfflineLicenseValidator($repo, $config, $loggerFactory, offlineSigningKeys()[1]);
+}
+
+/**
+ * Run $test with Version::date() returning null, as it does when version.json
+ * fails its own signature check, and put the real answer back after.
+ */
+function withUnverifiableVersionDate(Closure $test): void
+{
+	$valid = new ReflectionProperty(Version::class, 'valid');
+	$saved = $valid->getValue();
+	$valid->setValue(null, false);
+	try {
+		$test();
+	} finally {
+		$valid->setValue(null, $saved);
+	}
+}
+
+describe('OfflineLicenseValidator on a license it can verify', function (): void {
+	it('grants the edition in a license for this domain', function (): void {
+		$license = trustingOfflineValidator(offlineSignedToken(['edition' => 'enterprise']))->validate();
+
+		expect($license)->not->toBeNull()
+			->and($license->valid)->toBeTrue()
+			->and($license->trial)->toBeFalse()
+			->and($license->domain)->toBe('example.test')
+			->and($license->edition)->toBe('enterprise')
+			->and($license->dnsVerified)->toBeTrue()
+			->and($license->updatesValid)->toBeTrue()
+			->and($license->message)->toBe('Offline license active. Updates valid until 2099-12-31.');
+	});
+
+	it('refuses a token that is not an offline license', function (?string $type): void {
+		$validator = trustingOfflineValidator(offlineSignedToken(['type' => $type]));
+
+		expect($validator->validate())->toBeNull()
+			->and($validator->getValidationError())->toBe('Not an offline license token');
+	})->with(['an online token' => 'online', 'no type' => null]);
+
+	it('refuses a license for another domain and says which', function (): void {
+		$validator = trustingOfflineValidator(offlineSignedToken(['domain' => 'other.test']));
+
+		expect($validator->validate())->toBeNull()
+			->and($validator->getValidationError())
+			->toBe("Domain mismatch: license is for 'other.test', but current domain is 'example.test'");
+	});
+
+	it('refuses a license that names no domain', function (): void {
+		$validator = trustingOfflineValidator(offlineSignedToken(['domain' => null]));
+
+		expect($validator->validate())->toBeNull()
+			->and($validator->getValidationError())
+			->toBe("Domain mismatch: license names no domain, but current domain is 'example.test'");
+	});
+
+	it('refuses an edition below Pro', function (?string $edition, string $named): void {
+		$validator = trustingOfflineValidator(offlineSignedToken(['edition' => $edition]));
+
+		expect($validator->validate())->toBeNull()
+			->and($validator->getValidationError())->toBe("Edition '{$named}' is not eligible for offline license");
+	})->with([
+		'standard'   => ['standard', 'standard'],
+		'lite'       => ['lite', 'lite'],
+		'trial'      => ['trial', 'trial'],
+		'no edition' => [null, 'unknown'],
+	]);
+
+	it('marks updates expired when this release is newer than the license allows', function (): void {
+		$license = trustingOfflineValidator(offlineSignedToken(['updatesValidUntil' => '2001-01-01']))->validate();
+
+		expect($license)->not->toBeNull()
+			->and($license->valid)->toBeTrue()
+			->and($license->updatesValid)->toBeFalse()
+			->and($license->versionAuthorized)->toBeFalse()
+			->and($license->message)->toBe(
+				'Offline license active. Updates expired on 2001-01-01. This version (' . Version::date() . ') requires renewal.'
+			);
+	});
+
+	it('counts updates as expired when the license gives no end date', function (): void {
+		$license = trustingOfflineValidator(offlineSignedToken(['updatesValidUntil' => null]))->validate();
+
+		expect($license->updatesValid)->toBeFalse()
+			->and($license->message)->toBe('Offline license active. Updates status unknown.');
+	});
+
+	it('counts updates as expired when the end date is not a date', function (): void {
+		expect(trustingOfflineValidator(offlineSignedToken(['updatesValidUntil' => 'soon']))->validate()->updatesValid)->toBeFalse();
+	});
+
+	it('gives the benefit of the doubt when this release date cannot be verified', function (): void {
+		// version.json failing its signature must not lock a paying customer out.
+		withUnverifiableVersionDate(function (): void {
+			$license = trustingOfflineValidator(offlineSignedToken(['updatesValidUntil' => '2001-01-01']))->validate();
+
+			expect($license->updatesValid)->toBeTrue();
+		});
+	});
+
+	it('says the status is unknown when updates are expired and the release date cannot be read', function (): void {
+		withUnverifiableVersionDate(function (): void {
+			$license = trustingOfflineValidator(offlineSignedToken(['updatesValidUntil' => null]))->validate();
+
+			expect($license->message)->toBe('Offline license active. Updates status unknown.');
+		});
+	});
+
+	it('authorizes versions up to the one the license allows', function (string $allowed, bool $authorized): void {
+		$license = trustingOfflineValidator(offlineSignedToken([
+			'allowedVersion'    => $allowed,
+			'updatesValidUntil' => '2001-01-01',
+		]))->validate();
+
+		expect($license->versionAuthorized)->toBe($authorized)
+			->and($license->allowedVersion)->toBe($allowed);
+	})->with([
+		// An allowed version outranks the updates date either way.
+		'a later version'   => ['99.0.0', true],
+		'an older version'  => ['3.0.0', false],
+	]);
+
+	it('keeps a license it accepted for the rest of the request', function (): void {
+		$validator = trustingOfflineValidator(offlineSignedToken());
+
+		expect($validator->validate())->toBe($validator->validate())
+			->and($validator->getValidationError())->toBeNull();
+	});
+});
+
+describe('OfflineLicenseValidator::getDetails on a license it can verify', function (): void {
+	it('describes the license for the license manager page', function (): void {
+		$details = trustingOfflineValidator(offlineSignedToken(['allowedVersion' => '3.9.0']))->getDetails();
+
+		expect($details)->toBe([
+			'valid'             => true,
+			'domain'            => 'example.test',
+			'domainMatch'       => true,
+			'currentDomain'     => 'example.test',
+			'edition'           => 'pro',
+			'licenseKey'        => 'T3-OFFLINE-1',
+			'updatesValidUntil' => '2099-12-31',
+			'updatesValid'      => true,
+			'allowedVersion'    => '3.9.0',
+			'issuedAt'          => '2026-01-01',
+			'type'              => 'offline',
+		]);
+	});
+
+	it('shows a license for another domain as not valid here, with both domains', function (): void {
+		$details = trustingOfflineValidator(offlineSignedToken(['domain' => 'other.test']))->getDetails();
+
+		expect($details['valid'])->toBeFalse()
+			->and($details['domainMatch'])->toBeFalse()
+			->and($details['domain'])->toBe('other.test')
+			->and($details['currentDomain'])->toBe('example.test');
+	});
+
+	it('fills in what a sparse license leaves out', function (): void {
+		$details = trustingOfflineValidator(offlineSignedToken([
+			'domain' => null, 'edition' => null, 'licenseKey' => null, 'type' => null,
+			'updatesValidUntil' => null, 'issuedAt' => null,
+		]))->getDetails();
+
+		expect($details)->toMatchArray([
+			'valid'             => false,
+			'domain'            => 'unknown',
+			'edition'           => 'unknown',
+			'licenseKey'        => 'unknown',
+			'type'              => 'unknown',
+			'updatesValidUntil' => null,
+			'updatesValid'      => false,
+			'allowedVersion'    => null,
+			'issuedAt'          => null,
+		]);
+	});
+});
+
+it('trusts only its own key on a real site', function (): void {
+	// The container passes no key, so a license signed with any other one,
+	// ours included, is refused there.
+	$app       = bootstrap();
+	$validator = $app->getContainer()->get(OfflineLicenseValidator::class);
+
+	expect(fn () => $validator->validateToken(offlineSignedToken()))->toThrow(Exception::class);
 });
 
 allowMocksWithoutExpectations();

@@ -84,7 +84,9 @@ beforeEach(function (): void {
 
 	foreach ($files as $path => $content) {
 		$full = $this->src . '/' . $path;
-		@mkdir(dirname($full), 0o755, true);
+		if (!is_dir(dirname($full))) {
+			mkdir(dirname($full), 0o755, true);
+		}
 		file_put_contents($full, $content);
 	}
 
@@ -130,7 +132,9 @@ it('copies the data folder\'s own files, such as its .htaccess', function (): vo
 it('leaves out what .starterignore lists', function (): void {
 	file_put_contents($this->src . '/.starterignore', "# scratch the author keeps\nsnapshots/\n/seed\nbin/video-*.sh\n\n");
 	foreach (['snapshots/clean/site.key', 'seed/images/a.jpg', 'bin/video-reset.sh', 'bin/deploy.sh', 'builder/seed/keep.twig'] as $path) {
-		@mkdir(dirname($this->src . '/' . $path), 0o755, true);
+		if (!is_dir(dirname($this->src . '/' . $path))) {
+			mkdir(dirname($this->src . '/' . $path), 0o755, true);
+		}
 		file_put_contents($this->src . '/' . $path, 'x');
 	}
 
@@ -168,7 +172,9 @@ it('blanks sensitive settings and keeps the rest', function (): void {
 
 it('turns IndexNow off and drops its key, so sites built from the starter never share one', function (): void {
 	$seo = $this->src . '/tcms-data/seo-site';
-	@mkdir($seo, 0o755, true);
+	if (!is_dir($seo)) {
+		mkdir($seo, 0o755, true);
+	}
 	file_put_contents($seo . '/.meta.json', json_encode(['id' => 'seo-site', 'schema' => 'seo-site', 'count' => 1]));
 	file_put_contents($seo . '/seo-site.json', json_encode([
 		'id'              => 'seo-site',

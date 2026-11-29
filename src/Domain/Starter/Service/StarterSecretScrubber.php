@@ -89,8 +89,12 @@ final readonly class StarterSecretScrubber
 		$system  = $datadir . '/.system';
 		$secrets = [];
 
+		// A site that never set up cron has no cron-token: skip it rather than
+		// read it, since a warning reaches the error handler even under @.
 		foreach (['site.key', 'cron-token'] as $file) {
-			$secrets[] = trim((string)@file_get_contents($system . '/' . $file));
+			if (is_file($system . '/' . $file)) {
+				$secrets[] = trim((string)file_get_contents($system . '/' . $file));
+			}
 		}
 
 		// Every string in these files is either a secret or harmless to search for.
