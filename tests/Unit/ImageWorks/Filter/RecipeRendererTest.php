@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
 use TotalCMS\Domain\ImageWorks\Filter\BlendMode;
 use TotalCMS\Domain\ImageWorks\Filter\ColorMatrix;
@@ -22,7 +21,7 @@ describe('recipe renderers, linear steps', function (): void {
 
 		foreach (RECIPE_PATCHES as $x => [$r, $g, $b]) {
 			$expected = $matrix->applyTo($r, $g, $b);
-			$actual   = $result->pickColor($x, 0)->toArray();
+			$actual   = pixelAt($result, $x, 0);
 			foreach ($expected as $i => $value) {
 				expect(abs($actual[$i] - $value))->toBeLessThanOrEqual(3, "driver {$driver} patch {$x} channel {$i}: got {$actual[$i]}, expected {$value}");
 			}
@@ -41,8 +40,8 @@ describe('recipe renderers, linear steps', function (): void {
 
 		$result = filterRecipeFor([['sepia', 1], ['contrast', 1.2]])->apply($image, filterRecipeContext($driver));
 
-		expect(abs($result->pickColor(0, 0)->toArray()[3] - 0))->toBeLessThanOrEqual(2);
-		expect(abs($result->pickColor(1, 0)->toArray()[3] - 128))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 0, 0)[3] - 0))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 1, 0)[3] - 128))->toBeLessThanOrEqual(2);
 	})->with('filterDrivers');
 
 	test('drivers agree', function (): void {
@@ -59,8 +58,8 @@ describe('recipe renderers, linear steps', function (): void {
 		$imagick = filterRecipeFor($steps)->apply(filterTestImage('imagick', 8, 8, $pixels), filterRecipeContext('imagick'));
 
 		for ($i = 0; $i < 64; $i++) {
-			$a = $gd->pickColor($i % 8, intdiv($i, 8))->toArray();
-			$b = $imagick->pickColor($i % 8, intdiv($i, 8))->toArray();
+			$a = pixelAt($gd, $i % 8, intdiv($i, 8));
+			$b = pixelAt($imagick, $i % 8, intdiv($i, 8));
 			foreach ([0, 1, 2] as $c) {
 				expect(abs($a[$c] - $b[$c]))->toBeLessThanOrEqual(3, "pixel {$i} channel {$c}: gd {$a[$c]} imagick {$b[$c]}");
 			}
@@ -94,7 +93,7 @@ describe('recipe renderers, overlay', function (): void {
 
 		$result = filterRecipeFor($steps)->apply($image, filterRecipeContext($driver));
 
-		expectFilterPixel($result->pickColor(0, 0)->toArray(), $expected, $tolerance, $driver);
+		expectFilterPixel(pixelAt($result, 0, 0), $expected, $tolerance, $driver);
 	})->with('overlayDrivers')->with([
 		'multiply'            => [[['overlay', 'ff0000', 'multiply', 1.0]], 128, [128, 0, 0], 3],
 		'screen'              => [[['overlay', 'ff0000', 'screen', 1.0]], 128, [255, 128, 128], 3],
@@ -110,8 +109,8 @@ describe('recipe renderers, overlay', function (): void {
 
 		$result = filterRecipeFor([['overlay', 'ff9a3c', 'soft-light', 0.5]])->apply($image, filterRecipeContext($driver));
 
-		expect(abs($result->pickColor(0, 0)->toArray()[3] - 0))->toBeLessThanOrEqual(2);
-		expect(abs($result->pickColor(1, 0)->toArray()[3] - 128))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 0, 0)[3] - 0))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 1, 0)[3] - 128))->toBeLessThanOrEqual(2);
 	})->with('overlayDrivers');
 });
 
@@ -139,9 +138,9 @@ describe('recipe renderers, vignette', function (): void {
 
 		$result = filterRecipeFor([['vignette', 0.5]])->apply($image, filterRecipeContext($driver));
 
-		expectFilterPixel($result->pickColor(50, 50)->toArray(), [255, 255, 255], 1, "{$driver} center");
-		expectFilterPixel($result->pickColor(0, 0)->toArray(), [128, 128, 128], 4, "{$driver} corner");
-		expectFilterPixel($result->pickColor(100, 100)->toArray(), [128, 128, 128], 4, "{$driver} far corner");
+		expectFilterPixel(pixelAt($result, 50, 50), [255, 255, 255], 1, "{$driver} center");
+		expectFilterPixel(pixelAt($result, 0, 0), [128, 128, 128], 4, "{$driver} corner");
+		expectFilterPixel(pixelAt($result, 100, 100), [128, 128, 128], 4, "{$driver} far corner");
 	})->with('vignetteDrivers');
 
 	it('blends toward the given color', function (string $driver): void {
@@ -150,7 +149,7 @@ describe('recipe renderers, vignette', function (): void {
 
 		$result = filterRecipeFor([['vignette', 1.0, 'ff0000']])->apply($image, filterRecipeContext($driver));
 
-		expectFilterPixel($result->pickColor(0, 0)->toArray(), [255, 0, 0], 2, $driver);
+		expectFilterPixel(pixelAt($result, 0, 0), [255, 0, 0], 2, $driver);
 	})->with('vignetteDrivers');
 
 	test('a transparent pixel stays transparent', function (string $driver): void {
@@ -159,8 +158,8 @@ describe('recipe renderers, vignette', function (): void {
 
 		$result = filterRecipeFor([['vignette', 0.8]])->apply($image, filterRecipeContext($driver));
 
-		expect(abs($result->pickColor(0, 0)->toArray()[3] - 0))->toBeLessThanOrEqual(2);
-		expect(abs($result->pickColor(1, 0)->toArray()[3] - 128))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 0, 0)[3] - 0))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 1, 0)[3] - 128))->toBeLessThanOrEqual(2);
 	})->with('vignetteDrivers');
 });
 
@@ -173,7 +172,7 @@ describe('recipe renderers, gradient-map', function (): void {
 
 		$result = filterRecipeFor([['gradient-map', ...$stops]])->apply($image, filterRecipeContext($driver));
 
-		expectFilterPixel($result->pickColor(0, 0)->toArray(), $expected, 3, $driver);
+		expectFilterPixel(pixelAt($result, 0, 0), $expected, 3, $driver);
 	})->with('gradientDrivers')->with([
 		'black to white on grey' => [['000000', 'ffffff'], [128, 128, 128], [128, 128, 128]],
 		'duo on black'           => [['1b1f3b', 'f4a261'], [0, 0, 0], [27, 31, 59]],
@@ -187,8 +186,8 @@ describe('recipe renderers, gradient-map', function (): void {
 
 		$result = filterRecipeFor([['gradient-map', '1b1f3b', 'f4a261']])->apply($image, filterRecipeContext($driver));
 
-		expect(abs($result->pickColor(0, 0)->toArray()[3] - 0))->toBeLessThanOrEqual(2);
-		expect(abs($result->pickColor(1, 0)->toArray()[3] - 128))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 0, 0)[3] - 0))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 1, 0)[3] - 128))->toBeLessThanOrEqual(2);
 	})->with('gradientDrivers');
 });
 
@@ -204,8 +203,8 @@ describe('recipe renderers, mixed recipes', function (): void {
 
 		for ($i = 0; $i < 64; $i++) {
 			expectFilterPixel(
-				$gd->pickColor($i % 8, intdiv($i, 8))->toArray(),
-				$imagick->pickColor($i % 8, intdiv($i, 8))->toArray(),
+				pixelAt($gd, $i % 8, intdiv($i, 8)),
+				pixelAt($imagick, $i % 8, intdiv($i, 8)),
 				4,
 				"pixel {$i}",
 			);
@@ -218,7 +217,7 @@ describe('recipe renderers, mixed recipes', function (): void {
 
 		$result = filterRecipeFor($steps)->apply(filterTestImage($driver, 1, 1, [100, 100, 100, 255]), filterRecipeContext($driver));
 
-		expectFilterPixel($result->pickColor(0, 0)->toArray(), [128, 128, 128], 2, $driver);
+		expectFilterPixel(pixelAt($result, 0, 0), [128, 128, 128], 2, $driver);
 	})->with(['gd', 'imagick']);
 });
 
@@ -232,7 +231,7 @@ function filterAllPixels(ImageInterface $image): array
 	$pixels = [];
 	for ($y = 0; $y < $image->height(); $y++) {
 		for ($x = 0; $x < $image->width(); $x++) {
-			$pixels[] = $image->pickColor($x, $y)->toArray();
+			$pixels[] = pixelAt($image, $x, $y);
 		}
 	}
 
@@ -314,8 +313,8 @@ describe('recipe renderers, grain', function (): void {
 
 		$result = filterRecipeFor([['grain', 1.0]])->apply($image, filterRecipeContext($driver));
 
-		expect(abs($result->pickColor(0, 0)->toArray()[3] - 0))->toBeLessThanOrEqual(2);
-		expect(abs($result->pickColor(1, 0)->toArray()[3] - 128))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 0, 0)[3] - 0))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 1, 0)[3] - 128))->toBeLessThanOrEqual(2);
 	})->with('grainDrivers');
 });
 
@@ -356,14 +355,14 @@ describe('grain cells', function (): void {
 
 	test('drivers agree on a large image, where the cells are 2 pixels', function (): void {
 		skipUnlessFilterDriver('imagick');
-		$gd      = filterRecipeFor([['grain', 0.5]])->apply(ImageManager::gd()->create(1000, 920)->fill('808080'), filterRecipeContext('gd'));
-		$imagick = filterRecipeFor([['grain', 0.5]])->apply(ImageManager::imagick()->create(1000, 920)->fill('808080'), filterRecipeContext('imagick'));
+		$gd      = filterRecipeFor([['grain', 0.5]])->apply(blankTestImage('gd', 1000, 920)->fill('808080'), filterRecipeContext('gd'));
+		$imagick = filterRecipeFor([['grain', 0.5]])->apply(blankTestImage('imagick', 1000, 920)->fill('808080'), filterRecipeContext('imagick'));
 
 		$spread = [];
 		for ($y = 400; $y < 430; $y++) {
 			for ($x = 500; $x < 530; $x++) {
-				$a = $gd->pickColor($x, $y)->toArray();
-				expectFilterPixel(array_slice($imagick->pickColor($x, $y)->toArray(), 0, 3), array_slice($a, 0, 3), 1, "pixel {$x},{$y}");
+				$a = pixelAt($gd, $x, $y);
+				expectFilterPixel(array_slice(pixelAt($imagick, $x, $y), 0, 3), array_slice($a, 0, 3), 1, "pixel {$x},{$y}");
 				$spread[] = $a[0];
 			}
 		}
@@ -381,10 +380,10 @@ describe('recipe renderers, leak', function (): void {
 		$result = filterRecipeFor([['leak', 'ff7a3c', 'top-right', 1.0]])->apply($image, filterRecipeContext($driver));
 
 		// screen(100, c) = 100 + c - 100c/255
-		expectFilterPixel($result->pickColor(20, 0)->toArray(), [255, 174, 136], 1, "{$driver} anchor");
-		expect(array_slice($result->pickColor(0, 20)->toArray(), 0, 3))->toBe([100, 100, 100]);
+		expectFilterPixel(pixelAt($result, 20, 0), [255, 174, 136], 1, "{$driver} anchor");
+		expect(array_slice(pixelAt($result, 0, 20), 0, 3))->toBe([100, 100, 100]);
 		// Halfway along the top edge sits between the two
-		$mid = $result->pickColor(10, 0)->toArray();
+		$mid = pixelAt($result, 10, 0);
 		expect($mid[0])->toBeGreaterThan(100)->toBeLessThan(255);
 	})->with('leakDrivers');
 
@@ -394,8 +393,8 @@ describe('recipe renderers, leak', function (): void {
 
 		$result = filterRecipeFor([['leak', 'ff7a3c', 'bottom-left', 0.5]])->apply($image, filterRecipeContext($driver));
 
-		expectFilterPixel($result->pickColor(0, 20)->toArray(), [178, 137, 118], 1, "{$driver} anchor");
-		expect(array_slice($result->pickColor(20, 0)->toArray(), 0, 3))->toBe([100, 100, 100]);
+		expectFilterPixel(pixelAt($result, 0, 20), [178, 137, 118], 1, "{$driver} anchor");
+		expect(array_slice(pixelAt($result, 20, 0), 0, 3))->toBe([100, 100, 100]);
 	})->with('leakDrivers');
 
 	it('lights a whole edge', function (string $driver): void {
@@ -405,8 +404,8 @@ describe('recipe renderers, leak', function (): void {
 		$result = filterRecipeFor([['leak', 'ffffff', 'left', 1.0]])->apply($image, filterRecipeContext($driver));
 
 		foreach ([0, 10, 20] as $y) {
-			expectFilterPixel($result->pickColor(0, $y)->toArray(), [255, 255, 255], 1, "{$driver} left edge y {$y}");
-			expect(array_slice($result->pickColor(20, $y)->toArray(), 0, 3))->toBe([100, 100, 100]);
+			expectFilterPixel(pixelAt($result, 0, $y), [255, 255, 255], 1, "{$driver} left edge y {$y}");
+			expect(array_slice(pixelAt($result, 20, $y), 0, 3))->toBe([100, 100, 100]);
 		}
 	})->with('leakDrivers');
 
@@ -428,7 +427,7 @@ describe('recipe renderers, leak', function (): void {
 
 		$result = filterRecipeFor([['leak', 'ff7a3c', 'left', 1.0]])->apply($image, filterRecipeContext($driver));
 
-		expect(abs($result->pickColor(0, 0)->toArray()[3] - 0))->toBeLessThanOrEqual(2);
-		expect(abs($result->pickColor(1, 0)->toArray()[3] - 128))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 0, 0)[3] - 0))->toBeLessThanOrEqual(2);
+		expect(abs(pixelAt($result, 1, 0)[3] - 128))->toBeLessThanOrEqual(2);
 	})->with('leakDrivers');
 });

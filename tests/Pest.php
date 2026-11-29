@@ -1546,9 +1546,8 @@ function skipUnlessFilterDriver(string $driver): void
  */
 function filterTestImage(string $driver, int $width, int $height, array $rgba): ImageInterface
 {
-	$manager = $driver === 'imagick' ? ImageManager::imagick() : ImageManager::gd();
-	$image   = $manager->create($width, $height);
-	$pixels  = is_array($rgba[0]) ? $rgba : array_fill(0, $width * $height, $rgba);
+	$image  = blankTestImage($driver, $width, $height);
+	$pixels = is_array($rgba[0]) ? $rgba : array_fill(0, $width * $height, $rgba);
 	$native  = $image->core()->native();
 
 	if ($native instanceof GdImage) {
@@ -2140,5 +2139,73 @@ function allowMocksWithoutExpectations(): void
 	}
 
 	$file->attributes[] = new PestAttribute(AllowMockObjectsWithoutExpectations::class, []);
+}
+
+/**
+ * One pixel of an image as [red, green, blue, alpha], each 0 to 255, with
+ * alpha 0 for clear and 255 for solid.
+ *
+ * The one place the tests ask the image library for a pixel: how it names
+ * that, and the scale it gives alpha on, have changed between its versions.
+ *
+ * @return array{int,int,int,int}
+ */
+function pixelAt(ImageInterface $image, int $x, int $y): array
+{
+	[$r, $g, $b, $a] = $image->pickColor($x, $y)->toArray();
+
+	return [(int)$r, (int)$g, (int)$b, (int)$a];
+}
+
+/**
+ * The image library's manager on a driver ('gd' or 'imagick'). With
+ * blankTestImage() and decodeTestImage(), the one place the tests ask the
+ * library to make or read an image.
+ */
+function testImageManager(string $driver): ImageManager
+{
+	return $driver === 'imagick' ? ImageManager::imagick() : ImageManager::gd();
+}
+
+/** A clear image of that size. */
+function blankTestImage(string $driver, int $width, int $height): ImageInterface
+{
+	return testImageManager($driver)->create($width, $height);
+}
+
+/** The image in those bytes, read as the pipeline reads a source. */
+function decodeTestImage(string $driver, string $bytes): ImageInterface
+{
+	return testImageManager($driver)->read($bytes);
+}
+
+/** One pixel's color as six hex digits, without its alpha. */
+function pixelHex(ImageInterface $image, int $x, int $y): string
+{
+	return sprintf('%02x%02x%02x', ...array_slice(pixelAt($image, $x, $y), 0, 3));
+}
+
+/**
+ * An animated GIF of those frames, encoded and read back as the pipeline
+ * reads an animated source.
+ *
+ * @param list<ImageInterface> $frames
+ */
+function animatedTestImage(string $driver, array $frames, float $delay = 0.1): ImageInterface
+{
+	$manager   = testImageManager($driver);
+	$animation = $manager->animate(static function ($animation) use ($frames, $delay): void {
+		foreach ($frames as $frame) {
+			$animation->add(imageAsPng($frame), $delay);
+		}
+	});
+
+	return $manager->read($animation->toGif()->toString());
+}
+
+/** An image as PNG bytes, for a test that reads it with GD or compares files. */
+function imageAsPng(ImageInterface $image): string
+{
+	return (string)$image->toPng();
 }
 

@@ -230,7 +230,7 @@ describe('ImageFilterRegistry', function (): void {
 		// sepia(0.85) then contrast(1.05), per the W3C matrices. Glide's
 		// version turned the mid grey near-white on Imagick (about 250,245,215).
 		foreach ([0 => [168, 151, 121], 1 => [48, 43, 33]] as $x => $expected) {
-			$actual = array_slice($result->pickColor($x, 0)->toArray(), 0, 3);
+			$actual = array_slice(pixelAt($result, $x, 0), 0, 3);
 			foreach ($expected as $channel => $value) {
 				expect(abs($actual[$channel] - $value))->toBeLessThanOrEqual(3);
 			}
@@ -260,8 +260,8 @@ describe('DuotoneFilter and LegacyGlideFilter', function (): void {
 		$image  = filterTestImage($driver, 2, 1, [[0, 0, 0, 255], [255, 255, 255, 255]]);
 		$result = (new DuotoneFilter())->apply($image, new FilterContext($driver, [], ['ff0000', '0000ff']));
 
-		expect($result->pickColor(0, 0)->toArray())->toEqualWithDelta([255, 0, 0, 255], 3);
-		expect($result->pickColor(1, 0)->toArray())->toEqualWithDelta([0, 0, 255, 255], 3);
+		expect(pixelAt($result, 0, 0))->toEqualWithDelta([255, 0, 0, 255], 3);
+		expect(pixelAt($result, 1, 0))->toEqualWithDelta([0, 0, 255, 255], 3);
 		expect((new DuotoneFilter())->version())->toBe('1');
 	})->with('duoDrivers');
 
@@ -270,7 +270,7 @@ describe('DuotoneFilter and LegacyGlideFilter', function (): void {
 		$image  = filterTestImage($driver, 1, 1, [[255, 255, 255, 255]]);
 		$result = (new DuotoneFilter())->apply($image, new FilterContext($driver, [], null));
 
-		expect($result->pickColor(0, 0)->toArray())->toEqualWithDelta([255, 255, 255, 255], 3);
+		expect(pixelAt($result, 0, 0))->toEqualWithDelta([255, 255, 255, 255], 3);
 	})->with('duoDrivers');
 
 	it('weights luminance like W3C: pure red becomes grey 54 on both drivers', function (string $driver): void {
@@ -278,7 +278,7 @@ describe('DuotoneFilter and LegacyGlideFilter', function (): void {
 		$result = filterRecipeFor([['gradient-map', '000000', 'ffffff']])
 			->apply(filterTestImage($driver, 1, 1, [[255, 0, 0, 255]]), filterRecipeContext($driver));
 
-		expect($result->pickColor(0, 0)->toArray())->toEqualWithDelta([54, 54, 54, 255], 3);
+		expect(pixelAt($result, 0, 0))->toEqualWithDelta([54, 54, 54, 255], 3);
 	})->with('duoDrivers');
 
 	it('gradient-map agrees across drivers on coloured pixels', function (): void {
@@ -289,7 +289,7 @@ describe('DuotoneFilter and LegacyGlideFilter', function (): void {
 			$result = filterRecipeFor([['gradient-map', '0b1f3a', 'ff8c42']])
 				->apply(filterTestImage($driver, 5, 1, $pixels), filterRecipeContext($driver));
 			foreach ($pixels as $x => $_) {
-				$out[$driver][$x] = $result->pickColor($x, 0)->toArray();
+				$out[$driver][$x] = pixelAt($result, $x, 0);
 			}
 		}
 		foreach ($pixels as $x => $_) {
@@ -307,7 +307,7 @@ describe('DuotoneFilter and LegacyGlideFilter', function (): void {
 		$actual   = (new LegacyGlideFilter($name))->apply($b, new FilterContext('gd', [], null));
 
 		foreach ([0, 1, 2] as $x) {
-			expect($actual->pickColor($x, 0)->toArray())->toBe($expected->pickColor($x, 0)->toArray());
+			expect(pixelAt($actual, $x, 0))->toBe(pixelAt($expected, $x, 0));
 		}
 		expect((new LegacyGlideFilter($name))->version())->toBe('');
 	})->with(['greyscale']);

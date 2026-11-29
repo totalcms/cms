@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
 use Tests\Fakes\RecordingLogger;
 use TotalCMS\Domain\ImageWorks\Exception\FilterTooLargeException;
@@ -29,21 +28,15 @@ function runFilterManipulator(ImageInterface $image, array $params, int $maxPixe
 /** A 3-frame 4x4 GIF (red, blue, green), encoded and read back as the pipeline would. */
 function filterAnimation(string $driver): ImageInterface
 {
-	$manager   = $driver === 'imagick' ? ImageManager::imagick() : ImageManager::gd();
-	$colors    = [[255, 0, 0, 255], [0, 0, 255, 255], [0, 128, 0, 255]];
-	$animation = $manager->animate(function ($animation) use ($driver, $colors): void {
-		foreach ($colors as $color) {
-			$animation->add(filterTestImage($driver, 4, 4, $color)->toPng()->toString(), 0.1);
-		}
-	});
+	$colors = [[255, 0, 0, 255], [0, 0, 255, 255], [0, 128, 0, 255]];
 
-	return $manager->read($animation->toGif()->toString());
+	return animatedTestImage($driver, array_map(static fn (array $color): ImageInterface => filterTestImage($driver, 4, 4, $color), $colors));
 }
 
 /** @return array{int,int,int,int} */
 function filterPixel(ImageInterface $image, int $x, int $y, int $frame = 0): array
 {
-	$rgba = $image->pickColor($x, $y, $frame)->toArray();
+	$rgba = pixelAt($image, $x, $y, $frame);
 
 	return [(int)$rgba[0], (int)$rgba[1], (int)$rgba[2], (int)$rgba[3]];
 }
@@ -195,8 +188,8 @@ describe('Imagick color spaces', function (): void {
 		$blob = $cmyk->getImageBlob();
 
 		$lagoon  = FilterRecipe::fromDefinition('lagoon', BuiltInFilters::all()['lagoon']);
-		$gd      = $lagoon->apply(ImageManager::gd()->read($blob), filterRecipeContext('gd'));
-		$imagick = $lagoon->apply(ImageManager::imagick()->read($blob), filterRecipeContext('imagick'));
+		$gd      = $lagoon->apply(decodeTestImage('gd', $blob), filterRecipeContext('gd'));
+		$imagick = $lagoon->apply(decodeTestImage('imagick', $blob), filterRecipeContext('imagick'));
 
 		expectNear(filterPixel($imagick, 4, 4), array_slice(filterPixel($gd, 4, 4), 0, 3), 6, 'imagick vs gd');
 	});

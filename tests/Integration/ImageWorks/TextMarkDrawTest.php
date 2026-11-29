@@ -30,7 +30,7 @@ it('keeps the whole text on its plate, with even padding', function (DriverInter
 		'marktext' => "Loring gjpqy\nSecond line g", 'marktextsize' => 120, 'marktextbg' => '0b0f1a', 'marktextpad' => 20,
 	]), $driver);
 
-	$gd = imagecreatefromstring((string)$mark->toPng());
+	$gd = imagecreatefromstring(imageAsPng($mark));
 	$h  = imagesy($gd);
 
 	// The padding rows are plate; the rows just inside them hold text.
@@ -101,7 +101,7 @@ function textMarkDraw(DriverInterface $driver, array $params, ?int $wrapWidth = 
 	$factory = (new ReflectionClass(TextWatermarkFactory::class))->newInstanceWithoutConstructor();
 	$mark    = $factory->draw(new TextWatermarkStyle($params + ['marktextbg' => '0b0f1a', 'marktextpad' => 10]), $driver, $wrapWidth);
 
-	return imagecreatefromstring((string)$mark->toPng());
+	return imagecreatefromstring(imageAsPng($mark));
 }
 
 describe('wrapped text marks', function (): void {

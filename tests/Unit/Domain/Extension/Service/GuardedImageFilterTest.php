@@ -112,7 +112,7 @@ describe('GuardedImageFilter', function (): void {
 
 		expect($filter->label())->toBe('Acme Glow')
 			->and($filter->version())->toBe('7')
-			->and($filter->apply(filterTestImage('gd', 1, 1, [200, 40, 40, 255]), filterRecipeContext('gd'))->pickColor(0, 0)->toHex())->toBe('000000')
+			->and(pixelHex($filter->apply(filterTestImage('gd', 1, 1, [200, 40, 40, 255]), filterRecipeContext('gd')), 0, 0))->toBe('000000')
 			->and($log->errors)->toBe([]);
 	});
 
@@ -154,7 +154,7 @@ describe('GuardedImageFilter', function (): void {
 		$manipulator->setParams(['filt' => 'acme-glow']);
 		$image = $manipulator->run(filterTestImage($driver, 2, 1, [200, 40, 40, 255]));
 
-		expect($image->pickColor(0, 0)->toHex())->toBe('c82828')
+		expect(pixelHex($image, 0, 0))->toBe('c82828')
 			->and($log->errors[0])->toContain('apply broke')
 			->and($cache->store['extguard:fail:acme/pack'])->toBe(1);
 	})->with(['gd', 'imagick']);
