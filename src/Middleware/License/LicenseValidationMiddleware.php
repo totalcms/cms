@@ -124,22 +124,7 @@ readonly class LicenseValidationMiddleware implements MiddlewareInterface
 				return $this->createUnauthorizedResponse($message);
 			}
 
-			// If we have a JWT validation token, verify it
-			if ($licenseData->validationToken !== null) {
-				try {
-					$this->licenseValidator->validateJwtToken($licenseData->validationToken);
-					$this->logger->debug('JWT token validation passed');
-				} catch (LicenseException $e) {
-					$this->logger->error('JWT token validation failed', ['error' => $e->getMessage()]);
-
-					// Admin routes: redirect to license manager
-					if ($isAdmin) {
-						return $this->createLicenseRedirect();
-					}
-
-					return $this->createUnauthorizedResponse('License validation failed: ' . $e->getMessage());
-				}
-			}
+			// The answer's token was checked by the validator, fresh or stored.
 		} catch (LicenseException $e) {
 			$this->logger->error('License exception occurred', [
 				'domain' => $this->config->domain,

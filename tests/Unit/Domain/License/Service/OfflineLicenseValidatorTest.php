@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Firebase\JWT\JWT;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\License\Repository\OfflineLicenseRepository;
+use TotalCMS\Domain\License\Service\LicenseKeyring;
 use TotalCMS\Domain\License\Service\OfflineLicenseValidator;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -58,7 +59,7 @@ function offlineLicenseValidator(
 	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-	return new OfflineLicenseValidator($repo, $config, $loggerFactory);
+	return new OfflineLicenseValidator($repo, $config, $loggerFactory, new LicenseKeyring());
 }
 
 describe('OfflineLicenseValidator signature enforcement', function (): void {
@@ -144,7 +145,7 @@ describe('OfflineLicenseValidator caching', function (): void {
 		$loggerFactory  = test()->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory);
+		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory, new LicenseKeyring());
 
 		expect($validator->validate())->toBeNull();
 		expect($validator->validate())->toBeNull();
@@ -160,7 +161,7 @@ describe('OfflineLicenseValidator caching', function (): void {
 		$loggerFactory  = test()->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory);
+		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory, new LicenseKeyring());
 
 		expect($validator->validate())->toBeNull();
 		expect($validator->validate())->toBeNull();
@@ -175,7 +176,7 @@ describe('OfflineLicenseValidator caching', function (): void {
 		$loggerFactory  = test()->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory);
+		$validator = new OfflineLicenseValidator($repo, $config, $loggerFactory, new LicenseKeyring());
 
 		expect($validator->getDetails())->toBeNull();
 		expect($validator->getDetails())->toBeNull();
@@ -273,7 +274,7 @@ function trustingOfflineValidator(?string $token, string $domain = 'example.test
 	$loggerFactory = test()->createStub(LoggerFactory::class);
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
-	return new OfflineLicenseValidator($repo, $config, $loggerFactory, offlineSigningKeys()[1]);
+	return new OfflineLicenseValidator($repo, $config, $loggerFactory, new LicenseKeyring(['tcms-offline-2025' => offlineSigningKeys()[1]]));
 }
 
 /**
@@ -461,3 +462,75 @@ it('trusts only its own key on a real site', function (): void {
 });
 
 allowMocksWithoutExpectations();
+
+describe('OfflineLicenseValidator and the keyring', function (): void {
+	/** A validator whose keyring holds the first offline key and one newer key, both test pairs. */
+	function twoKeyOfflineValidator(string $token): OfflineLicenseValidator
+	{
+		$repo = test()->createStub(OfflineLicenseRepository::class);
+		$repo->method('read')->willReturn($token);
+
+		$config         = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->domain = 'example.test';
+
+		$loggerFactory = test()->createStub(LoggerFactory::class);
+		$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
+
+		return new OfflineLicenseValidator($repo, $config, $loggerFactory, new LicenseKeyring([
+			'tcms-offline-2025' => offlineSigningKeys()[1],
+			'tcms-2026-a'       => licenseTestKeys('newer')['public'],
+		]));
+	}
+
+	/** @param array<string,mixed> $claims */
+	function offlineTokenWithKid(string $kid, string $signWith, array $claims = []): string
+	{
+		return JWT::encode(array_merge([
+			'type'              => 'offline',
+			'domain'            => 'example.test',
+			'edition'           => 'pro',
+			'updatesValidUntil' => '2099-01-01',
+		], $claims), licenseTestKeys($signWith)['private'], 'RS256', $kid);
+	}
+
+	it('checks a file that names a key id with that key', function (): void {
+		expect(twoKeyOfflineValidator(offlineTokenWithKid('tcms-2026-a', 'newer'))->validate()?->edition)->toBe('pro');
+	});
+
+	it('still checks a file with no key id against the first offline key', function (): void {
+		expect(twoKeyOfflineValidator(offlineSignedToken())->validate()?->valid)->toBeTrue();
+	});
+
+	it('refuses a file that names a key this site does not hold', function (): void {
+		$validator = twoKeyOfflineValidator(offlineTokenWithKid('tcms-2031-z', 'newer'));
+
+		expect($validator->validate())->toBeNull()
+			->and($validator->getValidationError())->toContain("unknown key ('tcms-2031-z')");
+	});
+
+	it('refuses a file that names one key and is signed by another', function (): void {
+		expect(twoKeyOfflineValidator(offlineTokenWithKid('tcms-2026-a', 'forger'))->validate())->toBeNull();
+	});
+
+	it('refuses a file with no key id that is signed by a newer key', function (): void {
+		$token = JWT::encode(['type' => 'offline', 'domain' => 'example.test', 'edition' => 'pro'], licenseTestKeys('newer')['private'], 'RS256');
+
+		expect(twoKeyOfflineValidator($token)->validate())->toBeNull();
+	});
+
+	it('reads the paid products written into the file', function (): void {
+		$token = offlineTokenWithKid('tcms-2026-a', 'newer', [
+			'entitlements' => [['product' => 'totalcms/commerce', 'updatesUntil' => '2027-01-01', 'scope' => 'license']],
+		]);
+
+		$license = twoKeyOfflineValidator($token)->validate();
+
+		expect($license?->entitlements)->toHaveCount(1)
+			->and($license?->entitlements[0]->product)->toBe('totalcms/commerce')
+			->and($license?->entitlements[0]->updatesUntil)->toBe('2027-01-01');
+	});
+
+	it('has no paid products when the file names none', function (): void {
+		expect(twoKeyOfflineValidator(offlineSignedToken())->validate()?->entitlements)->toBe([]);
+	});
+});

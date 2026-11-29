@@ -21,12 +21,14 @@ All notable changes to Total CMS will be documented in this file.
 - **`/favicon.ico` holds the icon at 16, 32 and 48 pixels.** It held 32 only, which a browser tab on a plain screen had to scale down.
 - **A gradient fill (`markgradient`) fades evenly on a server with only GD.** It was three quarters solid half way along, where Imagick is half. Such overlays are lighter on GD after this update; images already cached keep the old look until the cache is cleared.
 - **Extensions: a class image filter receives an Intervention Image 4 object.** A filter that calls a method version 4 renamed (`greyscale()`, `place()`, `pickColor()`, `toPng()`) stops working: the image is served without the filter and the error is logged. Recipe filters are not affected. See [Moving a filter to Intervention Image 4](docs/extensions/extension-points#moving-a-filter-to-intervention-image-4).
+- **A signed license result is checked against a public key built into Total CMS.** When the license server signs its result this way, Total CMS verifies the signature and reads the license details from the signed part. A result that fails the check is not used, and the last good result stays in use. See [How License Validation Works](docs/operations/licenses#how-license-validation-works).
 - **The Extensions page is a list you can search.** Every extension is one row with its own icon, what it does, its links and its Enable or Disable button, so a site with many extensions fits on one screen. A search box finds an extension by its name or by what it does, and a filter shows only the enabled ones, the disabled ones, or those that need attention
 
 ### Fixed
 
 - **A form token sent as a list no longer writes a PHP warning to the error log.** It was refused before and still is.
 - **`tcms starter:export` no longer writes a PHP warning on a site without a cron token.**
+- **An offline license file is read again.** From 3.5.0 to 3.6.12 a site with an offline license file ignored it and asked the license server as if the file were not there, and the license log stayed empty. The file is checked first again, and license checks are logged.
 - **An offline license file that names no domain says so.** The dashboard read "license is for ''" and a PHP warning went to the error log. Such a file was refused before and still is.
 - **`or=0` on a phone photo no longer ends the request on a server with only GD.** A JPEG taken with the camera turned, asked for with `or=0`, crashed PHP.
 - **A text watermark's shadow is the same strength on both image drivers.** Imagick drew it a little stronger than GD.

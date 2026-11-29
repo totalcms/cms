@@ -5,6 +5,7 @@ namespace TotalCMS\Domain\License\Service;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Psr\Log\LoggerInterface;
+use TotalCMS\Domain\License\Data\Entitlement;
 use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Repository\OfflineLicenseRepository;
 use TotalCMS\Factory\LogChannel;
@@ -16,30 +17,15 @@ use TotalCMS\Support\Version;
  * Offline license validation service.
  *
  * Validates offline license files (JWT) for air-gapped installations.
- * Offline licenses are signed with RS256 (asymmetric) - the public key
- * is embedded here for verification.
+ * Offline licenses are signed with RS256 (asymmetric). The public keys are
+ * in LicenseKeyring: a file that names a key id is checked with that key,
+ * and a file from before key ids existed with the first offline key.
  *
  * License files are stored in: tcms-data/.system/{domain}-offline-license.key
  * The domain-specific filename prevents accidental use of wrong license.
  */
 class OfflineLicenseValidator
 {
-	/**
-	 * RSA public key for verifying offline license signatures.
-	 * This key is safe to distribute - it can only verify, not sign.
-	 */
-	private const string RSA_PUBLIC_KEY = <<<'EOD'
------BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsHnTCdEdIu0+/n497Okb
-QSw2Mpq4eZOwuhz4BZet+J0sVjuzCC420u46KG0RHZ9YmPkg6ySYClCbtemziG74
-wH03dhJ7E0Q6W88QyHUU0n+5iljrKFE+OZB9GHAOQ6kT1ZvGv3HojqMtiY12OP7i
-xssTBDJus6eKX8Mp2MiRwkpJBZCMz7XDvBP8tr82SqBG/nTGJsRhjFeFWFwJdtap
-UvDp+obFif1KpXxbih3T3zAwZxhkVwnCsaZuVvmFSFZMqZIcWvLl3+YEZkZUuEBg
-MMvhypRRgR3Iibqr/WoGLbaGUgXwDpwJqsZ98WysaLDV+6Wko1VhgDoF+eadOduE
-4QIDAQAB
------END PUBLIC KEY-----
-EOD;
-
 	private readonly LoggerInterface $logger;
 
 	/** @var LicenseData|false|null In-memory cache: null=not checked, false=no license, LicenseData=valid */
@@ -52,18 +38,16 @@ EOD;
 	private ?string $validationError = null;
 
 	/**
-	 * $publicKey is the key a license must be signed with. The container never
-	 * passes one (PHP-DI fills no optional parameter), so every site uses the
-	 * key above, and an extension cannot override a core service to swap it
-	 * (ExtensionManager drops such definitions). It is a parameter so tests can
-	 * sign licenses with a key pair of their own and reach the checks that
-	 * follow the signature: domain, edition, updates and version.
+	 * $keyring holds the keys a license may be signed with. A site's keyring is
+	 * the one the container builds, with the keys written in LicenseKeyring and
+	 * no others; tests pass one that trusts a key pair of their own, to reach
+	 * the checks that follow the signature: domain, edition, updates, version.
 	 */
 	public function __construct(
 		private readonly OfflineLicenseRepository $repository,
 		private readonly Config $config,
 		LoggerFactory $loggerFactory,
-		private readonly string $publicKey = self::RSA_PUBLIC_KEY,
+		private readonly LicenseKeyring $keyring,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::License);
 	}
@@ -157,7 +141,7 @@ EOD;
 	public function validateToken(string $token): LicenseData
 	{
 		// Decode and verify JWT with RSA public key
-		$decoded = JWT::decode($token, new Key($this->publicKey, 'RS256'));
+		$decoded = JWT::decode($token, $this->keyFor($token));
 
 		// Verify this is an offline license
 		if (!isset($decoded->type) || $decoded->type !== 'offline') {
@@ -203,7 +187,28 @@ EOD;
 			versionAuthorized  : $versionAuthorized,
 			allowedVersion     : $allowedVersion,
 			timestamp          : time(),
+			// An offline site never asks the license server, so the paid products
+			// its license carries have to be written into the file.
+			entitlements       : Entitlement::listFrom(json_decode((string)json_encode($decoded->entitlements ?? null), true)),
 		);
+	}
+
+	/**
+	 * The key to check $token with: the one its header names, or the first
+	 * offline key for a file made before key ids existed.
+	 *
+	 * @throws \InvalidArgumentException when the file names a key this site does not trust
+	 */
+	private function keyFor(string $token): Key
+	{
+		$kid       = LicenseTokenVerifier::keyId($token) ?? $this->keyring->legacyOfflineKid();
+		$publicKey = $this->keyring->publicKey($kid);
+
+		if ($publicKey === null) {
+			throw new \InvalidArgumentException("License is signed with an unknown key ('{$kid}')");
+		}
+
+		return new Key($publicKey, 'RS256');
 	}
 
 	/**
@@ -293,7 +298,7 @@ EOD;
 		}
 
 		try {
-			$decoded = JWT::decode($token, new Key($this->publicKey, 'RS256'));
+			$decoded = JWT::decode($token, $this->keyFor($token));
 
 			$currentDomain = $this->config->domain;
 			$domainMatch   = isset($decoded->domain) && $decoded->domain === $currentDomain;

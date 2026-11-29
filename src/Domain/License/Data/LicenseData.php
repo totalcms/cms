@@ -104,6 +104,39 @@ readonly class LicenseData
 	}
 
 	/**
+	 * This answer with its license facts replaced by those of a verified token.
+	 *
+	 * $data is the `data` claim of a token LicenseTokenVerifier has passed. The
+	 * facts that decide what a site may do come from it and from nowhere else:
+	 * one the token leaves out is not granted, whatever the unsigned JSON says.
+	 * The domain, the message and the trial countdown are for display and stay.
+	 *
+	 * @param array<string,mixed> $data
+	 */
+	public function withVerified(array $data): self
+	{
+		$text = static fn (string $key): ?string => is_string($data[$key] ?? null) ? $data[$key] : null;
+
+		return new self(
+			valid              : ($data['valid'] ?? false) === true,
+			trial              : ($data['trial'] ?? false) === true,
+			domain             : $this->domain,
+			edition            : $text('edition') ?? 'unknown',
+			message            : $this->message,
+			validationToken    : $this->validationToken,
+			updatesValid       : ($data['updatesValid'] ?? false) === true,
+			updatesExpireDate  : $text('updatesExpireDate'),
+			trialDaysRemaining : $this->trialDaysRemaining,
+			dnsVerified        : ($data['dnsVerified'] ?? false) === true,
+			versionAuthorized  : ($data['versionAuthorized'] ?? false) === true,
+			allowedVersion     : $text('allowedVersion'),
+			registered         : ($data['registered'] ?? true) !== false,
+			timestamp          : $this->timestamp,
+			entitlements       : Entitlement::listFrom($data['entitlements'] ?? null),
+		);
+	}
+
+	/**
 	 * Check if cache is still valid.
 	 */
 	public function isCacheValid(): bool

@@ -114,6 +114,7 @@ Total CMS checks its license by domain. You never paste a key into the site itse
 * **The check runs about once a day.** The result is cached in between, so page views do not wait on the license server.
 * **Page views are never blocked.** The license only gates saving. Even with an expired trial or no license at all, the public site keeps serving pages.
 * **Short outages do not affect you.** If the license server cannot be reached, Total CMS keeps using the last good result for up to 7 days. The sidebar shows "Unable to verify license status. Using cached data." during that time. If there is no cached result at all, the site keeps serving pages but saving pauses until the license server is reachable again.
+* **The result is signed.** The license server signs each result with a private key, and Total CMS checks the signature with a public key built into the release. The license details (edition, updates, add-ons) are read from the signed part. A result that fails the check is not used, and the last good one stays in use.
 * **Only domain and version are sent.** The check sends the site's domain and the running Total CMS version. No content, user data, or visitor information is sent.
 
 ### Forcing a fresh license check
@@ -138,7 +139,7 @@ For deployments that cannot (or must not) reach the internet, such as air-gapped
 tcms-data/.system/{domain}-offline-license.key
 ```
 
-The file is checked before any online validation, so with it in place there is **no validation callback, no periodic check-in, and no outbound connectivity of any kind**. The signature is verified locally against a public key that ships with Total CMS. The License Manager shows the offline license's details instead of the store.
+The file is checked before any online validation, so with it in place there is **no validation callback, no periodic check-in, and no outbound connectivity of any kind**. The signature is verified locally against a public key that ships with Total CMS; a file that names which key signed it is checked with that key. The License Manager shows the offline license's details instead of the store.
 
 **The domain has to match.** The file is named for the licensed domain and the token inside is signed for it, and both are compared against the domain Total CMS detects from the request. A port (`cms.internal:8080`), an IP address, a `www.` prefix, or a proxy that does not forward the Host header all count as a different domain, and the file is then ignored. When that happens the dashboard reports **Offline license file found but rejected** with the reason, and the License Manager shows a domain-mismatch badge. The fix is to set `domain` in `config/tcms.php` to the licensed domain.
 

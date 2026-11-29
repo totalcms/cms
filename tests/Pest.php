@@ -1,5 +1,6 @@
 <?php
 
+use Firebase\JWT\JWT;
 use Pest\Factories\Attribute as PestAttribute;
 use Pest\Factories\TestCaseFactory;
 use Pest\Support\Backtrace;
@@ -105,7 +106,11 @@ use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\License\Service\Entitlements;
 use TotalCMS\Domain\License\Service\EntitlementSource;
 use TotalCMS\Domain\License\Service\LicenseEntitlementSource;
+use TotalCMS\Domain\License\Service\LicenseKeyring;
 use TotalCMS\Domain\License\Service\LicenseStatus;
+use TotalCMS\Domain\License\Service\LicenseTokenVerifier;
+use TotalCMS\Domain\License\Service\LicenseValidator;
+use TotalCMS\Domain\License\Service\OfflineLicenseValidator;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\Money\Money;
@@ -2443,4 +2448,122 @@ function siteCommandTester(object $app, string $class): CommandTester
 	$application->addCommand($command);
 
 	return new CommandTester($command);
+}
+
+/**
+ * A 2048-bit RSA key pair for license tests, one per $kid for the whole
+ * process: making one costs about 50 ms.
+ *
+ * @return array{private:string, public:string}
+ */
+function licenseTestKeys(string $kid = 'test-kid'): array
+{
+	static $pairs = [];
+	if (!isset($pairs[$kid])) {
+		$key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+		openssl_pkey_export($key, $private);
+		$pairs[$kid] = ['private' => $private, 'public' => (string)openssl_pkey_get_details($key)['key']];
+	}
+
+	return $pairs[$kid];
+}
+
+/** A keyring that trusts licenseTestKeys() for each $kid, and nothing else. */
+function licenseTestKeyring(string ...$kids): LicenseKeyring
+{
+	$keys = [];
+	foreach ($kids === [] ? ['test-kid'] : $kids as $kid) {
+		$keys[$kid] = licenseTestKeys($kid)['public'];
+	}
+
+	return new LicenseKeyring($keys);
+}
+
+/**
+ * A license token as the license manager signs it (RS256, with a kid), good
+ * for example.com unless the arguments change it.
+ *
+ * @param array<string,mixed> $claims   merged over the defaults; a claim set to null is left out
+ * @param array<string,mixed> $data     merged over a valid Pro license
+ * @param string|null         $kid      the header's kid; null leaves it out
+ * @param string|null         $signWith the licenseTestKeys() pair that signs it; default is $kid's
+ */
+function signedLicenseToken(array $claims = [], array $data = [], ?string $kid = 'test-kid', ?string $signWith = null): string
+{
+	$now     = time();
+	$payload = array_merge([
+		'iss'  => 'totalcms.co',
+		'aud'  => 'example.com',
+		'kind' => 'license',
+		'iat'  => $now,
+		'exp'  => $now + 1209600,
+		'data' => array_merge([
+			'valid'              => true,
+			'trial'              => false,
+			'edition'            => 'pro',
+			'updatesValid'       => true,
+			'updatesExpireDate'  => '2027-06-01 00:00:00',
+			'allowedVersion'     => null,
+			'versionAuthorized'  => true,
+			'dnsVerified'        => true,
+			'registered'         => true,
+			'entitlements'       => [],
+			'licenseKeyHint'     => 'ABCD',
+			'mainDomain'         => 'example.com',
+			'testingDomains'     => ['dev.example.com'],
+			'testingDomainLimit' => 2,
+		], $data),
+	], $claims);
+	$payload = array_filter($payload, static fn (mixed $value): bool => $value !== null);
+
+	return JWT::encode($payload, licenseTestKeys($signWith ?? $kid ?? 'test-kid')['private'], 'RS256', $kid);
+}
+
+/**
+ * A token as the old license server signs it: HS256 with the secret Total CMS
+ * ships. $secret signs it with another one, which a site must refuse.
+ *
+ * @param array<string,mixed> $claims merged over the defaults
+ */
+function legacyLicenseToken(array $claims = [], ?string $secret = null): string
+{
+	$secret ??= (new ReflectionClassConstant(LicenseValidator::class, 'JWT_SECRET'))->getValue();
+
+	return JWT::encode(array_merge([
+		'mainDomain' => 'example.com',
+		'edition'    => 'pro',
+		'issuedAt'   => date(DATE_ATOM),
+		'expiresAt'  => date(DATE_ATOM, time() + 1209600),
+	], $claims), $secret, 'HS256');
+}
+
+/**
+ * The real LicenseValidator with the parts a test does not care about filled
+ * in: no offline license file, no log, and a token verifier that trusts $keys
+ * (licenseTestKeyring() by default).
+ */
+function licenseValidatorWith(
+	Config $config,
+	CacheManager $cache,
+	HttpClientInterface $http,
+	?LicenseKeyring $keys = null,
+	?OfflineLicenseValidator $offline = null,
+): LicenseValidator {
+	if (!$offline instanceof OfflineLicenseValidator) {
+		$offline = test()->createStub(OfflineLicenseValidator::class);
+		$offline->method('validate')->willReturn(null);
+		$offline->method('hasOfflineLicense')->willReturn(false);
+	}
+
+	$loggerFactory = test()->createStub(LoggerFactory::class);
+	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
+
+	return new LicenseValidator(
+		$config,
+		$cache,
+		$http,
+		$offline,
+		$loggerFactory,
+		new LicenseTokenVerifier($keys ?? licenseTestKeyring()),
+	);
 }

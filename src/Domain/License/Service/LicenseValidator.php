@@ -5,9 +5,9 @@ namespace TotalCMS\Domain\License\Service;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\License\Data\LicenseData;
+use TotalCMS\Domain\License\Data\LicenseTokenClaims;
 use TotalCMS\Domain\License\Exception\LicenseException;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
@@ -25,18 +25,26 @@ class LicenseValidator
 	/** @var LicenseData|null In-memory cache for current request */
 	private ?LicenseData $cachedResult = null;
 
+	/** The claims of the RS256 token behind the license in use, when it has one. */
+	private ?LicenseTokenClaims $claims = null;
+
 	private readonly LoggerInterface $logger;
 
+	/**
+	 * Every parameter is required on purpose. PHP-DI fills no optional
+	 * parameter, and from 3.5.0 to 3.6 the offline validator and the logger
+	 * were optional: the container built this class without them, so an offline
+	 * license file was never read and the license log stayed empty.
+	 */
 	public function __construct(
 		private readonly Config $config,
 		private readonly CacheManager $cacheManager,
 		private readonly HttpClientInterface $httpClient,
-		private readonly ?OfflineLicenseValidator $offlineValidator = null,
-		?LoggerFactory $loggerFactory = null,
+		private readonly OfflineLicenseValidator $offlineValidator,
+		LoggerFactory $loggerFactory,
+		private readonly LicenseTokenVerifier $tokenVerifier,
 	) {
-		$this->logger = $loggerFactory instanceof LoggerFactory
-			? $loggerFactory->channelLogger(LogChannel::License)
-			: new NullLogger();
+		$this->logger = $loggerFactory->channelLogger(LogChannel::License);
 	}
 
 	/**
@@ -78,8 +86,9 @@ class LicenseValidator
 		}
 
 		try {
-			// Make API call for fresh validation
-			$licenseData = $this->callLicenseApi();
+			// Make API call for fresh validation. An answer whose token cannot be
+			// trusted is thrown out here, and the stored answer below is used.
+			$licenseData = $this->checkToken($this->callLicenseApi());
 
 			$licenseInfo = $licenseData->toArray();
 			unset($licenseInfo['validationToken']);
@@ -110,10 +119,6 @@ class LicenseValidator
 	 */
 	private function validateOfflineLicense(): ?LicenseData
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->validate();
 	}
 
@@ -122,7 +127,7 @@ class LicenseValidator
 	 */
 	public function hasOfflineLicense(): bool
 	{
-		return $this->offlineValidator instanceof OfflineLicenseValidator && $this->offlineValidator->hasOfflineLicense();
+		return $this->offlineValidator->hasOfflineLicense();
 	}
 
 	/**
@@ -131,10 +136,6 @@ class LicenseValidator
 	 */
 	public function getOfflineLicenseError(): ?string
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->getValidationError();
 	}
 
@@ -145,10 +146,6 @@ class LicenseValidator
 	 */
 	public function getOfflineLicenseDetails(): ?array
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->getDetails();
 	}
 
@@ -157,10 +154,6 @@ class LicenseValidator
 	 */
 	public function getOfflineLicenseFilename(): ?string
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->getExpectedFilename();
 	}
 
@@ -169,10 +162,6 @@ class LicenseValidator
 	 */
 	public function getOfflineLicenseDirectory(): ?string
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->getExpectedDirectory();
 	}
 
@@ -198,7 +187,76 @@ class LicenseValidator
 			return null;
 		}
 
-		return $cached;
+		// A stored answer is trusted no further than a fresh one: its token is
+		// checked again on every read, so a file edited by hand, or a token
+		// past its date, is thrown away and the server is asked.
+		try {
+			return $this->checkToken($cached);
+		} catch (LicenseException $e) {
+			$this->logger->warning('Stored license answer discarded', ['error' => $e->getMessage()]);
+			$this->clearCache();
+
+			return null;
+		}
+	}
+
+	/**
+	 * Check the token an answer carries, and return the answer to use.
+	 *
+	 *   - RS256 (the license manager): verified against the built-in public
+	 *     keys. The license facts are then taken from the token, not from the
+	 *     unsigned JSON beside it. A token that fails is never tried as HS256.
+	 *   - Anything else with a token (the old license server signs HS256):
+	 *     the check Total CMS has always made, and the JSON is used as it is.
+	 *   - No token: accepted, as it always has been.
+	 *
+	 * The last two end with the release that requires a signed answer.
+	 *
+	 * @throws LicenseException when the token cannot be trusted
+	 */
+	private function checkToken(LicenseData $licenseData): LicenseData
+	{
+		$token = $licenseData->validationToken;
+
+		if ($token === null) {
+			$this->claims = null;
+
+			return $licenseData;
+		}
+
+		if (LicenseTokenVerifier::algorithm($token) !== 'RS256') {
+			$this->validateJwtToken($token);
+			$this->claims = null;
+
+			return $licenseData;
+		}
+
+		try {
+			$claims = $this->tokenVerifier->verify($token, $this->config->domain);
+		} catch (LicenseException $e) {
+			throw new LicenseException('License response signature is not valid: ' . $e->getMessage(), 0, $e);
+		}
+
+		$this->claims = $claims;
+
+		return $licenseData->withVerified($claims->data);
+	}
+
+	/**
+	 * What the verified token behind the current license says: the main
+	 * domain, the testing domains and their limit, the key's last characters.
+	 * Null when the license in use has no RS256 token (an offline license, the
+	 * old license server, a preview) or cannot be validated at all.
+	 */
+	public function verifiedClaims(): ?LicenseTokenClaims
+	{
+		try {
+			$this->validateLicense();
+		} catch (LicenseException) {
+			return null;
+		}
+
+		return $this->claims;
 	}
 
 	/**
@@ -304,11 +362,11 @@ class LicenseValidator
 	}
 
 	/**
-	 * Validate JWT token from license server.
+	 * Check a token from the old license server (HS256, shared secret).
 	 *
 	 * @throws LicenseException
 	 */
-	public function validateJwtToken(string $token): void
+	private function validateJwtToken(string $token): void
 	{
 		try {
 			// Validate JWT token with shared secret
