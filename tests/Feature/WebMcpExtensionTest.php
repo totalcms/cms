@@ -15,7 +15,7 @@ use function TotalCMS\Slim\Pest\get;
 /**
  * The bundled WebMCP extension: webmcp_form() renders a form carrying the
  * declarative WebMCP attributes, built from schema metadata only, with the
- * four security rules from docs/planning/3.6/webmcp.md enforced here —
+ * four security rules from planning/done/webmcp.md enforced here —
  * descriptions never come from object data, autosubmit is opt-in, a
  * registration form is refused, and a switched-off extension setting
  * renders a plain form so templates keep working.

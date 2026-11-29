@@ -10,7 +10,7 @@ use TotalCMS\Support\Config;
  *
  * The merge is SHALLOW: each top-level key the overlay declares replaces the
  * base's value outright. A bucket is replaced whole, never merged into — see
- * docs/planning/3.6/shared-data-settings.md §1.
+ * planning/done/shared-data-settings.md §1.
  *
  * These drive the REAL config/settings.php rather than reimplementing its
  * merge, by pointing DOCUMENT_ROOT at a throwaway docroot whose tcms.php sets
