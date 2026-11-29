@@ -25,6 +25,7 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Fixed
 
+- **A form token sent as a list no longer writes a PHP warning to the error log.** It was refused before and still is.
 - **`or=0` on a phone photo no longer ends the request on a server with only GD.** A JPEG taken with the camera turned, asked for with `or=0`, crashed PHP.
 - **A text watermark's shadow is the same strength on both image drivers.** Imagick drew it a little stronger than GD.
 - **An object with an empty `json` property saves.** Leaving an optional `json` field blank failed with "Schema Validation Failed" when the object was created through the API, the CLI or an import

@@ -144,6 +144,17 @@ final class CSRFTokenManagerTest extends TestCase
 		$this->assertStringContainsString('/>', $html);
 	}
 
+	public function testGetTokenFieldCarriesTheSessionToken(): void
+	{
+		$html = $this->csrfManager->getTokenField();
+
+		// The field is only any use if what it posts back validates.
+		$this->assertSame('<input type="hidden" name="csrf_token" value="' . $this->csrfManager->getToken() . '" />', $html);
+		$this->assertMatchesRegularExpression('/value="([a-f0-9]{64})"/', $html);
+		preg_match('/value="([^"]+)"/', $html, $m);
+		$this->assertTrue($this->csrfManager->validateFromRequest(['csrf_token' => $m[1]]));
+	}
+
 	public function testGetTokenForAjaxReturnsCorrectStructure(): void
 	{
 		$ajaxData = $this->csrfManager->getTokenForAjax();
@@ -250,6 +261,23 @@ final class CSRFTokenManagerTest extends TestCase
 		// Should return empty string instead of throwing exception
 		$token = $this->csrfManager->getToken();
 		$this->assertSame('', $token);
+	}
+
+	// csrf_token[]=x arrives as an array. It is a wrong token: refused quietly,
+	// with no TypeError and no "Array to string conversion" in the error log.
+	public function testATokenSentAsAnArrayIsRefused(): void
+	{
+		$token = $this->csrfManager->generateToken();
+
+		set_error_handler(static function (int $level, string $message): never {
+			throw new \ErrorException($message, 0, $level);
+		});
+		try {
+			$this->assertFalse($this->csrfManager->validateFromRequest(['csrf_token' => [$token]]));
+			$this->assertFalse($this->csrfManager->validateFromRequest([], [], ['csrf_token' => [$token]]));
+		} finally {
+			restore_error_handler();
+		}
 	}
 
 	public function testValidateTokenWithoutActiveSession(): void

@@ -180,8 +180,9 @@ readonly class CSRFTokenManager
 		$tokenName = $this->getTokenName();
 
 		// Check POST data first (most common)
+		// A token sent as csrf_token[] is an array: a wrong token, not a string.
 		if (!empty($postData[$tokenName])) {
-			return $this->validateToken((string)$postData[$tokenName]);
+			return is_string($postData[$tokenName]) && $this->validateToken($postData[$tokenName]);
 		}
 
 		// Check custom header (for AJAX requests)
@@ -192,7 +193,7 @@ readonly class CSRFTokenManager
 
 		// Check query parameter (least preferred, use sparingly)
 		if (!empty($queryData[$tokenName])) {
-			return $this->validateToken((string)$queryData[$tokenName]);
+			return is_string($queryData[$tokenName]) && $this->validateToken($queryData[$tokenName]);
 		}
 
 		return false;
