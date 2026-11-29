@@ -55,7 +55,7 @@
     "illuminate/collections": "^11.45 || ^12.0",
     "laminas/laminas-feed": "^2.26.3",
     "league/commonmark": "^2.7",
-    "league/csv": "^9.6",
+    "league/csv": "^9.27",
     "league/flysystem": "^3.2",
     "league/fractal": "^0.21",
     "league/glide": "^3.0",

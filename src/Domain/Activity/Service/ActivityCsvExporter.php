@@ -40,7 +40,7 @@ final readonly class ActivityCsvExporter
 			throw new \RuntimeException('Could not open a temporary stream for the activity export');
 		}
 
-		$csv = Writer::createFromStream($stream);
+		$csv = Writer::fromStream($stream);
 		$csv->addFormatter((new EscapeFormula())->escapeRecord(...));
 		$csv->insertOne(self::HEADERS);
 
