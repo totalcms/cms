@@ -73,12 +73,7 @@ function parityFilters(): array
 }
 
 beforeEach(function (): void {
-	recursiveDelete(cmsDataDir());
-	restoreFixtures();
-	$this->setUpApp(bootstrap());
-	$this->c = $this->app->getContainer();
-
-	saveParityCollection($this->c);
+	$this->c     = bootParitySite();
 	$this->saver = $this->c->get(ObjectSaver::class);
 
 	$this->query = $this->c->get(TemplateQuery::class);

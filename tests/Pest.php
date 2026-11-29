@@ -2125,6 +2125,43 @@ function saveParityCollection(ContainerInterface $container): void
 }
 
 /**
+ * Boot a site with the `parity` collection in it, for the query parity tests,
+ * and return its container.
+ *
+ * Saving the sixty objects took most of each test's time: a parity file spent
+ * 46 of its 54 seconds there. So a worker saves them once, keeps a copy of the
+ * data folder, and every later test starts from the copy, as
+ * bootCommerceStore() does. `$built` is per process: a new run never trusts a
+ * copy that an earlier run, on earlier code, left behind. A test that saves
+ * more changes only its own data folder, never the copy.
+ */
+function bootParitySite(): ContainerInterface
+{
+	static $built = false;
+	$kept         = rtrim(tcmsTestTmpDir(), '/') . '/parity-site';
+	$fromCopy     = $built && is_dir($kept);
+
+	recursiveDelete(cmsDataDir());
+	$fromCopy ? recursiveCopy($kept, rtrim(cmsDataDir(), '/')) : restoreFixtures();
+	$app = bootstrap();
+	test()->setUpApp($app);
+	$container = $app->getContainer();
+	if ($fromCopy) {
+		return $container;
+	}
+
+	saveParityCollection($container);
+	// Close the collection's database, so its write-ahead log is in the file
+	// that is copied. The app opens it again on its next query.
+	CollectionDatabases::resetAll();
+	recursiveDelete($kept);
+	recursiveCopy(rtrim(cmsDataDir(), '/'), $kept);
+	$built = true;
+
+	return $container;
+}
+
+/**
  * Says that the doubles this Pest file's shared setup makes are mocks only
  * some of its tests set expectations on. PHPUnit 13 raises a notice for a
  * mock a test expects nothing of, and a notice fails the run.

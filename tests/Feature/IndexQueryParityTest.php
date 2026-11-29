@@ -67,11 +67,7 @@ function indexParityParams(): array
 }
 
 beforeEach(function (): void {
-	recursiveDelete(cmsDataDir());
-	restoreFixtures();
-	$this->setUpApp(bootstrap());
-	$this->c = $this->app->getContainer();
-	saveParityCollection($this->c);
+	$this->c = bootParitySite();
 
 	$this->service = $this->c->get(IndexQueryService::class);
 	$this->cache   = $this->c->get(CacheManager::class);
