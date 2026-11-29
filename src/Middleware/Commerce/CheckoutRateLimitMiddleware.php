@@ -18,10 +18,10 @@ use TotalCMS\Domain\Security\RateLimit\PublicRateLimiter;
  */
 final readonly class CheckoutRateLimitMiddleware implements MiddlewareInterface
 {
-	public const NAME = 'commerce-checkout';
+	public const string NAME = 'commerce-checkout';
 
-	private const MAX            = 10;
-	private const WINDOW_SECONDS = 60;
+	private const int MAX            = 10;
+	private const int WINDOW_SECONDS = 60;
 
 	public function __construct(private PublicRateLimiter $limiter)
 	{

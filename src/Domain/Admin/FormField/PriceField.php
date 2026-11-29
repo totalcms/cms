@@ -25,7 +25,7 @@ class PriceField extends FormField
 	protected string $defaultFieldType = 'price';
 
 	/** The `currency` setting that means the store's own, as it is compared. */
-	private const STORE_CURRENCY = 'STORE';
+	private const string STORE_CURRENCY = 'STORE';
 
 	private string $currencySymbol = '';
 
@@ -33,7 +33,7 @@ class PriceField extends FormField
 	private ?\NumberFormatter $formatter = null;
 
 	/** Region → ISO currency for locale-derived defaults. */
-	private const REGION_CURRENCY = [
+	private const array REGION_CURRENCY = [
 		'US' => 'USD', 'GB' => 'GBP', 'CA' => 'CAD', 'AU' => 'AUD', 'NZ' => 'NZD',
 		'JP' => 'JPY', 'CN' => 'CNY', 'IN' => 'INR', 'CH' => 'CHF', 'HK' => 'HKD',
 		'SG' => 'SGD', 'MX' => 'MXN', 'BR' => 'BRL', 'ZA' => 'ZAR',
@@ -46,7 +46,7 @@ class PriceField extends FormField
 	 * small slice of CLDR likely-subtags covering the currencies we map. Used
 	 * when a locale like 'en' or 'ja' carries no region to read.
 	 */
-	private const LANGUAGE_REGION = [
+	private const array LANGUAGE_REGION = [
 		'en' => 'US', 'ja' => 'JP', 'zh' => 'CN', 'hi' => 'IN', 'pt' => 'BR',
 		'de' => 'DE', 'fr' => 'FR', 'es' => 'ES', 'it' => 'IT', 'nl' => 'NL',
 	];

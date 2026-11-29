@@ -28,9 +28,9 @@ readonly class SitemapMedia
 	/** Google's limit per page. */
 	public const MAX_IMAGES = 1000;
 	/** Google reads at most this much of a video description. */
-	private const DESCRIPTION_MAX = 2048;
+	private const int DESCRIPTION_MAX = 2048;
 	/** Providers whose embed URL is a real player; `unknown` is only the URL given. */
-	private const NO_PLAYER = ['unknown', ''];
+	private const array NO_PLAYER = ['unknown', ''];
 
 	public function __construct(
 		private MediaTwigAdapter $media,

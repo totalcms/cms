@@ -29,7 +29,7 @@ use TotalCMS\Domain\Collection\Data\CollectionData;
 class OidAllocator
 {
 	/** A create is in progress but has not needed a number yet. Numbers start at 1. */
-	private const PENDING = 0;
+	private const int PENDING = 0;
 
 	/** @var array<string,int> collection id => the number claimed by the create in progress, or PENDING */
 	private array $claimed = [];

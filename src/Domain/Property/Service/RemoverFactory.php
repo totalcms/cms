@@ -36,7 +36,7 @@ readonly class RemoverFactory
 	 *
 	 * @var array<string,class-string<FileRemover>>
 	 */
-	private const REMOVERS = [
+	private const array REMOVERS = [
 		'depot' => DepotRemover::class,
 	];
 

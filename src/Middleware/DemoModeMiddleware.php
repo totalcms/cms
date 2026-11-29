@@ -39,10 +39,10 @@ use TotalCMS\Support\Config;
 final readonly class DemoModeMiddleware implements MiddlewareInterface
 {
 	/** Methods that only read. Everything else is refused. */
-	private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+	private const array SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
 	/** Utilities pages that list visitors' IP addresses: the Log Analyzer. */
-	public const HIDDEN_UTILS = ['logs'];
+	public const array HIDDEN_UTILS = ['logs'];
 
 	public function __construct(
 		private Config $config,

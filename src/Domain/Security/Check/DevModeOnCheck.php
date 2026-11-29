@@ -12,8 +12,8 @@ use TotalCMS\Domain\Security\Service\SiteProbe;
 
 class DevModeOnCheck implements SecurityCheck
 {
-	private const ID   = 'dev-mode-on';
-	private const DOCS = 'operations/security#dev-mode-on';
+	private const string ID   = 'dev-mode-on';
+	private const string DOCS = 'operations/security#dev-mode-on';
 
 	public function __construct(private readonly DevModeManager $devMode)
 	{

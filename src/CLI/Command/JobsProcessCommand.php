@@ -28,7 +28,7 @@ class JobsProcessCommand extends BaseCommand
 	 * noticed and investigated, short enough that the queue does not become a
 	 * permanent error log.
 	 */
-	private const FAILED_JOB_RETENTION_DAYS = 15;
+	private const int FAILED_JOB_RETENTION_DAYS = 15;
 
 	protected function configure(): void
 	{

@@ -13,7 +13,7 @@ use TotalCMS\Domain\Object\Repository\ObjectRepository;
  */
 readonly class MailerFetcher
 {
-	private const MAILER_COLLECTION = 'mailer';
+	private const string MAILER_COLLECTION = 'mailer';
 
 	public function __construct(
 		private ObjectRepository $objectRepository,

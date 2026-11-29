@@ -38,7 +38,7 @@ class Extension implements ExtensionInterface
 {
 	public const COLLECTION = 'client-help';
 
-	private const DEFAULT_LABEL = 'Help';
+	private const string DEFAULT_LABEL = 'Help';
 
 	public function register(ExtensionContext $context): void
 	{

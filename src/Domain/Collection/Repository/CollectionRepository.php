@@ -19,7 +19,7 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  */
 class CollectionRepository extends StorageRepository
 {
-	private const META_FILE = '.meta.json';
+	private const string META_FILE = '.meta.json';
 
 	/**
 	 * The constructor.

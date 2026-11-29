@@ -18,7 +18,7 @@ namespace TotalCMS\Support;
  */
 final readonly class PublicHttpClient
 {
-	private const USER_AGENT = 'TotalCMS';
+	private const string USER_AGENT = 'TotalCMS';
 
 	/** @var \Closure(string): list<string> host => its addresses */
 	private \Closure $resolver;

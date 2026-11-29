@@ -17,7 +17,7 @@ use TotalCMS\Domain\Event\Data\CoreEvent;
  */
 final readonly class OrderFulfillment
 {
-	private const FULFILLED = 'fulfilled';
+	private const string FULFILLED = 'fulfilled';
 
 	public function __construct(
 		private OrderRepository $orders,

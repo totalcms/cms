@@ -23,31 +23,31 @@ class HTMLSanitizer
 	public const SANITIZED_HREF = '#sanitized';
 
 	/** Elements removed outright, whatever their attributes. */
-	private const DROPPED_TAGS = [
+	private const array DROPPED_TAGS = [
 		'script', 'style', 'object', 'embed', 'applet', 'form', 'input', 'link', 'meta', 'base',
 		'frame', 'frameset',
 	];
 
 	/** Elements whose content is removed along with the element. */
-	private const DROPPED_WITH_CONTENT = ['script', 'style', 'object', 'embed', 'applet', 'form'];
+	private const array DROPPED_WITH_CONTENT = ['script', 'style', 'object', 'embed', 'applet', 'form'];
 
 	/** Attributes whose value the browser treats as a URL. */
-	private const URL_ATTRIBUTES = [
+	private const array URL_ATTRIBUTES = [
 		'href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'background', 'cite',
 		'longdesc', 'lowsrc', 'dynsrc', 'data', 'codebase', 'classid', 'ping', 'manifest', 'icon',
 		'profile', 'archive',
 	];
 
 	/** URL attributes that keep the element usable with a placeholder value. */
-	private const LINK_ATTRIBUTES = ['href', 'xlink:href'];
+	private const array LINK_ATTRIBUTES = ['href', 'xlink:href'];
 
 	/** URL attributes that may carry an inline `data:image/...` URL. */
-	private const MEDIA_ATTRIBUTES = ['src', 'poster'];
+	private const array MEDIA_ATTRIBUTES = ['src', 'poster'];
 
 	/** Substrings that make any attribute value dangerous once decoded. */
-	private const DANGEROUS_VALUES = ['javascript:', 'vbscript:', 'livescript:', 'data:text/html'];
+	private const array DANGEROUS_VALUES = ['javascript:', 'vbscript:', 'livescript:', 'data:text/html'];
 
-	private const WS = '\t\n\f\r ';
+	private const string WS = '\t\n\f\r ';
 
 	/**
 	 * @param array<string,mixed> $config

@@ -14,8 +14,8 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 final readonly class S3Fields
 {
-	public const FILE  = 's3file';
-	public const DEPOT = 's3depot';
+	public const string FILE  = 's3file';
+	public const string DEPOT = 's3depot';
 
 	public function __construct(private SchemaFetcher $schemas)
 	{

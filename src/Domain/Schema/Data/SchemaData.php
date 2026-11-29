@@ -21,7 +21,7 @@ class SchemaData
 	 * Bumped when the flattened shape changes, so a cache written by an older
 	 * version is never read back after an update.
 	 */
-	private const FLATTENED_CACHE_VERSION = 'v2';
+	private const string FLATTENED_CACHE_VERSION = 'v2';
 	public const RESERVED_NAMES           = [
 		'collection',
 		'jumpstart',

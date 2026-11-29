@@ -18,23 +18,23 @@ use TotalCMS\Support\QuietCall;
  */
 readonly class PublicUploadPolicy
 {
-	private const DEFAULT_FILE_MB    = 25;
-	private const DEFAULT_TOTAL_MB   = 500;
-	private const MAX_COMMENT_CHARS  = 1000;
-	private const MAX_TAG_CHARS      = 60;
-	private const MAX_DOWNLOAD_CHARS = 200;
-	private const MAX_FILENAME_BYTES = 255;
+	private const int DEFAULT_FILE_MB    = 25;
+	private const int DEFAULT_TOTAL_MB   = 500;
+	private const int MAX_COMMENT_CHARS  = 1000;
+	private const int MAX_TAG_CHARS      = 60;
+	private const int MAX_DOWNLOAD_CHARS = 200;
+	private const int MAX_FILENAME_BYTES = 255;
 	/** A visitor's name, leaving room for the 17-byte stored prefix. `.partN` on a chunk fits in the same room: parts carry no prefix. */
 	private const MAX_VISITOR_NAME_BYTES = self::MAX_FILENAME_BYTES - 17;
 	private const BYTES_PER_MB           = 1024 * 1024;
 
 	/** Blocked on top of FileUploadValidator's dangerous list: pages, and the PHP handlers it misses. */
-	private const BLOCKED_EXTENSIONS = [
+	private const array BLOCKED_EXTENSIONS = [
 		'html', 'htm', 'xhtml', 'xht', 'mhtml', 'svg', 'svgz', 'xml', 'shtml', 'shtm',
 		'phar', 'pht', 'phtm', 'phps', 'phpt', 'php2', 'php6', 'php7', 'php8',
 	];
 
-	private const BLOCKED_TYPES = [
+	private const array BLOCKED_TYPES = [
 		'text/html',
 		'image/svg+xml',
 		'application/xhtml+xml',

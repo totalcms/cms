@@ -18,23 +18,23 @@ use TotalCMS\Domain\Money\Money;
  */
 final readonly class OrderStateMachine
 {
-	private const PENDING            = 'pending';
-	public const PAID                = 'paid';
-	private const FAILED             = 'failed';
-	private const EXPIRED            = 'expired';
-	private const REVIEW             = 'review';
-	private const PARTIALLY_REFUNDED = 'partially_refunded';
-	private const REFUNDED           = 'refunded';
-	private const DISPUTED           = 'disputed';
+	private const string PENDING            = 'pending';
+	public const string PAID                = 'paid';
+	private const string FAILED             = 'failed';
+	private const string EXPIRED            = 'expired';
+	private const string REVIEW             = 'review';
+	private const string PARTIALLY_REFUNDED = 'partially_refunded';
+	private const string REFUNDED           = 'refunded';
+	private const string DISPUTED           = 'disputed';
 
-	private const OPEN      = 'open';
-	private const COMPLETED = 'completed';
-	private const CANCELLED = 'cancelled';
+	private const string OPEN      = 'open';
+	private const string COMPLETED = 'completed';
+	private const string CANCELLED = 'cancelled';
 
-	public const UNFULFILLED   = 'unfulfilled';
-	public const PARTIAL       = 'partial';
-	public const FULFILLED     = 'fulfilled';
-	public const NOT_REQUIRED  = 'not_required';
+	public const string UNFULFILLED   = 'unfulfilled';
+	public const string PARTIAL       = 'partial';
+	public const string FULFILLED     = 'fulfilled';
+	public const string NOT_REQUIRED  = 'not_required';
 
 	public function apply(OrderData $order, PaymentEvent $event): Transition
 	{

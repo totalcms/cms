@@ -8,7 +8,7 @@ class Version
 	 * HMAC secret for verifying version.json signature.
 	 * This prevents users from manually editing the date to bypass update checks.
 	 */
-	private const HMAC_SECRET = 'T0t4lCMS-V3rs10n-S1gn4tur3-K3y-2025';
+	private const string HMAC_SECRET = 'T0t4lCMS-V3rs10n-S1gn4tur3-K3y-2025';
 
 	/** @var array<string,mixed>|null */
 	private static ?array $data = null;

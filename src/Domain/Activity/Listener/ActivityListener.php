@@ -26,7 +26,7 @@ use TotalCMS\Domain\Object\Data\ObjectData;
 final readonly class ActivityListener
 {
 	/** @var list<string> */
-	public const EVENTS = [
+	public const array EVENTS = [
 		CoreEvent::OBJECT_CREATED,
 		CoreEvent::OBJECT_UPDATED,
 		CoreEvent::OBJECT_DELETED,
@@ -55,7 +55,7 @@ final readonly class ActivityListener
 	];
 
 	/** Most changed field names listed in an update's summary. */
-	private const MAX_CHANGED_FIELDS = 20;
+	private const int MAX_CHANGED_FIELDS = 20;
 
 	public function __construct(
 		private ActivityRecorder $recorder,

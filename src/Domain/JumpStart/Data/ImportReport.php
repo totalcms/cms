@@ -14,12 +14,12 @@ use Psr\Log\LoggerInterface;
  */
 final class ImportReport
 {
-	public const SCHEMAS       = 'schemas_created';
-	public const COLLECTIONS   = 'collections_created';
-	public const TEMPLATES     = 'templates_created';
-	public const OBJECTS       = 'objects_created';
-	public const FACTORY       = 'factory_items_created';
-	public const ACCESS_GROUPS = 'access_groups_created';
+	public const string SCHEMAS       = 'schemas_created';
+	public const string COLLECTIONS   = 'collections_created';
+	public const string TEMPLATES     = 'templates_created';
+	public const string OBJECTS       = 'objects_created';
+	public const string FACTORY       = 'factory_items_created';
+	public const string ACCESS_GROUPS = 'access_groups_created';
 
 	/** @var list<string> */
 	private array $results = [];

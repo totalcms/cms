@@ -28,16 +28,16 @@ final readonly class BotProtection
 {
 	// Named to match no autofill profile (identity, address, payment), so a
 	// browser or password manager never fills it for a person.
-	public const HONEYPOT_FIELD  = 'extra_reference_code';
-	public const TIMESTAMP_FIELD = 'form_ts';
-	public const MIN_SECONDS     = 3;
-	public const MAX_AGE_SECONDS = 86400;
+	public const string HONEYPOT_FIELD  = 'extra_reference_code';
+	public const string TIMESTAMP_FIELD = 'form_ts';
+	public const int MIN_SECONDS     = 3;
+	public const int MAX_AGE_SECONDS = 86400;
 
-	public const REASON_HONEYPOT      = 'honeypot';
-	public const REASON_MISSING       = 'missing';
-	public const REASON_BAD_SIGNATURE = 'bad_signature';
-	public const REASON_TOO_FAST      = 'too_fast';
-	public const REASON_EXPIRED       = 'expired';
+	public const string REASON_HONEYPOT      = 'honeypot';
+	public const string REASON_MISSING       = 'missing';
+	public const string REASON_BAD_SIGNATURE = 'bad_signature';
+	public const string REASON_TOO_FAST      = 'too_fast';
+	public const string REASON_EXPIRED       = 'expired';
 
 	private string $key;
 

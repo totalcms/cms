@@ -30,7 +30,7 @@ class IndexBuilder
 	 * during it. Re-reading a few recent files costs little; missing one
 	 * writes a stale row over a save.
 	 */
-	private const CHANGE_MARGIN = 2;
+	private const int CHANGE_MARGIN = 2;
 
 	/**
 	 * Above this many objects buildIndex() returns an empty IndexData instead
@@ -38,13 +38,13 @@ class IndexBuilder
 	 * a caller that only wanted the build. Callers that need the listing read
 	 * it from the repository (IndexReader does).
 	 */
-	private const LISTING_THRESHOLD = 500;
+	private const int LISTING_THRESHOLD = 500;
 
 	/** Rows a sqlite collection's rebuild reads at a time. */
-	private const REFILL_PAGE = 500;
+	private const int REFILL_PAGE = 500;
 
 	/** Objects read between forced garbage collections. */
-	private const GC_BATCH_SIZE = 100;
+	private const int GC_BATCH_SIZE = 100;
 
 	private readonly LoggerInterface $logger;
 

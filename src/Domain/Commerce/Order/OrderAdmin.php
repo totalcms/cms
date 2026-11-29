@@ -23,9 +23,9 @@ use TotalCMS\Domain\Commerce\Subscription\SubscriptionEventProcessor;
 final readonly class OrderAdmin
 {
 	/** The longest note staff can keep on an order, in characters. */
-	public const NOTE_MAX = 5000;
+	public const int NOTE_MAX = 5000;
 
-	private const FULFILLED = 'fulfilled';
+	private const string FULFILLED = 'fulfilled';
 
 	public function __construct(
 		private OrderRepository $orders,

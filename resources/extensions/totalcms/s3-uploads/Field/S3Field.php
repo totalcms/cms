@@ -69,7 +69,7 @@ abstract class S3Field extends FormField
 	}
 
 	/** File name extensions by kind, for files whose type alone does not say. */
-	private const KINDS = [
+	private const array KINDS = [
 		'image'   => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif', 'heic', 'heif', 'tiff', 'bmp', 'psd', 'raw'],
 		'audio'   => ['mp3', 'wav', 'aiff', 'flac', 'm4a', 'ogg', 'aac', 'wma'],
 		'video'   => ['mp4', 'm4v', 'mov', 'avi', 'wmv', 'mkv', 'webm', 'mpg', 'mpeg'],

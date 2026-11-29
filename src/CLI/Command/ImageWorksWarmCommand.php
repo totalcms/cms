@@ -22,7 +22,7 @@ use TotalCMS\Domain\ImageWorks\Service\ImageWorksWarmer;
  */
 class ImageWorksWarmCommand extends BaseCommand
 {
-	private const MAX_FAILURES_SHOWN = 5;
+	private const int MAX_FAILURES_SHOWN = 5;
 
 	protected function configure(): void
 	{

@@ -12,9 +12,9 @@ use TotalCMS\Support\Config;
 
 class DataFolderPublicCheck implements SecurityCheck
 {
-	private const ID    = 'data-folder-public';
-	private const TITLE = 'Data folder is reachable from the web';
-	private const DOCS  = 'operations/security#data-folder-public';
+	private const string ID    = 'data-folder-public';
+	private const string TITLE = 'Data folder is reachable from the web';
+	private const string DOCS  = 'operations/security#data-folder-public';
 
 	private readonly CanaryProbe $canary;
 

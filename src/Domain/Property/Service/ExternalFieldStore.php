@@ -23,7 +23,7 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  */
 readonly class ExternalFieldStore
 {
-	private const EXT_BY_MODE = [
+	private const array EXT_BY_MODE = [
 		'php'        => 'php',
 		'twig'       => 'twig',
 		'javascript' => 'js',

@@ -100,10 +100,10 @@ final class AccessGuard
 	 *
 	 * @var list<string>
 	 */
-	public const PRIVILEGED_FIELDS = ['groups', 'active', 'expiration', 'maxLoginCount', 'passkeys', 'loginCount', 'lastlogin', 'created'];
+	public const array PRIVILEGED_FIELDS = ['groups', 'active', 'expiration', 'maxLoginCount', 'passkeys', 'loginCount', 'lastlogin', 'created'];
 
 	/** Schema id whose records are user/auth records. */
-	private const AUTH_SCHEMA = 'auth';
+	private const string AUTH_SCHEMA = 'auth';
 
 	private readonly LoggerInterface $logger;
 

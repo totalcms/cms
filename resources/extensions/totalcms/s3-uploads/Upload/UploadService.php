@@ -31,22 +31,22 @@ use TotalCMS\Domain\Storage\FileLock;
  */
 final readonly class UploadService
 {
-	public const TOKEN_PURPOSE = 's3-upload';
+	public const string TOKEN_PURPOSE = 's3-upload';
 
 	/** Seconds the browser has to start the PUT. */
-	private const PUT_EXPIRES = 900;
+	private const int PUT_EXPIRES = 900;
 
 	/**
 	 * Seconds between presign and commit. The whole upload has to fit inside
 	 * it, and 5 GB on a slow line takes hours, so it is a day. The token is
 	 * bound to one user and one key, so a long life gives nothing away.
 	 */
-	private const TOKEN_EXPIRES = 86400;
+	private const int TOKEN_EXPIRES = 86400;
 
-	private const LOCK_DIR = 'extensions/totalcms/s3-uploads/';
+	private const string LOCK_DIR = 'extensions/totalcms/s3-uploads/';
 
 	/** Longest duration accepted from the browser: a day. */
-	private const MAX_DURATION = 86400;
+	private const int MAX_DURATION = 86400;
 
 	/**
 	 * @param \Closure(): bool $licensed whether this site may upload

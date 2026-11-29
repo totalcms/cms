@@ -17,12 +17,12 @@ use TotalCMS\Support\HttpClientInterface;
  */
 final readonly class StripeClient
 {
-	public const BASE = 'https://api.stripe.com/v1';
+	public const string BASE = 'https://api.stripe.com/v1';
 
 	/** The API version every request is made with, so a change at Stripe cannot change what comes back. */
-	public const VERSION = '2026-11-18.endive';
+	public const string VERSION = '2026-11-18.endive';
 
-	private const TIMEOUT = 20;
+	private const int TIMEOUT = 20;
 
 	/**
 	 * @param \Closure(): HttpClientInterface $http fetched when a request is made, not when the extension registers

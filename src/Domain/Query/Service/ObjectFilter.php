@@ -123,7 +123,7 @@ readonly class ObjectFilter
 	}
 
 	/** Operators that use the field:op:value three-part syntax. */
-	private const NAMED_OPERATORS = [
+	private const array NAMED_OPERATORS = [
 		'eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'contains', 'starts', 'ends', 'in', 'notin',
 	];
 

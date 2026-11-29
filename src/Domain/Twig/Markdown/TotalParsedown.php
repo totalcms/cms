@@ -21,8 +21,8 @@ namespace TotalCMS\Domain\Twig\Markdown;
  */
 class TotalParsedown extends \ParsedownExtra
 {
-	private const ALT_AS_CAPTION = ['caption', 'alt'];
-	private const NEW_TAB        = ['external', '_blank'];
+	private const array ALT_AS_CAPTION = ['caption', 'alt'];
+	private const array NEW_TAB        = ['external', '_blank'];
 
 	// Images are parsed through inlineLink(); this keeps the new-tab rule off them
 	private bool $inImage = false;

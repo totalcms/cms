@@ -17,12 +17,12 @@ use TotalCMS\Domain\Property\Data\PriceData;
  */
 final readonly class ProductView
 {
-	public const STATUS_ACTIVE = 'active';
-	public const TYPE_DIGITAL  = 'digital';
-	public const TYPE_PHYSICAL = 'physical';
+	public const string STATUS_ACTIVE = 'active';
+	public const string TYPE_DIGITAL  = 'digital';
+	public const string TYPE_PHYSICAL = 'physical';
 
-	public const BILLING_ONCE      = 'once';
-	public const BILLING_RECURRING = 'recurring';
+	public const string BILLING_ONCE      = 'once';
+	public const string BILLING_RECURRING = 'recurring';
 
 	/**
 	 * @param float                     $price            as the price field holds it; the pricing service turns it into minor units

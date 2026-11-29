@@ -26,11 +26,11 @@ use TotalCMS\Domain\Storage\Sqlite\TableLayout;
  */
 readonly class QueryPipeline
 {
-	private const MAX_LIMIT     = 100;
-	private const DEFAULT_LIMIT = 20;
+	private const int MAX_LIMIT     = 100;
+	private const int DEFAULT_LIMIT = 20;
 
 	/** More ids than this are matched by a row test: old SQLite builds bind at most 999 values. */
-	private const MAX_IDS_IN_SQL = 500;
+	private const int MAX_IDS_IN_SQL = 500;
 
 	public function __construct(
 		private ObjectFilter $objectFilter,

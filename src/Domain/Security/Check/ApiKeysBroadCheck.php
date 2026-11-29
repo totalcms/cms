@@ -14,11 +14,11 @@ use TotalCMS\Domain\Security\Data\Severity;
 /** Names keys by `name` (or `id`). The key value is never read into a finding. */
 class ApiKeysBroadCheck implements SecurityCheck
 {
-	private const ID            = 'api-keys-broad';
-	private const DOCS          = 'operations/security#api-keys-broad';
-	private const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
-	private const STALE_DAYS    = 180;
-	private const UNUSED_DAYS   = 30;
+	private const string ID            = 'api-keys-broad';
+	private const string DOCS          = 'operations/security#api-keys-broad';
+	private const array WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+	private const int STALE_DAYS    = 180;
+	private const int UNUSED_DAYS   = 30;
 
 	public function __construct(private readonly ApiKeyFetcher $keys)
 	{

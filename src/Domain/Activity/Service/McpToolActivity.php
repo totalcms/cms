@@ -18,15 +18,15 @@ use TotalCMS\Domain\Auth\Service\ActorContext;
  */
 final readonly class McpToolActivity
 {
-	public const EVENT = 'mcp.tool.called';
+	public const string EVENT = 'mcp.tool.called';
 
 	/** Arguments that say what a call targeted. */
-	private const TARGET_ARGS = [
+	private const array TARGET_ARGS = [
 		'collection', 'id', 'view', 'schema', 'template', 'path', 'uri',
 		'name', 'kind', 'query', 'q', 'search', 'folder', 'limit', 'page',
 	];
 
-	private const MAX_ARG_LENGTH = 200;
+	private const int MAX_ARG_LENGTH = 200;
 
 	public function __construct(
 		private ActivityRecorder $recorder,

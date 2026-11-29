@@ -27,7 +27,7 @@ use TotalCMS\Support\PathResolver;
  */
 class SettingsRepository extends StorageRepository
 {
-	private const SETTINGS_FILE = '.system/settings.json';
+	private const string SETTINGS_FILE = '.system/settings.json';
 
 	/**
 	 * Request-level cache per file path.

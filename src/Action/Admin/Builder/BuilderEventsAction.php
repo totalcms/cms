@@ -40,8 +40,8 @@ use TotalCMS\Domain\Cache\Service\DevModeManager;
  */
 final readonly class BuilderEventsAction
 {
-	private const POLL_INTERVAL_MS = 500;
-	private const MAX_LIFETIME_SEC = 30;
+	private const int POLL_INTERVAL_MS = 500;
+	private const int MAX_LIFETIME_SEC = 30;
 
 	public function __construct(
 		private BuilderReloadPulseService $pulse,

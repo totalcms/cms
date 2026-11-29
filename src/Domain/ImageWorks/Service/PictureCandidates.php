@@ -22,14 +22,14 @@ final readonly class PictureCandidates
 	 *
 	 * @var array{widths: list<int>, formats: list<string>, sizes: string}
 	 */
-	public const DEFAULTS = [
+	public const array DEFAULTS = [
 		'widths'  => [480, 768, 1024, 1440, 1920],
 		'formats' => ['avif', 'webp'],
 		'sizes'   => '100vw',
 	];
 
 	/** ImageWorks output extension → the MIME type a `<source type>` must carry. */
-	public const MIME = [
+	public const array MIME = [
 		'jpg'  => 'image/jpeg',
 		'jpeg' => 'image/jpeg',
 		'pjpg' => 'image/jpeg',

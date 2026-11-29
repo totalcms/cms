@@ -27,7 +27,7 @@ use TotalCMS\Support\Config;
 final readonly class OrderPage
 {
 	/** How many times the page asks again before it stops: 20 times, 3 seconds apart. */
-	private const MAX_POLLS = 20;
+	private const int MAX_POLLS = 20;
 
 	public function __construct(
 		private OrderAccess $access,

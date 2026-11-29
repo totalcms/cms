@@ -42,7 +42,7 @@ readonly class CollectionMetaAccessMiddleware extends BaseAccessMiddleware
 	protected const RESOURCE_NAME = 'collection metadata';
 
 	/** Collection settings only super admins and API keys may change. */
-	private const REGISTRATION_KEYS = ['publicRegistration', 'registrationGroups'];
+	private const array REGISTRATION_KEYS = ['publicRegistration', 'registrationGroups'];
 
 	public function __construct(
 		ActorResolver $actorResolver,

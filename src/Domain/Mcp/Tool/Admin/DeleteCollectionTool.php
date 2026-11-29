@@ -31,7 +31,7 @@ use TotalCMS\Domain\Schema\Data\SchemaData;
 final readonly class DeleteCollectionTool
 {
 	/** Counters and timestamps the site keeps itself. */
-	private const MANAGED_KEYS = ['count', 'totalObjects', 'lastUpdated', 'updated', 'format'];
+	private const array MANAGED_KEYS = ['count', 'totalObjects', 'lastUpdated', 'updated', 'format'];
 
 	public function __construct(
 		private CollectionFetcher $fetcher,

@@ -12,7 +12,7 @@ namespace TotalCMS\Bundled\S3Uploads\Upload;
 final readonly class UploadRules
 {
 	/** 5 GiB: the most one PUT can carry on S3. */
-	public const MAX_SINGLE_PUT = 5368709120;
+	public const int MAX_SINGLE_PUT = 5368709120;
 
 	/**
 	 * @param array<string,mixed> $rules

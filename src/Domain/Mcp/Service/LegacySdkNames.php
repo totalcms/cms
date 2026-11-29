@@ -24,14 +24,14 @@ use Mcp\Schema\MessageFactory;
 final class LegacySdkNames
 {
 	/** Old namespace prefix => new prefixes, tried in order. */
-	private const MOVES = [
+	private const array MOVES = [
 		'Mcp\\Exception\\'  => ['Mcp\\Server\\Exception\\', 'Mcp\\Schema\\Exception\\', 'Mcp\\Client\\Exception\\'],
 		'Mcp\\Capability\\' => ['Mcp\\Server\\Capability\\'],
 		'Mcp\\Event\\'      => ['Mcp\\Server\\Event\\'],
 	];
 
 	/** Old names that do not follow a prefix move. */
-	private const RENAMES = [
+	private const array RENAMES = [
 		'Mcp\\JsonRpc\\MessageFactory'       => MessageFactory::class,
 		// The interface every SDK exception implements, as the old one was.
 		'Mcp\\Exception\\ExceptionInterface' => ExceptionInterface::class,

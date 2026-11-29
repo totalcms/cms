@@ -37,7 +37,7 @@ final readonly class McpRequestAuthorizer
 	 * A limited API key's scopes over MCP: all of them. What it may touch is
 	 * decided by its grants, not its scopes.
 	 */
-	public const KEY_SCOPES = ['cms:read', 'cms:write', 'cms:admin', 'mcp:tools', 'mcp:resources', 'mcp:prompts'];
+	public const array KEY_SCOPES = ['cms:read', 'cms:write', 'cms:admin', 'mcp:tools', 'mcp:resources', 'mcp:prompts'];
 
 	public function __construct(
 		private McpAuth $mcpAuth,

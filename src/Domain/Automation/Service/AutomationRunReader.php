@@ -14,7 +14,7 @@ use TotalCMS\Domain\Storage\StorageAdapterInterface;
  */
 final readonly class AutomationRunReader
 {
-	private const HISTORY_LIMIT = 50;
+	private const int HISTORY_LIMIT = 50;
 
 	public function __construct(private StorageAdapterInterface $filesystem)
 	{

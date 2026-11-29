@@ -33,10 +33,10 @@ use TotalCMS\Domain\Video\Data\VideoInfo;
  */
 final class JetStreamProvider extends AbstractVideoProvider
 {
-	private const PLAYER_HOSTS = ['player.jet-stream.com', 'rrr.sz.xlcdn.com', 'takeoff.jetstre.am'];
+	private const array PLAYER_HOSTS = ['player.jet-stream.com', 'rrr.sz.xlcdn.com', 'takeoff.jetstre.am'];
 
 	/** Params that only make sense for the playlist form or that Twig owns. */
-	private const DROPPED_PARAMS = ['output', 'protocol', 'autostart', 'repeat', 'mute'];
+	private const array DROPPED_PARAMS = ['output', 'protocol', 'autostart', 'repeat', 'mute'];
 
 	public function id(): string
 	{

@@ -12,7 +12,7 @@ use TotalCMS\Domain\Money\Money;
  */
 final readonly class NoShippingCalculator implements ShippingCalculator
 {
-	public const RATE = 'none';
+	public const string RATE = 'none';
 
 	public function rates(array $lines, Money $subtotal, ?Address $address): array
 	{

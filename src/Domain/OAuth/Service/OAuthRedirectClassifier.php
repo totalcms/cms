@@ -24,7 +24,7 @@ final readonly class OAuthRedirectClassifier
 	/**
 	 * Callback domains of hosted AI clients. Subdomains match too.
 	 */
-	public const KNOWN_HOSTS = [
+	public const array KNOWN_HOSTS = [
 		'claude.ai',
 		'claude.com',
 		'anthropic.com',
@@ -34,7 +34,7 @@ final readonly class OAuthRedirectClassifier
 		'cursor.com',
 	];
 
-	private const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]'];
+	private const array LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]'];
 
 	/**
 	 * @return array{host: string, kind: 'known'|'local'|'unknown'}

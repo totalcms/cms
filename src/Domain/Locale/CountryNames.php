@@ -20,7 +20,7 @@ use Symfony\Component\Intl\Exception\MissingResourceException;
  */
 final class CountryNames
 {
-	public const FALLBACK_LOCALE = 'en';
+	public const string FALLBACK_LOCALE = 'en';
 
 	/**
 	 * Every country as select options, sorted by name in the locale.

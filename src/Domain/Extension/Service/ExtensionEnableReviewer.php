@@ -24,7 +24,7 @@ final class ExtensionEnableReviewer
 	 *
 	 * @var array<string,string>
 	 */
-	public const RISKY_CAPABILITIES = [
+	public const array RISKY_CAPABILITIES = [
 		'routes:public' => 'Exposes public, unauthenticated endpoints.',
 		'events:listen' => 'Can observe all content changes.',
 		'automations'   => 'Runs server-side code automatically on a schedule or content events.',

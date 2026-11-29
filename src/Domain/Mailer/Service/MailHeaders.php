@@ -19,7 +19,7 @@ use PHPMailer\PHPMailer\PHPMailer;
 final class MailHeaders
 {
 	/** Lowercased names PHPMailer writes itself. */
-	private const RESERVED = [
+	private const array RESERVED = [
 		'from', 'sender', 'to', 'cc', 'bcc', 'reply-to', 'subject', 'date', 'message-id', 'return-path',
 		'mime-version', 'content-type', 'content-transfer-encoding', 'content-disposition',
 	];

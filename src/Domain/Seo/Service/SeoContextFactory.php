@@ -29,10 +29,10 @@ readonly class SeoContextFactory
 	 * templates (`${property}`), empty meaning the value falls through;
 	 * `image` is a property name.
 	 */
-	private const EMPTY_BLOCK = ['type' => '', 'title' => '', 'socialTitle' => '', 'description' => '', 'socialDescription' => '', 'image' => ''];
+	private const array EMPTY_BLOCK = ['type' => '', 'title' => '', 'socialTitle' => '', 'description' => '', 'socialDescription' => '', 'image' => ''];
 
 	/** The default mapping for `blog`-schema collections: a blog post is a BlogPosting. */
-	private const BLOG_BLOCK = ['type' => 'blogposting', 'title' => '', 'socialTitle' => '', 'description' => '${summary}', 'socialDescription' => '', 'image' => 'image'];
+	private const array BLOG_BLOCK = ['type' => 'blogposting', 'title' => '', 'socialTitle' => '', 'description' => '${summary}', 'socialDescription' => '', 'image' => 'image'];
 
 	/**
 	 * Site Builder pages carry a `title`; their description and social image
@@ -49,7 +49,7 @@ readonly class SeoContextFactory
 	 *
 	 * @var array<string,array{type:string,title:string,socialTitle:string,description:string,socialDescription:string,image:string}>
 	 */
-	private const SCHEMA_BLOCKS = [
+	private const array SCHEMA_BLOCKS = [
 		'blog'            => self::BLOG_BLOCK,
 		'blog-legacy'     => self::BLOG_BLOCK,
 		'blogdown'        => self::BLOG_BLOCK,

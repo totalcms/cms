@@ -11,8 +11,8 @@ namespace TotalCMS\Domain\Seo\Data;
  */
 final readonly class ShareCardSection
 {
-	public const PAGES      = 'pages';
-	public const COLLECTION = 'collection';
+	public const string PAGES      = 'pages';
+	public const string COLLECTION = 'collection';
 
 	public function __construct(
 		public string $id,

@@ -28,7 +28,7 @@ final readonly class PodcastFeedMapper
 	 *
 	 * @var list<string>
 	 */
-	public const EPISODE_FIELDS = [
+	public const array EPISODE_FIELDS = [
 		'id', 'title', 'date', 'draft', 'audio', 'audioUrl', 'audioLength', 'duration', 'episode', 'season',
 		'episodeType', 'summary', 'art', 'explicit', 'transcript', 'transcriptUrl', 'chapters', 'chaptersUrl',
 	];

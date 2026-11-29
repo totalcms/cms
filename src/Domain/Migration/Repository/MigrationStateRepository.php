@@ -15,7 +15,7 @@ use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
  */
 final class MigrationStateRepository
 {
-	private const STATE_FILE = '.system/migrations.json';
+	private const string STATE_FILE = '.system/migrations.json';
 
 	/** @var array<string,array{ranAt:string,result:int}>|null */
 	private ?array $cache = null;

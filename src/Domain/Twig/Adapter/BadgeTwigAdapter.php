@@ -30,15 +30,15 @@ readonly class BadgeTwigAdapter
 	public const HOST = 'https://totalcms.co';
 
 	/** The handle rule of the totalcms.co users collection. */
-	private const HANDLE = '/^[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]$/';
+	private const string HANDLE = '/^[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]$/';
 
 	/** Fixed sizes of the generic image badges, as served. */
-	private const SIZES = ['pill' => [167, 32], 'stacked' => [134, 46]];
+	private const array SIZES = ['pill' => [167, 32], 'stacked' => [134, 46]];
 
 	/** Heights of the profile badges; their width follows the member. */
-	private const HEIGHTS = ['card' => 52, 'earned' => 32, 'builtby' => 32, 'builtbytext' => 16];
+	private const array HEIGHTS = ['card' => 52, 'earned' => 32, 'builtby' => 32, 'builtbytext' => 16];
 
-	private const TEXT_STYLE = 'display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1;color:inherit;text-decoration:none';
+	private const string TEXT_STYLE = 'display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1;color:inherit;text-decoration:none';
 
 	/**
 	 * "Built with Total CMS" on one line.

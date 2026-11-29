@@ -12,9 +12,9 @@ use Odan\Session\PhpSession;
  */
 readonly class CSRFTokenManager
 {
-	private const TOKEN_LENGTH   = 32;
-	private const SESSION_KEY    = 'csrf_token';
-	private const TOKEN_LIFETIME = 3600; // 1 hour
+	private const int TOKEN_LENGTH   = 32;
+	private const string SESSION_KEY    = 'csrf_token';
+	private const int TOKEN_LIFETIME = 3600; // 1 hour
 
 	public function __construct(
 		private PhpSession $session,

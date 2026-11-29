@@ -14,7 +14,7 @@ namespace TotalCMS\Domain\Typography\Data;
 final class QuoteStyle
 {
 	/** Narrow no-break space, as French sets it inside guillemets. Written as an entity so it is visible in source. */
-	public const NARROW_NBSP = '&#8239;';
+	public const string NARROW_NBSP = '&#8239;';
 
 	/** @var array<string,self> */
 	private static array $registry = [];

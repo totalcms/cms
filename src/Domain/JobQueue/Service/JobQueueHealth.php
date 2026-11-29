@@ -20,7 +20,7 @@ use TotalCMS\Support\Config;
  */
 readonly class JobQueueHealth
 {
-	private const DEFAULT_THRESHOLD_MINUTES = 30;
+	private const int DEFAULT_THRESHOLD_MINUTES = 30;
 
 	public function __construct(
 		private JobRepository $jobRepository,

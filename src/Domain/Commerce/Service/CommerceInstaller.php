@@ -32,7 +32,7 @@ final readonly class CommerceInstaller
 	 *
 	 * @var array<string,array{name: string, singular: string}>
 	 */
-	private const COLLECTIONS = [
+	private const array COLLECTIONS = [
 		'products'      => ['name' => 'Products', 'singular' => 'Product'],
 		'orders'        => ['name' => 'Orders', 'singular' => 'Order'],
 		'transactions'  => ['name' => 'Transactions', 'singular' => 'Transaction'],
@@ -42,15 +42,15 @@ final readonly class CommerceInstaller
 	];
 
 	/** The emails Commerce ships, each a file in resources/commerce/mailers. */
-	private const MAILERS = ['commerce-receipt', 'commerce-payment-failed'];
+	private const array MAILERS = ['commerce-receipt', 'commerce-payment-failed'];
 
-	private const MAILER_COLLECTION = 'mailer';
+	private const string MAILER_COLLECTION = 'mailer';
 
 	/**
 	 * The group that may fetch a product's files through the site's ordinary
 	 * download and stream addresses. Super admins always may.
 	 */
-	private const FILE_ACCESS_GROUP = 'admin';
+	private const string FILE_ACCESS_GROUP = 'admin';
 
 	/** The collections the engine writes: created in the sqlite format. */
 	private const array RECORD_ROLES = ['orders', 'transactions', 'carts', 'subscriptions'];

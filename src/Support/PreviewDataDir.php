@@ -20,7 +20,7 @@ namespace TotalCMS\Support;
  */
 final class PreviewDataDir
 {
-	public const FOLDER = 'Stacks-TotalCMS';
+	public const string FOLDER = 'Stacks-TotalCMS';
 
 	/**
 	 * @param string                    $fallback   used when no candidate takes a write: the preview's own tcms folder

@@ -16,7 +16,7 @@ use TotalCMS\Domain\Auth\Data\Actor;
  */
 final readonly class AttentionDismissal
 {
-	public const FLAG = 'attentionDismissed';
+	public const string FLAG = 'attentionDismissed';
 
 	/**
 	 * The mark among a record's flags, or [] when it has none.

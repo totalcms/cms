@@ -26,8 +26,8 @@ class FactoryImporter
 	public FakerGenerator $fallbackFaker;
 	public string $cacheDir;
 
-	private const DEFAULT_FACTORY   = 'word';
-	private const RELATIONAL_MARKER = '__relational__';
+	private const string DEFAULT_FACTORY   = 'word';
+	private const string RELATIONAL_MARKER = '__relational__';
 
 	/** @var array<string,array<string>> */
 	private array $relationalCache = [];

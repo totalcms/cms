@@ -18,9 +18,9 @@ use TotalCMS\Support\Config;
  */
 final readonly class SubscriptionAccess
 {
-	private const PURPOSE = 'commerce-subscription';
+	private const string PURPOSE = 'commerce-subscription';
 
-	public const ONE_YEAR = 31536000;
+	public const int ONE_YEAR = 31536000;
 
 	public function __construct(
 		private SignedToken $tokens,

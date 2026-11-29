@@ -29,7 +29,7 @@ final class OAuthScopeRegistry
 	 *
 	 * @var list<string>
 	 */
-	public const ADMIN_GATED = ['cms:admin'];
+	public const array ADMIN_GATED = ['cms:admin'];
 
 	/** @var array<string,OAuthScopeData>|null */
 	private ?array $scopes = null;

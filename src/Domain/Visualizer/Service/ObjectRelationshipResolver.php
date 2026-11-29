@@ -23,10 +23,10 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 readonly class ObjectRelationshipResolver
 {
 	/** Max inbound matches per referencing (collection, property) source. */
-	private const CAP_PER_SOURCE = 50;
+	private const int CAP_PER_SOURCE = 50;
 
 	/** Max focal objects rendered in collection mode (whole-collection view). */
-	private const CAP_COLLECTION = 100;
+	private const int CAP_COLLECTION = 100;
 
 	public function __construct(
 		private RelationshipAnalyzer $analyzer,

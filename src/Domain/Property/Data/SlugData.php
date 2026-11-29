@@ -12,7 +12,7 @@ use Cocur\Slugify\Slugify;
 class SlugData extends PropertyData implements \Stringable
 {
 	// Regular expression for allowed characters in slug.
-	private const SLUGREGEX = '/([^A-Za-z0-9_])+/';
+	private const string SLUGREGEX = '/([^A-Za-z0-9_])+/';
 
 	private static ?Slugify $slugifier = null;
 

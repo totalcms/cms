@@ -25,10 +25,10 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 final readonly class CollectionSettingsUpdater
 {
 	/** Counters and timestamps the site keeps itself; dropped from an update. */
-	private const MANAGED_KEYS = ['count', 'totalObjects', 'lastUpdated', 'updated'];
+	private const array MANAGED_KEYS = ['count', 'totalObjects', 'lastUpdated', 'updated'];
 
 	/** Settings maps an update merges into one key at a time. */
-	public const MAP_KEYS = ['properties', 'customProperties', 'formSettings', 'mcp', 'seo', 'sitemap', 'feed'];
+	public const array MAP_KEYS = ['properties', 'customProperties', 'formSettings', 'mcp', 'seo', 'sitemap', 'feed'];
 
 	public function __construct(
 		private CollectionSaver $saver,

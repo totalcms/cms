@@ -19,7 +19,7 @@ class FileUploadValidator
 	 * (image/gallery/file/depot) chunks at 5MB and does not enforce these — they
 	 * apply to callers that pass an explicit category to validateFile().
 	 */
-	private const MAX_FILE_SIZES = [
+	private const array MAX_FILE_SIZES = [
 		'image'    => 25 * 1024 * 1024,   // 25MB for images
 		'video'    => 100 * 1024 * 1024,  // 100MB for videos
 		'audio'    => 50 * 1024 * 1024,   // 50MB for audio
@@ -31,7 +31,7 @@ class FileUploadValidator
 	/**
 	 * Allowed file extensions by category.
 	 */
-	private const ALLOWED_EXTENSIONS = [
+	private const array ALLOWED_EXTENSIONS = [
 		'image'    => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'heic', 'heif'],
 		'video'    => ['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm', 'mkv', 'm4v'],
 		'audio'    => ['mp3', 'wav', 'ogg', 'aac', 'flac', 'm4a', 'wma'],
@@ -43,7 +43,7 @@ class FileUploadValidator
 	/**
 	 * Allowed MIME types by category.
 	 */
-	private const ALLOWED_MIME_TYPES = [
+	private const array ALLOWED_MIME_TYPES = [
 		'image' => [
 			'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp',
 			'image/svg+xml', 'image/bmp', 'image/x-icon', 'image/vnd.microsoft.icon',
@@ -76,7 +76,7 @@ class FileUploadValidator
 	/**
 	 * Dangerous file extensions that should never be allowed.
 	 */
-	private const DANGEROUS_EXTENSIONS = [
+	private const array DANGEROUS_EXTENSIONS = [
 		'php', 'php3', 'php4', 'php5', 'phtml', 'asp', 'aspx', 'jsp', 'jspx',
 		'exe', 'bat', 'cmd', 'com', 'scr', 'pif', 'vbs', 'vbe', 'js', 'jar',
 		'sh', 'bash', 'csh', 'ksh', 'fish', 'pl', 'py', 'rb', 'cgi', 'htaccess',

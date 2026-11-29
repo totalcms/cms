@@ -17,7 +17,7 @@ use TotalCMS\Support\Config;
  */
 final class McpToolPrefix
 {
-	public const PATTERN = '/^[a-z][a-z0-9_]{0,23}$/';
+	public const string PATTERN = '/^[a-z][a-z0-9_]{0,23}$/';
 
 	public static function fromConfig(Config $config): string
 	{

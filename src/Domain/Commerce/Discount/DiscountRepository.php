@@ -24,10 +24,10 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final readonly class DiscountRepository
 {
-	private const CODE = '/^[A-Za-z0-9-]{3,40}\z/';
+	private const string CODE = '/^[A-Za-z0-9-]{3,40}\z/';
 
 	/** An order with one of these payment statuses used the code it carries. */
-	private const USED = ['paid', 'partially_refunded'];
+	private const array USED = ['paid', 'partially_refunded'];
 
 	private LoggerInterface $logger;
 

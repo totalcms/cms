@@ -29,7 +29,7 @@ final class EventDispatcher
 	 * who care about import-time writes can subscribe to `import.created` /
 	 * `import.updated` instead — those fire per-object during import.
 	 */
-	private const IMPORT_SUSPENDED_EVENTS = [CoreEvent::OBJECT_CREATED, CoreEvent::OBJECT_UPDATED];
+	private const array IMPORT_SUSPENDED_EVENTS = [CoreEvent::OBJECT_CREATED, CoreEvent::OBJECT_UPDATED];
 
 	/** @var array<string,list<array{callable, int}>> */
 	private array $listeners = [];

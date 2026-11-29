@@ -21,11 +21,11 @@ use TotalCMS\Domain\Money\Money;
  */
 final readonly class OrderData
 {
-	public const KIND_CHECKOUT = 'checkout';
-	public const KIND_RENEWAL  = 'renewal';
+	public const string KIND_CHECKOUT = 'checkout';
+	public const string KIND_RENEWAL  = 'renewal';
 
 	/** Where an order keeps the payment it was held for review with: flags.heldPayment. */
-	public const HELD_PAYMENT = 'heldPayment';
+	public const string HELD_PAYMENT = 'heldPayment';
 
 	/** @param array<string,mixed> $data the order as stored */
 	public function __construct(private array $data)

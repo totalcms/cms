@@ -25,7 +25,7 @@ use TotalCMS\Support\Config;
 readonly class PostMapper
 {
 	/** Upload URL prefixes we rewrite between absolute and path-relative forms. */
-	private const UPLOAD_PREFIXES = [
+	private const array UPLOAD_PREFIXES = [
 		'imageworks/upload/',
 		'download/upload/',
 		'stream/upload/',
@@ -528,7 +528,7 @@ readonly class PostMapper
 	 * starts with the same four letters — split on the FIRST such marker
 	 * only, matching how the bare-literal version behaved.
 	 */
-	private const MORE_MARKER_PATTERN = '/<!--\s*more\b.*?-->/s';
+	private const string MORE_MARKER_PATTERN = '/<!--\s*more\b.*?-->/s';
 
 	/**
 	 * Split a wp.* `post_content` on its first extended-entry marker (see

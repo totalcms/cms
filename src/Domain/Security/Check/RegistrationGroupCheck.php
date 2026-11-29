@@ -21,9 +21,9 @@ use TotalCMS\Domain\Security\Data\Severity;
  */
 class RegistrationGroupCheck implements SecurityCheck
 {
-	private const ID           = 'registration-group';
-	private const DOCS         = 'operations/security#registration-group';
-	private const DOCS_NOGROUP = 'auth/access-groups#users-without-a-group';
+	private const string ID           = 'registration-group';
+	private const string DOCS         = 'operations/security#registration-group';
+	private const string DOCS_NOGROUP = 'auth/access-groups#users-without-a-group';
 
 	public function __construct(
 		private readonly CollectionLister $collections,

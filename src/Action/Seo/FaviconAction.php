@@ -32,7 +32,7 @@ use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
  */
 final readonly class FaviconAction
 {
-	private const RECORD = 'seo-site';
+	private const string RECORD = 'seo-site';
 
 	public function __construct(
 		private SeoSettingsLoader $settings,

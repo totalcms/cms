@@ -32,9 +32,9 @@ use TotalCMS\Domain\ApiKey\Service\ApiKeyDeleter;
  */
 class McpLocalKeyCommand extends BaseCommand
 {
-	private const DEFAULT_NAME = 'Local AI tools';
+	private const string DEFAULT_NAME = 'Local AI tools';
 
-	private const EVERY_METHOD = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+	private const array EVERY_METHOD = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 	protected function configure(): void
 	{

@@ -22,7 +22,7 @@ use TotalCMS\Support\Config;
  */
 final class SiteKey
 {
-	private const FILENAME = 'site.key';
+	private const string FILENAME = 'site.key';
 
 	private static ?string $cached = null;
 	private static bool $resolved  = false;

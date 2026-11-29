@@ -27,7 +27,7 @@ use TotalCMS\Domain\Commerce\Order\OrderStateMachine;
  */
 final readonly class DownloadGrantIssuer implements DownloadIssuer
 {
-	private const DIGITAL = 'digital';
+	private const string DIGITAL = 'digital';
 
 	public function __construct(private ProductDownload $downloads)
 	{

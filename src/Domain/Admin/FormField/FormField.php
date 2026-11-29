@@ -190,7 +190,7 @@ class FormField
 	 * unescaped in help text, one of these makes the browser treat everything
 	 * after it as that element's text content.
 	 */
-	private const HELP_RAW_TEXT_TAGS = 'title|textarea|script|style|xmp|iframe|noscript|noembed|plaintext';
+	private const string HELP_RAW_TEXT_TAGS = 'title|textarea|script|style|xmp|iframe|noscript|noembed|plaintext';
 
 	/**
 	 * Render the field's help text paragraph. Returns an empty string when no

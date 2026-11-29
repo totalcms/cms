@@ -23,7 +23,7 @@ readonly class MailActivity
 	/** @var list<string> */
 	public const EVENTS = [self::SENT, self::BULK_QUEUED];
 
-	private const MAILER_COLLECTION = 'mailer';
+	private const string MAILER_COLLECTION = 'mailer';
 
 	public function __construct(
 		private ActivityRecorder $recorder,

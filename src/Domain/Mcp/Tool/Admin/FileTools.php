@@ -47,11 +47,11 @@ use TotalCMS\Support\RemoteFileDownloader;
  */
 final readonly class FileTools
 {
-	private const FILE_FIELDS = ['image', 'file', 'gallery', 'depot'];
+	private const array FILE_FIELDS = ['image', 'file', 'gallery', 'depot'];
 
-	private const ATTACH_PER_HOUR = 60;
+	private const int ATTACH_PER_HOUR = 60;
 
-	private const RATE_PREFIX = 'mcp-attach-';
+	private const string RATE_PREFIX = 'mcp-attach-';
 
 	public function __construct(
 		private PropertyFileStore $store,

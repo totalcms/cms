@@ -19,13 +19,13 @@ use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
  */
 class FormGridBuilder
 {
-	private const DIVIDER         = '---';
-	private const FIELDSET_OPEN   = '[[';
-	private const FIELDSET_CLOSE  = ']]';
-	private const FIELDSET_AREA   = 'formgrid-fieldset-'; // reserved synthetic-area prefix
-	private const ACCORDION_OPEN  = '>>';
-	private const ACCORDION_CLOSE = '<<';
-	private const ACCORDION_AREA  = 'formgrid-accordion-'; // reserved synthetic-area prefix
+	private const string DIVIDER         = '---';
+	private const string FIELDSET_OPEN   = '[[';
+	private const string FIELDSET_CLOSE  = ']]';
+	private const string FIELDSET_AREA   = 'formgrid-fieldset-'; // reserved synthetic-area prefix
+	private const string ACCORDION_OPEN  = '>>';
+	private const string ACCORDION_CLOSE = '<<';
+	private const string ACCORDION_AREA  = 'formgrid-accordion-'; // reserved synthetic-area prefix
 
 	/** @var list<array<string,mixed>> */
 	private array $blocks = [];

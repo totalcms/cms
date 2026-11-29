@@ -21,22 +21,22 @@ namespace TotalCMS\Domain\ImageWorks\Service;
  */
 final class MarkLayers
 {
-	public const LOGO  = 'logo';
-	public const IMAGE = 'image';
-	public const TEXT  = 'text';
-	public const FILL  = 'fill';
+	public const string LOGO  = 'logo';
+	public const string IMAGE = 'image';
+	public const string TEXT  = 'text';
+	public const string FILL  = 'fill';
 
 	/** Layers one request may ask for: each text layer is a font render. */
-	public const MAX = 6;
+	public const int MAX = 6;
 
 	/** A logo or image with no size set spans the image, as Glide's mark did. */
-	private const DEFAULT_WIDTH = '100w';
+	private const string DEFAULT_WIDTH = '100w';
 	/** A fill with no height set covers the image top to bottom. */
-	private const DEFAULT_HEIGHT = '100h';
+	private const string DEFAULT_HEIGHT = '100h';
 
 	/** Keys that belong to one image kind only. */
-	private const IMAGE_ONLY = ['markimage', 'markshape'];
-	private const FILL_ONLY  = ['markfill', 'markgradient'];
+	private const array IMAGE_ONLY = ['markimage', 'markshape'];
+	private const array FILL_ONLY  = ['markfill', 'markgradient'];
 
 	/**
 	 * Every layer the params ask for: the flat params first, then `marks` in

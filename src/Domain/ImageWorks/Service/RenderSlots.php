@@ -29,10 +29,10 @@ use TotalCMS\Support\QuietCall;
  */
 final class RenderSlots
 {
-	private const POLL_MICROSECONDS = 50_000;
-	private const FALLBACK_CPUS     = 2;
-	private const SLOTS_PER_CPU     = 2;
-	private const DEFAULT_WAIT      = 30;
+	private const int POLL_MICROSECONDS = 50_000;
+	private const int FALLBACK_CPUS     = 2;
+	private const int SLOTS_PER_CPU     = 2;
+	private const int DEFAULT_WAIT      = 30;
 
 	private static ?int $cpus = null;
 

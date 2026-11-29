@@ -26,7 +26,7 @@ use TotalCMS\Support\Config;
  */
 readonly class XmlRpcRateLimitMiddleware implements MiddlewareInterface
 {
-	private const WINDOW = 60;
+	private const int WINDOW = 60;
 
 	public function __construct(
 		private RateLimiter $limiter,

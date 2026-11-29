@@ -24,13 +24,13 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final readonly class OrderReconciler
 {
-	private const PENDING = 'pending';
+	private const string PENDING = 'pending';
 
-	public const PAID    = 'paid';
-	public const EXPIRED = 'expired';
-	public const REVIEW  = 'review';
-	public const WAITING = 'waiting';
-	public const ERROR   = 'error';
+	public const string PAID    = 'paid';
+	public const string EXPIRED = 'expired';
+	public const string REVIEW  = 'review';
+	public const string WAITING = 'waiting';
+	public const string ERROR   = 'error';
 
 	private LoggerInterface $logger;
 

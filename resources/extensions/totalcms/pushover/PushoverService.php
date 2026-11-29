@@ -18,11 +18,11 @@ use TotalCMS\Support\OperationResult;
  */
 readonly class PushoverService
 {
-	private const MAX_TITLE_LENGTH      = 250;
-	private const MAX_MESSAGE_LENGTH    = 1024;
-	private const MAX_URL_LENGTH        = 512;
-	private const MAX_URL_TITLE_LENGTH  = 100;
-	private const MAX_ATTACHMENT_BYTES  = 5242880;
+	private const int MAX_TITLE_LENGTH      = 250;
+	private const int MAX_MESSAGE_LENGTH    = 1024;
+	private const int MAX_URL_LENGTH        = 512;
+	private const int MAX_URL_TITLE_LENGTH  = 100;
+	private const int MAX_ATTACHMENT_BYTES  = 5242880;
 
 	private LoggerInterface $logger;
 

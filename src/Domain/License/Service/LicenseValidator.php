@@ -20,7 +20,7 @@ use TotalCMS\Support\Version;
  */
 class LicenseValidator
 {
-	private const JWT_SECRET = 'VwRmMdlSNBD1soVXlNklfzKTkXpU5Bnc4cAiQrCi3tvsHfVpz3L2XDrCxv3UImAj';
+	private const string JWT_SECRET = 'VwRmMdlSNBD1soVXlNklfzKTkXpU5Bnc4cAiQrCi3tvsHfVpz3L2XDrCxv3UImAj';
 
 	/** @var LicenseData|null In-memory cache for current request */
 	private ?LicenseData $cachedResult = null;

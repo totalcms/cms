@@ -22,7 +22,7 @@ use TotalCMS\Domain\Admin\TotalForm;
 final class InlineEditable
 {
 	/** @var list<string> */
-	public const TYPES = [
+	public const array TYPES = [
 		'text', 'textarea', 'number', 'range', 'price',
 		'toggle', 'checkbox', 'select', 'radio', 'multiselect', 'checklist',
 		'date', 'datetime', 'time', 'url', 'email', 'phone', 'color', 'list',

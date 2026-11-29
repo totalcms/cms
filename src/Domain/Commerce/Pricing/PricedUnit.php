@@ -11,10 +11,10 @@ use TotalCMS\Domain\Money\Money;
  */
 final readonly class PricedUnit
 {
-	public const CATALOG = 'catalog';
+	public const string CATALOG = 'catalog';
 
 	/** The buyer named the price, so no resolver and no discount touches it. */
-	public const CUSTOM = 'custom';
+	public const string CUSTOM = 'custom';
 
 	/**
 	 * @param Money  $listPrice the catalog price, before any resolver

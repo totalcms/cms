@@ -30,10 +30,10 @@ use TotalCMS\Domain\Sync\Data\SyncableCollections;
  */
 final class SyncDiffService
 {
-	public const SAME        = 'same';
-	public const DIFFERS     = 'differs';
-	public const LOCAL_ONLY  = 'local-only';
-	public const REMOTE_ONLY = 'remote-only';
+	public const string SAME        = 'same';
+	public const string DIFFERS     = 'differs';
+	public const string LOCAL_ONLY  = 'local-only';
+	public const string REMOTE_ONLY = 'remote-only';
 
 	/**
 	 * @param array<string,mixed> $local  Local sync payload (JumpStart shape)

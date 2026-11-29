@@ -46,13 +46,13 @@ readonly class CSRFProtectionMiddleware implements MiddlewareInterface
 	/**
 	 * HTTP methods that require CSRF protection.
 	 */
-	private const PROTECTED_METHODS = ['POST', 'PUT', 'DELETE', 'PATCH'];
+	private const array PROTECTED_METHODS = ['POST', 'PUT', 'DELETE', 'PATCH'];
 
 	/**
 	 * Routes that should be exempt from CSRF protection
 	 * (e.g., API endpoints with other authentication mechanisms).
 	 */
-	private const EXEMPT_ROUTES = [
+	private const array EXEMPT_ROUTES = [
 		// Add specific route patterns here if needed
 		// '/api/webhook/*',
 	];

@@ -17,9 +17,9 @@ use TotalCMS\Domain\Security\SignedToken;
  */
 final readonly class OrderAccess
 {
-	private const PURPOSE = 'commerce-order';
+	private const string PURPOSE = 'commerce-order';
 
-	public const THIRTY_DAYS = 2592000;
+	public const int THIRTY_DAYS = 2592000;
 
 	public function __construct(
 		private SignedToken $tokens,

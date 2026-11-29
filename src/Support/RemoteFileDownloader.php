@@ -20,7 +20,7 @@ use TotalCMS\Infrastructure\Filesystem\FileUtils;
  */
 final readonly class RemoteFileDownloader
 {
-	private const DEFAULT_USER_AGENT = 'TotalCMS File Downloader';
+	private const string DEFAULT_USER_AGENT = 'TotalCMS File Downloader';
 
 	public function __construct(
 		private Config $config,

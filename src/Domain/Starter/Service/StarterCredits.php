@@ -15,7 +15,7 @@ namespace TotalCMS\Domain\Starter\Service;
 final class StarterCredits
 {
 	/** Marks a CREDITS.md this class wrote, so a re-export may replace it. */
-	public const MARKER = '<!-- Written by tcms starter:export from the image credits. Edit the credits in the admin and export again. -->';
+	public const string MARKER = '<!-- Written by tcms starter:export from the image credits. Edit the credits in the admin and export again. -->';
 
 	/** @var array<string,list<string>> source => markdown lines */
 	private array $bySource = [];

@@ -11,8 +11,8 @@ namespace TotalCMS\Domain\Typography\Data;
  */
 final readonly class TypographyOptions
 {
-	public const DASHES_EM = 'em';
-	public const DASHES_EN = 'en';
+	public const string DASHES_EM = 'em';
+	public const string DASHES_EN = 'en';
 
 	public QuoteStyle $quoteStyle;
 

@@ -14,8 +14,8 @@ namespace TotalCMS\Domain\Commerce\Order;
  */
 final readonly class OrderLineDraft
 {
-	public const ONCE      = 'once';
-	public const RECURRING = 'recurring';
+	public const string ONCE      = 'once';
+	public const string RECURRING = 'recurring';
 
 	/**
 	 * @param string              $title       the product's title, with the variant's when there is one

@@ -48,7 +48,7 @@ use TotalCMS\Support\PathResolver;
 class Extension implements ExtensionInterface
 {
 	/** Maps a docs_lookup `kind` to its top-level key in reference-index.json. */
-	private const KIND_INDEX_KEYS = [
+	private const array KIND_INDEX_KEYS = [
 		'twig_function' => 'twig_functions',
 		'twig_filter'   => 'twig_filters',
 		'field_type'    => 'field_types',
@@ -60,7 +60,7 @@ class Extension implements ExtensionInterface
 	];
 
 	/** Kinds whose section is a keyed topic map (not a list of named entries). */
-	private const KEYED_KINDS = ['extension_api', 'builder_api'];
+	private const array KEYED_KINDS = ['extension_api', 'builder_api'];
 
 	/** @var list<array<string,mixed>>|null */
 	private ?array $index = null;

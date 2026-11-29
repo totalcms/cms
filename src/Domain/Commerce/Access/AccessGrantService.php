@@ -38,12 +38,12 @@ use TotalCMS\Domain\Storage\FileLock;
 final readonly class AccessGrantService
 {
 	/** An order in one of these states is still the buyer's. One in dispute is, until the dispute is lost. */
-	private const PAID = ['paid', 'partially_refunded', 'disputed'];
+	private const array PAID = ['paid', 'partially_refunded', 'disputed'];
 
 	/** A customer's orders are read to see what they have paid for. More than this, and the oldest are not counted. */
-	private const ORDERS_READ = 2000;
+	private const int ORDERS_READ = 2000;
 
-	private const GROUPS = 'groups';
+	private const string GROUPS = 'groups';
 
 	public function __construct(
 		private CommerceSettings $settings,

@@ -20,7 +20,7 @@ use TotalCMS\Support\Config;
  */
 readonly class HelpAction
 {
-	private const EXTENSION = 'totalcms/client-help';
+	private const string EXTENSION = 'totalcms/client-help';
 
 	public function __construct(
 		private HelpLibrary $library,

@@ -18,7 +18,7 @@ use TotalCMS\Domain\Seo\Data\SeoContext;
 class MetaBuilder
 {
 	/** Maximum description length before truncation, in characters. */
-	private const DESCRIPTION_LENGTH = 160;
+	private const int DESCRIPTION_LENGTH = 160;
 
 	/**
 	 * Arms the markdown strip. Deliberately narrow: it looks for markdown
@@ -30,7 +30,7 @@ class MetaBuilder
 	 * an emphasis opener at a word boundary (so `2 * 2` and `my_var` are out),
 	 * and the four block markers at the start of a line.
 	 */
-	private const MARKDOWN_MARKERS = '/!\[|\[[^\]]+\]\(|`|\*\*|__|(?<!\w)[*_](?=\S)|^\s{0,3}(?:#{1,6}\s|>\s?|[-+*]\s|\d+\.\s)/m';
+	private const string MARKDOWN_MARKERS = '/!\[|\[[^\]]+\]\(|`|\*\*|__|(?<!\w)[*_](?=\S)|^\s{0,3}(?:#{1,6}\s|>\s?|[-+*]\s|\d+\.\s)/m';
 
 	public function build(SeoContext $ctx): MetaPayload
 	{

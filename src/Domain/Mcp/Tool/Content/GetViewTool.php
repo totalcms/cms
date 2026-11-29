@@ -26,7 +26,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
  */
 readonly class GetViewTool
 {
-	private const MAX_ITEMS = 50;
+	private const int MAX_ITEMS = 50;
 
 	public function __construct(
 		private DataViewFetcher $fetcher,

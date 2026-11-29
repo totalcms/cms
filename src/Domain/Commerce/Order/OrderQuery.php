@@ -17,19 +17,19 @@ use TotalCMS\Domain\Commerce\Service\CommerceSettings;
 final readonly class OrderQuery
 {
 	/** How long a paid order's download may go undelivered before the store is told, in seconds. */
-	public const STALE_AFTER = 900;
+	public const int STALE_AFTER = 900;
 
 	/** The reason given for an order whose download nobody delivered. It is worked out, never stored. */
-	public const INCOMPLETE = 'fulfillment_incomplete';
+	public const string INCOMPLETE = 'fulfillment_incomplete';
 
 	/**
 	 * How many of the newest orders that might have a stuck download are
 	 * opened to find out. A store with more undelivered orders than this has
 	 * a problem the count already shows.
 	 */
-	private const STALE_CHECKED = 100;
+	private const int STALE_CHECKED = 100;
 
-	private const DIGITAL = 'digital';
+	private const string DIGITAL = 'digital';
 
 	public function __construct(
 		private OrderRepository $orders,

@@ -11,7 +11,7 @@ namespace TotalCMS\Domain\Activity\Data;
  */
 final readonly class ActivityFilter
 {
-	public const PAGE_SIZE = 50;
+	public const int PAGE_SIZE = 50;
 
 	public function __construct(
 		public string $event = '',

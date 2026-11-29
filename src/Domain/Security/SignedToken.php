@@ -27,7 +27,7 @@ use TotalCMS\Domain\Security\Encryption\SiteKey;
 final readonly class SignedToken
 {
 	/** Longer tokens are refused before any decoding. */
-	public const MAX_LENGTH = 4096;
+	public const int MAX_LENGTH = 4096;
 
 	/** @var \Closure(): ?string */
 	private \Closure $siteKey;

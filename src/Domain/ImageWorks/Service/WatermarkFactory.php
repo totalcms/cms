@@ -27,12 +27,12 @@ readonly class WatermarkFactory
 	public const DEFAULT_FILL_ALPHA = 50;
 
 	/** Where Glide placed a mark with no position. */
-	private const DEFAULT_POSITION = 'bottom-right';
+	private const string DEFAULT_POSITION = 'bottom-right';
 	/** A text mark with no position sits in the middle. */
-	private const DEFAULT_TEXT_POSITION = 'center';
+	private const string DEFAULT_TEXT_POSITION = 'center';
 
 	/** The keys that place and size a mark on the image. */
-	private const PLACEMENT = ['markw', 'markh', 'markx', 'marky', 'markpad', 'markfit', 'markpos', 'markalpha'];
+	private const array PLACEMENT = ['markw', 'markh', 'markx', 'marky', 'markpad', 'markfit', 'markpos', 'markalpha'];
 
 	public function __construct(
 		private TextWatermarkFactory $textWatermarkFactory,

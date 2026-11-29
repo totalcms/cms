@@ -57,7 +57,7 @@ class GeoRedirectMiddleware implements PageMiddlewareInterface
 	 * CF-IPCountry is the most ubiquitous, X-Country-Code is the convention
 	 * for generic / DIY proxies, X-Vercel-IP-Country is Vercel-specific.
 	 */
-	private const COUNTRY_HEADERS = [
+	private const array COUNTRY_HEADERS = [
 		'CF-IPCountry',
 		'X-Country-Code',
 		'X-Vercel-IP-Country',

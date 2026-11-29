@@ -34,10 +34,10 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 final readonly class CollectionFileRepairService
 {
 	/** Top-level file-type field types. @var list<string> */
-	private const FILE_FIELDS = ['file', 'image', 'gallery', 'depot'];
+	private const array FILE_FIELDS = ['file', 'image', 'gallery', 'depot'];
 
 	/** Field types that nest other fields via a sub-schema. @var list<string> */
-	private const CONTAINER_FIELDS = ['card', 'deck'];
+	private const array CONTAINER_FIELDS = ['card', 'deck'];
 
 	/**
 	 * The `video` field is not a container — it is a value object with one
@@ -46,7 +46,7 @@ final readonly class CollectionFileRepairService
 	 *
 	 * @var array<string,string>
 	 */
-	private const VIDEO_CHILDREN = ['poster' => 'image'];
+	private const array VIDEO_CHILDREN = ['poster' => 'image'];
 
 	/**
 	 * File-type fields supported *inside* a card/deck. Cards and decks do not
@@ -55,7 +55,7 @@ final readonly class CollectionFileRepairService
 	 *
 	 * @var list<string>
 	 */
-	private const NESTED_FILE_FIELDS = ['file', 'image'];
+	private const array NESTED_FILE_FIELDS = ['file', 'image'];
 
 	public function __construct(
 		private SchemaFetcher $schemaFetcher,

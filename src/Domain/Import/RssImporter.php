@@ -25,12 +25,12 @@ use TotalCMS\Support\Version;
  */
 class RssImporter
 {
-	private const USER_AGENT_TEMPLATE = 'TotalCMS/%s (+https://totalcms.co)';
+	private const string USER_AGENT_TEMPLATE = 'TotalCMS/%s (+https://totalcms.co)';
 
 	/** A feed is read whole before parsing; past this it is refused, not truncated. */
-	private const MAX_FEED_BYTES = 20_000_000;
+	private const int MAX_FEED_BYTES = 20_000_000;
 
-	private const DEFAULT_FIELD_MAP = [
+	private const array DEFAULT_FIELD_MAP = [
 		'title'      => 'title',
 		'content'    => 'content',
 		'summary'    => 'summary',

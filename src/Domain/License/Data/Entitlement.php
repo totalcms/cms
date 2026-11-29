@@ -14,7 +14,7 @@ namespace TotalCMS\Domain\License\Data;
  */
 final readonly class Entitlement
 {
-	public const PRODUCT_PATTERN = '/^[a-z0-9-]+\/[a-z0-9-]+\z/';
+	public const string PRODUCT_PATTERN = '/^[a-z0-9-]+\/[a-z0-9-]+\z/';
 
 	public function __construct(
 		public string $product,

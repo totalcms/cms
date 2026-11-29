@@ -33,8 +33,8 @@ use TotalCMS\Support\Config;
  */
 readonly class ShareCardRenderer
 {
-	private const NOTE_MAX     = 200;
-	private const ERROR_MARKUP = 'class="cms-twig-error';
+	private const int NOTE_MAX     = 200;
+	private const string ERROR_MARKUP = 'class="cms-twig-error';
 
 	public function __construct(
 		private TwigEngine $twig,

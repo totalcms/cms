@@ -47,15 +47,15 @@ use TotalCMS\Factory\LoggerFactory;
 final readonly class PaymentEventProcessor
 {
 	/** Where an order keeps the events applied to it: flags.events[eventKey] = {effects, transactionId}. */
-	private const EVENTS = 'events';
+	private const string EVENTS = 'events';
 
 	/** Why a transition changed nothing when its event, or its acceptance, was applied before. */
-	public const ALREADY_APPLIED = 'already_applied';
+	public const string ALREADY_APPLIED = 'already_applied';
 
-	private const REVIEW = 'review';
+	private const string REVIEW = 'review';
 
 	/** The ledger line an event writes: type and status. An event that moves no money writes none. */
-	private const LEDGER = [
+	private const array LEDGER = [
 		'paid'         => ['payment', 'succeeded'],
 		'failed'       => ['payment_failed', 'failed'],
 		'refunded'     => ['refund', 'succeeded'],

@@ -20,10 +20,10 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class ActiveContentHeaders
 {
-	public const SANDBOX_POLICY = "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
+	public const string SANDBOX_POLICY = "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
 
 	/** @var list<string> */
-	private const ACTIVE_TYPES = [
+	private const array ACTIVE_TYPES = [
 		'text/html',
 		'application/xhtml+xml',
 		'image/svg+xml',

@@ -9,7 +9,7 @@ use TotalCMS\Domain\Video\Service\VideoUrlResolver;
 
 final class DirectFileProvider extends AbstractVideoProvider
 {
-	private const EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v', 'ogv'];
+	private const array EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v', 'ogv'];
 
 	public function id(): string
 	{

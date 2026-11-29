@@ -35,10 +35,10 @@ class IndexNowKeyListener
 	public const COLLECTION = 'seo-site';
 
 	/** The schema's `${uid-32}` autogen, so a key from either place looks the same. */
-	private const KEY_LENGTH = 32;
+	private const int KEY_LENGTH = 32;
 
 	/** What the key file route answers to (config/routes/public/indexnow.php). */
-	private const KEY_PATTERN = '/^[a-z0-9]{8,128}$/';
+	private const string KEY_PATTERN = '/^[a-z0-9]{8,128}$/';
 
 	private bool $writing = false;
 

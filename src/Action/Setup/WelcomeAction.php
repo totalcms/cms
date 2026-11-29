@@ -15,7 +15,7 @@ use TotalCMS\Renderer\TwigRenderer;
  */
 readonly class WelcomeAction
 {
-	private const AVAILABLE_LOCALES = [
+	private const array AVAILABLE_LOCALES = [
 		'en_US' => 'English',
 		'en_GB' => 'English (UK)',
 		'de_DE' => 'Deutsch',

@@ -13,9 +13,9 @@ use TotalCMS\Support\HttpResponse;
 
 class SensitiveFilesPublicCheck implements SecurityCheck
 {
-	private const ID    = 'sensitive-files-public';
-	private const TITLE = 'Sensitive files are reachable from the web';
-	private const DOCS  = 'operations/security#sensitive-files-public';
+	private const string ID    = 'sensitive-files-public';
+	private const string TITLE = 'Sensitive files are reachable from the web';
+	private const string DOCS  = 'operations/security#sensitive-files-public';
 
 	private readonly CanaryProbe $canary;
 

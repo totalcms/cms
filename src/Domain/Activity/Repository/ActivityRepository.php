@@ -20,7 +20,7 @@ use TotalCMS\Support\Config;
  */
 class ActivityRepository
 {
-	private const PRUNE_INTERVAL = 86400;
+	private const int PRUNE_INTERVAL = 86400;
 
 	private ?\PDO $db = null;
 

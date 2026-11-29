@@ -19,10 +19,10 @@ use TotalCMS\Support\OperationResult;
 readonly class SyncService
 {
 	/** Upsert: the pushing side is authoritative. */
-	private const ENDPOINT_MIRROR = '/api/sync/import';
+	private const string ENDPOINT_MIRROR = '/api/sync/import';
 
 	/** Skip-existing: the target keeps whatever it already has. */
-	private const ENDPOINT_SEED = '/api/import/jumpstart';
+	private const string ENDPOINT_SEED = '/api/import/jumpstart';
 
 	private SyncTransport $transport;
 	private SyncPayloadFilter $filter;

@@ -25,7 +25,7 @@ namespace TotalCMS\Domain\License\Service;
 final readonly class Entitlements
 {
 	/** The vendor of Total CMS's own paid products, as in `totalcms/commerce`. */
-	private const OWN_VENDOR = 'totalcms/';
+	private const string OWN_VENDOR = 'totalcms/';
 
 	/**
 	 * @param list<EntitlementSource> $sources every place an entitlement can come from; the license is one of them

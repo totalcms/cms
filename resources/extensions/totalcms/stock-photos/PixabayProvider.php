@@ -20,9 +20,9 @@ use TotalCMS\Support\HttpClientInterface;
  */
 final readonly class PixabayProvider implements PhotoProvider
 {
-	public const PER_PAGE = 30;
-	private const API     = 'https://pixabay.com/api/';
-	private const CACHE   = 86400;
+	public const int PER_PAGE = 30;
+	private const string API     = 'https://pixabay.com/api/';
+	private const int CACHE   = 86400;
 
 	public function __construct(
 		private HttpClientInterface $http,

@@ -27,7 +27,7 @@ class CollectionRefiner
 	 * hasCount never matched a real array property, and hasMax matched any
 	 * non-empty one regardless of size.
 	 */
-	private const WHOLE_VALUE_OPERATORS = ['hasMin', 'hasMax', 'hasCount'];
+	private const array WHOLE_VALUE_OPERATORS = ['hasMin', 'hasMax', 'hasCount'];
 
 	/**
 	 * Operators whose answer changes with the clock rather than the data:

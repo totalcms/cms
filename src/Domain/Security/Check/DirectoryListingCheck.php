@@ -13,9 +13,9 @@ use TotalCMS\Support\HttpResponse;
 
 class DirectoryListingCheck implements SecurityCheck
 {
-	private const ID    = 'directory-listing';
-	private const TITLE = 'Directory listing is on';
-	private const DOCS  = 'operations/security#directory-listing';
+	private const string ID    = 'directory-listing';
+	private const string TITLE = 'Directory listing is on';
+	private const string DOCS  = 'operations/security#directory-listing';
 
 	public function __construct(
 		private readonly Config $config,

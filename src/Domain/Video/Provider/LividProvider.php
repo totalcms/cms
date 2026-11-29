@@ -8,7 +8,7 @@ use TotalCMS\Domain\Video\Data\VideoInfo;
 
 final class LividProvider extends AbstractVideoProvider
 {
-	private const ID = '[A-Za-z0-9_-]+';
+	private const string ID = '[A-Za-z0-9_-]+';
 
 	public function id(): string
 	{

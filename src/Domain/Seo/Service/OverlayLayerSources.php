@@ -26,10 +26,10 @@ readonly class OverlayLayerSources
 	 * Field types that cannot fill a text layer: files, lists of things,
 	 * structured data and secrets.
 	 */
-	private const NOT_TEXT = ['card', 'deck', 'depot', 'empty', 'file', 'folder', 'gallery', 'image', 'json', 'password', 'properties', 'secret', 'svg', 'video'];
+	private const array NOT_TEXT = ['card', 'deck', 'depot', 'empty', 'file', 'folder', 'gallery', 'image', 'json', 'password', 'properties', 'secret', 'svg', 'video'];
 
 	/** Field types a photo layer can draw (MarkLayers' markimage). */
-	private const IMAGES = ['image', 'gallery'];
+	private const array IMAGES = ['image', 'gallery'];
 
 	public function __construct(
 		private SchemaFetcher $schemaFetcher,

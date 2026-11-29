@@ -14,7 +14,7 @@ final readonly class SeoSettings
 	 * Open Graph's recommended 1.91:1 share image. Every share image the site
 	 * emits — the site default and each object's — is built to this geometry.
 	 */
-	public const OG_IMAGE = ['w' => 1200, 'h' => 630, 'fit' => 'crop-focalpoint'];
+	public const array OG_IMAGE = ['w' => 1200, 'h' => 630, 'fit' => 'crop-focalpoint'];
 
 	/**
 	 * The organization logo. Unlike a share image a logo must never be cropped —
@@ -23,7 +23,7 @@ final readonly class SeoSettings
 	 * the aspect ratio. `max` rather than `contain`: same bounding, but a logo
 	 * narrower than 600px is served at its own size instead of upscaled.
 	 */
-	public const LOGO_IMAGE = ['w' => 600, 'fit' => 'max'];
+	public const array LOGO_IMAGE = ['w' => 600, 'fit' => 'max'];
 
 	/**
 	 * The icon set, all cut from the one square Icon upload: the classic 32px
@@ -33,21 +33,21 @@ final readonly class SeoSettings
 	 * transparent pixels black and a tab icon is usually transparent. PNG is
 	 * forced: a favicon is one of the few places WebP is still not universal.
 	 */
-	public const ICON_32    = ['w' => 32, 'h' => 32, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
+	public const array ICON_32    = ['w' => 32, 'h' => 32, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
 
 	/** The sizes /favicon.ico holds: a tab on a plain screen, on a sharp one, and a Windows shortcut. */
-	public const ICO_SIZES = [16, 32, 48];
+	public const array ICO_SIZES = [16, 32, 48];
 
-	public const ICON_192   = ['w' => 192, 'h' => 192, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
-	public const ICON_512   = ['w' => 512, 'h' => 512, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
-	public const TOUCH_ICON = ['w' => 180, 'h' => 180, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
+	public const array ICON_192   = ['w' => 192, 'h' => 192, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
+	public const array ICON_512   = ['w' => 512, 'h' => 512, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
+	public const array TOUCH_ICON = ['w' => 180, 'h' => 180, 'fit' => 'crop-focalpoint', 'fm' => 'png'];
 
 	/**
 	 * The padding around the Icon when it stands in for the touch icon: a tab
 	 * icon is drawn to its edges, a home-screen tile is not. 20px of 180 is
 	 * the inset Apple's own tiles sit at.
 	 */
-	public const TOUCH_ICON_PADDING = 20;
+	public const int TOUCH_ICON_PADDING = 20;
 
 	/**
 	 * The square Icon at $size pixels, as ICON_32 cuts it.

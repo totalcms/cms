@@ -30,7 +30,7 @@ readonly class JobRunner
 	/**
 	 * Maximum number of retry attempts for failed jobs.
 	 */
-	private const MAX_RETRY_ATTEMPTS = 3;
+	private const int MAX_RETRY_ATTEMPTS = 3;
 
 	public function __construct(
 		private JobRepository $jobRepository,

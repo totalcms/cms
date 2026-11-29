@@ -15,15 +15,15 @@ use TotalCMS\Domain\ImageWorks\Service\WatermarkPatternBuilder;
 final readonly class TextWatermarkStyle
 {
 	/** Font size the mark is drawn at; Glide scales the result to fit. */
-	public const DEFAULT_SIZE = 500;
+	public const int DEFAULT_SIZE = 500;
 	/** Wrapped text: lines allowed before the font size steps down. */
-	public const DEFAULT_LINES = 3;
-	public const ALIGNMENTS    = ['left', 'center', 'right'];
+	public const int DEFAULT_LINES = 3;
+	public const array ALIGNMENTS    = ['left', 'center', 'right'];
 
 	/** Marks across the longer side of the image in tiled mode. */
 	public const DEFAULT_TILES = WatermarkPatternBuilder::DEFAULT_TILES;
 	/** Tiled marks run diagonally unless an angle is set. */
-	public const DEFAULT_TILE_ANGLE = 30;
+	public const int DEFAULT_TILE_ANGLE = 30;
 
 	public string $text;
 	public int $fontSize;

@@ -52,7 +52,7 @@ use TotalCMS\Support\Config;
 final readonly class CartTwigAdapter
 {
 	/** The same flash the cart routes use, so a notice is shown once wherever the cart is shown next. */
-	private const FLASH = 'commerce.cart';
+	private const string FLASH = 'commerce.cart';
 
 	/**
 	 * @param \Closure(): TwigEngine $twig lazy: the engine's `cms` global holds this adapter

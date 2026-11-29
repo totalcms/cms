@@ -19,9 +19,9 @@ use TotalCMS\Renderer\TwigRenderer;
  */
 final readonly class AdminSubscriptionsAction
 {
-	private const PER_PAGE = 50;
+	private const int PER_PAGE = 50;
 
-	private const FILTERS = ['q', 'status', 'needsAttention'];
+	private const array FILTERS = ['q', 'status', 'needsAttention'];
 
 	public function __construct(
 		private TwigRenderer $twig,

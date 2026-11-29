@@ -16,15 +16,15 @@ namespace TotalCMS\Bundled\WebMcp;
  */
 final class WebMcpAttributes
 {
-	public const FORM_NAME         = 'toolname';
-	public const FORM_DESCRIPTION  = 'tooldescription';
-	public const FORM_AUTOSUBMIT   = 'toolautosubmit';
-	public const PARAM_TITLE       = 'toolparamtitle';
-	public const PARAM_DESCRIPTION = 'toolparamdescription';
+	public const string FORM_NAME         = 'toolname';
+	public const string FORM_DESCRIPTION  = 'tooldescription';
+	public const string FORM_AUTOSUBMIT   = 'toolautosubmit';
+	public const string PARAM_TITLE       = 'toolparamtitle';
+	public const string PARAM_DESCRIPTION = 'toolparamdescription';
 
-	public const NAME_MAX_LENGTH        = 64;
-	public const TITLE_MAX_LENGTH       = 64;
-	public const DESCRIPTION_MAX_LENGTH = 200;
+	public const int NAME_MAX_LENGTH        = 64;
+	public const int TITLE_MAX_LENGTH       = 64;
+	public const int DESCRIPTION_MAX_LENGTH = 200;
 
 	/**
 	 * A tool name an agent can call: lower-case, `[a-z0-9_]`, at most 64

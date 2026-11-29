@@ -25,7 +25,7 @@ use TotalCMS\Domain\Storage\Sqlite\RowQuery;
  */
 final readonly class TransactionLedger
 {
-	private const MAX_SUMMARY_KEYS = 20;
+	private const int MAX_SUMMARY_KEYS = 20;
 
 	public function __construct(
 		private CommerceSettings $settings,

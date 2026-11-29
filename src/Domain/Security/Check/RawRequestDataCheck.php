@@ -15,9 +15,9 @@ use TotalCMS\Domain\Security\Data\Severity;
  */
 class RawRequestDataCheck implements SecurityCheck
 {
-	private const ID      = 'raw-request-data';
-	private const DOCS    = 'operations/security#raw-request-data';
-	private const PATTERN = '/\b(getData|postData|sessionData)\b[^}]*\|\s*raw\b/';
+	private const string ID      = 'raw-request-data';
+	private const string DOCS    = 'operations/security#raw-request-data';
+	private const string PATTERN = '/\b(getData|postData|sessionData)\b[^}]*\|\s*raw\b/';
 
 	public function __construct(private readonly BuilderTemplatePaths $paths)
 	{

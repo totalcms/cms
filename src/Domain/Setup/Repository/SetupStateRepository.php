@@ -30,7 +30,7 @@ use TotalCMS\Support\Config;
  */
 readonly class SetupStateRepository
 {
-	private const FILENAME = 'setup-state.json';
+	private const string FILENAME = 'setup-state.json';
 
 	public function __construct(
 		private Config $config,

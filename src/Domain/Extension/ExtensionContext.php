@@ -1029,7 +1029,7 @@ final class ExtensionContext
 	 *
 	 * @var list<string>
 	 */
-	public const ALWAYS_ON_CAPABILITIES = ['container'];
+	public const array ALWAYS_ON_CAPABILITIES = ['container'];
 
 	/**
 	 * Capability keys and their human-readable labels.
@@ -1076,7 +1076,7 @@ final class ExtensionContext
 	 *
 	 * @var array<string,string|null>
 	 */
-	private const CAPABILITY_SOURCES = [
+	private const array CAPABILITY_SOURCES = [
 		'twig:functions'     => 'twigFunctions',
 		'twig:filters'       => 'twigFilters',
 		'twig:globals'       => 'twigGlobals',

@@ -44,7 +44,7 @@ final readonly class McpCorsMiddleware implements MiddlewareInterface
 	 * and the id an SSE stream resumes from. `Mcp-Param-*` headers are not
 	 * listed: no T3 tool declares `x-mcp-header`, so no client sends one.
 	 */
-	public const ALLOW_HEADERS = 'Content-Type, Authorization, X-API-Key, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name, Last-Event-ID';
+	public const string ALLOW_HEADERS = 'Content-Type, Authorization, X-API-Key, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name, Last-Event-ID';
 
 	/**
 	 * Response headers a browser client may read. Without this a cross-origin
@@ -52,7 +52,7 @@ final readonly class McpCorsMiddleware implements MiddlewareInterface
 	 * cannot send its next request. `WWW-Authenticate` drives the OAuth sign-in
 	 * prompt on a 401, and `Retry-After` says when to retry a 503.
 	 */
-	public const EXPOSE_HEADERS = 'Mcp-Session-Id, WWW-Authenticate, Retry-After';
+	public const string EXPOSE_HEADERS = 'Mcp-Session-Id, WWW-Authenticate, Retry-After';
 
 	public function __construct(
 		private Config $config,

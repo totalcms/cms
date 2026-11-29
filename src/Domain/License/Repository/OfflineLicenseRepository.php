@@ -16,8 +16,8 @@ use TotalCMS\Support\Config;
  */
 readonly class OfflineLicenseRepository
 {
-	private const SYSTEM_DIR     = '.system';
-	private const LICENSE_SUFFIX = '-offline-license.key';
+	private const string SYSTEM_DIR     = '.system';
+	private const string LICENSE_SUFFIX = '-offline-license.key';
 
 	public function __construct(
 		private StorageAdapterInterface $storage,

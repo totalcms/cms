@@ -46,7 +46,7 @@ class RssBuilder
 	 */
 	public const OVERRIDES = ['include', 'exclude', 'limit', 'name', 'description'];
 
-	private const META_KEYS = ['name', 'description', 'link', 'image', 'language'];
+	private const array META_KEYS = ['name', 'description', 'link', 'image', 'language'];
 
 	public function __construct(
 		private readonly IndexFilter $indexFilter,

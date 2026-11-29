@@ -46,7 +46,7 @@ class SentryMiddleware implements MiddlewareInterface
 	public const COMMAND_SOURCE_TAG = 'command_source';
 
 	/** @var array<string,mixed> */
-	private const DEFAULT_OPTIONS = [
+	private const array DEFAULT_OPTIONS = [
 		'dsn'                  => 'p16xTYgwpMx9Z9UBsuOuqV7N7v9NgKpf_3RN7XSvTAiFs3OQXJcSlY5n4IGK-4dbKnAhOvY59eZujBuqmIJN7kAlximb86OwSyrMs9lzODhTfr6jMGXQp2Vs1fLlHRY',
 		'traces_sample_rate'   => 0,
 		'profiles_sample_rate' => 0,
@@ -306,7 +306,7 @@ class SentryMiddleware implements MiddlewareInterface
 	 *
 	 * @var array<class-string>
 	 */
-	private const WEB_ONLY_IGNORE = [
+	private const array WEB_ONLY_IGNORE = [
 		DependencyException::class,
 		NotFoundException::class,
 		InvalidDefinition::class,

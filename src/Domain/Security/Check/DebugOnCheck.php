@@ -12,8 +12,8 @@ use TotalCMS\Support\Config;
 
 class DebugOnCheck implements SecurityCheck
 {
-	private const ID    = 'debug-on';
-	private const DOCS  = 'operations/security#debug-on';
+	private const string ID    = 'debug-on';
+	private const string DOCS  = 'operations/security#debug-on';
 
 	public function __construct(private readonly Config $config)
 	{

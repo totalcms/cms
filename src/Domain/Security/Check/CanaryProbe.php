@@ -16,14 +16,14 @@ use TotalCMS\Support\HttpResponse;
  */
 final readonly class CanaryProbe
 {
-	public const OUTSIDE     = 'outside';
-	public const MISSING     = 'missing';
-	public const NO_URL      = 'no-url';
-	public const NO_WRITE    = 'no-write';
-	public const UNREACHABLE = 'unreachable';
-	public const EXPOSED     = 'exposed';
-	public const BLOCKED     = 'blocked';
-	public const REDIRECTED  = 'redirected';
+	public const string OUTSIDE     = 'outside';
+	public const string MISSING     = 'missing';
+	public const string NO_URL      = 'no-url';
+	public const string NO_WRITE    = 'no-write';
+	public const string UNREACHABLE = 'unreachable';
+	public const string EXPOSED     = 'exposed';
+	public const string BLOCKED     = 'blocked';
+	public const string REDIRECTED  = 'redirected';
 
 	public function __construct(private SiteProbe $probe)
 	{

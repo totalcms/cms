@@ -15,8 +15,8 @@ use TotalCMS\Domain\Auth\Data\Actor;
  */
 final readonly class ActivityEntry
 {
-	public const LEVEL_INFO    = 'info';
-	public const LEVEL_WARNING = 'warning';
+	public const string LEVEL_INFO    = 'info';
+	public const string LEVEL_WARNING = 'warning';
 
 	/**
 	 * One parameter per column of the activity table, all named and defaulted.

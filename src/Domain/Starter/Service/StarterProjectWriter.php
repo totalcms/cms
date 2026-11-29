@@ -22,7 +22,7 @@ use TotalCMS\Domain\Starter\Data\StarterExportResult;
 final readonly class StarterProjectWriter
 {
 	/** The first line of the plain Total CMS skeleton's README. */
-	private const SKELETON_README = 'This is the project skeleton for [Total CMS]';
+	private const string SKELETON_README = 'This is the project skeleton for [Total CMS]';
 
 	public function __construct(
 		private string $templatesDir,

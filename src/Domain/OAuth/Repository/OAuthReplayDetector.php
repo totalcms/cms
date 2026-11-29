@@ -17,7 +17,7 @@ namespace TotalCMS\Domain\OAuth\Repository;
  */
 final readonly class OAuthReplayDetector
 {
-	private const BUCKET = 'replay';
+	private const string BUCKET = 'replay';
 
 	public function __construct(
 		private OAuthStateStore $state,

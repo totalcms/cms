@@ -22,7 +22,7 @@ final readonly class CollectionRoles
 	 *
 	 * @var array<string,string>
 	 */
-	public const SCHEMAS = [
+	public const array SCHEMAS = [
 		'products'      => 'commerce-product',
 		'orders'        => 'commerce-order',
 		'transactions'  => 'commerce-transaction',
@@ -32,7 +32,7 @@ final readonly class CollectionRoles
 	];
 
 	/** What a products collection's schema must be, or inherit, at any depth. */
-	public const PRODUCT_BASE = 'commerce-product-base';
+	public const string PRODUCT_BASE = 'commerce-product-base';
 
 	public function __construct(private SchemaFetcher $schemas)
 	{

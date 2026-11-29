@@ -13,9 +13,9 @@ class DepotDropField extends FormField
 	protected string $defaultFieldType = 'depotDrop';
 	protected string $defaultInputType = 'file';
 
-	private const COMMENT_MAX_CHARS = 1000;
-	private const COMMENT_ROWS      = 3;
-	private const BYTES_PER_MB      = 1048576;
+	private const int COMMENT_MAX_CHARS = 1000;
+	private const int COMMENT_ROWS      = 3;
+	private const int BYTES_PER_MB      = 1048576;
 
 	/** Set for an anonymous visitor on a depot that grants public uploads. */
 	private ?PublicUploadGrant $grant = null;

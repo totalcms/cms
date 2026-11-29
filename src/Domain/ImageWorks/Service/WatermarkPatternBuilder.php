@@ -14,13 +14,13 @@ namespace TotalCMS\Domain\ImageWorks\Service;
 final class WatermarkPatternBuilder
 {
 	/** Pattern side in pixels: sharp on a 2,400px image, small to keep. */
-	public const SIZE = 2400;
+	public const int SIZE = 2400;
 	/** Marks across the longer side when no count is set. */
-	public const DEFAULT_TILES = 4;
+	public const int DEFAULT_TILES = 4;
 	/** More than this and each mark is too small to read. */
-	public const MAX_TILES = 12;
+	public const int MAX_TILES = 12;
 	/** Share of each cell the mark fills; the rest is the gap. */
-	private const FILL = 0.7;
+	private const float FILL = 0.7;
 
 	public static function build(\GdImage $mark, int $tiles): \GdImage
 	{

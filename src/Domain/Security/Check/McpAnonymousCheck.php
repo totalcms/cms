@@ -15,8 +15,8 @@ use TotalCMS\Support\Config;
 
 class McpAnonymousCheck implements SecurityCheck
 {
-	private const ID   = 'mcp-anonymous';
-	private const DOCS = 'operations/security#mcp-anonymous';
+	private const string ID   = 'mcp-anonymous';
+	private const string DOCS = 'operations/security#mcp-anonymous';
 
 	public function __construct(
 		private readonly Config $config,

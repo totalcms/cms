@@ -15,7 +15,7 @@ use TotalCMS\Renderer\JsonRenderer;
  */
 readonly class ImportAlloyAction extends ImportEndpoint
 {
-	private const FOLDERS = ['blog', 'image_uploads', 'embeds', 'droplets'];
+	private const array FOLDERS = ['blog', 'image_uploads', 'embeds', 'droplets'];
 
 	public function __construct(protected AlloyImporter $importer, JsonRenderer $renderer)
 	{

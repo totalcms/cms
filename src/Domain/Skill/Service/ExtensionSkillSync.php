@@ -37,7 +37,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
 final readonly class ExtensionSkillSync
 {
 	/** The directory inside an extension that holds its skill. */
-	public const SKILL_DIR = 'skill';
+	public const string SKILL_DIR = 'skill';
 
 	public function __construct(
 		private ExtensionDiscovery $discovery,

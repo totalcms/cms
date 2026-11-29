@@ -22,7 +22,7 @@ use TotalCMS\Support\PathResolver;
 final readonly class StarterSecretScrubber
 {
 	/** Shorter values match too much ordinary text to be worth checking. */
-	private const MIN_SECRET_LENGTH = 12;
+	private const int MIN_SECRET_LENGTH = 12;
 
 	public function __construct(
 		private SettingsSchemaFetcher $settingsSchemas,

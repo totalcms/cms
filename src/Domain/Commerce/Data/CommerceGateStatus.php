@@ -21,12 +21,12 @@ enum CommerceGateStatus: string
 	/** A site whose license allows a store, with Commerce switched off in its settings. */
 	case Off = 'off';
 
-	public const SWITCHED_OFF = 'Commerce is switched off. Turn it on in Settings → Commerce.';
+	public const string SWITCHED_OFF = 'Commerce is switched off. Turn it on in Settings → Commerce.';
 
-	public const MESSAGE = 'Commerce requires Total CMS Pro and the Commerce add-on.';
+	public const string MESSAGE = 'Commerce requires Total CMS Pro and the Commerce add-on.';
 
 	/** Where a Pro site without the add-on is sent to add it. */
-	public const PURCHASE_URL = 'https://totalcms.co/commerce';
+	public const string PURCHASE_URL = 'https://totalcms.co/commerce';
 
 	/**
 	 * What to tell someone the gate turned away, or '' when it let them in.

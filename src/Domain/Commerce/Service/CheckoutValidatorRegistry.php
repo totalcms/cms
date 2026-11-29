@@ -20,7 +20,7 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final class CheckoutValidatorRegistry
 {
-	private const FAILED = 'This order could not be checked. Please try again, or contact the store.';
+	private const string FAILED = 'This order could not be checked. Please try again, or contact the store.';
 
 	/** @var list<CheckoutValidator> */
 	private array $validators = [];

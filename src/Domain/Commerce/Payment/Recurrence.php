@@ -10,9 +10,9 @@ namespace TotalCMS\Domain\Commerce\Payment;
 final readonly class Recurrence
 {
 	/** The longest span a provider bills in one period, per interval (Stripe's limits: three years). */
-	private const LONGEST = ['day' => 1095, 'week' => 156, 'month' => 36, 'year' => 3];
+	private const array LONGEST = ['day' => 1095, 'week' => 156, 'month' => 36, 'year' => 3];
 
-	public const MAX_TRIAL_DAYS = 730;
+	public const int MAX_TRIAL_DAYS = 730;
 
 	/**
 	 * @param string $interval day | week | month | year

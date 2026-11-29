@@ -15,10 +15,10 @@ use TotalCMS\Domain\Money\Money;
  */
 final readonly class MoneyFormatter
 {
-	private const DEFAULT_LOCALE = 'en_US';
+	private const string DEFAULT_LOCALE = 'en_US';
 
 	/** @var array<string,string> */
-	private const SYMBOLS = ['USD' => '$', 'EUR' => '€', 'GBP' => '£', 'JPY' => '¥'];
+	private const array SYMBOLS = ['USD' => '$', 'EUR' => '€', 'GBP' => '£', 'JPY' => '¥'];
 
 	/**
 	 * @param bool $useIntl false writes the plain form even where intl is installed

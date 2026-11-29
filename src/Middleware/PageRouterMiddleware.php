@@ -47,7 +47,7 @@ readonly class PageRouterMiddleware implements MiddlewareInterface
 	 *
 	 * @var array<string,string>
 	 */
-	private const EXTENSION_CONTENT_TYPES = [
+	private const array EXTENSION_CONTENT_TYPES = [
 		'css'         => 'text/css; charset=utf-8',
 		'csv'         => 'text/csv; charset=utf-8',
 		'js'          => 'application/javascript; charset=utf-8',

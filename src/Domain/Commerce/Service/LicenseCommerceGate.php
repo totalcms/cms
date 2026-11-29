@@ -16,7 +16,7 @@ use TotalCMS\Domain\License\Service\Entitlements;
 final readonly class LicenseCommerceGate implements CommerceGate
 {
 	/** The Commerce add-on's product id in the store. */
-	public const COMMERCE_PRODUCT = 'totalcms/commerce';
+	public const string COMMERCE_PRODUCT = 'totalcms/commerce';
 
 	public function __construct(
 		private EditionFeatureService $editions,

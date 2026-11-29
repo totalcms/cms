@@ -32,13 +32,13 @@ final readonly class ImageWorksWarmer
 	 * poster is warmed only when named: templates usually ask for one poster
 	 * URL, and a grid run would encode every width of it for nothing.
 	 */
-	private const FIELDS = ['image', 'gallery'];
+	private const array FIELDS = ['image', 'gallery'];
 
 	/** Fields that hold nested images, addressed as `parent/child`. */
-	private const CONTAINERS = ['card' => 'card', 'deck' => 'deck', 'deckTable' => 'deck'];
+	private const array CONTAINERS = ['card' => 'card', 'deck' => 'deck', 'deckTable' => 'deck'];
 
 	/** Child fields a card or deck can hold that the route can serve. */
-	private const CHILD_FIELDS = ['image', 'video'];
+	private const array CHILD_FIELDS = ['image', 'video'];
 
 	/**
 	 * The generator as the public route uses it, so a warmed width rounds to

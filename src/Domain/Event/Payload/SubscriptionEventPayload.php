@@ -16,7 +16,7 @@ use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
 final readonly class SubscriptionEventPayload extends EventPayload
 {
 	/** The fields of a line a listener is given. */
-	private const LINE = ['productId', 'variantId', 'sku', 'title', 'qty', 'unitPrice', 'lineTotal', 'discountTotal', 'meta', 'metadata', 'accessGroup'];
+	private const array LINE = ['productId', 'variantId', 'sku', 'title', 'qty', 'unitPrice', 'lineTotal', 'discountTotal', 'meta', 'metadata', 'accessGroup'];
 
 	/** @param array<string,mixed> $data */
 	private function __construct(private array $data)

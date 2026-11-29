@@ -40,7 +40,7 @@ use TotalCMS\Factory\LoggerFactory;
 class IndexNowListener
 {
 	/** Import URLs buffered per collection before they reach the outbox. */
-	private const BUFFER_FLUSH = 100;
+	private const int BUFFER_FLUSH = 100;
 
 	/** @var array<string,array<string,true>> collection → set of URLs */
 	private array $pending = [];

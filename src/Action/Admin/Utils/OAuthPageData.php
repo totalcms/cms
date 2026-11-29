@@ -39,7 +39,7 @@ final readonly class OAuthPageData implements UtilsPageData
 	 * OAuth Grants "Effective reach" row before the remainder collapses
 	 * into a "+N more" note.
 	 */
-	private const EFFECTIVE_REACH_BADGE_CAP = 6;
+	private const int EFFECTIVE_REACH_BADGE_CAP = 6;
 
 	public function __construct(
 		private OAuthClientRepository $oauthClientRepository,

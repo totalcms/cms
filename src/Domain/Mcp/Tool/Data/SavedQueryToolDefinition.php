@@ -17,15 +17,15 @@ use TotalCMS\Domain\Mcp\Tool\Exception\SavedQueryToolException;
  */
 readonly class SavedQueryToolDefinition
 {
-	private const ALLOWED_OPERATORS = [
+	private const array ALLOWED_OPERATORS = [
 		'eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'contains', 'starts', 'ends', 'in', 'notin',
 	];
 
-	private const ALLOWED_FORMATS = ['markdown', 'html', 'text'];
+	private const array ALLOWED_FORMATS = ['markdown', 'html', 'text'];
 
-	private const ALLOWED_PARAM_TYPES = ['string', 'number', 'integer', 'boolean'];
+	private const array ALLOWED_PARAM_TYPES = ['string', 'number', 'integer', 'boolean'];
 
-	private const LIMIT_CAP = 50;
+	private const int LIMIT_CAP = 50;
 
 	/**
 	 * @param array<string,array<string,mixed>> $params

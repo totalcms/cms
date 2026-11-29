@@ -17,7 +17,7 @@ namespace TotalCMS\Domain\Feed\Service;
  */
 final class MediaMimeGuesser
 {
-	public const FALLBACK = 'application/octet-stream';
+	public const string FALLBACK = 'application/octet-stream';
 
 	public static function guess(string $media): string
 	{

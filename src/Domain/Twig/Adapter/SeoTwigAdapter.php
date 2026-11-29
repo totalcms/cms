@@ -33,7 +33,7 @@ use Twig\Markup;
 final readonly class SeoTwigAdapter
 {
 	/** Everything `head()` prints, in document order. */
-	private const ALL_PARTS = ['title', 'description', 'robots', 'generator', 'canonical', 'icons', 'og', 'twitter', 'metaTags'];
+	private const array ALL_PARTS = ['title', 'description', 'robots', 'generator', 'canonical', 'icons', 'og', 'twitter', 'metaTags'];
 
 	/**
 	 * TwigEngine arrives as a factory, not an instance: this adapter hangs off

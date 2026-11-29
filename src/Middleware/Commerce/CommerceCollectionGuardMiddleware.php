@@ -41,18 +41,18 @@ use TotalCMS\Renderer\JsonRenderer;
 final readonly class CommerceCollectionGuardMiddleware implements MiddlewareInterface
 {
 	/** @var list<string> */
-	private const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+	private const array WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
 	/** Routes that change a collection's settings, not its objects. */
-	private const SETTINGS_ROUTES = ['collection-save', 'collection-update', 'collection-patch'];
+	private const array SETTINGS_ROUTES = ['collection-save', 'collection-update', 'collection-patch'];
 
 	/** Deleting a whole collection is the operator's call, and rebuilding an index changes no record. */
-	private const ALLOWED_ROUTES = ['collection-delete', 'collection-reindex'];
+	private const array ALLOWED_ROUTES = ['collection-delete', 'collection-reindex'];
 
-	private const STOCK = 'stock';
+	private const string STOCK = 'stock';
 
 	/** @var list<string> The parts of a product that carry a stock counter. */
-	private const STOCK_PARTS = ['commerce-product-inventory', 'commerce-product-variants'];
+	private const array STOCK_PARTS = ['commerce-product-inventory', 'commerce-product-variants'];
 
 	public function __construct(
 		private CollectionFetcher $collections,

@@ -13,14 +13,14 @@ namespace TotalCMS\Domain\Commerce\Discount;
  */
 final readonly class DiscountData
 {
-	public const PERCENT       = 'percent';
-	public const FIXED         = 'fixed';
-	public const FREE_SHIPPING = 'free_shipping';
+	public const string PERCENT       = 'percent';
+	public const string FIXED         = 'fixed';
+	public const string FREE_SHIPPING = 'free_shipping';
 
-	public const ONCE    = 'once';
-	public const FOREVER = 'forever';
+	public const string ONCE    = 'once';
+	public const string FOREVER = 'forever';
 
-	private const TYPES = [self::PERCENT, self::FIXED, self::FREE_SHIPPING];
+	private const array TYPES = [self::PERCENT, self::FIXED, self::FREE_SHIPPING];
 
 	/**
 	 * @param string       $type             percent | fixed | free_shipping

@@ -38,7 +38,7 @@ readonly class AdminNavRegistry
 	public const SETTING = 'moreMenu';
 
 	/** The id of the store's entry, the one with a count beside it. */
-	private const COMMERCE = 'commerce';
+	private const string COMMERCE = 'commerce';
 
 	public function __construct(
 		private AuthTwigAdapter $auth,

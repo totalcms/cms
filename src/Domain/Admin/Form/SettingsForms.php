@@ -29,7 +29,7 @@ use TotalCMS\Support\Config;
 final readonly class SettingsForms
 {
 	/** The grid area of an extension's permissions fieldset when its settings use a formgrid. */
-	private const PERMISSIONS_AREA = 'ext-permissions';
+	private const string PERMISSIONS_AREA = 'ext-permissions';
 
 	public function __construct(
 		private TotalFormFactory $forms,

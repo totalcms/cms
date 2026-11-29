@@ -7,11 +7,11 @@ namespace TotalCMS\Domain\Docs\Service;
 /** What a docs URL points at: a page, a static file, or nothing. */
 final readonly class DocsResource
 {
-	public const MISSING  = 'missing';
-	public const JSON     = 'json';
-	public const IMAGE    = 'image';
-	public const MARKDOWN = 'markdown';
-	public const HTML     = 'html';
+	public const string MISSING  = 'missing';
+	public const string JSON     = 'json';
+	public const string IMAGE    = 'image';
+	public const string MARKDOWN = 'markdown';
+	public const string HTML     = 'html';
 
 	public function __construct(
 		public string $kind,

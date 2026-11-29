@@ -21,7 +21,7 @@ use TotalCMS\Bundled\S3Uploads\Serving\PointerLocator;
  */
 final readonly class OpenAction
 {
-	private const EXPIRES = 300;
+	private const int EXPIRES = 300;
 
 	public function __construct(
 		private PointerLocator $locator,

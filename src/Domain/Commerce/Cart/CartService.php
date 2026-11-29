@@ -35,7 +35,7 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final readonly class CartService
 {
-	private const ATTRIBUTE_MAX_LENGTH = 200;
+	private const int ATTRIBUTE_MAX_LENGTH = 200;
 
 	private LoggerInterface $logger;
 

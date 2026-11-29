@@ -38,8 +38,8 @@ readonly class BuilderTemplatePaths
 	public const LAYER_DATA    = 'data';
 	public const LAYER_BUILTIN = 'built-in';
 
-	private const BUILDER_DIRNAME = 'builder';
-	private const DEFAULTS_REL    = 'resources/builder/defaults';
+	private const string BUILDER_DIRNAME = 'builder';
+	private const string DEFAULTS_REL    = 'resources/builder/defaults';
 
 	public function __construct(
 		private Config $config,

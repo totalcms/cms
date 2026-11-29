@@ -25,7 +25,7 @@ use TotalCMS\Domain\ImageWorks\Exception\InvalidImageParamException;
 final class ImageParamValidator
 {
 	/** Whole numbers: [min, max]. A decimal is accepted and truncated, as Glide would. */
-	private const INTEGERS = [
+	private const array INTEGERS = [
 		'w'             => [0, 10000],
 		'h'             => [0, 10000],
 		'q'             => [0, 100],
@@ -51,12 +51,12 @@ final class ImageParamValidator
 	];
 
 	/** Fractional numbers: [min, max]. */
-	private const DECIMALS = [
+	private const array DECIMALS = [
 		'gam' => [0.1, 9.99],
 		'dpr' => [0, 8],
 	];
 
-	private const ENUMS = [
+	private const array ENUMS = [
 		'fm'   => ['avif', 'gif', 'jpg', 'jpeg', 'pjpg', 'png', 'webp', 'tiff', 'heic', 'jxl'],
 		'flip' => ['v', 'h', 'both'],
 		'or'   => ['auto', '0', '90', '180', '270'],
@@ -72,7 +72,7 @@ final class ImageParamValidator
 	 * Total CMS documents allow, and none admits a space, quote, `=` or
 	 * parenthesis — the characters an injection payload cannot do without.
 	 */
-	private const PATTERNS = [
+	private const array PATTERNS = [
 		// contain, max, fill-max, crop-top-left, crop-50-50-1.5, crop-focalpoint
 		'fit'          => '/^(contain|fill-max|fill|max|stretch|cover|crop)(-[a-z0-9.]+){0,4}$/',
 		'markfit'      => '/^(contain|fill-max|fill|max|stretch|cover|crop)(-[a-z0-9.]+){0,4}$/',
@@ -114,7 +114,7 @@ final class ImageParamValidator
 	];
 
 	/** Watermark text is free text; it only has to be printable and short. */
-	private const TEXT_MAX = 255;
+	private const int TEXT_MAX = 255;
 
 	/**
 	 * @param array<array-key,mixed> $query the request's query params

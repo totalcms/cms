@@ -17,7 +17,7 @@ use TotalCMS\Renderer\TwigRenderer;
 readonly class AdminImageworksAction
 {
 	/** Owners whose looks and duotones share the main row: core and the site config */
-	private const MAIN_ROW_OWNERS = ['core', 'config'];
+	private const array MAIN_ROW_OWNERS = ['core', 'config'];
 
 	public function __construct(
 		private TwigRenderer $twigRenderer,

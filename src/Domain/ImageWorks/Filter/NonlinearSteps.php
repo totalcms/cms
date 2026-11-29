@@ -13,19 +13,19 @@ namespace TotalCMS\Domain\ImageWorks\Filter;
 final class NonlinearSteps
 {
 	/** Grain at amount 1 moves a midtone pixel by up to this many levels either way. */
-	public const GRAIN_LEVELS = 60.0;
+	public const float GRAIN_LEVELS = 60.0;
 
 	/** A leak fades out over this distance from its corner or edge (0-1 image space). */
-	public const LEAK_REACH = 0.6;
+	public const float LEAK_REACH = 0.6;
 
 	/** One grain cell per this many pixels of the image's short side (see grainCell()). */
-	public const GRAIN_CELL_PIXELS = 600;
+	public const int GRAIN_CELL_PIXELS = 600;
 
 	/**
 	 * Where each leak position sits in normalized (u, v) space. A null axis is
 	 * one the distance ignores: an edge lights the whole side.
 	 */
-	private const LEAK_ANCHORS = [
+	private const array LEAK_ANCHORS = [
 		'top-left'     => [0.0, 0.0],
 		'top-right'    => [1.0, 0.0],
 		'bottom-left'  => [0.0, 1.0],

@@ -12,19 +12,19 @@ use TotalCMS\Support\HttpResponse;
 
 class SecurityHeadersCheck implements SecurityCheck
 {
-	private const ID      = 'security-headers';
-	private const HSTS_ID = 'security-headers-hsts';
-	private const TITLE   = 'Security headers';
-	private const DOCS    = 'operations/security#security-headers';
+	private const string ID      = 'security-headers';
+	private const string HSTS_ID = 'security-headers-hsts';
+	private const string TITLE   = 'Security headers';
+	private const string DOCS    = 'operations/security#security-headers';
 
 	/** Lowercase header name => display name. */
-	private const REQUIRED = [
+	private const array REQUIRED = [
 		'x-frame-options'        => 'X-Frame-Options',
 		'x-content-type-options' => 'X-Content-Type-Options',
 		'referrer-policy'        => 'Referrer-Policy',
 	];
 
-	private const VALUES = [
+	private const array VALUES = [
 		'X-Frame-Options'        => 'SAMEORIGIN',
 		'X-Content-Type-Options' => 'nosniff',
 		'Referrer-Policy'        => 'strict-origin-when-cross-origin',

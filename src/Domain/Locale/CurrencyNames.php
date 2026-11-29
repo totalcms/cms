@@ -19,7 +19,7 @@ use Symfony\Component\Intl\Exception\MissingResourceException;
  */
 final class CurrencyNames
 {
-	public const FALLBACK_LOCALE = 'en';
+	public const string FALLBACK_LOCALE = 'en';
 
 	/**
 	 * Every currency that is legal tender somewhere today, as select

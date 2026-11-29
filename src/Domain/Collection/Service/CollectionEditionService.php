@@ -19,7 +19,7 @@ use TotalCMS\Domain\Schema\Service\SchemaLister;
 readonly class CollectionEditionService
 {
 	/** Schemas that need the blog edition feature. */
-	private const BLOG_SCHEMAS = ['blog', 'blog-legacy', 'blogdown'];
+	private const array BLOG_SCHEMAS = ['blog', 'blog-legacy', 'blogdown'];
 
 	public function __construct(
 		private EditionFeatureService $editionFeatures,

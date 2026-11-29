@@ -20,7 +20,7 @@ namespace TotalCMS\Domain\Feed\Service;
 final class PodcastCategories
 {
 	/** @var array<string, list<string>> parent => children */
-	public const TAXONOMY = [
+	public const array TAXONOMY = [
 		'Arts'                    => ['Books', 'Design', 'Fashion & Beauty', 'Food', 'Performing Arts', 'Visual Arts'],
 		'Business'                => ['Careers', 'Entrepreneurship', 'Investing', 'Management', 'Marketing', 'Non-Profit'],
 		'Comedy'                  => ['Comedy Interviews', 'Improv', 'Stand-Up'],

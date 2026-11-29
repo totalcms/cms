@@ -10,9 +10,9 @@ use TotalCMS\Domain\Storage\StorageRepository;
 
 class DataViewRepository extends StorageRepository
 {
-	private const BASE_PATH     = '.system/dataviews';
-	private const CACHE_PREFIX  = 'dataview:';
-	private const CACHE_TTL     = 14400;
+	private const string BASE_PATH     = '.system/dataviews';
+	private const string CACHE_PREFIX  = 'dataview:';
+	private const int CACHE_TTL     = 14400;
 
 	public function __construct(
 		StorageAdapterInterface $filesystem,

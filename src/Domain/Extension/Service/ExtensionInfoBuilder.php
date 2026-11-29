@@ -14,7 +14,7 @@ use TotalCMS\Domain\Extension\Data\ExtensionState;
  */
 readonly class ExtensionInfoBuilder
 {
-	private const ICON_MAX_BYTES = 65536;
+	private const int ICON_MAX_BYTES = 65536;
 
 	public function __construct(
 		private ExtensionProfiler $profiler,

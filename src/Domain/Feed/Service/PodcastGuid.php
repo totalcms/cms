@@ -18,7 +18,7 @@ final class PodcastGuid
 	private const NAMESPACE = 'ead4c236-bf58-58c6-a2c6-a6b28d128cb6';
 
 	/** uuid5(NAMESPACE, 'example.com/podcast.xml') — pinned by the test so the derivation cannot drift. */
-	public const REFERENCE_EXAMPLE = '8d435561-be52-5398-9646-b8b0c9abb123';
+	public const string REFERENCE_EXAMPLE = '8d435561-be52-5398-9646-b8b0c9abb123';
 
 	public static function fromFeedUrl(string $url): string
 	{

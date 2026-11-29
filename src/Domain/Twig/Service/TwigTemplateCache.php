@@ -23,16 +23,16 @@ use Twig\Cache\FilesystemCache;
  */
 final class TwigTemplateCache extends FilesystemCache
 {
-	public const STRING_DIR = 'twig-strings';
+	public const string STRING_DIR = 'twig-strings';
 
 	/** Delete string templates not used for this long. */
-	public const KEEP = 86400;
+	public const int KEEP = 86400;
 
 	/** Refresh a used copy's timestamp when it is older than this. */
-	public const REFRESH = 43200;
+	public const int REFRESH = 43200;
 
 	/** Prune at most this often. */
-	public const PRUNE_EVERY = 3600;
+	public const int PRUNE_EVERY = 3600;
 
 	private readonly string $stringDir;
 

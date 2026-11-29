@@ -20,7 +20,7 @@ readonly class PropertyDefinition
 	 * (json may also store an array), so they count as `object`. The JSON primitives map to themselves for a custom
 	 * `$ref` named after one.
 	 */
-	private const REF_JSON_TYPES = [
+	private const array REF_JSON_TYPES = [
 		'list'          => 'array',
 		'gallery'       => 'array',
 		'card'          => 'object',

@@ -15,7 +15,7 @@ use TotalCMS\Domain\Storage\StorageRepository;
  */
 class AccessGroupRepository extends StorageRepository
 {
-	private const FILE_PATH = '.system/access-groups.json';
+	private const string FILE_PATH = '.system/access-groups.json';
 
 	/**
 	 * Request-level cache for file contents.
@@ -25,7 +25,7 @@ class AccessGroupRepository extends StorageRepository
 	private ?array $requestCache = null;
 
 	/** @var array<string,mixed> */
-	private const ADMIN_GROUP_TEMPLATE = [
+	private const array ADMIN_GROUP_TEMPLATE = [
 		'id'          => 'admin',
 		'description' => 'Full administrative access to all features',
 		'operations'  => ['create', 'read', 'update', 'delete'],
@@ -68,7 +68,7 @@ class AccessGroupRepository extends StorageRepository
 	];
 
 	/** @var array<string,mixed> */
-	private const EDITOR_GROUP_TEMPLATE = [
+	private const array EDITOR_GROUP_TEMPLATE = [
 		'id'          => 'editor',
 		'description' => 'Content editors - can create and edit content',
 		'operations'  => ['create', 'read', 'update', 'delete'],
@@ -111,7 +111,7 @@ class AccessGroupRepository extends StorageRepository
 	];
 
 	/** @var array<string,mixed> */
-	private const VIEWER_GROUP_TEMPLATE = [
+	private const array VIEWER_GROUP_TEMPLATE = [
 		'id'          => 'viewer',
 		'description' => 'Read-only access to view content',
 		'operations'  => ['read'],
@@ -154,7 +154,7 @@ class AccessGroupRepository extends StorageRepository
 	];
 
 	/** @var array<string,mixed> */
-	private const DEFAULT_GROUP_TEMPLATE = [
+	private const array DEFAULT_GROUP_TEMPLATE = [
 		'id'          => 'default',
 		'description' => 'Default access for users without group assignments',
 		'operations'  => ['read'],

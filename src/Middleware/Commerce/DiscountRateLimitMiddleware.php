@@ -18,10 +18,10 @@ use TotalCMS\Domain\Security\RateLimit\PublicRateLimiter;
  */
 final readonly class DiscountRateLimitMiddleware implements MiddlewareInterface
 {
-	public const NAME = 'commerce-discount';
+	public const string NAME = 'commerce-discount';
 
-	private const MAX            = 10;
-	private const WINDOW_SECONDS = 60;
+	private const int MAX            = 10;
+	private const int WINDOW_SECONDS = 60;
 
 	public function __construct(private PublicRateLimiter $limiter)
 	{

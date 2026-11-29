@@ -22,11 +22,11 @@ use TotalCMS\Domain\Money\Money;
  */
 final readonly class TableShippingCalculator implements ShippingCalculator
 {
-	private const FLAT  = 'flat';
-	private const ZONES = 'zones';
+	private const string FLAT  = 'flat';
+	private const string ZONES = 'zones';
 
-	private const LABEL = 'Shipping';
-	private const FREE  = 'Free shipping';
+	private const string LABEL = 'Shipping';
+	private const string FREE  = 'Free shipping';
 
 	public function __construct(
 		private CommerceSettings $settings,

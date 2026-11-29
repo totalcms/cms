@@ -31,11 +31,11 @@ use TotalCMS\Support\Config;
  */
 final class ListenCommand extends Command
 {
-	private const EXTENSION = 'totalcms/stripe';
+	private const string EXTENSION = 'totalcms/stripe';
 
-	private const SECRET = 'testWebhookSecret';
+	private const string SECRET = 'testWebhookSecret';
 
-	private const WEBHOOK = '/commerce/webhook/stripe';
+	private const string WEBHOOK = '/commerce/webhook/stripe';
 
 	/**
 	 * Each service is resolved when the command runs: the container is

@@ -15,7 +15,7 @@ namespace TotalCMS\Bundled\S3Uploads\Storage;
  */
 final readonly class KeyBuilder
 {
-	private const SLUG_MAX = 80;
+	private const int SLUG_MAX = 80;
 
 	/** @param string $prefix '' or 'segment/…/', as S3Settings cleans it */
 	public function __construct(private string $prefix)

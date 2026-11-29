@@ -30,7 +30,7 @@ final class ImageHashService
 	 * `updateDate` and `modifiedAt` match no field ImageData actually emits —
 	 * kept as harmless defensive aliases.
 	 */
-	public const EXCLUDED_KEYS = ['hash', 'uploadDate', 'updateDate', 'modifiedAt'];
+	public const array EXCLUDED_KEYS = ['hash', 'uploadDate', 'updateDate', 'modifiedAt'];
 
 	/**
 	 * Compute a short content hash from image data.

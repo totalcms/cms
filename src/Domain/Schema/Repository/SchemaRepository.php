@@ -22,7 +22,7 @@ class SchemaRepository extends StorageRepository
 	{
 		return PathResolver::packageRoot() . '/resources/schemas/';
 	}
-	private const CUSTOM_SCHEMA_DIR = '.schemas/';
+	private const string CUSTOM_SCHEMA_DIR = '.schemas/';
 
 	/**
 	 * The constructor.

@@ -22,7 +22,7 @@ use TotalCMS\Support\Version;
  */
 class ServerChecker
 {
-	private const REQUIRED_SOFTWARE = [
+	private const array REQUIRED_SOFTWARE = [
 		'curl',
 		'exif',
 		'fileinfo',
@@ -38,7 +38,7 @@ class ServerChecker
 		// collection.
 		'pdo_sqlite',
 	];
-	private const OPTIONAL_SOFTWARE = [
+	private const array OPTIONAL_SOFTWARE = [
 		'intl',
 		'imagick',
 		'vips',
@@ -47,7 +47,7 @@ class ServerChecker
 		'redis',
 		'memcached',
 	];
-	private const PHP_VERSION = '8.4.1';
+	private const string PHP_VERSION = '8.4.1';
 
 	public function __construct(
 		private readonly BundleChecker $bundleChecker,
@@ -263,7 +263,7 @@ class ServerChecker
 	 * What each optional extension is, when to install it, and what it buys.
 	 * One row per extension so the three admin columns cannot drift apart.
 	 */
-	private const EXTENSIONS = [
+	private const array EXTENSIONS = [
 		'intl' => [
 			'Internationalization extension for locale-aware formatting of dates, numbers, and currencies',
 			'Recommended for multilingual sites or sites needing locale-aware date, number, and currency formatting',

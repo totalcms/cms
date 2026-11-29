@@ -23,9 +23,9 @@ use TotalCMS\Domain\Session\SessionKeys;
  */
 final readonly class FragmentCache
 {
-	private const FRAG_PREFIX  = 'frag:';
-	private const VER_PREFIX   = 'fragver:';
-	private const VER_TTL      = 2592000; // 30 days — must outlive fragment TTLs
+	private const string FRAG_PREFIX  = 'frag:';
+	private const string VER_PREFIX   = 'fragver:';
+	private const int VER_TTL      = 2592000; // 30 days — must outlive fragment TTLs
 
 	public function __construct(
 		private CacheManager $cache,

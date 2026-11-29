@@ -19,9 +19,9 @@ use TotalCMS\Domain\Money\Money;
 final readonly class SubscriptionStateMachine
 {
 	/** The statuses a provider may report. */
-	private const REPORTED = [SubscriptionData::TRIALING, SubscriptionData::ACTIVE, SubscriptionData::PAST_DUE, SubscriptionData::PAUSED, SubscriptionData::CANCELED];
+	private const array REPORTED = [SubscriptionData::TRIALING, SubscriptionData::ACTIVE, SubscriptionData::PAST_DUE, SubscriptionData::PAUSED, SubscriptionData::CANCELED];
 
-	private const DAY = 86400;
+	private const int DAY = 86400;
 
 	/**
 	 * The first order was paid: the subscription begins. On a free trial

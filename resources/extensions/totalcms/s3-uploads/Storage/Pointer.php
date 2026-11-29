@@ -15,7 +15,7 @@ namespace TotalCMS\Bundled\S3Uploads\Storage;
  */
 final readonly class Pointer
 {
-	private const NAME_MAX_BYTES = 255;
+	private const int NAME_MAX_BYTES = 255;
 
 	/**
 	 * @param string     $id         the 8-hex segment of the key

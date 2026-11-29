@@ -28,7 +28,7 @@ use TotalCMS\Support\Config;
  */
 final readonly class McpToolsValidator
 {
-	private const MAX_REGISTERED_NAME_LEN = 64;
+	private const int MAX_REGISTERED_NAME_LEN = 64;
 
 	public function __construct(
 		private ToolRegistry $registry,

@@ -14,7 +14,7 @@ namespace TotalCMS\Domain\Commerce\Subscription;
 final readonly class SubscriptionQuery
 {
 	/** How many of each interval there are in a year. */
-	private const PER_YEAR = ['day' => 365, 'week' => 52, 'month' => 12, 'year' => 1];
+	private const array PER_YEAR = ['day' => 365, 'week' => 52, 'month' => 12, 'year' => 1];
 
 	public function __construct(private SubscriptionRepository $subscriptions)
 	{

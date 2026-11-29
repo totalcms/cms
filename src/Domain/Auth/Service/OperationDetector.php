@@ -20,7 +20,7 @@ readonly class OperationDetector
 	/**
 	 * Routes that map to PUBLIC operations.
 	 */
-	private const PUBLIC_ROUTES = [
+	private const array PUBLIC_ROUTES = [
 		'object-save',
 		'object-clone',
 		'collection-fetch-index',
@@ -57,7 +57,7 @@ readonly class OperationDetector
 	/**
 	 * Routes that map to CREATE operations.
 	 */
-	private const CREATE_ROUTES = [
+	private const array CREATE_ROUTES = [
 		'object-save',
 		'object-clone',
 		'schema-save',
@@ -86,7 +86,7 @@ readonly class OperationDetector
 	/**
 	 * Routes that map to READ operations.
 	 */
-	private const READ_ROUTES = [
+	private const array READ_ROUTES = [
 		'collection-fetch-index',
 		'object-fetch',
 		'deck-item-fetch',
@@ -156,7 +156,7 @@ readonly class OperationDetector
 	/**
 	 * Routes that map to UPDATE operations.
 	 */
-	private const UPDATE_ROUTES = [
+	private const array UPDATE_ROUTES = [
 		'collection-update',    // Collection metadata
 		// The store's admin actions: the grant is a yes or no (CommerceAccessMiddleware).
 		'admin-commerce-order-fulfill',
@@ -213,7 +213,7 @@ readonly class OperationDetector
 	/**
 	 * Routes that map to DELETE operations.
 	 */
-	private const DELETE_ROUTES = [
+	private const array DELETE_ROUTES = [
 		'object-delete',
 		'object-bulk-delete',
 		'schema-delete',
@@ -245,7 +245,7 @@ readonly class OperationDetector
 	 * collection can allow likes and counters without allowing anonymous
 	 * PUT/PATCH on the whole object.
 	 */
-	private const INCREMENT_ROUTES = [
+	private const array INCREMENT_ROUTES = [
 		'property-increment',
 		'property-decrement',
 	];

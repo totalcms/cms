@@ -44,29 +44,29 @@ use TotalCMS\Domain\Webhook\WebhookVerifier;
  */
 final readonly class StripeProvider implements EmbeddedCheckoutProvider, SubscriptionProvider
 {
-	public const ID = 'stripe';
+	public const string ID = 'stripe';
 
 	/** Stripe's own script, for the API version {@see StripeClient::VERSION} pins. Only ever loaded from js.stripe.com. */
-	public const JS_URL = 'https://js.stripe.com/endive/stripe.js';
+	public const string JS_URL = 'https://js.stripe.com/endive/stripe.js';
 
 	/** Stripe's limits on metadata: this many keys, and this long a key and a value. */
-	private const METADATA_KEYS  = 50;
-	private const METADATA_KEY   = 40;
-	private const METADATA_VALUE = 500;
+	private const int METADATA_KEYS  = 50;
+	private const int METADATA_KEY   = 40;
+	private const int METADATA_VALUE = 500;
 
 	/** Stripe's tax code for something that is never taxed. */
-	private const NOT_TAXABLE_CODE = 'txcd_00000000';
+	private const string NOT_TAXABLE_CODE = 'txcd_00000000';
 
 	/** Stripe's tax code for a delivery charge, which places tax by rules of their own. */
-	private const SHIPPING_TAX_CODE = 'txcd_92010001';
+	private const string SHIPPING_TAX_CODE = 'txcd_92010001';
 
 	/** The reasons Stripe takes for a refund. Any other is sent as the buyer's request, with the words in metadata. */
-	private const REFUND_REASONS = ['duplicate', 'fraudulent', 'requested_by_customer'];
+	private const array REFUND_REASONS = ['duplicate', 'fraudulent', 'requested_by_customer'];
 
-	private const SUBSCRIPTION = 'subscription';
+	private const string SUBSCRIPTION = 'subscription';
 
 	/** The longest name Stripe takes for a coupon. */
-	private const COUPON_NAME = 40;
+	private const int COUPON_NAME = 40;
 
 	private StripeSubscriptions $subscriptions;
 

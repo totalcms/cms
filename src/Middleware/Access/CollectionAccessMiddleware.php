@@ -65,20 +65,20 @@ readonly class CollectionAccessMiddleware extends BaseAccessMiddleware
 	public const READ_SCOPE_ATTRIBUTE = 'readScope';
 
 	/** Routes that are an operation of their own rather than plain CRUD. */
-	private const ROUTE_OPERATIONS = [
+	private const array ROUTE_OPERATIONS = [
 		'object-bulk-delete' => Operation::BulkDelete,
 		'collection-reindex' => Operation::Reindex,
 		'object-clone'       => Operation::Clone,
 	];
 
 	/** Id-less routes that list the collection (scoped to the actor's own objects). */
-	private const LIST_ROUTES = ['collection-query', 'collection-fetch-index', 'admin-collection'];
+	private const array LIST_ROUTES = ['collection-query', 'collection-fetch-index', 'admin-collection'];
 
 	/** List routes whose actions apply the owner scope themselves. */
-	private const OWNER_SCOPED_LIST_ROUTES = ['collection-query', 'collection-fetch-index'];
+	private const array OWNER_SCOPED_LIST_ROUTES = ['collection-query', 'collection-fetch-index'];
 
 	/** Operations whose `{property}` routes write the named property. */
-	private const PROPERTY_WRITE_OPERATIONS = ['create', 'update', 'delete'];
+	private const array PROPERTY_WRITE_OPERATIONS = ['create', 'update', 'delete'];
 
 	public function __construct(
 		ActorResolver $actorResolver,

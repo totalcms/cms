@@ -18,7 +18,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 readonly class CardSummary
 {
 	/** Fields whose string value is not a one-line summary of anything. */
-	private const SKIPPED_FIELDS = ['code', 'svg', 'password', 'json', 'styledtext', 'markdown', 'styledmarkdown', 'hidden'];
+	private const array SKIPPED_FIELDS = ['code', 'svg', 'password', 'json', 'styledtext', 'markdown', 'styledmarkdown', 'hidden'];
 
 	public function __construct(private SchemaFetcher $schemaFetcher)
 	{

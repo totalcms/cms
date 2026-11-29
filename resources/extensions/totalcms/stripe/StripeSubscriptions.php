@@ -25,7 +25,7 @@ use TotalCMS\Domain\Money\Money;
 final readonly class StripeSubscriptions
 {
 	/** Stripe's words for a subscription's status, in the store's. One not here has not begun, and says nothing. */
-	private const STATUS = [
+	private const array STATUS = [
 		'trialing'           => 'trialing',
 		'active'             => 'active',
 		'past_due'           => 'past_due',

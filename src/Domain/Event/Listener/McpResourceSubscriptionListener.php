@@ -31,7 +31,7 @@ use TotalCMS\Domain\Mcp\Subscription\Service\ResourceNotifier;
  */
 final class McpResourceSubscriptionListener
 {
-	private const COALESCE_WINDOW_SECONDS = 1;
+	private const int COALESCE_WINDOW_SECONDS = 1;
 
 	/** @var array<string,int> uri => last-notify unix timestamp */
 	private array $lastNotified = [];

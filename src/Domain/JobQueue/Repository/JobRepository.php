@@ -11,9 +11,9 @@ use TotalCMS\Support\Config;
 class JobRepository
 {
 	/** How long between VACUUMs. See maintenance() for why this is throttled at all. */
-	private const VACUUM_MIN_INTERVAL = 86400;
+	private const int VACUUM_MIN_INTERVAL = 86400;
 
-	private const VACUUM_MARKER = '.system/.jobqueue-vacuum';
+	private const string VACUUM_MARKER = '.system/.jobqueue-vacuum';
 
 	private ?\PDO $db = null;
 

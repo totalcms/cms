@@ -24,10 +24,10 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final readonly class StockInventoryApplier implements InventoryApplier
 {
-	private const OVERSOLD = 'oversold';
+	private const string OVERSOLD = 'oversold';
 
 	/** The ledger line staff's request for a refund writes. */
-	private const REFUND = 'refund';
+	private const string REFUND = 'refund';
 
 	private LoggerInterface $logger;
 

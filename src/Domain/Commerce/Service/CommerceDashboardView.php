@@ -26,10 +26,10 @@ use TotalCMS\Domain\Twig\Adapter\AuthTwigAdapter;
  */
 final readonly class CommerceDashboardView
 {
-	private const DAYS = 30;
+	private const int DAYS = 30;
 
 	/** How many products an alert names before it counts the rest. */
-	private const NAMED = 3;
+	private const int NAMED = 3;
 
 	public function __construct(
 		private CommerceGate $gate,

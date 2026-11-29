@@ -22,7 +22,7 @@ use TotalCMS\Domain\Translation\TranslationService;
 final readonly class RequestLocaleMiddleware implements MiddlewareInterface
 {
 	/** Also read by DefaultErrorHandler, which runs after this middleware has put the locale back. */
-	public const HEADER = 'X-Locale';
+	public const string HEADER = 'X-Locale';
 
 	public function __construct(private TranslationService $translator)
 	{

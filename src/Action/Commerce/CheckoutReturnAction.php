@@ -25,7 +25,7 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final readonly class CheckoutReturnAction
 {
-	private const CLEARED = 'cartCleared';
+	private const string CLEARED = 'cartCleared';
 
 	private LoggerInterface $logger;
 

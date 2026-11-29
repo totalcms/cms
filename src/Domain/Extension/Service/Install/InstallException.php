@@ -10,12 +10,12 @@ namespace TotalCMS\Domain\Extension\Service\Install;
  */
 final class InstallException extends \RuntimeException
 {
-	public const INVALID_ARCHIVE  = 'invalid_archive';
-	public const INVALID_MANIFEST = 'invalid_manifest';
-	public const INCOMPATIBLE     = 'incompatible';
-	public const OWNED_ELSEWHERE  = 'owned_elsewhere';
-	public const NOT_FOUND        = 'not_found';
-	public const WRITE_FAILED     = 'write_failed';
+	public const string INVALID_ARCHIVE  = 'invalid_archive';
+	public const string INVALID_MANIFEST = 'invalid_manifest';
+	public const string INCOMPATIBLE     = 'incompatible';
+	public const string OWNED_ELSEWHERE  = 'owned_elsewhere';
+	public const string NOT_FOUND        = 'not_found';
+	public const string WRITE_FAILED     = 'write_failed';
 
 	private function __construct(
 		public readonly string $codeName,

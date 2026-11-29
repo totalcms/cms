@@ -47,7 +47,7 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
  */
 final readonly class CommerceTwigAdapter
 {
-	private const STATUS = 'status';
+	private const string STATUS = 'status';
 
 	/**
 	 * @param \Closure(): CheckoutService $checkout lazy: checkout is only needed by a pay page

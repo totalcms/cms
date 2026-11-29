@@ -18,9 +18,9 @@ use TotalCMS\Support\Version;
  */
 readonly class UpdateChecker
 {
-	private const CACHE_KEY_PREFIX = 'update_check';
-	private const CACHE_TTL        = 86400; // 24 hours
-	private const FAILURE_TTL      = 3600;  // 1 hour
+	private const string CACHE_KEY_PREFIX = 'update_check';
+	private const int CACHE_TTL        = 86400; // 24 hours
+	private const int FAILURE_TTL      = 3600;  // 1 hour
 
 	public function __construct(
 		private HttpClientInterface $httpClient,

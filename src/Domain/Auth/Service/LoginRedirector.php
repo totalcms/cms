@@ -22,7 +22,7 @@ use TotalCMS\Domain\Session\SessionKeys;
  */
 final readonly class LoginRedirector
 {
-	private const API_ERRORS = [
+	private const array API_ERRORS = [
 		'login'  => [401, 'Sign in to the admin, or send an API key in the X-API-Key header.'],
 		'denied' => [403, 'This account cannot use the admin API.'],
 	];

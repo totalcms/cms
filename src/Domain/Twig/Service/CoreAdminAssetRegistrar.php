@@ -33,7 +33,7 @@ use TotalCMS\Domain\Twig\Data\FrontendAsset;
  */
 final class CoreAdminAssetRegistrar extends CoreAssetRegistrar
 {
-	protected const ASSETS = [
+	protected const array ASSETS = [
 		['name' => 'content', 'path' => 'content-bundled.css', 'type' => 'css', 'position' => 'head', 'module' => false, 'preload' => false],
 		['name' => 'icons',   'path' => 'icons.css',           'type' => 'css', 'position' => 'head', 'module' => false, 'preload' => false],
 		['name' => 'admin',   'path' => 'admin.css',           'type' => 'css', 'position' => 'head', 'module' => false, 'preload' => false],

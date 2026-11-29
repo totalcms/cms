@@ -32,7 +32,7 @@ use TotalCMS\Support\Config;
 final readonly class UpdateCollectionTool
 {
 	/** Settings only an admin may change: they open public sign-up. */
-	private const REGISTRATION_KEYS = ['publicRegistration', 'registrationGroups'];
+	private const array REGISTRATION_KEYS = ['publicRegistration', 'registrationGroups'];
 
 	public function __construct(
 		private CollectionFetcher $fetcher,

@@ -14,7 +14,7 @@ namespace TotalCMS\Domain\ImageWorks\Service;
 final class BasicMarks
 {
 	/** Keys only the layered marks use. */
-	private const LAYER_KEYS = ['marks', 'markimage', 'markshape', 'markfill', 'markgradient', 'marktextlines'];
+	private const array LAYER_KEYS = ['marks', 'markimage', 'markshape', 'markfill', 'markgradient', 'marktextlines'];
 
 	/**
 	 * The params with the layered marks taken out, the schema's watermark

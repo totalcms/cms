@@ -30,10 +30,10 @@ final readonly class WebhookEventStore
 {
 	public const RETENTION = 7 * 86400;
 
-	private const FILE = '.system/webhook-events.json';
+	private const string FILE = '.system/webhook-events.json';
 
 	/** A longer key is stored as a hash: an event id is short, and the file stays small. */
-	private const MAX_KEY = 200;
+	private const int MAX_KEY = 200;
 
 	public function __construct(private AtomicJsonStore $store)
 	{

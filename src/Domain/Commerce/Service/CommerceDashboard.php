@@ -23,7 +23,7 @@ use TotalCMS\Domain\Index\Service\IndexReader;
 final readonly class CommerceDashboard
 {
 	/** The most tracked products opened to look at their stock. */
-	private const PRODUCTS_CHECKED = 300;
+	private const int PRODUCTS_CHECKED = 300;
 
 	public function __construct(
 		private OrderRepository $orders,

@@ -13,7 +13,7 @@ use TotalCMS\Support\PathResolver;
  */
 class DocsPageLoader
 {
-	private const IMAGE_MIMES = [
+	private const array IMAGE_MIMES = [
 		'png'  => 'image/png',
 		'jpg'  => 'image/jpeg',
 		'jpeg' => 'image/jpeg',

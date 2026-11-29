@@ -79,7 +79,7 @@ use TotalCMS\Support\ContainerFactory;
 class TotalCMS
 {
 	/** Matches a Stacks page gated by the Protect extension's Twig function. */
-	private const PAGE_GATE = '/\{\{-?\s*protect_page\s*\(/';
+	private const string PAGE_GATE = '/\{\{-?\s*protect_page\s*\(/';
 
 	private BufferController $buffer;
 	private readonly Container $container;

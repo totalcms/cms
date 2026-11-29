@@ -55,7 +55,7 @@ namespace TotalCMS\Domain\Visualizer\Service;
 readonly class AccessGroupMatrixPresenter
 {
 	/** Canonical dimension order and their human-readable labels. */
-	private const DIMENSION_ORDER = [
+	private const array DIMENSION_ORDER = [
 		'schemas'         => 'Schemas',
 		'collectionsMeta' => 'Collection Settings',
 		'collections'     => 'Collection Objects',
@@ -65,10 +65,10 @@ readonly class AccessGroupMatrixPresenter
 	];
 
 	/** CRUD dimensions use C/R/U/D letter encoding; all others use access (✓/·) encoding. */
-	private const CRUD_DIMENSIONS = ['collections', 'collectionsMeta', 'schemas', 'mcp'];
+	private const array CRUD_DIMENSIONS = ['collections', 'collectionsMeta', 'schemas', 'mcp'];
 
 	/** Fixed CRUD letter map: op-name → display letter. */
-	private const OP_LETTERS = [
+	private const array OP_LETTERS = [
 		'create' => 'C',
 		'read'   => 'R',
 		'update' => 'U',

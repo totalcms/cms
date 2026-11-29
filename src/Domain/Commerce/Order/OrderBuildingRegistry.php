@@ -21,7 +21,7 @@ use TotalCMS\Factory\LoggerFactory;
 final class OrderBuildingRegistry
 {
 	/** The most metadata one order may carry, JSON-encoded: order and lines together. */
-	public const MAX_BYTES = 4096;
+	public const int MAX_BYTES = 4096;
 
 	/** @var list<array{listener: callable(OrderDraftMetadata, OrderDraft): void, priority: int, order: int}> */
 	private array $listeners = [];

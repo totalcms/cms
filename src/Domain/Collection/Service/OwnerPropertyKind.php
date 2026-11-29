@@ -14,7 +14,7 @@ use TotalCMS\Domain\Schema\Data\PropertyDefinition;
  */
 final class OwnerPropertyKind
 {
-	public const SCALAR = 'scalar';
+	public const string SCALAR = 'scalar';
 	public const LIST   = 'list';
 
 	/**

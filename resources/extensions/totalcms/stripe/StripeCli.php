@@ -14,7 +14,7 @@ namespace TotalCMS\Bundled\Stripe;
  */
 class StripeCli
 {
-	private const KEY = 'STRIPE_API_KEY';
+	private const string KEY = 'STRIPE_API_KEY';
 
 	/** @param string|null $path the folders to look for the program in; this process's own PATH when null */
 	public function __construct(private readonly ?string $path = null)

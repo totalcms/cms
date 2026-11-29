@@ -30,9 +30,9 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 readonly class ClearPublicReadOnSensitiveCollectionsMigration implements MigrationInterface
 {
 	/** Schemas whose collections lose public Read. Auth is matched separately (inheritance). */
-	private const SCHEMAS = ['playground', 'mailer', 'automations', 'builder-page', 'dataviews'];
+	private const array SCHEMAS = ['playground', 'mailer', 'automations', 'builder-page', 'dataviews'];
 
-	private const AUTH_SCHEMA = 'auth';
+	private const string AUTH_SCHEMA = 'auth';
 
 	public function __construct(
 		private CollectionLister $collectionLister,

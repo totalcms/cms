@@ -14,9 +14,9 @@ namespace TotalCMS\Domain\Mcp\Tool\Data;
  */
 final readonly class McpToolsValidationResult
 {
-	private const STATE_OK           = 'ok';
-	private const STATE_INVALID_JSON = 'invalid_json';
-	private const STATE_FAILED       = 'failed';
+	private const string STATE_OK           = 'ok';
+	private const string STATE_INVALID_JSON = 'invalid_json';
+	private const string STATE_FAILED       = 'failed';
 
 	/**
 	 * @param list<array{type:string,name?:string,source?:string,tool?:string,message?:string}> $warnings non-blocking notices

@@ -27,7 +27,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
  */
 final readonly class PruneService
 {
-	private const SAMPLE_SIZE = 50;
+	private const int SAMPLE_SIZE = 50;
 
 	/** @param \Closure(): int $now Unix time */
 	public function __construct(

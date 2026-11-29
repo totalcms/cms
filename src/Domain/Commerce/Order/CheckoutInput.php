@@ -12,7 +12,7 @@ use TotalCMS\Domain\Commerce\Exception\CommerceException;
  */
 final readonly class CheckoutInput
 {
-	private const LONGEST_ATTRIBUTE = 200;
+	private const int LONGEST_ATTRIBUTE = 200;
 
 	/** @param array<string,string> $attributes */
 	public function __construct(

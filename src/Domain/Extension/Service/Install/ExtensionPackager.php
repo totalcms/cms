@@ -22,7 +22,7 @@ use TotalCMS\Support\QuietCall;
 final readonly class ExtensionPackager
 {
 	/** Directory or file names skipped at any depth. */
-	public const EXCLUDES = ['.git', '.github', '.DS_Store', 'node_modules', 'tests'];
+	public const array EXCLUDES = ['.git', '.github', '.DS_Store', 'node_modules', 'tests'];
 
 	public function __construct(
 		private ManifestValidator $validator,

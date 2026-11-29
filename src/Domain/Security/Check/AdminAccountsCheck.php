@@ -15,9 +15,9 @@ use TotalCMS\Support\Config;
 /** Counts only. Never names an admin or prints an email. */
 class AdminAccountsCheck implements SecurityCheck
 {
-	private const ID        = 'admin-accounts';
-	private const DOCS      = 'operations/security#admin-accounts';
-	private const MAX_ADMIN = 5;
+	private const string ID        = 'admin-accounts';
+	private const string DOCS      = 'operations/security#admin-accounts';
+	private const int MAX_ADMIN = 5;
 
 	public function __construct(
 		private readonly Config $config,

@@ -23,7 +23,7 @@ use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
  */
 final readonly class SubscriptionOwnerMiddleware implements MiddlewareInterface
 {
-	public const ATTRIBUTE = 'subscription';
+	public const string ATTRIBUTE = 'subscription';
 
 	public function __construct(private CustomerSubscriptions $subscriptions)
 	{

@@ -23,7 +23,7 @@ use TotalCMS\Domain\Twig\Data\FrontendAsset;
  */
 final class CoreFrontendAssetRegistrar extends CoreAssetRegistrar
 {
-	protected const ASSETS = [
+	protected const array ASSETS = [
 		['name' => 'icons',      'path' => 'icons.css',      'type' => 'css', 'position' => 'head', 'module' => false, 'preload' => false],
 		['name' => 'content',    'path' => 'content.css',    'type' => 'css', 'position' => 'head', 'module' => false, 'preload' => false],
 		['name' => 'cms-grid',   'path' => 'cms-grid.css',   'type' => 'css', 'position' => 'head', 'module' => false, 'preload' => false],

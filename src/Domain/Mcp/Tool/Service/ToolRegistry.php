@@ -40,7 +40,7 @@ class ToolRegistry
 	 *
 	 * @var list<string>
 	 */
-	private const TARGET_BEARING_DOMAINS = ['objects', 'collections-meta', 'schemas'];
+	private const array TARGET_BEARING_DOMAINS = ['objects', 'collections-meta', 'schemas'];
 
 	public function register(McpToolDefinition $tool): void
 	{

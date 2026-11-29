@@ -23,7 +23,7 @@ final readonly class McpListeningStream
 	 * every request on the site, so CacheManager's domain prefixing keeps
 	 * multi-site installs from sharing one budget.
 	 */
-	private const SLOTS_KEY = 'mcp_listening_stream_slots';
+	private const string SLOTS_KEY = 'mcp_listening_stream_slots';
 
 	public function __construct(
 		private CacheManager $cache,

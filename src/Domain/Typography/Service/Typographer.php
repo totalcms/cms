@@ -24,28 +24,28 @@ use TotalCMS\Domain\Typography\Data\TypographyOptions;
  */
 final class Typographer
 {
-	private const RAW_ELEMENTS = ['code', 'pre', 'kbd', 'samp', 'var', 'script', 'style', 'textarea', 'svg', 'math'];
+	private const array RAW_ELEMENTS = ['code', 'pre', 'kbd', 'samp', 'var', 'script', 'style', 'textarea', 'svg', 'math'];
 
-	private const BLOCK_ELEMENTS = [
+	private const array BLOCK_ELEMENTS = [
 		'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'dt', 'dd', 'figcaption', 'blockquote', 'div', 'section',
 		'article', 'header', 'footer', 'main', 'nav', 'aside', 'td', 'th', 'tr', 'table', 'thead', 'tbody', 'tfoot',
 		'ul', 'ol', 'pre', 'hr', 'figure', 'details', 'summary', 'address', 'form', 'fieldset',
 	];
 
 	/** Blocks whose last two words are joined so no lone word ends up on the last line. */
-	private const WIDONT_ELEMENTS = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'dt', 'dd', 'figcaption'];
+	private const array WIDONT_ELEMENTS = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'dt', 'dd', 'figcaption'];
 
 	/** A tag starts with a letter, a slash or `!` — so `a <- b` in prose is not a tag. */
-	private const TAG_PATTERN = '/(<!--.*?-->|<\/?[a-zA-Z!][^>]*>)/s';
+	private const string TAG_PATTERN = '/(<!--.*?-->|<\/?[a-zA-Z!][^>]*>)/s';
 
-	private const APOSTROPHE   = '’';
-	private const PRIME        = '′';
-	private const DOUBLE_PRIME = '″';
+	private const string APOSTROPHE   = '’';
+	private const string PRIME        = '′';
+	private const string DOUBLE_PRIME = '″';
 
 	/** Units and symbols a number must not be separated from. Deliberately excludes words that are also English (`in`, `s`, `m`, `h`). */
-	private const UNITS = 'kg|mg|km|cm|mm|ft|lb|lbs|oz|min|ms|am|pm|px|pt|MB|GB|KB|TB|Hz|kHz|MHz|GHz|kW|mAh|mph|°C|°F|°|%';
+	private const string UNITS = 'kg|mg|km|cm|mm|ft|lb|lbs|oz|min|ms|am|pm|px|pt|MB|GB|KB|TB|Hz|kHz|MHz|GHz|kW|mAh|mph|°C|°F|°|%';
 
-	private const ABBREVIATIONS = 'Mr|Mrs|Ms|Dr|Prof|No|St|vs|pp|p|Fig|ca|approx';
+	private const string ABBREVIATIONS = 'Mr|Mrs|Ms|Dr|Prof|No|St|vs|pp|p|Fig|ca|approx';
 
 	/** @var array{prev:string, double:bool, single:bool} */
 	private array $state = ['prev' => '', 'double' => false, 'single' => false];

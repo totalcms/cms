@@ -22,8 +22,8 @@ class TemplateRepository
 	public const FILE_EXT            = '.twig';
 	public const DESIGNER_META_EXT   = '.designer.json';
 	public const BUILDER_DIR         = 'builder/';
-	private const CACHE_KEY_BUILDER  = 'builder:';
-	private const CACHE_KEY_RESERVED = 'reserved:';
+	private const string CACHE_KEY_BUILDER  = 'builder:';
+	private const string CACHE_KEY_RESERVED = 'reserved:';
 
 	public const BUILDER_CATEGORIES = [
 		'layouts',

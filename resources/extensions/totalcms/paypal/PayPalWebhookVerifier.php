@@ -24,7 +24,7 @@ use TotalCMS\Domain\Webhook\WebhookVerifier;
 final readonly class PayPalWebhookVerifier implements WebhookVerifier
 {
 	/** The headers PayPal signs with, and what each is called in the question put to PayPal. */
-	private const HEADERS = [
+	private const array HEADERS = [
 		'PAYPAL-AUTH-ALGO'         => 'auth_algo',
 		'PAYPAL-CERT-URL'          => 'cert_url',
 		'PAYPAL-TRANSMISSION-ID'   => 'transmission_id',
@@ -33,7 +33,7 @@ final readonly class PayPalWebhookVerifier implements WebhookVerifier
 	];
 
 	/** Where PayPal keeps its certificates. An address anywhere else is not PayPal's. */
-	private const CERT_HOST = '/^https:\/\/api(?:-m)?(?:\.sandbox)?\.paypal\.com\//';
+	private const string CERT_HOST = '/^https:\/\/api(?:-m)?(?:\.sandbox)?\.paypal\.com\//';
 
 	public function __construct(
 		private PayPalClient $client,

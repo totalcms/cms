@@ -16,7 +16,7 @@ use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
  */
 final class ExtensionStateRepository
 {
-	private const STATE_FILE = '.system/extensions.json';
+	private const string STATE_FILE = '.system/extensions.json';
 
 	/** @var array<string,ExtensionState>|null */
 	private ?array $cache = null;

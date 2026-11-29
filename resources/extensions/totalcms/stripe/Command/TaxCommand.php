@@ -25,7 +25,7 @@ use TotalCMS\Domain\Commerce\Service\CommerceSettings;
 final class TaxCommand extends Command
 {
 	/** What Stripe calls a missing setting, in words an owner knows. Any other is shown as Stripe names it. */
-	private const MISSING = [
+	private const array MISSING = [
 		'head_office' => 'your head office address',
 	];
 

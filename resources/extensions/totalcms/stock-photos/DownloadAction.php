@@ -18,7 +18,7 @@ use TotalCMS\Support\RemoteFileDownloader;
  */
 final readonly class DownloadAction
 {
-	private const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+	private const array IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 	public function __construct(
 		private PhotoSources $sources,

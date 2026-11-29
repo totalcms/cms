@@ -11,7 +11,7 @@ use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
  */
 final class ExtensionSettingsManager
 {
-	private const SETTINGS_DIR = '.system/extension-settings';
+	private const string SETTINGS_DIR = '.system/extension-settings';
 
 	/** @var array<string,array<string,mixed>> */
 	private array $cache = [];

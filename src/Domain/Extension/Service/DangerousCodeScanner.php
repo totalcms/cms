@@ -24,7 +24,7 @@ final class DangerousCodeScanner
 	 *
 	 * @var array<string,string>
 	 */
-	private const FUNCTION_CALLS = [
+	private const array FUNCTION_CALLS = [
 		'exec'              => 'exec',
 		'shell_exec'        => 'shell_exec',
 		'system'            => 'system',
@@ -46,7 +46,7 @@ final class DangerousCodeScanner
 	 *
 	 * @var list<string>
 	 */
-	public const BLOCKING_PATTERNS = ['eval', 'backtick', 'exec', 'system', 'shell_exec', 'passthru', 'proc_open', 'popen'];
+	public const array BLOCKING_PATTERNS = ['eval', 'backtick', 'exec', 'system', 'shell_exec', 'passthru', 'proc_open', 'popen'];
 
 	/**
 	 * Directories skipped during the walk — third-party dependencies and VCS
@@ -54,7 +54,7 @@ final class DangerousCodeScanner
 	 *
 	 * @var list<string>
 	 */
-	private const SKIP_DIRS = ['vendor', 'node_modules', '.git'];
+	private const array SKIP_DIRS = ['vendor', 'node_modules', '.git'];
 
 	/**
 	 * Findings as `pattern @ file` keys, unique and sorted. Lines are left out:

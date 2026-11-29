@@ -10,7 +10,7 @@ namespace TotalCMS\Domain\ImageWorks\Filter;
  */
 final readonly class FilterStep
 {
-	public const OPS = [
+	public const array OPS = [
 		'brightness',
 		'contrast',
 		'saturate',
@@ -29,14 +29,14 @@ final readonly class FilterStep
 	 * Ops computed in PHP pixel by pixel on both drivers: Imagick has no native
 	 * call that matches their math, so `filterMaxPixels` applies to them there too.
 	 */
-	public const PHP_PASS_OPS = [
+	public const array PHP_PASS_OPS = [
 		'vignette',
 		'grain',
 		'leak',
 	];
 
 	/** Ops that are a per-pixel linear color matrix and can be folded into one ColorMatrix. */
-	private const LINEAR_OPS = [
+	private const array LINEAR_OPS = [
 		'brightness',
 		'contrast',
 		'saturate',

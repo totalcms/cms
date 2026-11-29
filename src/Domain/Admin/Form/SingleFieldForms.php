@@ -22,7 +22,7 @@ final readonly class SingleFieldForms
 	 *
 	 * @var array<string,array{0:string,1:string,2:string,3?:bool}>
 	 */
-	private const TYPES = [
+	private const array TYPES = [
 		'checkbox'   => ['toggle', 'status', 'checkbox', true],
 		'color'      => ['color', 'color', 'color'],
 		'date'       => ['date', 'date', 'date'],

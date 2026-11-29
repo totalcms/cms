@@ -16,8 +16,8 @@ use TotalCMS\Support\HttpResponse;
  */
 final class S3Client
 {
-	private const CONNECT_TIMEOUT = 10;
-	private const TIMEOUT         = 30;
+	private const int CONNECT_TIMEOUT = 10;
+	private const int TIMEOUT         = 30;
 
 	private readonly SigV4Signer $signer;
 

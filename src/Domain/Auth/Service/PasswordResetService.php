@@ -20,7 +20,7 @@ use TotalCMS\Support\OperationResult;
  */
 readonly class PasswordResetService
 {
-	private const SCOPE = 'reset';
+	private const string SCOPE = 'reset';
 
 	private LoggerInterface $logger;
 

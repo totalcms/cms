@@ -19,8 +19,8 @@ use TotalCMS\Support\OperationResult;
  */
 class BuilderFrontendBuild
 {
-	private const INSTALL = 'npm install --no-audit --no-fund --silent';
-	private const BUILD   = 'npm run build --silent';
+	private const string INSTALL = 'npm install --no-audit --no-fund --silent';
+	private const string BUILD   = 'npm run build --silent';
 
 	public function __construct(
 		private readonly CacheManager $cacheManager,

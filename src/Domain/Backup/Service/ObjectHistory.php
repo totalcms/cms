@@ -31,7 +31,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 final readonly class ObjectHistory
 {
 	/** How far apart, in seconds, a snapshot and the log entry of the same save may be. */
-	private const SAME_MOMENT = 2;
+	private const int SAME_MOMENT = 2;
 
 	public function __construct(
 		private BackupStore $store,

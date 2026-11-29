@@ -54,12 +54,12 @@ class FileBackupStore
 	public const TRASH_DAYS_WITHOUT_AGE_RULE = 30;
 
 	/** Setting that says how many earlier files a slot of each kind keeps. */
-	private const KEEP_SETTING = [FileKindResolver::IMAGE => 'keepImages', FileKindResolver::FILE => 'keepFiles'];
+	private const array KEEP_SETTING = [FileKindResolver::IMAGE => 'keepImages', FileKindResolver::FILE => 'keepFiles'];
 
 	/** Holds the time of the last age sweep; a dotfile, so no listing shows it. */
-	private const SWEEP_MARKER = '.files-swept';
+	private const string SWEEP_MARKER = '.files-swept';
 
-	private const SWEEP_INTERVAL = 86400;
+	private const int SWEEP_INTERVAL = 86400;
 
 	private readonly LoggerInterface $logger;
 

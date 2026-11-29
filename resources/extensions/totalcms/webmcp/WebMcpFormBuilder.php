@@ -35,9 +35,9 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  */
 final readonly class WebMcpFormBuilder
 {
-	public const EXTENSION_ID = 'totalcms/webmcp';
+	public const string EXTENSION_ID = 'totalcms/webmcp';
 
-	private const OWN_OPTIONS = ['name', 'description', 'autosubmit', 'params'];
+	private const array OWN_OPTIONS = ['name', 'description', 'autosubmit', 'params'];
 
 	public function __construct(
 		private TotalFormFactory $forms,

@@ -20,18 +20,18 @@ use TotalCMS\Domain\Money\Money;
  */
 final readonly class SubscriptionData
 {
-	public const PENDING  = 'pending';
-	public const TRIALING = 'trialing';
-	public const ACTIVE   = 'active';
-	public const PAST_DUE = 'past_due';
-	public const PAUSED   = 'paused';
-	public const CANCELED = 'canceled';
+	public const string PENDING  = 'pending';
+	public const string TRIALING = 'trialing';
+	public const string ACTIVE   = 'active';
+	public const string PAST_DUE = 'past_due';
+	public const string PAUSED   = 'paused';
+	public const string CANCELED = 'canceled';
 
 	/** The flag on one that was given up on before it began. */
-	private const NEVER_BEGAN = 'neverBegan';
+	private const string NEVER_BEGAN = 'neverBegan';
 
 	/** The statuses in which the subscriber has what they pay for. A late payer keeps it while the provider retries the card. */
-	public const LIVE = [self::TRIALING, self::ACTIVE, self::PAST_DUE];
+	public const array LIVE = [self::TRIALING, self::ACTIVE, self::PAST_DUE];
 
 	/** @param array<string,mixed> $data */
 	public function __construct(private array $data)

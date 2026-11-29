@@ -23,7 +23,7 @@ namespace TotalCMS\Domain\Sync\Data;
 final class SyncableCollections
 {
 	/** @var list<string> */
-	public const IDS = [
+	public const array IDS = [
 		'builder-pages',
 		'mailer',
 		'mcp-prompt',
@@ -50,7 +50,7 @@ final class SyncableCollections
 	 *
 	 * @var array<string,string>
 	 */
-	public const FEATURE_FLAGS = [
+	public const array FEATURE_FLAGS = [
 		'pages'       => 'builder-pages',
 		'dataviews'   => 'dataviews',
 		'mailer'      => 'mailer',
@@ -71,7 +71,7 @@ final class SyncableCollections
 	 *
 	 * @var array<string,list<string>>
 	 */
-	public const SITE_LOCAL_FIELDS = [
+	public const array SITE_LOCAL_FIELDS = [
 		'dataviews' => ['lastBuilt', 'lastError'],
 		'seo-site'  => ['indexNowEnabled', 'indexNowKey'],
 	];
@@ -95,7 +95,7 @@ final class SyncableCollections
 	 *
 	 * @var list<string>
 	 */
-	public const SEED_EXCLUDED = [
+	public const array SEED_EXCLUDED = [
 		'playground',
 		'image',
 		'gallery',
@@ -143,7 +143,7 @@ final class SyncableCollections
 	 *
 	 * @var list<string>
 	 */
-	public const UI_SEED_EXCLUDED = ['auth'];
+	public const array UI_SEED_EXCLUDED = ['auth'];
 
 	/** Whether the Sync Manager may offer this collection for seeding. */
 	public static function seedableInUi(string $id): bool

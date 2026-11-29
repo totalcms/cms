@@ -10,7 +10,7 @@ namespace TotalCMS\Domain\Twig\Designer;
  */
 class TemplateDesignerPreprocessor
 {
-	private const PATTERN = '/\{%\s*templatedesigner\s+for\s+[\'"]([^\'"]+)[\'"]\s+on\s+[\'"]([^\'"]+)[\'"](?:\s+token\s+[\'"]([^\'"]*)[\'"])?\s*%\}(.*?)\{%\s*endtemplatedesigner\s*%\}/s';
+	private const string PATTERN = '/\{%\s*templatedesigner\s+for\s+[\'"]([^\'"]+)[\'"]\s+on\s+[\'"]([^\'"]+)[\'"](?:\s+token\s+[\'"]([^\'"]*)[\'"])?\s*%\}(.*?)\{%\s*endtemplatedesigner\s*%\}/s';
 
 	public function __construct(private readonly TemplateDesignerRegistry $registry)
 	{

@@ -20,7 +20,7 @@ use TotalCMS\Factory\LoggerFactory;
  */
 readonly class SocialImageMismatchLog
 {
-	private const TTL = 86400;
+	private const int TTL = 86400;
 
 	public function __construct(
 		private LoggerFactory $loggers,

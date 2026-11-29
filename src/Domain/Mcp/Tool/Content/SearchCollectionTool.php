@@ -46,7 +46,7 @@ use TotalCMS\Domain\Search\Service\SearchServiceInterface;
  */
 readonly class SearchCollectionTool
 {
-	private const LIMIT_CAP = 50;
+	private const int LIMIT_CAP = 50;
 
 	public function __construct(
 		private SearchServiceInterface $searchService,

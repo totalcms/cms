@@ -34,7 +34,7 @@ use TotalCMS\Domain\Search\Service\SearchServiceInterface;
  */
 readonly class SearchTool
 {
-	private const DEFAULT_LIMIT = 20;
+	private const int DEFAULT_LIMIT = 20;
 
 	public function __construct(
 		private SearchServiceInterface $searchService,

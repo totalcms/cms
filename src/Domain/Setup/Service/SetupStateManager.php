@@ -24,10 +24,10 @@ use TotalCMS\Support\Config;
  */
 class SetupStateManager
 {
-	private const SESSION_KEY = 'setup_state';
+	private const string SESSION_KEY = 'setup_state';
 
 	/** @var list<string> */
-	private const STEPS = ['environment', 'data-path', 'account', 'license', 'error-monitoring', 'server-config'];
+	private const array STEPS = ['environment', 'data-path', 'account', 'license', 'error-monitoring', 'server-config'];
 
 	public function __construct(
 		private readonly SessionInterface $session,

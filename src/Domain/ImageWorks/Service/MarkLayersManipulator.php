@@ -29,7 +29,7 @@ use TotalCMS\Domain\ImageWorks\Data\TextWatermarkStyle;
 final class MarkLayersManipulator extends BaseManipulator
 {
 	/** A text mark drawn wider than the image is scaled to this. */
-	private const OVERSIZE_TEXT_WIDTH = '90w';
+	private const string OVERSIZE_TEXT_WIDTH = '90w';
 
 	public function __construct(
 		private readonly FilesystemOperator $files,

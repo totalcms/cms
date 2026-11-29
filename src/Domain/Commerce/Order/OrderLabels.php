@@ -14,7 +14,7 @@ namespace TotalCMS\Domain\Commerce\Order;
 final readonly class OrderLabels
 {
 	/** Payment status → [label, badge tone]. */
-	private const PAYMENT = [
+	private const array PAYMENT = [
 		'pending'            => ['Pending', 'muted'],
 		'paid'               => ['Paid', 'success'],
 		'failed'             => ['Failed', 'danger'],
@@ -26,7 +26,7 @@ final readonly class OrderLabels
 	];
 
 	/** Fulfillment status → [label, badge tone]. */
-	private const FULFILLMENT = [
+	private const array FULFILLMENT = [
 		'unfulfilled'  => ['Unfulfilled', 'warning'],
 		'partial'      => ['Part fulfilled', 'warning'],
 		'fulfilled'    => ['Fulfilled', 'success'],
@@ -34,7 +34,7 @@ final readonly class OrderLabels
 	];
 
 	/** Why an order needs someone → [a few words for the list, a sentence for the order's page]. */
-	private const ATTENTION = [
+	private const array ATTENTION = [
 		'amount_mismatch'             => ['Payment mismatch', 'The payment did not match the order. Nothing has been sent. Check the amount at the payment provider. Then a super admin can accept the payment here, or refund it at the provider.'],
 		'paid_after_expiry'           => ['Paid after expiry', 'The buyer paid after this checkout had expired. Nothing has been sent. A super admin can accept the payment here, or refund it at the payment provider.'],
 		'provider_mismatch'           => ['Wrong provider', 'This order was paid through a payment provider other than the one it was started with. Nothing has been sent. A super admin can accept the payment here, or refund it at that provider.'],
@@ -46,7 +46,7 @@ final readonly class OrderLabels
 	];
 
 	/** Ledger line type → label. */
-	private const LEDGER = [
+	private const array LEDGER = [
 		'checkout_created' => 'Checkout started',
 		'payment'          => 'Payment',
 		'payment_accepted' => 'Payment accepted',

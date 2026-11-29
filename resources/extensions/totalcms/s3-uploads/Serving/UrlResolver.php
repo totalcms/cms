@@ -19,7 +19,7 @@ use TotalCMS\Bundled\S3Uploads\Storage\Pointer;
  */
 final readonly class UrlResolver
 {
-	public const ROUTE = '/api/ext/totalcms/s3-uploads';
+	public const string ROUTE = '/api/ext/totalcms/s3-uploads';
 
 	/** @param string $api the install's base path (`Config::$api`) */
 	public function __construct(

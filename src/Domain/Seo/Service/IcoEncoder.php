@@ -16,13 +16,13 @@ namespace TotalCMS\Domain\Seo\Service;
  */
 final class IcoEncoder
 {
-	private const PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
+	private const string PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
 
 	/** ICONDIR. */
-	private const DIRECTORY_SIZE = 6;
+	private const int DIRECTORY_SIZE = 6;
 
 	/** One ICONDIRENTRY. */
-	private const ENTRY_SIZE = 16;
+	private const int ENTRY_SIZE = 16;
 
 	public static function fromPng(string $png): string
 	{

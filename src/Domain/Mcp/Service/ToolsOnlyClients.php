@@ -23,7 +23,7 @@ namespace TotalCMS\Domain\Mcp\Service;
 final readonly class ToolsOnlyClients
 {
 	/** Substrings (lower-cased) that identify a tools-only client. */
-	private const NEEDLES = ['openai', 'chatgpt'];
+	private const array NEEDLES = ['openai', 'chatgpt'];
 
 	public static function matches(string $clientName): bool
 	{

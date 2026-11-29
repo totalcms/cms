@@ -19,12 +19,12 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
  */
 final readonly class GalleryProvider implements PhotoProvider
 {
-	public const PER_PAGE   = 30;
-	public const COLLECTION = 'gallery';
-	public const PROPERTY   = 'gallery';
+	public const int PER_PAGE   = 30;
+	public const string COLLECTION = 'gallery';
+	public const string PROPERTY   = 'gallery';
 
 	/** The admin route that serves a gallery's original files, relative to the dashboard. */
-	public const FILE_ROUTE = 'ext/totalcms/stock-photos/library';
+	public const string FILE_ROUTE = 'ext/totalcms/stock-photos/library';
 
 	public function __construct(
 		private string $galleryId,

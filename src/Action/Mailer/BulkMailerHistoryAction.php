@@ -18,7 +18,7 @@ use TotalCMS\Support\Config;
  */
 readonly class BulkMailerHistoryAction
 {
-	private const LIMIT = 10;
+	private const int LIMIT = 10;
 
 	public function __construct(
 		private BulkMailerRepository $bulkMailerRepository,

@@ -45,7 +45,7 @@ use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 readonly class CollectionTools
 {
 	/** Collection settings only admin callers may set. */
-	private const REGISTRATION_KEYS = ['publicRegistration', 'registrationGroups'];
+	private const array REGISTRATION_KEYS = ['publicRegistration', 'registrationGroups'];
 
 	public function __construct(
 		private CollectionSaver $saver,

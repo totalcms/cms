@@ -29,9 +29,9 @@ use TotalCMS\Domain\Commerce\Order\Transition;
 final readonly class PaymentCatchUp
 {
 	/** The events that only ever follow a payment. */
-	private const AFTER_PAYMENT = [PaymentEventType::Refunded, PaymentEventType::Disputed, PaymentEventType::DisputeWon, PaymentEventType::DisputeLost];
+	private const array AFTER_PAYMENT = [PaymentEventType::Refunded, PaymentEventType::Disputed, PaymentEventType::DisputeWon, PaymentEventType::DisputeLost];
 
-	private const PENDING = 'pending';
+	private const string PENDING = 'pending';
 
 	public function __construct(
 		private OrderRepository $orders,

@@ -27,10 +27,10 @@ use TotalCMS\Support\Config;
  */
 final readonly class BackupsPageData implements UtilsPageData
 {
-	public const PAGE_SIZE = 50;
+	public const int PAGE_SIZE = 50;
 
 	/** Where the restore action leaves its result for the next page view. */
-	public const FLASH = 'backups';
+	public const string FLASH = 'backups';
 
 	public function __construct(
 		private ObjectHistory $history,

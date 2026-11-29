@@ -20,7 +20,7 @@ use TotalCMS\Factory\LoggerFactory;
 final class DownloadSources
 {
 	/** The property a product's download is kept in, whatever its type. */
-	public const PROPERTY = 'download';
+	public const string PROPERTY = 'download';
 
 	/** @var list<DownloadSource> */
 	private array $added = [];

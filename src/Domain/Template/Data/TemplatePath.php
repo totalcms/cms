@@ -14,7 +14,7 @@ final class TemplatePath
 	 * where the admin UI, the Template Designer, and `cms.render.*` all agree
 	 * a template is found — no exceptions.
 	 */
-	public const TEMPLATES_FOLDER = 'templates';
+	public const string TEMPLATES_FOLDER = 'templates';
 
 	/**
 	 * Split a template path into folder and template name on the last slash.

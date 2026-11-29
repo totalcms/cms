@@ -24,7 +24,7 @@ readonly class HelpLibrary
 {
 	public const GENERAL = 'General';
 
-	private const EXTRA_SPLIT = '<!--client-help-extra-->';
+	private const string EXTRA_SPLIT = '<!--client-help-extra-->';
 
 	public function __construct(
 		private CollectionTwigAdapter $collections,

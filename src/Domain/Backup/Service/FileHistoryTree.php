@@ -24,9 +24,9 @@ use TotalCMS\Domain\Storage\StorageAdapterInterface;
  */
 final readonly class FileHistoryTree
 {
-	public const FILES = 'files';
+	public const string FILES = 'files';
 
-	public const TRASH = 'trash';
+	public const string TRASH = 'trash';
 
 	public function __construct(private StorageAdapterInterface $filesystem)
 	{

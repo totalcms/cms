@@ -41,7 +41,7 @@ class UpdateApplier
 	 *
 	 * @var list<string>
 	 */
-	private const PRESERVE = ['tcms-data', '.env', 'tcms.php', 'logs', '.git'];
+	private const array PRESERVE = ['tcms-data', '.env', 'tcms.php', 'logs', '.git'];
 
 	private readonly LoggerInterface $logger;
 	private readonly string $appRoot;

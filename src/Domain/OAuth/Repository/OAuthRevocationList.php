@@ -12,7 +12,7 @@ namespace TotalCMS\Domain\OAuth\Repository;
  */
 final readonly class OAuthRevocationList
 {
-	private const BUCKET = 'revoked';
+	private const string BUCKET = 'revoked';
 
 	public function __construct(
 		private OAuthStateStore $state,

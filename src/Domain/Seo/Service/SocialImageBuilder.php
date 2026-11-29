@@ -53,9 +53,9 @@ readonly class SocialImageBuilder
 {
 	public const ROUTE = '/imageworks/social';
 
-	private const HASH_LENGTH = 16;
+	private const int HASH_LENGTH = 16;
 	/** Longest value a placeholder fills in; a body field could hold an article. */
-	private const VALUE_MAX = 255;
+	private const int VALUE_MAX = 255;
 
 	public function __construct(
 		private SeoContextFactory $contexts,

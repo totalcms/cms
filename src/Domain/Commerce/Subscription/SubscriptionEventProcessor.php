@@ -46,13 +46,13 @@ use TotalCMS\Factory\LoggerFactory;
 final readonly class SubscriptionEventProcessor
 {
 	/** Where a subscription keeps the invoices it has counted: flags.renewals[orderId] = true. */
-	private const RENEWALS = 'renewals';
+	private const string RENEWALS = 'renewals';
 
 	/** Where a subscription keeps the events it has told listeners of: flags.told[key] = true. */
-	private const TOLD = 'told';
+	private const string TOLD = 'told';
 
 	/** Where a subscription keeps what a change called for and is not done yet: flags.owed[key] = {effect, ref, orderId}. */
-	private const OWED = 'owed';
+	private const string OWED = 'owed';
 
 	private LoggerInterface $logger;
 

@@ -47,7 +47,7 @@ use TotalCMS\Domain\Storage\StorageRepository;
  */
 class ApiKeyRepository extends StorageRepository
 {
-	private const FILE_PATH = '.system/apikeys.json';
+	private const string FILE_PATH = '.system/apikeys.json';
 
 	/**
 	 * Skip the lastUsed write when the stored stamp is already this recent.
@@ -58,7 +58,7 @@ class ApiKeyRepository extends StorageRepository
 	 * as a coarse "when was this key last active" hint in the admin, so
 	 * minute-level granularity costs nothing and removes the contention.
 	 */
-	private const LAST_USED_DEBOUNCE_SECONDS = 60;
+	private const int LAST_USED_DEBOUNCE_SECONDS = 60;
 
 	public function __construct(
 		StorageAdapterInterface $filesystem,

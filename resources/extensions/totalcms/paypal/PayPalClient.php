@@ -19,10 +19,10 @@ use TotalCMS\Support\HttpResponse;
  */
 final class PayPalClient
 {
-	public const SANDBOX = 'https://api-m.sandbox.paypal.com';
-	public const LIVE    = 'https://api-m.paypal.com';
+	public const string SANDBOX = 'https://api-m.sandbox.paypal.com';
+	public const string LIVE    = 'https://api-m.paypal.com';
 
-	private const TIMEOUT = 20;
+	private const int TIMEOUT = 20;
 
 	/** The access token, kept for the rest of this request. */
 	private string $token = '';

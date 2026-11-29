@@ -22,7 +22,7 @@ namespace TotalCMS\Domain\Storage;
  */
 final readonly class Sequence
 {
-	private const FILE = '.system/sequences.json';
+	private const string FILE = '.system/sequences.json';
 
 	public function __construct(private AtomicJsonStore $store)
 	{

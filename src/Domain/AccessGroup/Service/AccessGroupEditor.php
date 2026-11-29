@@ -24,13 +24,13 @@ use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
  */
 final readonly class AccessGroupEditor
 {
-	private const OPERATIONS = ['create', 'read', 'update', 'delete'];
+	private const array OPERATIONS = ['create', 'read', 'update', 'delete'];
 
-	private const TARGETED = ['collectionsMeta', 'collections', 'schemas'];
+	private const array TARGETED = ['collectionsMeta', 'collections', 'schemas'];
 
-	private const LISTED = ['utils', 'settings', 'extensions'];
+	private const array LISTED = ['utils', 'settings', 'extensions'];
 
-	private const FLAGS = ['builder', 'mailer', 'playground', 'dataviews', 'commerce', 'docs', 'inlineEdit'];
+	private const array FLAGS = ['builder', 'mailer', 'playground', 'dataviews', 'commerce', 'docs', 'inlineEdit'];
 
 	public function __construct(
 		private AccessGroupLister $lister,

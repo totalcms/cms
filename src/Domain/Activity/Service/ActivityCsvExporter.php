@@ -20,7 +20,7 @@ use TotalCMS\Domain\Activity\Repository\ActivityRepository;
  */
 final readonly class ActivityCsvExporter
 {
-	private const HEADERS = [
+	private const array HEADERS = [
 		'Date', 'Event', 'Level', 'Actor', 'User', 'Auth Collection', 'OAuth Client',
 		'API Key', 'On Behalf Of', 'Collection', 'Object', 'Summary', 'Detail',
 	];

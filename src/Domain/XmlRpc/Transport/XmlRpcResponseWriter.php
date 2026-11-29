@@ -14,7 +14,7 @@ namespace TotalCMS\Domain\XmlRpc\Transport;
  */
 readonly class XmlRpcResponseWriter
 {
-	private const DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
+	private const string DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
 
 	public function methodResponse(mixed $value): string
 	{

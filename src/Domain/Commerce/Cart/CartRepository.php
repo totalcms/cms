@@ -24,9 +24,9 @@ use TotalCMS\Domain\Storage\Sqlite\RowQuery;
  */
 final readonly class CartRepository
 {
-	public const ACTIVE    = 'active';
-	public const CHECKOUT  = 'checkout';
-	public const CONVERTED = 'converted';
+	public const string ACTIVE    = 'active';
+	public const string CHECKOUT  = 'checkout';
+	public const string CONVERTED = 'converted';
 
 	public function __construct(
 		private CommerceSettings $settings,

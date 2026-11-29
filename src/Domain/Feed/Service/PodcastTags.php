@@ -25,14 +25,14 @@ use Laminas\Feed\Writer\Feed;
  */
 final readonly class PodcastTags
 {
-	private const CHANNEL_KEYS = [
+	private const array CHANNEL_KEYS = [
 		'author', 'owner', 'image', 'category', 'explicit', 'type', 'subtitle', 'summary',
 		'newFeedUrl', 'complete', 'block', 'guid', 'locked', 'funding',
 	];
 
-	private const CHANNEL_REQUIRED = ['author', 'owner', 'image', 'category', 'explicit'];
+	private const array CHANNEL_REQUIRED = ['author', 'owner', 'image', 'category', 'explicit'];
 
-	private const ITEM_KEYS = [
+	private const array ITEM_KEYS = [
 		'duration', 'episode', 'season', 'episodeType', 'image', 'explicit', 'title', 'subtitle',
 		'summary', 'block', 'transcript', 'chapters', 'people', 'soundbites',
 	];

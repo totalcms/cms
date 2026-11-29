@@ -23,7 +23,7 @@ use TotalCMS\Domain\Commerce\Service\CommerceSettings;
  */
 final class PaymentProviderRegistry
 {
-	private const ID = '/^[a-z0-9-]+\z/';
+	private const string ID = '/^[a-z0-9-]+\z/';
 
 	/** @var array<string,PaymentProvider> */
 	private array $providers = [];

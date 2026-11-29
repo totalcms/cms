@@ -13,7 +13,7 @@ use TotalCMS\Factory\LoggerFactory;
 
 readonly class OrphanScanner
 {
-	private const GC_BATCH_SIZE = 100;
+	private const int GC_BATCH_SIZE = 100;
 
 	private LoggerInterface $logger;
 

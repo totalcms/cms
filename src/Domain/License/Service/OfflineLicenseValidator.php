@@ -28,7 +28,7 @@ class OfflineLicenseValidator
 	 * RSA public key for verifying offline license signatures.
 	 * This key is safe to distribute - it can only verify, not sign.
 	 */
-	private const RSA_PUBLIC_KEY = <<<'EOD'
+	private const string RSA_PUBLIC_KEY = <<<'EOD'
 -----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsHnTCdEdIu0+/n497Okb
 QSw2Mpq4eZOwuhz4BZet+J0sVjuzCC420u46KG0RHZ9YmPkg6ySYClCbtemziG74

@@ -8,7 +8,7 @@ namespace TotalCMS\Domain\Media\Service;
  */
 class ImageMetaReader
 {
-	private const LOCATION_FIELDS = ['latitude', 'longitude', 'altitude', 'country', 'state', 'city', 'sublocation'];
+	private const array LOCATION_FIELDS = ['latitude', 'longitude', 'altitude', 'country', 'state', 'city', 'sublocation'];
 
 	/** @param array<string,mixed> $metaData */
 	public static function stripLocationData(array &$metaData): void

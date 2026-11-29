@@ -21,9 +21,9 @@ use TotalCMS\Domain\Webhook\WebhookVerifier;
  */
 final readonly class StripeWebhookVerifier implements WebhookVerifier
 {
-	public const TOLERANCE_SECONDS = 300;
+	public const int TOLERANCE_SECONDS = 300;
 
-	private const HEADER = 'Stripe-Signature';
+	private const string HEADER = 'Stripe-Signature';
 
 	/** @param (\Closure(): int)|null $now the clock; the real one when null */
 	public function __construct(

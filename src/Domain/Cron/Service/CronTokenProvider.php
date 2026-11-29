@@ -25,7 +25,7 @@ use TotalCMS\Support\Config;
  */
 final readonly class CronTokenProvider
 {
-	private const TOKEN_FILE = '.system/cron-token';
+	private const string TOKEN_FILE = '.system/cron-token';
 
 	public function __construct(
 		private Config $config,

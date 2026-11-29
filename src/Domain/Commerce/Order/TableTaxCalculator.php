@@ -22,7 +22,7 @@ use TotalCMS\Domain\Commerce\Service\CommerceSettings;
 final readonly class TableTaxCalculator implements TaxCalculator
 {
 	/** What a rate is held in: ten-thousandths of a percent. */
-	private const SCALE = 10000;
+	private const int SCALE = 10000;
 
 	/** A whole price, in the same units: 100 percent. */
 	private const WHOLE = 100 * self::SCALE;

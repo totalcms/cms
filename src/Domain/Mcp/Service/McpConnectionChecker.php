@@ -36,12 +36,12 @@ use TotalCMS\Support\HttpClientInterface;
  */
 readonly class McpConnectionChecker
 {
-	private const TIMEOUT         = ['timeout' => 6, 'connect_timeout' => 3];
-	private const AI_AGENTS       = ['Claude-User', 'ChatGPT-User'];
-	private const INVALID_BEARER  = 'tcms-connection-check-invalid-token';
-	private const STATE_FILE      = 'mcp-check.json';
+	private const array TIMEOUT         = ['timeout' => 6, 'connect_timeout' => 3];
+	private const array AI_AGENTS       = ['Claude-User', 'ChatGPT-User'];
+	private const string INVALID_BEARER  = 'tcms-connection-check-invalid-token';
+	private const string STATE_FILE      = 'mcp-check.json';
 
-	private const INITIALIZE_BODY = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"tcms-connection-check","version":"1.0"}}}';
+	private const string INITIALIZE_BODY = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"tcms-connection-check","version":"1.0"}}}';
 
 	public function __construct(
 		private Config $config,

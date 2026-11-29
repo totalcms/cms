@@ -19,7 +19,7 @@ use TotalCMS\Domain\Session\SessionKeys;
  */
 final readonly class CartStore
 {
-	private const VERSION = 1;
+	private const int VERSION = 1;
 
 	public function __construct(private SessionInterface $session)
 	{

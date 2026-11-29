@@ -27,12 +27,12 @@ use TotalCMS\Domain\Money\Money;
  */
 final readonly class RefundService
 {
-	private const TYPE = 'refund';
+	private const string TYPE = 'refund';
 
-	private const PENDING = 'pending';
+	private const string PENDING = 'pending';
 
 	/** The paid states a refund can be asked for. A disputed payment is in the bank's hands. */
-	private const REFUNDABLE = ['paid', 'partially_refunded'];
+	private const array REFUNDABLE = ['paid', 'partially_refunded'];
 
 	public function __construct(
 		private OrderRepository $orders,

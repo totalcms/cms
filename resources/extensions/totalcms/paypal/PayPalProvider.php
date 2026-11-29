@@ -41,28 +41,28 @@ use TotalCMS\Domain\Webhook\WebhookVerifier;
  */
 final readonly class PayPalProvider implements PaymentProvider
 {
-	public const ID = 'paypal';
+	public const string ID = 'paypal';
 
 	/**
 	 * The currencies PayPal takes and writes with the decimals the store
 	 * does. The forint and the Taiwan dollar are left out: PayPal takes them
 	 * only as whole numbers.
 	 */
-	private const CURRENCIES = ['AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HKD', 'ILS', 'JPY', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'SEK', 'SGD', 'THB', 'USD'];
+	private const array CURRENCIES = ['AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HKD', 'ILS', 'JPY', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'SEK', 'SGD', 'THB', 'USD'];
 
 	/** PayPal's own pages. A link to pay that goes anywhere else is not followed. */
-	private const PAY_PAGE = '/^https:\/\/www\.(?:sandbox\.)?paypal\.com\//';
+	private const string PAY_PAGE = '/^https:\/\/www\.(?:sandbox\.)?paypal\.com\//';
 
 	/** The longest product name, and the longest note on a refund, that PayPal takes. */
-	private const NAME_LENGTH = 127;
-	private const NOTE_LENGTH = 255;
+	private const int NAME_LENGTH = 127;
+	private const int NOTE_LENGTH = 255;
 
 	/** How a dispute ended, by PayPal's outcome codes. Any other leaves the order disputed, for a person to look at. */
-	private const WON  = ['RESOLVED_SELLER_FAVOUR', 'CANCELED_BY_BUYER', 'DENIED', 'RESOLVED_WITH_PAYOUT'];
-	private const LOST = ['RESOLVED_BUYER_FAVOUR', 'ACCEPTED'];
+	private const array WON  = ['RESOLVED_SELLER_FAVOUR', 'CANCELED_BY_BUYER', 'DENIED', 'RESOLVED_WITH_PAYOUT'];
+	private const array LOST = ['RESOLVED_BUYER_FAVOUR', 'ACCEPTED'];
 
 	/** What PayPal answers about an order it no longer has. */
-	private const GONE = ['RESOURCE_NOT_FOUND', 'INVALID_RESOURCE_ID'];
+	private const array GONE = ['RESOURCE_NOT_FOUND', 'INVALID_RESOURCE_ID'];
 
 	public function __construct(
 		private PayPalClient $client,

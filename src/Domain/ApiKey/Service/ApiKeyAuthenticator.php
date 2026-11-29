@@ -79,7 +79,7 @@ readonly class ApiKeyAuthenticator
 	}
 
 	/** Headers a proxy adds when it passes a request on from elsewhere. */
-	private const FORWARDING_HEADERS = ['X-Forwarded-For', 'X-Forwarded-Host', 'X-Real-IP', 'Forwarded', 'Via', 'CF-Connecting-IP'];
+	private const array FORWARDING_HEADERS = ['X-Forwarded-For', 'X-Forwarded-Host', 'X-Real-IP', 'Forwarded', 'Via', 'CF-Connecting-IP'];
 
 	/**
 	 * Whether $request may use a local-only key. All of these must hold:

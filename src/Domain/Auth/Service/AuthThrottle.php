@@ -41,18 +41,18 @@ use TotalCMS\Support\Config;
  */
 final readonly class AuthThrottle
 {
-	public const REGISTER_WINDOW = 3600;
+	public const int REGISTER_WINDOW = 3600;
 
-	private const MAIL_WINDOW             = 900;
+	private const int MAIL_WINDOW             = 900;
 
-	private const PREFIX                  = 'auth_throttle_';
-	private const LOGIN                   = '';
-	private const DOWNLOAD                = 'download_';
-	private const FAILURE_WINDOW          = 900;
-	private const STRIKE_WINDOW           = 86400;
-	private const MAX_LOCKOUT             = 86400;
-	private const ACCOUNT_SLOWDOWN_FACTOR = 5;
-	private const ACCOUNT_SLOWDOWN_MICROS = 1_000_000;
+	private const string PREFIX                  = 'auth_throttle_';
+	private const string LOGIN                   = '';
+	private const string DOWNLOAD                = 'download_';
+	private const int FAILURE_WINDOW          = 900;
+	private const int STRIKE_WINDOW           = 86400;
+	private const int MAX_LOCKOUT             = 86400;
+	private const int ACCOUNT_SLOWDOWN_FACTOR = 5;
+	private const int ACCOUNT_SLOWDOWN_MICROS = 1_000_000;
 
 	private LoggerInterface $logger;
 

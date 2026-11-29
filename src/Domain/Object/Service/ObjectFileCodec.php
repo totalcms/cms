@@ -28,10 +28,10 @@ use TotalCMS\Domain\Property\Data\MarkdownData;
  */
 final class ObjectFileCodec
 {
-	public const BODY_PROPERTY = 'content';
+	public const string BODY_PROPERTY = 'content';
 
 	/** Field types whose value is a string a person would write as a body. */
-	private const BODY_FIELDS = ['text', 'textarea', 'styledtext', ...MarkdownData::FIELDS];
+	private const array BODY_FIELDS = ['text', 'textarea', 'styledtext', ...MarkdownData::FIELDS];
 
 	/**
 	 * Splits a markdown object file into its frontmatter YAML and its body.
@@ -46,7 +46,7 @@ final class ObjectFileCodec
 	 * Non-greedy so the FIRST real fence line closes the block even when the
 	 * body itself contains `---` lines. CRLF-tolerant on both fence lines.
 	 */
-	private const SPLIT_PATTERN = '/\A---\r?\n(.*?)^---\r?\n(.*)\z/ms';
+	private const string SPLIT_PATTERN = '/\A---\r?\n(.*?)^---\r?\n(.*)\z/ms';
 
 	public function extension(string $format): string
 	{

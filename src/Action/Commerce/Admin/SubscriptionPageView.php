@@ -20,7 +20,7 @@ use TotalCMS\Domain\Commerce\Subscription\SubscriptionQuery;
 final readonly class SubscriptionPageView
 {
 	/** Status → [label, badge tone]. */
-	private const STATUS = [
+	private const array STATUS = [
 		SubscriptionData::PENDING  => ['Starting', 'muted'],
 		SubscriptionData::TRIALING => ['Free trial', 'accent'],
 		SubscriptionData::ACTIVE   => ['Active', 'success'],
@@ -30,14 +30,14 @@ final readonly class SubscriptionPageView
 	];
 
 	/** Why a subscription needs someone → [a few words for the list, a sentence for its page]. */
-	private const ATTENTION = [
+	private const array ATTENTION = [
 		'amount_mismatch'      => ['Payment mismatch', 'A renewal payment did not match what this subscription is billed at. Nothing was delivered for it. Check the payment at the provider, then accept or refund it on its order.'],
 		'renewal_before_start' => ['Renewal not recorded', 'The provider took a renewal payment before this subscription\'s first order was accepted here, so that payment has no order. Accept or refund the first order, then check the payment at the provider.'],
 		'grant_failed'         => ['Access not granted', 'The subscriber could not be given the access they pay for: their account is missing. Once it exists, check this subscription with the provider.'],
 	];
 
 	/** How many of a subscription's payments its page lists. */
-	private const PAYMENTS_SHOWN = 50;
+	private const int PAYMENTS_SHOWN = 50;
 
 	public function __construct(
 		private OrderRepository $orders,

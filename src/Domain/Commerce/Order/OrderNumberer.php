@@ -13,7 +13,7 @@ use TotalCMS\Domain\Storage\Sequence;
  */
 final readonly class OrderNumberer
 {
-	private const SEQUENCE = 'commerce-orders';
+	private const string SEQUENCE = 'commerce-orders';
 
 	public function __construct(
 		private Sequence $sequence,

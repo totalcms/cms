@@ -31,8 +31,8 @@ use TotalCMS\Renderer\JsonRenderer;
  */
 readonly class EmergencyRateLimitMiddleware implements MiddlewareInterface
 {
-	private const WINDOW    = 900; // 15 minutes
-	private const LIMIT     = 1;
+	private const int WINDOW    = 900; // 15 minutes
+	private const int LIMIT     = 1;
 
 	public function __construct(
 		private RateLimiter $limiter,

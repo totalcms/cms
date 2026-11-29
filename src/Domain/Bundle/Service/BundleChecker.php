@@ -16,7 +16,7 @@ class BundleChecker
 	{
 		return PathResolver::packageRoot() . '/';
 	}
-	private const REINSTALL = 'Total CMS installation has been corrupted. Please reinstall. ';
+	private const string REINSTALL = 'Total CMS installation has been corrupted. Please reinstall. ';
 
 	private BundleData $bundle;
 

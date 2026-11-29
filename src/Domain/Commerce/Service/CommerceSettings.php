@@ -26,13 +26,13 @@ use TotalCMS\Support\Config;
  */
 final readonly class CommerceSettings
 {
-	public const DEFAULT_CURRENCY = 'USD';
+	public const string DEFAULT_CURRENCY = 'USD';
 
 	/** The most a buyer may name, in major units, when the setting cannot be read. config/defaults.php ships the same number. */
-	public const DEFAULT_CUSTOM_PRICE_MAX = 10000.0;
+	public const float DEFAULT_CUSTOM_PRICE_MAX = 10000.0;
 
 	/** What each kind of commerce record is stored in, unless the site says otherwise. */
-	private const COLLECTIONS = [
+	private const array COLLECTIONS = [
 		'products'      => 'products',
 		'orders'        => 'orders',
 		'transactions'  => 'transactions',

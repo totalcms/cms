@@ -22,10 +22,10 @@ use TotalCMS\Domain\Money\Money;
 final class CustomAmount
 {
 	/** The least a payment may be, in minor units (50 cents), unless it is nothing. */
-	public const FLOOR_MINOR = 50;
+	public const int FLOOR_MINOR = 50;
 
 	/** More digits than this before the point is not a sane amount. */
-	private const MAX_WHOLE_DIGITS = 12;
+	private const int MAX_WHOLE_DIGITS = 12;
 
 	/**
 	 * The amount in major units, rounded to the currency's minor unit.

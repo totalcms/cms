@@ -31,7 +31,7 @@ use TotalCMS\Domain\Auth\Data\UserAuthority;
  */
 final readonly class ApiKeyGrants
 {
-	private const METHOD_OPERATIONS = ['GET' => 'read', 'POST' => 'create', 'PUT' => 'update', 'PATCH' => 'update', 'DELETE' => 'delete'];
+	private const array METHOD_OPERATIONS = ['GET' => 'read', 'POST' => 'create', 'PUT' => 'update', 'PATCH' => 'update', 'DELETE' => 'delete'];
 
 	/**
 	 * Whether the key is an admin: every path and every operation.

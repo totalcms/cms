@@ -31,7 +31,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
  */
 readonly class QueryViewTool
 {
-	private const MAX_LIMIT = 50;
+	private const int MAX_LIMIT = 50;
 
 	public function __construct(
 		private DataViewQueryService $queryService,

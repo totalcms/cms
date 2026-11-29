@@ -19,7 +19,7 @@ use TotalCMS\Domain\License\Data\LicenseData;
  */
 final readonly class IdentityCache
 {
-	public const PREFIX_PASSWORD_RESET = 'password_reset';
+	public const string PREFIX_PASSWORD_RESET = 'password_reset';
 
 	public function __construct(
 		private CacheBackends $backends,

@@ -40,7 +40,7 @@ readonly class AccessGroupAnalyzer
 	 *
 	 * @var list<string>
 	 */
-	private const UTIL_PAGES = [
+	private const array UTIL_PAGES = [
 		'activity',
 		'backups',
 		'cache',
@@ -59,7 +59,7 @@ readonly class AccessGroupAnalyzer
 	];
 
 	/** Full CRUD operations used for super-admin and all=true resolution. */
-	private const ALL_OPS = ['read', 'create', 'update', 'delete'];
+	private const array ALL_OPS = ['read', 'create', 'update', 'delete'];
 
 	public function __construct(
 		private CollectionLister $collectionLister,

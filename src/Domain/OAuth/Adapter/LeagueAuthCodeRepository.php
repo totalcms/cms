@@ -20,7 +20,7 @@ use TotalCMS\Domain\OAuth\Repository\OAuthStateStore;
  */
 final readonly class LeagueAuthCodeRepository implements AuthCodeRepositoryInterface
 {
-	private const BUCKET = 'authcodes';
+	private const string BUCKET = 'authcodes';
 
 	public function __construct(
 		private OAuthStateStore $state,

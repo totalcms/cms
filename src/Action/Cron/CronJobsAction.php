@@ -29,13 +29,13 @@ use TotalCMS\Support\ProcessLock;
 final readonly class CronJobsAction
 {
 	/** Fraction of max_execution_time to spend, leaving room for the response. */
-	private const BUDGET_FRACTION = 0.8;
+	private const float BUDGET_FRACTION = 0.8;
 
 	/** Used when max_execution_time is 0 (unlimited), so the request cannot hang behind a proxy. */
-	private const UNLIMITED_FALLBACK = 60;
+	private const int UNLIMITED_FALLBACK = 60;
 
 	/** Mirrors JobsProcessCommand::FAILED_JOB_RETENTION_DAYS. */
-	private const FAILED_JOB_RETENTION_DAYS = 15;
+	private const int FAILED_JOB_RETENTION_DAYS = 15;
 
 	public function __construct(
 		private JsonRenderer $renderer,

@@ -26,19 +26,19 @@ use TotalCMS\Support\Config;
  */
 final readonly class QuickActions
 {
-	public const SETTING = 'quickActions';
+	public const string SETTING = 'quickActions';
 
 	/** Id prefix of the per-collection "New …" actions. */
-	public const NEW_OBJECT = 'new-object:';
+	public const string NEW_OBJECT = 'new-object:';
 
 	/**
 	 * Collections without a "New …" action: each has its own editor with a
 	 * New action in the catalog (or, for playground, none).
 	 */
-	private const NO_NEW_OBJECT = ['playground', 'mailer', 'dataviews', 'builder-pages', 'automations'];
+	private const array NO_NEW_OBJECT = ['playground', 'mailer', 'dataviews', 'builder-pages', 'automations'];
 
 	/** What the dashboard shows until the setting is saved. */
-	public const DEFAULTS = ['new-collection', 'new-schema', 'new-template', 'logs', 'jobqueue', 'cache-manager'];
+	public const array DEFAULTS = ['new-collection', 'new-schema', 'new-template', 'logs', 'jobqueue', 'cache-manager'];
 
 	public function __construct(
 		private AdminNavRegistry $nav,

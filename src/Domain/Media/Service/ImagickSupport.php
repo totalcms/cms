@@ -33,7 +33,7 @@ final class ImagickSupport
 	 * Glide output set: a host missing WEBP degrades one format, a host missing
 	 * JPEG is broken outright, and GD covers both.
 	 */
-	private const REQUIRED_FORMATS = ['JPEG', 'PNG'];
+	private const array REQUIRED_FORMATS = ['JPEG', 'PNG'];
 
 	/**
 	 * Ceiling on ImageMagick's heap pixel cache, in bytes. Past it, ImageMagick

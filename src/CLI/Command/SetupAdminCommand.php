@@ -22,7 +22,7 @@ use TotalCMS\Domain\Setup\Service\SetupStateManager;
  */
 class SetupAdminCommand extends BaseCommand
 {
-	private const MIN_PASSWORD = 8;
+	private const int MIN_PASSWORD = 8;
 
 	protected function configure(): void
 	{

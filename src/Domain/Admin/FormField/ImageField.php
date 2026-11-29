@@ -15,7 +15,7 @@ class ImageField extends UploadField
 	public const PREVIEW_QUALITY = 60;
 
 	/** Licenses stock and shared photos commonly come under, offered as the License field's suggestions. */
-	private const LICENSE_SUGGESTIONS = [
+	private const array LICENSE_SUGGESTIONS = [
 		'Pexels License',
 		'Unsplash License',
 		'Pixabay Content License',

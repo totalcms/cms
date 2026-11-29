@@ -18,19 +18,19 @@ use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
  */
 readonly class CacheSizingAdvisor
 {
-	private const CACHE_KEY = 'cache_sizing_analysis';
-	private const CACHE_TTL = 3600; // 1 hour
+	private const string CACHE_KEY = 'cache_sizing_analysis';
+	private const int CACHE_TTL = 3600; // 1 hour
 
 	/** Serialization overhead multiplier (PHP serialize adds ~50% overhead) */
-	private const SERIALIZATION_OVERHEAD = 1.5;
+	private const float SERIALIZATION_OVERHEAD = 1.5;
 
 	/** Per-entry overhead in bytes for each backend */
-	private const APCU_ENTRY_OVERHEAD      = 400;
-	private const REDIS_ENTRY_OVERHEAD     = 100;
-	private const MEMCACHED_ENTRY_OVERHEAD = 100;
+	private const int APCU_ENTRY_OVERHEAD      = 400;
+	private const int REDIS_ENTRY_OVERHEAD     = 100;
+	private const int MEMCACHED_ENTRY_OVERHEAD = 100;
 
 	/** Minimum allocation recommendation */
-	private const MIN_ALLOCATION = 33554432; // 32MB
+	private const int MIN_ALLOCATION = 33554432; // 32MB
 
 	public function __construct(
 		private Config $config,

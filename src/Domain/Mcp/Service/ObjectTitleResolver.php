@@ -21,8 +21,8 @@ namespace TotalCMS\Domain\Mcp\Service;
  */
 final readonly class ObjectTitleResolver
 {
-	private const CONVENTION_KEYS = ['title', 'name', 'label', 'heading', 'headline'];
-	private const MAX_LENGTH      = 200;
+	private const array CONVENTION_KEYS = ['title', 'name', 'label', 'heading', 'headline'];
+	private const int MAX_LENGTH      = 200;
 
 	/**
 	 * @param array<string,mixed> $object

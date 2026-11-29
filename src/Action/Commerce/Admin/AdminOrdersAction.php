@@ -22,9 +22,9 @@ use TotalCMS\Renderer\TwigRenderer;
  */
 final readonly class AdminOrdersAction
 {
-	private const PER_PAGE = 50;
+	private const int PER_PAGE = 50;
 
-	private const FILTERS = ['q', 'paymentStatus', 'fulfillmentStatus', 'needsAttention', 'from', 'to'];
+	private const array FILTERS = ['q', 'paymentStatus', 'fulfillmentStatus', 'needsAttention', 'from', 'to'];
 
 	public function __construct(
 		private TwigRenderer $twig,

@@ -27,10 +27,10 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 final readonly class NestedMediaFields
 {
 	/** Field types whose value points at a binary. They never travel; the destination owns them. */
-	public const TYPES = ['image', 'gallery', 'file', 'depot'];
+	public const array TYPES = ['image', 'gallery', 'file', 'depot'];
 
 	/** Composites nest (a deck item can hold a card); stop well before a cyclic schemaref could loop. */
-	private const MAX_DEPTH = 4;
+	private const int MAX_DEPTH = 4;
 
 	public function __construct(
 		private SchemaFetcher $schemaFetcher,

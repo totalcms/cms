@@ -30,9 +30,9 @@ use TotalCMS\Support\RemoteFileDownloader;
  */
 final readonly class RemoteMediaFetcher
 {
-	public const PAYLOAD_KEY = '_remoteMedia';
+	public const string PAYLOAD_KEY = '_remoteMedia';
 
-	private const TIMEOUT = 15;
+	private const int TIMEOUT = 15;
 
 	private LoggerInterface $logger;
 

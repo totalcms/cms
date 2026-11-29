@@ -21,10 +21,10 @@ use TotalCMS\Domain\JumpStart\Data\JumpStartData;
  */
 final readonly class AccessGroupExport
 {
-	private const BUILT_IN = ['admin', 'default', 'editor', 'viewer'];
+	private const array BUILT_IN = ['admin', 'default', 'editor', 'viewer'];
 
-	private const COLLECTION_KEYS = ['groups', 'registrationGroups'];
-	private const OBJECT_KEYS     = ['accessGroups', 'groups'];
+	private const array COLLECTION_KEYS = ['groups', 'registrationGroups'];
+	private const array OBJECT_KEYS     = ['accessGroups', 'groups'];
 
 	public function __construct(
 		private AccessGroupLister $lister,

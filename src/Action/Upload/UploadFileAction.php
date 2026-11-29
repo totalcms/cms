@@ -13,8 +13,8 @@ use TotalCMS\Support\Config;
 
 readonly class UploadFileAction
 {
-	private const IMAGE_MIME_PREFIXES = ['image/'];
-	private const MEDIA_MIME_PREFIXES = ['video/', 'audio/'];
+	private const array IMAGE_MIME_PREFIXES = ['image/'];
+	private const array MEDIA_MIME_PREFIXES = ['video/', 'audio/'];
 
 	public function __construct(
 		private JsonRenderer $renderer,

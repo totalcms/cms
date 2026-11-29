@@ -50,10 +50,10 @@ readonly class ClientIpResolver
 	public const UNKNOWN = '0.0.0.0';
 
 	/** In precedence order: Cloudflare's header, then the standard chain. */
-	private const FORWARD_HEADERS = ['CF-Connecting-IP', 'X-Forwarded-For'];
+	private const array FORWARD_HEADERS = ['CF-Connecting-IP', 'X-Forwarded-For'];
 
 	/** Stamped by Cloudflare on every request it forwards to an origin. */
-	private const CLOUDFLARE_MARKER = 'CF-Ray';
+	private const string CLOUDFLARE_MARKER = 'CF-Ray';
 
 	public function __construct(
 		private Config $config,

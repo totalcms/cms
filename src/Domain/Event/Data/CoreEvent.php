@@ -16,49 +16,49 @@ namespace TotalCMS\Domain\Event\Data;
  */
 final class CoreEvent
 {
-	public const OBJECT_CREATED     = 'object.created';
-	public const OBJECT_UPDATED     = 'object.updated';
-	public const OBJECT_DELETED     = 'object.deleted';
-	public const COLLECTION_CREATED = 'collection.created';
-	public const COLLECTION_UPDATED = 'collection.updated';
-	public const COLLECTION_DELETED = 'collection.deleted';
-	public const SCHEMA_SAVED       = 'schema.saved';
-	public const SCHEMA_DELETED     = 'schema.deleted';
-	public const TEMPLATE_SAVED     = 'template.saved';
-	public const USER_LOGIN         = 'user.login';
-	public const USER_LOGOUT        = 'user.logout';
-	public const IMPORT_CREATED     = 'import.created';
-	public const IMPORT_UPDATED     = 'import.updated';
-	public const IMPORT_COMPLETED   = 'import.completed';
-	public const BULK_DELETED       = 'bulk.deleted';
-	public const EXTENSION_ENABLED  = 'extension.enabled';
-	public const EXTENSION_DISABLED = 'extension.disabled';
-	public const DEVMODE_ENABLED    = 'devmode.enabled';
-	public const DEVMODE_DISABLED   = 'devmode.disabled';
-	public const CACHE_CLEARED      = 'cache.cleared';
-	public const ACCESS_DENIED      = 'access.denied';
-	public const FILE_DOWNLOADED    = 'file.downloaded';
-	public const ORDER_CREATED      = 'order.created';
-	public const ORDER_PAID         = 'order.paid';
-	public const ORDER_FULFILLED    = 'order.fulfilled';
-	public const ORDER_REFUNDED     = 'order.refunded';
-	public const ORDER_DISPUTED     = 'order.disputed';
+	public const string OBJECT_CREATED     = 'object.created';
+	public const string OBJECT_UPDATED     = 'object.updated';
+	public const string OBJECT_DELETED     = 'object.deleted';
+	public const string COLLECTION_CREATED = 'collection.created';
+	public const string COLLECTION_UPDATED = 'collection.updated';
+	public const string COLLECTION_DELETED = 'collection.deleted';
+	public const string SCHEMA_SAVED       = 'schema.saved';
+	public const string SCHEMA_DELETED     = 'schema.deleted';
+	public const string TEMPLATE_SAVED     = 'template.saved';
+	public const string USER_LOGIN         = 'user.login';
+	public const string USER_LOGOUT        = 'user.logout';
+	public const string IMPORT_CREATED     = 'import.created';
+	public const string IMPORT_UPDATED     = 'import.updated';
+	public const string IMPORT_COMPLETED   = 'import.completed';
+	public const string BULK_DELETED       = 'bulk.deleted';
+	public const string EXTENSION_ENABLED  = 'extension.enabled';
+	public const string EXTENSION_DISABLED = 'extension.disabled';
+	public const string DEVMODE_ENABLED    = 'devmode.enabled';
+	public const string DEVMODE_DISABLED   = 'devmode.disabled';
+	public const string CACHE_CLEARED      = 'cache.cleared';
+	public const string ACCESS_DENIED      = 'access.denied';
+	public const string FILE_DOWNLOADED    = 'file.downloaded';
+	public const string ORDER_CREATED      = 'order.created';
+	public const string ORDER_PAID         = 'order.paid';
+	public const string ORDER_FULFILLED    = 'order.fulfilled';
+	public const string ORDER_REFUNDED     = 'order.refunded';
+	public const string ORDER_DISPUTED     = 'order.disputed';
 
-	public const SUBSCRIPTION_CREATED  = 'subscription.created';
-	public const SUBSCRIPTION_RENEWED  = 'subscription.renewed';
-	public const SUBSCRIPTION_PAST_DUE = 'subscription.past_due';
-	public const SUBSCRIPTION_CANCELED = 'subscription.canceled';
+	public const string SUBSCRIPTION_CREATED  = 'subscription.created';
+	public const string SUBSCRIPTION_RENEWED  = 'subscription.renewed';
+	public const string SUBSCRIPTION_PAST_DUE = 'subscription.past_due';
+	public const string SUBSCRIPTION_CANCELED = 'subscription.canceled';
 
-	public const STOCK_CHANGED = 'stock.changed';
-	public const STOCK_LOW     = 'stock.low';
-	public const STOCK_OUT     = 'stock.out';
+	public const string STOCK_CHANGED = 'stock.changed';
+	public const string STOCK_LOW     = 'stock.low';
+	public const string STOCK_OUT     = 'stock.out';
 
 	/**
 	 * Every core event, in a sensible display order.
 	 *
 	 * @var list<string>
 	 */
-	public const ALL = [
+	public const array ALL = [
 		self::OBJECT_CREATED,
 		self::OBJECT_UPDATED,
 		self::OBJECT_DELETED,

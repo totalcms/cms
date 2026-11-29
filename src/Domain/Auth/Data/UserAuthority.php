@@ -20,7 +20,7 @@ final class UserAuthority
 	/**
 	 * Utils that need a super-admin identity; no access group can grant them.
 	 */
-	public const SUPER_ADMIN_ONLY_UTILS = ['jumpstart', 'permission-matrix'];
+	public const array SUPER_ADMIN_ONLY_UTILS = ['jumpstart', 'permission-matrix'];
 
 	/** @var array<string,bool> */
 	private array $memo = [];

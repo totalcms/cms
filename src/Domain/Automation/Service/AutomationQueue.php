@@ -17,7 +17,7 @@ use TotalCMS\Domain\Storage\StorageAdapterInterface;
  */
 final readonly class AutomationQueue
 {
-	private const DIR = '.system/automations/_queue';
+	private const string DIR = '.system/automations/_queue';
 
 	public function __construct(private StorageAdapterInterface $filesystem)
 	{

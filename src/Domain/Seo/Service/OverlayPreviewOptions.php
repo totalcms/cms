@@ -31,7 +31,7 @@ readonly class OverlayPreviewOptions
 	/** Records the picker lists, newest first. */
 	public const OBJECTS_MAX = 200;
 	/** Records tried for a default that has a share image. */
-	private const DEFAULT_TRIES = 10;
+	private const int DEFAULT_TRIES = 10;
 
 	public function __construct(
 		private SeoContextFactory $contexts,

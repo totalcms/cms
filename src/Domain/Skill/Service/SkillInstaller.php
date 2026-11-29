@@ -45,7 +45,7 @@ class SkillInstaller
 	public const MANIFEST = '.skill-manifest.json';
 
 	/** Composer-layout path forms rewritten for zip installs, in order. */
-	private const ZIP_REWRITES = [
+	private const array ZIP_REWRITES = [
 		'vendor/bin/tcms'       => 'php resources/bin/tcms',
 		'vendor/totalcms/cms/'  => '',
 	];

@@ -26,7 +26,7 @@ use TotalCMS\Support\OperationResult;
  */
 readonly class EmailVerificationService
 {
-	private const SCOPE = 'verify';
+	private const string SCOPE = 'verify';
 
 	private LoggerInterface $logger;
 

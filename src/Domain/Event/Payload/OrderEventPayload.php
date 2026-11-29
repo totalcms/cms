@@ -17,7 +17,7 @@ use TotalCMS\Domain\Commerce\Order\OrderData;
 final readonly class OrderEventPayload extends EventPayload
 {
 	/** The fields of a line a listener is given. */
-	private const LINE = ['productId', 'variantId', 'sku', 'title', 'type', 'qty', 'unitPrice', 'lineTotal', 'discountTotal', 'billing', 'accessGroup', 'meta', 'metadata', 'fulfillmentStatus'];
+	private const array LINE = ['productId', 'variantId', 'sku', 'title', 'type', 'qty', 'unitPrice', 'lineTotal', 'discountTotal', 'billing', 'accessGroup', 'meta', 'metadata', 'fulfillmentStatus'];
 
 	/** @param array<string,mixed> $data */
 	private function __construct(private array $data)

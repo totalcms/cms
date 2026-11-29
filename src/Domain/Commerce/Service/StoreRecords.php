@@ -23,7 +23,7 @@ use TotalCMS\Domain\Schema\Data\SchemaData;
 final readonly class StoreRecords
 {
 	/** The events an object write fires. */
-	private const OBJECT_EVENTS = [CoreEvent::OBJECT_CREATED, CoreEvent::OBJECT_UPDATED, CoreEvent::OBJECT_DELETED];
+	private const array OBJECT_EVENTS = [CoreEvent::OBJECT_CREATED, CoreEvent::OBJECT_UPDATED, CoreEvent::OBJECT_DELETED];
 
 	public function __construct(
 		private CollectionFetcher $collections,

@@ -16,7 +16,7 @@ namespace TotalCMS\Domain\Commerce\Order;
 final class Regions
 {
 	/** @var array<string,array<string,string>> country => [name as compared => code as compared] */
-	private const NAMES = [
+	private const array NAMES = [
 		'US' => [
 			'alabama'        => 'al', 'alaska' => 'ak', 'arizona' => 'az', 'arkansas' => 'ar', 'california' => 'ca', 'colorado' => 'co',
 			'connecticut'    => 'ct', 'delaware' => 'de', 'district of columbia' => 'dc', 'florida' => 'fl', 'georgia' => 'ga',

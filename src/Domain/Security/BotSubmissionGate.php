@@ -40,7 +40,7 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final readonly class BotSubmissionGate
 {
-	public const EXPIRED_MESSAGE = 'This form has expired. Reload the page and try again.';
+	public const string EXPIRED_MESSAGE = 'This form has expired. Reload the page and try again.';
 
 	private LoggerInterface $logger;
 

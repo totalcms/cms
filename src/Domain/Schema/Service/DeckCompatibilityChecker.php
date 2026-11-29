@@ -29,7 +29,7 @@ readonly class DeckCompatibilityChecker
 	/**
 	 * Property types that are NOT compatible with deck/card usage.
 	 */
-	private const INCOMPATIBLE_TYPES = [
+	private const array INCOMPATIBLE_TYPES = [
 		'gallery',
 		'depot',
 		'deck',
@@ -38,7 +38,7 @@ readonly class DeckCompatibilityChecker
 	/**
 	 * Property references that are NOT compatible with deck/card usage.
 	 */
-	private const INCOMPATIBLE_REFS = [
+	private const array INCOMPATIBLE_REFS = [
 		'https://www.totalcms.co/schemas/properties/gallery.json',
 		'https://www.totalcms.co/schemas/properties/depot.json',
 		'https://www.totalcms.co/schemas/properties/deck.json',

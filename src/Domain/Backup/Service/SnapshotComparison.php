@@ -33,7 +33,7 @@ use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 final readonly class SnapshotComparison
 {
 	/** A value longer than this, or one with a line break, is shown whole instead of on one line. */
-	private const LONG_AFTER = 120;
+	private const int LONG_AFTER = 120;
 
 	/**
 	 * @param \Closure(array<string,mixed>): array<string,array<string,mixed>> $children the child properties of a card or deck definition, from its schema

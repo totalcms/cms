@@ -38,7 +38,7 @@ use TotalCMS\Support\Config;
 final readonly class CartResponder
 {
 	/** The cart partials a request may ask for, and their templates. */
-	private const PARTS = [
+	private const array PARTS = [
 		'widget'   => 'commerce/cart-widget.twig',
 		'page'     => 'commerce/cart-page.twig',
 		'discount' => 'commerce/discount-form.twig',
@@ -50,15 +50,15 @@ final readonly class CartResponder
 	 * "Swap nothing": the caller changes the cart and leaves showing it to
 	 * the cart pieces on the page, which reload themselves on `cart-updated`.
 	 */
-	private const NONE = 'none';
+	private const string NONE = 'none';
 
 	/** Parts that have nowhere to print a notice, so must not use one up. */
-	private const SILENT = ['count'];
+	private const array SILENT = ['count'];
 
 	/** Keys a cart request has no use for. Seeing one means a client is trying to set a price. */
-	private const PRICE_KEYS = ['price', 'amount', 'total', 'unitPrice'];
+	private const array PRICE_KEYS = ['price', 'amount', 'total', 'unitPrice'];
 
-	private const FLASH = 'commerce.cart';
+	private const string FLASH = 'commerce.cart';
 
 	private LoggerInterface $logger;
 

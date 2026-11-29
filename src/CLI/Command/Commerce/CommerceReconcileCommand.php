@@ -14,10 +14,10 @@ use TotalCMS\Domain\Commerce\Service\CommerceGate;
 
 class CommerceReconcileCommand extends BaseCommand
 {
-	private const DEFAULT_MINUTES = 10;
+	private const int DEFAULT_MINUTES = 10;
 
 	/** What each result reads as, in the list a person sees. */
-	private const WORDS = [
+	private const array WORDS = [
 		OrderReconciler::PAID    => 'paid',
 		OrderReconciler::EXPIRED => 'its checkout ran out; given up on',
 		OrderReconciler::REVIEW  => 'paid, but held for review: look at it in the admin',

@@ -23,10 +23,10 @@ use TotalCMS\Domain\Storage\StorageAdapterInterface;
  */
 final readonly class DownloadCounter
 {
-	private const DIR = '.system/extension-data/totalcms/s3-uploads/counts/';
+	private const string DIR = '.system/extension-data/totalcms/s3-uploads/counts/';
 
 	/** Where the all-time totals sit in the file. No property can be named this, and it is not a number, so the per-file readers skip it. */
-	private const TOTALS = '@total';
+	private const string TOTALS = '@total';
 
 	public function __construct(
 		private AtomicJsonStore $store,

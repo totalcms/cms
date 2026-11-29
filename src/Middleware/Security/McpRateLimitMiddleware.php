@@ -37,7 +37,7 @@ use TotalCMS\Support\Config;
  */
 readonly class McpRateLimitMiddleware implements MiddlewareInterface
 {
-	private const WINDOW = 60;
+	private const int WINDOW = 60;
 
 	public function __construct(
 		private RateLimiter $limiter,

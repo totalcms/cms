@@ -51,7 +51,7 @@ class BackupStore
 {
 	public const BACKUP_ROOT = '.system/backups';
 
-	private const CUSTOM_SCHEMA_DIR = '.schemas';
+	private const string CUSTOM_SCHEMA_DIR = '.schemas';
 
 	public const DEFAULT_KEEP = 10;
 

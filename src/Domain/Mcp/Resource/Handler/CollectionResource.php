@@ -47,7 +47,7 @@ use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
  */
 readonly class CollectionResource
 {
-	private const MAX_ITEMS = 50;
+	private const int MAX_ITEMS = 50;
 
 	public function __construct(
 		private CollectionFetcher $collectionFetcher,

@@ -15,10 +15,10 @@ namespace TotalCMS\Domain\Seo\Data;
 final class OverlayPresets
 {
 	/** The full-height bottom fade that keeps white text readable on any photo. */
-	public const FADE = ['markfill' => '0b0f1a', 'markgradient' => 'bottom', 'markh' => '100h', 'markpos' => 'bottom', 'markalpha' => 85];
+	public const array FADE = ['markfill' => '0b0f1a', 'markgradient' => 'bottom', 'markh' => '100h', 'markpos' => 'bottom', 'markalpha' => 85];
 
 	/** The share title, lower left, wrapping onto up to three lines. */
-	public const TITLE = ['marktext' => '${socialTitle}', 'marktextw' => '80w', 'marktextsize' => '7w', 'marktextpos' => 'bottom-left', 'marktextpad' => '5w'];
+	public const array TITLE = ['marktext' => '${socialTitle}', 'marktextw' => '80w', 'marktextsize' => '7w', 'marktextpos' => 'bottom-left', 'marktextpad' => '5w'];
 
 	/**
 	 * Every preset, in the order the designer shows them. The logo preset

@@ -20,7 +20,7 @@ use TotalCMS\Domain\Seo\Data\SeoContext;
 final class ArticleProvider implements JsonLdProvider
 {
 	/** Schema.org caps a useful headline well before this; 110 is the common ceiling. */
-	private const HEADLINE_LENGTH = 110;
+	private const int HEADLINE_LENGTH = 110;
 
 	/** @return list<array<string,mixed>> */
 	public function nodes(SeoContext $ctx, MetaPayload $meta): array

@@ -104,7 +104,7 @@ readonly class ObjectTools
 	 * export — a file reaches these through FileTools, so a value here
 	 * is refused upfront rather than corrupting the on-disk row.
 	 */
-	private const UNSUPPORTED_FIELD_TYPES = ['image', 'file', 'gallery', 'depot'];
+	private const array UNSUPPORTED_FIELD_TYPES = ['image', 'file', 'gallery', 'depot'];
 
 	public function __construct(
 		private ObjectSaver $saver,

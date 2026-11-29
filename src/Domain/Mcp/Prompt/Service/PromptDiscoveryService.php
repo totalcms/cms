@@ -15,7 +15,7 @@ use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 
 final class PromptDiscoveryService
 {
-	public const COLLECTION_ID = 'mcp-prompt';
+	public const string COLLECTION_ID = 'mcp-prompt';
 
 	/** @var list<PromptData>|null */
 	private ?array $cache = null;

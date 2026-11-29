@@ -30,17 +30,17 @@ readonly class TextWatermarkFactory
 	public const WATERMARK_DIR = '.system/watermarks';
 
 	/** Outline directions: enough that a thick outline has no gaps. */
-	private const STROKE_STEPS = 24;
+	private const int STROKE_STEPS = 24;
 	/** Shadow opacity, 0 clear to 1 solid: 115 of 255, as it has always been drawn. */
 	private const float SHADOW_OPACITY = 115 / 255;
 	/** Line to line, as a multiple of the font size: 1.25 is CSS's `line-height: 1.25`. */
-	private const LINE_HEIGHT = 1.25;
+	private const float LINE_HEIGHT = 1.25;
 	/** Intervention's GD driver scales line spacing by this; it is divided back out. */
-	private const GD_LEADING = 0.8;
+	private const float GD_LEADING = 0.8;
 	/** Wrapped text steps down this share of its size at a time... */
-	private const STEP_DOWN = 0.9;
+	private const float STEP_DOWN = 0.9;
 	/** ...and stops at this size, in pixels, whatever still overflows. */
-	private const MIN_SIZE = 8;
+	private const int MIN_SIZE = 8;
 
 	private LoggerInterface $logger;
 

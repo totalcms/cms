@@ -11,10 +11,10 @@ namespace TotalCMS\Domain\Event\Payload;
 final readonly class StockEventPayload extends EventPayload
 {
 	/** A paid order took it out of stock. */
-	public const SALE = 'sale';
+	public const string SALE = 'sale';
 
 	/** A refund's goods went back into stock. */
-	public const RESTOCK = 'restock';
+	public const string RESTOCK = 'restock';
 
 	/**
 	 * @param string $collection the collection products are kept in

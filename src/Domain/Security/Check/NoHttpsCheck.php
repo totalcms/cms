@@ -11,9 +11,9 @@ use TotalCMS\Domain\Security\Service\SiteProbe;
 
 class NoHttpsCheck implements SecurityCheck
 {
-	private const ID    = 'no-https';
-	private const TITLE = 'The site is not served over HTTPS';
-	private const DOCS  = 'operations/security#no-https';
+	private const string ID    = 'no-https';
+	private const string TITLE = 'The site is not served over HTTPS';
+	private const string DOCS  = 'operations/security#no-https';
 
 	public function makesRequests(): bool
 	{

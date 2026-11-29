@@ -26,10 +26,10 @@ use TotalCMS\Domain\OAuth\Repository\OAuthStateStore;
  */
 final readonly class OAuthClientPruner
 {
-	private const RETENTION = 'PT24H';
+	private const string RETENTION = 'PT24H';
 
 	/** How long between opportunistic GC runs. See maybeRunDaily(). */
-	private const GC_INTERVAL = 86400;
+	private const int GC_INTERVAL = 86400;
 
 	public function __construct(
 		private OAuthClientRepository $clients,

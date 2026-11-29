@@ -23,10 +23,10 @@ use TotalCMS\Infrastructure\Filesystem\FileUtils;
  */
 final readonly class ExtensionArchive
 {
-	public const MANIFEST = 'extension.json';
+	public const string MANIFEST = 'extension.json';
 
 	/** Sanity caps — a real extension is nowhere near either. */
-	public const MAX_ENTRIES            = 20_000;
+	public const int MAX_ENTRIES            = 20_000;
 	public const MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
 
 	public function __construct(

@@ -24,22 +24,22 @@ namespace TotalCMS\Domain\Property\Service;
 final class MediaMetaPolicy
 {
 	/** @var list<string> */
-	public const IMAGE_KEYS = ['alt', 'link', 'tags', 'featured', 'focalpoint', 'exif', 'credit'];
+	public const array IMAGE_KEYS = ['alt', 'link', 'tags', 'featured', 'focalpoint', 'exif', 'credit'];
 
 	/** @var list<string> The keys of an image's `credit`. */
-	public const CREDIT_KEYS = ['author', 'authorUrl', 'source', 'sourceUrl', 'license'];
+	public const array CREDIT_KEYS = ['author', 'authorUrl', 'source', 'sourceUrl', 'license'];
 
 	/** Credit keys that hold a link. */
-	private const CREDIT_URL_KEYS = ['authorUrl', 'sourceUrl'];
+	private const array CREDIT_URL_KEYS = ['authorUrl', 'sourceUrl'];
 
 	/** @var list<string> */
-	public const FILE_KEYS = ['download', 'comments', 'tags'];
+	public const array FILE_KEYS = ['download', 'comments', 'tags'];
 
 	/** @var list<string> */
-	public const PROTECTION_KEYS = ['password', 'protected'];
+	public const array PROTECTION_KEYS = ['password', 'protected'];
 
 	/** Keys merged one level deep rather than replaced. */
-	private const NESTED_KEYS = ['exif', 'focalpoint', 'credit'];
+	private const array NESTED_KEYS = ['exif', 'focalpoint', 'credit'];
 
 	/**
 	 * The keys an edit may change for a field type (`image`, `gallery`,

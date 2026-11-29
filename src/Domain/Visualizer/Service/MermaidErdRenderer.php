@@ -19,7 +19,7 @@ final class MermaidErdRenderer
 	private array $edgeTypes = [];
 
 	/** Cap fields shown per entity so big schemas don't blow up the box size. */
-	private const MAX_FIELDS = 10;
+	private const int MAX_FIELDS = 10;
 
 	/**
 	 * All relationships use the most neutral crow's-foot notation (plain bars,
@@ -27,7 +27,7 @@ final class MermaidErdRenderer
 	 * model real cardinality — edge type is conveyed by color + dash on the
 	 * frontend instead (see DataVisualizer.styleEdges).
 	 */
-	private const RELATION = '||--||';
+	private const string RELATION = '||--||';
 
 	/**
 	 * @param array{nodes:array<string,array<string,mixed>>,edges:list<array<string,mixed>>} $graph

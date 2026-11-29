@@ -19,7 +19,7 @@ use TotalCMS\Support\Config;
  */
 final readonly class ProductCatalog
 {
-	private const IMAGES = 'images';
+	private const string IMAGES = 'images';
 
 	public function __construct(
 		private ObjectFetcher $objects,

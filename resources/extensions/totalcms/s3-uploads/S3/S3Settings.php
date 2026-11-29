@@ -11,9 +11,9 @@ namespace TotalCMS\Bundled\S3Uploads\S3;
  */
 final readonly class S3Settings
 {
-	public const TTL_MIN     = 60;
-	public const TTL_MAX     = 604800;
-	public const TTL_DEFAULT = 3600;
+	public const int TTL_MIN     = 60;
+	public const int TTL_MAX     = 604800;
+	public const int TTL_DEFAULT = 3600;
 
 	/**
 	 * @param string             $endpoint      scheme + host (+ path), no trailing slash; '' for Amazon S3

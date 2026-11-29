@@ -8,7 +8,7 @@ use TotalCMS\Domain\Video\Data\VideoInfo;
 
 final class YouTubeProvider extends AbstractVideoProvider
 {
-	private const ID = '[A-Za-z0-9_-]{6,}';
+	private const string ID = '[A-Za-z0-9_-]{6,}';
 
 	public function id(): string
 	{

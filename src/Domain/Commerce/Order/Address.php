@@ -12,9 +12,9 @@ use TotalCMS\Domain\Commerce\Exception\CommerceException;
  */
 final readonly class Address
 {
-	private const FIELDS = ['name', 'company', 'line1', 'line2', 'city', 'region', 'postalCode', 'country', 'phone'];
+	private const array FIELDS = ['name', 'company', 'line1', 'line2', 'city', 'region', 'postalCode', 'country', 'phone'];
 
-	private const LONGEST = 200;
+	private const int LONGEST = 200;
 
 	public function __construct(
 		public string $name = '',

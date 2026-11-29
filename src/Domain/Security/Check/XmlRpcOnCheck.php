@@ -11,8 +11,8 @@ use TotalCMS\Support\Config;
 
 class XmlRpcOnCheck implements SecurityCheck
 {
-	private const ID   = 'xmlrpc-on';
-	private const DOCS = 'operations/security#xmlrpc-on';
+	private const string ID   = 'xmlrpc-on';
+	private const string DOCS = 'operations/security#xmlrpc-on';
 
 	public function __construct(private readonly Config $config)
 	{

@@ -49,7 +49,7 @@ final class LocaleRegistry
 	// `LocaleRegistry::options()` ("English (US) (en_US)") so operators still
 	// see the code when configuring. The `english` column carries the full
 	// country name for the docs reference and English-speaking integrators.
-	public const LOCALES = [
+	public const array LOCALES = [
 		'af_ZA' => ['label' => 'Afrikaans',                'english' => 'Afrikaans (South Africa)', 'dir' => 'ltr'],
 		'ar'    => ['label' => 'العربية',                  'english' => 'Arabic',                  'dir' => 'rtl'],
 		'ar_SA' => ['label' => 'العربية (SA)',             'english' => 'Arabic (Saudi Arabia)',   'dir' => 'rtl'],

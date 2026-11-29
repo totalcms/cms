@@ -29,13 +29,13 @@ readonly class AdminUtilsAction
 	 * they own; the merge below layers them over these.
 	 */
 	/** Utility pages gated to an edition. */
-	private const EDITION_PAGES = [
+	private const array EDITION_PAGES = [
 		'import-rss'       => EditionFeature::RSS_IMPORT,
 		'import-wordpress' => EditionFeature::RSS_IMPORT,
 		'share-cards'      => EditionFeature::IMAGE_LAYERS,
 	];
 
-	private const DEFAULT_PAGE_DATA = [
+	private const array DEFAULT_PAGE_DATA = [
 		'totalcms1DetectionData' => null,
 		'apiKeys'                => null,
 		'accessGroupsData'       => null,

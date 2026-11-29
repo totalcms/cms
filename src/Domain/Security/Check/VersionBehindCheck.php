@@ -11,9 +11,9 @@ use TotalCMS\Domain\Update\Service\UpdateChecker;
 
 class VersionBehindCheck implements SecurityCheck
 {
-	private const ID    = 'version-behind';
-	private const TITLE = 'A newer version is available';
-	private const DOCS  = 'operations/security#version-behind';
+	private const string ID    = 'version-behind';
+	private const string TITLE = 'A newer version is available';
+	private const string DOCS  = 'operations/security#version-behind';
 
 	public function __construct(private readonly UpdateChecker $updates)
 	{

@@ -21,7 +21,7 @@ use TotalCMS\Support\Config;
 final readonly class CustomerSubscriptions
 {
 	/** How many of a subscription's payments its page lists. */
-	private const PAYMENTS_SHOWN = 24;
+	private const int PAYMENTS_SHOWN = 24;
 
 	public function __construct(
 		private SubscriptionRepository $subscriptions,

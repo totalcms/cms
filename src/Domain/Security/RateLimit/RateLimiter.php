@@ -22,7 +22,7 @@ use TotalCMS\Domain\Cache\CacheManager;
  */
 class RateLimiter
 {
-	private const CACHE_PREFIX = 'rl_';
+	private const string CACHE_PREFIX = 'rl_';
 
 	/** @var \Closure(): int */
 	private readonly \Closure $clock;

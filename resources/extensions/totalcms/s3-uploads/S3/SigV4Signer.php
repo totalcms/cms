@@ -13,11 +13,11 @@ namespace TotalCMS\Bundled\S3Uploads\S3;
  */
 final readonly class SigV4Signer
 {
-	public const EMPTY_SHA256     = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-	public const UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD';
+	public const string EMPTY_SHA256     = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+	public const string UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD';
 
-	private const ALGORITHM   = 'AWS4-HMAC-SHA256';
-	private const MAX_EXPIRES = 604800;
+	private const string ALGORITHM   = 'AWS4-HMAC-SHA256';
+	private const int MAX_EXPIRES = 604800;
 
 	public function __construct(
 		private string $accessKey,

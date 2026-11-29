@@ -58,7 +58,7 @@ use TotalCMS\Support\Config;
 final readonly class CheckoutService
 {
 	/** The provider recorded on an order that cost nothing. */
-	public const FREE = 'free';
+	public const string FREE = 'free';
 
 	private LoggerInterface $logger;
 

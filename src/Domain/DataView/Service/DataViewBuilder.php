@@ -20,7 +20,7 @@ readonly class DataViewBuilder
 	private LoggerInterface $logger;
 
 	/** Appended to every definition to serialize the user's `data` variable */
-	private const DATA_SUFFIX = "\n{{ data|json_encode }}";
+	private const string DATA_SUFFIX = "\n{{ data|json_encode }}";
 
 	public function __construct(
 		private DataViewRepository $viewRepository,

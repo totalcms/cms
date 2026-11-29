@@ -24,28 +24,28 @@ use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 final readonly class StarterExporter
 {
 	/** Top-level project entries never copied. tcms-data is copied on its own. */
-	private const PROJECT_SKIP = ['vendor', 'cache', 'tmp', 'logs', 'composer.lock', '.git', 'tcms-data', self::IGNORE_FILE];
+	private const array PROJECT_SKIP = ['vendor', 'cache', 'tmp', 'logs', 'composer.lock', '.git', 'tcms-data', self::IGNORE_FILE];
 
 	/**
 	 * Paths the author leaves out, one per line from the project root, with
 	 * `*` wildcards that stay inside a folder: `snapshots/`, `bin/video-*.sh`.
 	 * Lines starting with `#` are comments.
 	 */
-	private const IGNORE_FILE = '.starterignore';
+	private const string IGNORE_FILE = '.starterignore';
 
 	/** Names skipped at any depth. */
-	private const ALWAYS_SKIP = ['.DS_Store', '__MACOSX', 'node_modules', '.cache'];
+	private const array ALWAYS_SKIP = ['.DS_Store', '__MACOSX', 'node_modules', '.cache'];
 
 	/** The only `.system` entries a starter carries. */
-	private const SYSTEM_KEEP = ['settings.json', 'extensions.json', 'extension-settings', 'access-groups.json', 'migrations.json'];
+	private const array SYSTEM_KEEP = ['settings.json', 'extensions.json', 'extension-settings', 'access-groups.json', 'migrations.json'];
 
 	/** Collections whose objects stay in a structure-only export. */
-	private const STRUCTURE_COLLECTIONS = ['builder-pages'];
+	private const array STRUCTURE_COLLECTIONS = ['builder-pages'];
 
-	private const LARGEST_FILES = 5;
+	private const int LARGEST_FILES = 5;
 
 	/** The Site SEO record, whose IndexNow key must not travel. */
-	private const SEO_SITE_SCHEMA = 'seo-site';
+	private const string SEO_SITE_SCHEMA = 'seo-site';
 
 	public function __construct(
 		private StarterSecretScrubber $scrubber,

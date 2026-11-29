@@ -28,7 +28,7 @@ readonly class IncrementRateLimitMiddleware implements MiddlewareInterface
 {
 	public const LIMIT_PER_MINUTE = 60;
 
-	private const WINDOW = 60;
+	private const int WINDOW = 60;
 
 	public function __construct(
 		private RateLimiter $limiter,

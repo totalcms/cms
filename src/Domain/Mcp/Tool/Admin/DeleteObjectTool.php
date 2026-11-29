@@ -31,7 +31,7 @@ use TotalCMS\Support\Config;
  */
 final readonly class DeleteObjectTool
 {
-	private const FILE_FIELDS = ['image', 'file', 'gallery', 'depot'];
+	private const array FILE_FIELDS = ['image', 'file', 'gallery', 'depot'];
 
 	public function __construct(
 		private ObjectRemover $remover,

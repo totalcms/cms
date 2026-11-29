@@ -19,10 +19,10 @@ use TotalCMS\Domain\Security\RateLimit\PublicRateLimiter;
  */
 final readonly class CartRateLimitMiddleware implements MiddlewareInterface
 {
-	public const NAME = 'commerce-cart';
+	public const string NAME = 'commerce-cart';
 
-	private const MAX            = 60;
-	private const WINDOW_SECONDS = 60;
+	private const int MAX            = 60;
+	private const int WINDOW_SECONDS = 60;
 
 	public function __construct(private PublicRateLimiter $limiter)
 	{

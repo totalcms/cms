@@ -21,10 +21,10 @@ use TotalCMS\Support\Config;
  */
 final readonly class DownloadLinks
 {
-	public const PURPOSE = 'commerce-download';
+	public const string PURPOSE = 'commerce-download';
 
 	/** The payment statuses in which what was bought is still the buyer's. */
-	private const PAID = ['paid', 'partially_refunded'];
+	private const array PAID = ['paid', 'partially_refunded'];
 
 	public function __construct(
 		private ProductDownload $downloads,
