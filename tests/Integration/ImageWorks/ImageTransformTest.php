@@ -266,3 +266,76 @@ describe('ImageWorks transforms', function (): void {
 		expect($out['height'])->toBe(IMAGEWORKS_SOURCE_H);
 	});
 });
+
+/**
+ * Which quarter of a rendered image is red: 'top-left', 'top-right',
+ * 'bottom-left' or 'bottom-right'. For a render of jpegWithOrientation().
+ */
+function imageTransformRedQuarter(string $file): string
+{
+	$image = imagecreatefromstring((string)file_get_contents($file));
+	$w     = imagesx($image);
+	$h     = imagesy($image);
+	$found = [];
+
+	foreach (['top-left' => [0.25, 0.25], 'top-right' => [0.75, 0.25], 'bottom-left' => [0.25, 0.75], 'bottom-right' => [0.75, 0.75]] as $name => [$fx, $fy]) {
+		$p = imagecolorat($image, (int)($w * $fx), (int)($h * $fy));
+		if ((($p >> 16) & 0xFF) > 200 && (($p >> 8) & 0xFF) < 80) {
+			$found[] = $name;
+		}
+	}
+
+	return implode('+', $found);
+}
+
+describe('ImageWorks rotation', function (): void {
+	// The source for these is 600×400 with its top-left quarter red.
+	$source = function (int $orientation): void {
+		file_put_contents($this->root . '/blog/post-1/image/photo.jpg', jpegWithOrientation($orientation));
+	};
+
+	it('shows a phone photo the way its EXIF orientation says', function (int $orientation, array $size, string $red) use ($source): void {
+		$source->call($this, $orientation);
+		$out = imageTransformRun($this->root, ['w' => $size[0]], "exif-{$orientation}");
+
+		expect([$out['width'], $out['height']])->toBe($size)
+			->and(imageTransformRedQuarter($out['file']))->toBe($red);
+	})->with([
+		'upright'                         => [1, [300, 200], 'top-left'],
+		'upside down'                     => [3, [300, 200], 'bottom-right'],
+		'camera turned, quarter clockwise' => [6, [200, 300], 'top-right'],
+		'camera turned the other way'     => [8, [200, 300], 'bottom-left'],
+	]);
+
+	it('keeps that orientation in another format and in a crop', function () use ($source): void {
+		$source->call($this, 6);
+		$webp = imageTransformRun($this->root, ['w' => 200, 'fm' => 'webp'], 'exif-6-webp');
+		$crop = imageTransformRun($this->root, ['w' => 200, 'h' => 200, 'fit' => 'crop-100-0'], 'exif-6-crop');
+
+		expect([$webp['width'], $webp['height']])->toBe([200, 300])
+			->and(imageTransformRedQuarter($webp['file']))->toBe('top-right')
+			// The crop is the top of the upright photo, whose right half is red.
+			->and(imageTransformRedQuarter($crop['file']))->toBe('top-right');
+	});
+
+	it('turns the image counter-clockwise by `or`, as it always has', function (int $or, array $size, string $red) use ($source): void {
+		$source->call($this, 1);
+		$out = imageTransformRun($this->root, ['w' => $size[0], 'or' => $or], "or-{$or}");
+
+		expect([$out['width'], $out['height']])->toBe($size)
+			->and(imageTransformRedQuarter($out['file']))->toBe($red);
+	})->with([
+		'90'  => [90, [200, 300], 'bottom-left'],
+		'180' => [180, [300, 200], 'bottom-right'],
+		'270' => [270, [200, 300], 'top-right'],
+	]);
+
+	it('renders a turned phone photo with `or=0`', function () use ($source): void {
+		// On Intervention Image 3 with GD this request ended the PHP process.
+		$source->call($this, 6);
+		$out = imageTransformRun($this->root, ['w' => 200, 'or' => 0], 'exif-6-or-0');
+
+		expect($out['width'])->toBe(200);
+	});
+});
+

@@ -31,8 +31,8 @@ readonly class TextWatermarkFactory
 
 	/** Outline directions: enough that a thick outline has no gaps. */
 	private const STROKE_STEPS = 24;
-	/** Shadow opacity, 0 clear to 255 opaque. */
-	private const SHADOW_OPACITY = 115;
+	/** Shadow opacity, 0 clear to 1 solid: 115 of 255, as it has always been drawn. */
+	private const float SHADOW_OPACITY = 115 / 255;
 	/** Line to line, as a multiple of the font size: 1.25 is CSS's `line-height: 1.25`. */
 	private const LINE_HEIGHT = 1.25;
 	/** Intervention's GD driver scales line spacing by this; it is divided back out. */
@@ -157,10 +157,12 @@ readonly class TextWatermarkFactory
 			$canvas->fill(new Color(...$style->background));
 		}
 
-		$canvas->place($ink, 'top-left', $padding, $padding);
+		$canvas->insert($ink, $padding, $padding);
 
-		// Positive angles turn counter-clockwise, as GD's text angle did.
-		return $style->angle === 0 ? $canvas : $canvas->rotate($style->angle, new Color(0, 0, 0, 0));
+		// Positive angles turn counter-clockwise, as GD's text angle did. The
+		// image library turns clockwise for a positive angle, so it is given
+		// the negative.
+		return $style->angle === 0 ? $canvas : $canvas->rotate(-$style->angle, new Color(0, 0, 0, 0.0));
 	}
 
 	/**
@@ -211,8 +213,8 @@ readonly class TextWatermarkFactory
 	{
 		$font = new Font($fontPath);
 		$font->setSize($style->fontSize);
-		$font->setAlignment($style->align);
-		$font->setValignment('top');
+		$font->setAlignmentHorizontal($style->align);
+		$font->setAlignmentVertical('top');
 		$font->setLineHeight($this->lineHeight($font, $style->fontSize, $driver));
 
 		if ($wrapWidth !== null) {
@@ -272,7 +274,7 @@ readonly class TextWatermarkFactory
 		$width  = imagesx($ink);
 		$height = imagesy($ink);
 
-		return $image->crop($width, $height, imagesx($corner) - $width, imagesy($corner) - $height, new Color(0, 0, 0, 0));
+		return $image->crop($width, $height, imagesx($corner) - $width, imagesy($corner) - $height, new Color(0, 0, 0, 0.0));
 	}
 
 	private function text(ImageInterface $canvas, string $text, Font $font, Color $color, float $x, float $y): void

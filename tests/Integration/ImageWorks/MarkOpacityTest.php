@@ -171,9 +171,9 @@ describe('a text mark', function (): void {
 		}
 		arsort($alphas);
 
-		// 115 of 255. Imagick is handed an opacity rounded to one decimal: 0.5, which is 128.
-		$expected = $driver instanceof GdDriver ? 115 : 128;
-		expect(abs((int)array_key_first($alphas) - $expected))->toBeLessThanOrEqual(2, 'the shadow is drawn at alpha ' . array_key_first($alphas));
+		// 115 of 255, on both drivers. (Until Intervention Image 4, Imagick was
+		// handed that rounded to one decimal and drew 128.)
+		expect(abs((int)array_key_first($alphas) - 115))->toBeLessThanOrEqual(2, 'the shadow is drawn at alpha ' . array_key_first($alphas));
 	})->with('image drivers');
 
 	it('leaves the corners clear when it is turned', function (DriverInterface $driver) use ($draw): void {
@@ -184,6 +184,29 @@ describe('a text mark', function (): void {
 			// The plate itself is solid.
 			->and(pixelAt($mark, intdiv($mark->width(), 2), intdiv($mark->height(), 2))[3])->toBeGreaterThanOrEqual(250);
 	})->with('image drivers');
+
+	it('turns counter-clockwise for a positive angle', function (DriverInterface $driver, int $angle, string $rises) use ($draw): void {
+		// A long line of text: turned counter-clockwise its right end rises,
+		// so the ink is in the top right and the bottom left.
+		$mark = $draw($driver, ['marktext' => 'IIIIIIIIIIII', 'marktextcolor' => 'ffffff', 'marktextangle' => $angle]);
+		$w    = $mark->width();
+		$h    = $mark->height();
+		$ink  = ['left' => 0, 'right' => 0];
+		for ($y = 0; $y < intdiv($h, 4); $y++) {
+			for ($x = 0; $x < $w; $x += 2) {
+				if (pixelAt($mark, $x, $y)[3] > 128) {
+					$ink[$x < intdiv($w, 2) ? 'left' : 'right']++;
+				}
+			}
+		}
+
+		$other = $rises === 'right' ? 'left' : 'right';
+		expect($ink[$rises])->toBeGreaterThan(50)
+			->and($ink[$other])->toBe(0);
+	})->with('image drivers')->with([
+		'30'  => [30, 'right'],
+		'-20' => [-20, 'left'],
+	]);
 
 	it('has a clear ground when it has no plate', function (DriverInterface $driver) use ($draw): void {
 		$mark = $draw($driver, ['marktextcolor' => 'ffffff']);

@@ -228,7 +228,7 @@ Border methods: `overlay` (default), `shrink`, `expand`
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `flip` | string | Flip: `h` (horizontal), `v` (vertical), `both` |
-| `or` | string | Orientation: `auto`, `0`, `90`, `180`, `270` |
+| `or` | string | Orientation: `auto`, `0`, `90`, `180`, `270`. A number turns the image that many degrees counter-clockwise. `auto` (the default) follows the photo's EXIF orientation |
 
 ## Image Watermarks
 

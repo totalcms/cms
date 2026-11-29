@@ -120,7 +120,8 @@ final class MarkLayersManipulator extends BaseManipulator
 			$mark = $this->circle($mark);
 		}
 
-		return $image->place($mark, $rules->getPosition(), (int)$markx, (int)$marky, $rules->getAlpha());
+		// Glide reads markalpha as 0 to 100; the image library takes 0 to 1.
+		return $image->insert($mark, (int)$markx, (int)$marky, $rules->getPosition(), $rules->getAlpha() / 100);
 	}
 
 	private function readMark(ImageInterface $image, string $path): ?ImageInterface
@@ -129,9 +130,7 @@ final class MarkLayersManipulator extends BaseManipulator
 			return null;
 		}
 
-		$mark = $image->driver()->handleInput($this->files->read($path));
-
-		return $mark instanceof ImageInterface ? $mark : null;
+		return $image->driver()->decodeImage($this->files->read($path));
 	}
 
 	/** @param array<array-key,mixed> $layer */
@@ -247,9 +246,10 @@ final class MarkLayersManipulator extends BaseManipulator
 	private function line(ImageInterface $fill, array $line, array $rgb, float $opacity): void
 	{
 		[$x, $y, $w, $h] = $line;
-		$fill->drawRectangle($x, $y, function (RectangleFactory $rectangle) use ($w, $h, $rgb, $opacity): void {
+		$fill->drawRectangle(function (RectangleFactory $rectangle) use ($x, $y, $w, $h, $rgb, $opacity): void {
+			$rectangle->at($x, $y);
 			$rectangle->size($w, $h);
-			$rectangle->background(new Color(...[...$rgb, (int)round(255 * $opacity)]));
+			$rectangle->background(new Color(...[...$rgb, $opacity]));
 		});
 	}
 

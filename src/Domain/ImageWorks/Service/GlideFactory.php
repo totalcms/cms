@@ -3,9 +3,6 @@
 namespace TotalCMS\Domain\ImageWorks\Service;
 
 use League\Glide\Api\Api;
-use League\Glide\Manipulators\Filter;
-use League\Glide\Manipulators\ManipulatorInterface;
-use League\Glide\Manipulators\Watermark;
 use League\Glide\Responses\PsrResponseFactory;
 use League\Glide\Server;
 use League\Glide\ServerFactory;
@@ -81,8 +78,6 @@ readonly class GlideFactory
 
 		$api = $glide->getApi();
 		if ($api instanceof Api) {
-			// The filter step is always ImageWorks' own: it runs the registry's
-			// filters, and greyscale keeps Glide's output.
 			$filter = new FilterManipulator(
 				$this->filters,
 				$imageData->palette,
@@ -90,14 +85,14 @@ readonly class GlideFactory
 				$this->loggerFactory->channelLogger(LogChannel::ImageGenerator),
 			);
 
-			$glide->setApi(new Api($api->getImageManager(), array_map(
-				fn (ManipulatorInterface $manipulator): ManipulatorInterface => match (true) {
-					$manipulator instanceof Filter                                               => $filter,
-					$marks instanceof MarkLayersManipulator && $manipulator instanceof Watermark => $marks,
-					default                                                                      => $manipulator,
-				},
-				$api->getManipulators(),
-			), $api->getEncoder()));
+			// With the decoder: it is what reads a large JPEG at a fraction of
+			// its size when the request is for a small one.
+			$glide->setApi(new Api(
+				$api->getImageManager(),
+				ManipulatorSwap::apply($api->getManipulators(), $filter, $marks),
+				$api->getEncoder(),
+				$api->getDecoder(),
+			));
 		}
 
 		return $glide;

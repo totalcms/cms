@@ -12,10 +12,15 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Changed
 
+- **Total CMS needs PHP 8.4.1 or newer.** 3.6 ran on PHP 8.2. Check your server before you update. See [System Requirements](docs/get-started/requirements).
+- **ImageWorks runs on Glide 4 and Intervention Image 4.** Your images render as they did: of 113 test renders across both image drivers, 102 are the same pixel for pixel. The one change you may see is `con` (contrast) on Imagick, which was far too strong and now matches GD. `filt=greyscale` on Imagick is also a shade closer to GD. On Imagick, a small image made from a large JPEG is ready about four times sooner and uses about a fifth of the memory, because the photo is read at a fraction of its size.
+- **Extensions: a class image filter receives an Intervention Image 4 object.** A filter that calls a method version 4 renamed (`greyscale()`, `place()`, `pickColor()`, `toPng()`) stops working: the image is served without the filter and the error is logged. Recipe filters are not affected. See [Moving a filter to Intervention Image 4](docs/extensions/extension-points#moving-a-filter-to-intervention-image-4).
 - **The Extensions page is a list you can search.** Every extension is one row with its own icon, what it does, its links and its Enable or Disable button, so a site with many extensions fits on one screen. A search box finds an extension by its name or by what it does, and a filter shows only the enabled ones, the disabled ones, or those that need attention
 
 ### Fixed
 
+- **`or=0` on a phone photo no longer ends the request on a server with only GD.** A JPEG taken with the camera turned, asked for with `or=0`, crashed PHP.
+- **A text watermark's shadow is the same strength on both image drivers.** Imagick drew it a little stronger than GD.
 - **An object with an empty `json` property saves.** Leaving an optional `json` field blank failed with "Schema Validation Failed" when the object was created through the API, the CLI or an import
 - **The schema editor shows the JSON icon for a property stored as JSON.** A property whose data type is `json` but whose field comes from an extension showed a question mark as its type icon
 - **A Livid video starts with sound on the first click in Safari.** `cms.render.video()` built the player after the click, and Safari kept it paused. The player now loads behind the poster when the pointer rests on it or the play button takes keyboard focus, and the click starts it. It also starts sooner in every browser. See [Video](https://docs.totalcms.co/fields/video)

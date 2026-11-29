@@ -58,7 +58,7 @@
     "league/csv": "^9.27",
     "league/flysystem": "^3.2",
     "league/fractal": "^0.21",
-    "league/glide": "^3.0",
+    "league/glide": "^4.2",
     "league/html-to-markdown": "^5.0",
     "league/oauth2-server": "^9.0",
     "league/uri": "^7.4",

@@ -6,7 +6,12 @@ use Pest\Support\Backtrace;
 use Pest\TestSuite;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use DI\Container;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
+use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\AnimationFactoryInterface;
+use Intervention\Image\Interfaces\ImageManagerInterface;
 use Intervention\Image\Interfaces\ImageInterface;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
@@ -2143,18 +2148,40 @@ function allowMocksWithoutExpectations(): void
 
 /**
  * One pixel of an image as [red, green, blue, alpha], each 0 to 255, with
- * alpha 0 for clear and 255 for solid.
+ * alpha 0 for clear and 255 for solid. $frame picks a frame of an animation.
  *
  * The one place the tests ask the image library for a pixel: how it names
  * that, and the scale it gives alpha on, have changed between its versions.
  *
  * @return array{int,int,int,int}
  */
-function pixelAt(ImageInterface $image, int $x, int $y): array
+function pixelAt(ImageInterface $image, int $x, int $y, int $frame = 0): array
 {
-	[$r, $g, $b, $a] = $image->pickColor($x, $y)->toArray();
+	// Read from the driver's own image, not through the library: its
+	// colorAt() refuses some pixels of a turned image on Imagick, whose alpha
+	// comes back a hair over 1.
+	$native = $image->core()->frame($frame)->native();
 
-	return [(int)$r, (int)$g, (int)$b, (int)$a];
+	if ($native instanceof GdImage) {
+		$pixel = imagecolorsforindex($native, (int)imagecolorat($native, $x, $y));
+
+		// GD's alpha runs the other way, on 7 bits: 0 solid, 127 clear.
+		return [$pixel['red'], $pixel['green'], $pixel['blue'], (int)round((127 - $pixel['alpha']) / 127 * 255)];
+	}
+
+	if ($native instanceof Imagick) {
+		$pixel = $native->getImagePixelColor($x, $y);
+		$alpha = $native->getImageAlphaChannel() ? $pixel->getColorValue(Imagick::COLOR_ALPHA) : 1.0;
+
+		return [
+			(int)round($pixel->getColorValue(Imagick::COLOR_RED) * 255),
+			(int)round($pixel->getColorValue(Imagick::COLOR_GREEN) * 255),
+			(int)round($pixel->getColorValue(Imagick::COLOR_BLUE) * 255),
+			(int)round(max(0.0, min(1.0, $alpha)) * 255),
+		];
+	}
+
+	throw new LogicException('pixelAt() reads GD and Imagick images.');
 }
 
 /**
@@ -2162,21 +2189,21 @@ function pixelAt(ImageInterface $image, int $x, int $y): array
  * blankTestImage() and decodeTestImage(), the one place the tests ask the
  * library to make or read an image.
  */
-function testImageManager(string $driver): ImageManager
+function testImageManager(string $driver): ImageManagerInterface
 {
-	return $driver === 'imagick' ? ImageManager::imagick() : ImageManager::gd();
+	return ImageManager::usingDriver($driver === 'imagick' ? ImagickDriver::class : GdDriver::class);
 }
 
 /** A clear image of that size. */
 function blankTestImage(string $driver, int $width, int $height): ImageInterface
 {
-	return testImageManager($driver)->create($width, $height);
+	return testImageManager($driver)->createImage($width, $height);
 }
 
 /** The image in those bytes, read as the pipeline reads a source. */
 function decodeTestImage(string $driver, string $bytes): ImageInterface
 {
-	return testImageManager($driver)->read($bytes);
+	return testImageManager($driver)->decode($bytes);
 }
 
 /** One pixel's color as six hex digits, without its alpha. */
@@ -2194,18 +2221,40 @@ function pixelHex(ImageInterface $image, int $x, int $y): string
 function animatedTestImage(string $driver, array $frames, float $delay = 0.1): ImageInterface
 {
 	$manager   = testImageManager($driver);
-	$animation = $manager->animate(static function ($animation) use ($frames, $delay): void {
+	$animation = $manager->createImage($frames[0]->width(), $frames[0]->height(), static function (AnimationFactoryInterface $animation) use ($frames, $delay): void {
 		foreach ($frames as $frame) {
 			$animation->add(imageAsPng($frame), $delay);
 		}
 	});
 
-	return $manager->read($animation->toGif()->toString());
+	return $manager->decode($animation->encodeUsingFormat(Format::GIF)->toString());
 }
 
 /** An image as PNG bytes, for a test that reads it with GD or compares files. */
 function imageAsPng(ImageInterface $image): string
 {
-	return (string)$image->toPng();
+	return $image->encodeUsingFormat(Format::PNG)->toString();
+}
+
+/**
+ * A 600×400 JPEG whose top-left quarter is red and the rest white, with an
+ * EXIF Orientation tag: what a phone writes for a photo taken with the camera
+ * turned. 6 means "turn me a quarter clockwise to show me", 3 half a turn,
+ * 8 a quarter counter-clockwise, 1 upright.
+ */
+function jpegWithOrientation(int $orientation): string
+{
+	$image = imagecreatetruecolor(600, 400);
+	imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+	imagefilledrectangle($image, 0, 0, 299, 199, imagecolorallocate($image, 255, 0, 0));
+	ob_start();
+	imagejpeg($image, null, 95);
+	$jpeg = (string)ob_get_clean();
+
+	// One IFD with the one tag: Orientation (0x0112), a SHORT.
+	$tiff = "MM\x00\x2A\x00\x00\x00\x08" . "\x00\x01" . "\x01\x12\x00\x03\x00\x00\x00\x01" . pack('n', $orientation) . "\x00\x00" . "\x00\x00\x00\x00";
+	$exif = "Exif\x00\x00" . $tiff;
+
+	return "\xFF\xD8\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2);
 }
 
