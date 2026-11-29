@@ -123,11 +123,11 @@ describe('a fill layer', function (): void {
 		$image = markOpacityDraw($driver, $this->root, [['fill' => 'ff0000', 'gradient' => $edge]]);
 
 		expectMarkColor($image, ...[...$solid, MARK_OPACITY_RED, "{$edge}: solid edge"]);
-		// Imagick's fade is even: half way along it is half solid. GD's is
-		// not: each of its lines is drawn two pixels deep, so they pile up and
-		// the middle is three quarters solid.
-		$half = $driver instanceof GdDriver ? [223, 32, 32] : MARK_OPACITY_HALF;
-		expectMarkColor($image, ...[...$middle, $half, "{$edge}: middle"]);
+		// Even on both drivers: half way along it is half solid, and a quarter
+		// of the way from the clear edge it is a quarter solid.
+		expectMarkColor($image, ...[...$middle, MARK_OPACITY_HALF, "{$edge}: middle"]);
+		$quarter = [(int)round(($middle[0] + $clear[0]) / 2), (int)round(($middle[1] + $clear[1]) / 2)];
+		expectMarkColor($image, ...[...$quarter, [160, 96, 96], "{$edge}: a quarter from the clear edge"]);
 		expectMarkColor($image, ...[...$clear, MARK_OPACITY_GRAY, "{$edge}: clear edge"]);
 	})->with('image drivers')->with([
 		'left'   => ['left', [0, 200], [200, 200], [399, 200]],

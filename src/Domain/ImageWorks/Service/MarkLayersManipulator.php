@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\ImageWorks\Service;
 
 use Intervention\Image\Colors\Rgb\Color;
-use Intervention\Image\Geometry\Factories\RectangleFactory;
 use Intervention\Image\Interfaces\ImageInterface;
 use League\Flysystem\FilesystemOperator;
 use League\Glide\Manipulators\BaseManipulator;
@@ -205,10 +204,13 @@ final class MarkLayersManipulator extends BaseManipulator
 		$length   = $vertical ? $height : $width;
 		$fromEnd  = $gradient === 'bottom' || $gradient === 'right';
 		$native   = $fill->core()->native();
-		// Intervention hands Imagick an opacity rounded to one decimal, which
-		// draws a fade as about ten visible bands; draw those rows natively.
-		$imagick = $native instanceof \Imagick ? $native : null;
-		$draw    = $imagick instanceof \Imagick ? new \ImagickDraw() : null;
+		// Each row is drawn on the driver's own image. Through the library,
+		// GD drew a line two pixels deep, so the lines piled up and the fade
+		// was three quarters solid half way along.
+		$draw = $native instanceof \Imagick ? new \ImagickDraw() : null;
+		if ($native instanceof \GdImage) {
+			imagealphablending($native, false);
+		}
 
 		for ($step = 0; $step < $length - 1; $step++) {
 			// 1 at the solid edge, falling to 0 at the clear one.
@@ -216,13 +218,15 @@ final class MarkLayersManipulator extends BaseManipulator
 			$at      = $fromEnd ? $length - 1 - $step : $step;
 			$line    = $vertical ? [0, $at, $width, 1] : [$at, 0, 1, $height];
 
-			$draw instanceof \ImagickDraw
-				? $this->imagickLine($draw, $line, [$r, $g, $b], $opacity)
-				: $this->line($fill, $line, [$r, $g, $b], $opacity);
+			if ($draw instanceof \ImagickDraw) {
+				$this->imagickLine($draw, $line, [$r, $g, $b], $opacity);
+			} elseif ($native instanceof \GdImage) {
+				$this->gdLine($native, $line, [$r, $g, $b], $opacity);
+			}
 		}
 
-		if ($imagick instanceof \Imagick && $draw instanceof \ImagickDraw) {
-			$imagick->drawImage($draw);
+		if ($native instanceof \Imagick && $draw instanceof \ImagickDraw) {
+			$native->drawImage($draw);
 		}
 
 		return $fill;
@@ -243,14 +247,21 @@ final class MarkLayersManipulator extends BaseManipulator
 	 * @param array{int,int,int,int} $line x, y, width, height
 	 * @param array{int,int,int} $rgb
 	 */
-	private function line(ImageInterface $fill, array $line, array $rgb, float $opacity): void
+	private function gdLine(\GdImage $image, array $line, array $rgb, float $opacity): void
 	{
 		[$x, $y, $w, $h] = $line;
-		$fill->drawRectangle(function (RectangleFactory $rectangle) use ($x, $y, $w, $h, $rgb, $opacity): void {
-			$rectangle->at($x, $y);
-			$rectangle->size($w, $h);
-			$rectangle->background(new Color(...[...$rgb, $opacity]));
-		});
+		// GD's alpha runs from 0, solid, to 127, clear.
+		$channel = static fn (int $value): int => max(0, min(255, $value));
+		$color   = imagecolorallocatealpha(
+			$image,
+			$channel($rgb[0]),
+			$channel($rgb[1]),
+			$channel($rgb[2]),
+			max(0, min(127, (int)round(127 * (1 - $opacity)))),
+		);
+		if ($color !== false) {
+			imagefilledrectangle($image, $x, $y, $x + $w - 1, $y + $h - 1, $color);
+		}
 	}
 
 	/**
