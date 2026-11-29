@@ -156,7 +156,30 @@ describe('which rate applies', function (): void {
 		$out = taxTable([['country' => 'US', 'rate' => $rate]])->calculate(['l1' => taxedLine('l1', 1000)], 0, taxAt('US'), 'USD');
 
 		expect($out['taxLines'])->toBe([]);
-	})->with(['', 'ten', '-5', '10%', '1.2.3', '101']);
+	})->with(['', 'ten', '-5', '10%', '1.2.3', '101', '100.0001']);
+
+	it('takes a rate as the store typed it, up to the whole price', function (string $rate, int $tax): void {
+		$out = taxTable([['country' => 'US', 'rate' => $rate]])->calculate(['l1' => taxedLine('l1', 1000)], 0, taxAt('US'), 'USD');
+
+		expect($out['lines'])->toBe(['l1' => $tax]);
+	})->with([
+		'with spaces round it' => [' 8.25 ', 83],
+		'a hundred percent'    => ['100', 1000],
+	]);
+
+	it('matches the address country however the buyer typed it', function (string $country): void {
+		$out = taxTable([['country' => 'US', 'rate' => '10']])->calculate(['l1' => taxedLine('l1', 1000)], 0, taxAt($country), 'USD');
+
+		expect($out['lines'])->toBe(['l1' => 100]);
+	})->with(['us', 'Us']);
+
+	// A rate of 0 is a zero-rated country: nothing to add, and no "Tax 0.00"
+	// line on the receipt.
+	it('lists no tax line when the rate comes to nothing', function (): void {
+		$out = taxTable([['country' => 'US', 'rate' => '0', 'label' => 'Zero rated']])->calculate(['l1' => taxedLine('l1', 1000)], 0, taxAt('US'), 'USD');
+
+		expect($out)->toBe(['lines' => ['l1' => 0], 'shipping' => 0, 'taxLines' => []]);
+	});
 });
 
 describe('a store that charges no tax', function (): void {
@@ -172,7 +195,7 @@ describe('a store that charges no tax', function (): void {
 describe('when the buyer must say which region', function (): void {
 	it('is when the store has a rate for one region of their country', function (string $country, bool $needed): void {
 		expect(taxTable(CA_TEN)->needsRegion($country))->toBe($needed);
-	})->with([['US', true], ['us', true], ['DE', false], ['', false]]);
+	})->with([['US', true], ['us', true], [' us ', true], ['DE', false], ['', false]]);
 });
 
 describe('region names', function (): void {

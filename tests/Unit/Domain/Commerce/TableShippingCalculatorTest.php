@@ -107,6 +107,30 @@ describe('a rate by where the order is going', function (): void {
 		expect(shippingFor(['shippingMode' => 'zones', 'shippingZones' => $zones]))->toBe([['z1', 'Shipping', 0]]);
 	});
 
+	// The zone list is saved as the admin typed it.
+	it('reads a zone the way the admin typed it', function (): void {
+		$zones = [['label' => '  Domestic  ', 'countries' => [' us ', '', 7], 'rate' => ' 5.50 ', 'freeOver' => ' 40 ']];
+
+		expect(shippingFor(['shippingMode' => 'zones', 'shippingZones' => $zones], 2000, 'US'))->toBe([['zone_0', 'Domestic', 550]])
+			->and(shippingFor(['shippingMode' => 'zones', 'shippingZones' => $zones], 4000, 'US'))->toBe([['zone_0', 'Free shipping', 0]])
+			->and(shippingFor(['shippingMode' => 'zones', 'shippingZones' => $zones], 2000, 'CA'))->toBe([]);
+	});
+
+	it('names a zone with no id by its place in the list', function (): void {
+		$zones = [['id' => 'z1', 'countries' => ['FR'], 'rate' => 9], ['id' => '', 'countries' => ['US'], 'rate' => 5]];
+
+		expect(shippingFor(['shippingMode' => 'zones', 'shippingZones' => $zones]))->toBe([['zone_1', 'Shipping', 500]]);
+	});
+
+	// Before the buyer picks a country there is nothing to quote, even where a
+	// zone covers everywhere: the price could change once they do.
+	it('quotes no zone before the address has a country', function (): void {
+		$zones = [['id' => 'zone_rest', 'countries' => [], 'rate' => 30]];
+
+		expect(shippingFor(['shippingMode' => 'zones', 'shippingZones' => $zones], 2000, ''))->toBe([])
+			->and(shippingFor(['shippingMode' => 'zones', 'shippingZones' => $zones], 2000, '  '))->toBe([]);
+	});
+
 	it('has no rates when the store has set up no zones', function (): void {
 		expect(shippingFor(['shippingMode' => 'zones']))->toBe([]);
 	});

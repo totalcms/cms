@@ -937,6 +937,18 @@ final class AccessGuardTest extends TestCase
 		$this->assertEquals(ReadScope::publishedOnly(), $this->guard->readScope($key, 'auth', publicRead: true));
 	}
 
+	// REST checks a key's paths itself and builds the actor with no grants:
+	// the guard must not then refuse it for having no groups.
+	public function testAnUnlimitedKeyReachesEveryCollection(): void
+	{
+		$this->makePolicy(false, ownerProperty: 'owner');
+		$key = Actor::apiKey('k1');
+
+		$this->assertTrue($this->guard->groupAllows($key, 'showcase', 'update'));
+		$this->assertTrue($this->guard->groupAllows($key, 'auth', 'delete'));
+		$this->assertTrue($this->guard->groupAllows($key, '', 'create'));
+	}
+
 	public function testReadScopeIsEverythingForATrustedActor(): void
 	{
 		$this->makePolicy(false, ownerProperty: 'owner');

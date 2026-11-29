@@ -79,8 +79,38 @@ it('prints a decimal string by exponent', function (): void {
 		->and(Money::of(5, 'USD')->toDecimal())->toBe('0.05')
 		->and(Money::of(0, 'USD')->toDecimal())->toBe('0.00')
 		->and(Money::of(-1999, 'USD')->toDecimal())->toBe('-19.99')
-		->and(Money::of(-5, 'USD')->toDecimal())->toBe('-0.05');
+		->and(Money::of(-5, 'USD')->toDecimal())->toBe('-0.05')
+		->and(Money::of(-1, 'USD')->toDecimal())->toBe('-0.01');
 });
+
+// A price in the wrong exponent is off by a factor of 100 or 1,000: ¥1,500
+// charged as ¥15.
+it('knows every currency that does not have two decimals', function (string $currency, int $exponent): void {
+	expect(Money::exponent($currency))->toBe($exponent)
+		->and(Money::exponent(strtolower($currency)))->toBe($exponent);
+})->with(array_merge(
+	array_map(fn (string $code): array => [$code, 0], ['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF']),
+	array_map(fn (string $code): array => [$code, 3], ['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']),
+));
+
+it('is negative only below zero', function (): void {
+	expect(Money::of(0, 'USD')->isNegative())->toBeFalse()
+		->and(Money::of(1, 'USD')->isNegative())->toBeFalse();
+});
+
+it('takes a rate of up to 18 significant digits, however many zeros lead it', function (): void {
+	expect(Money::of(1, 'USD')->percentage('100000000000000000')->amount())->toBe(1_000_000_000_000_000)
+		->and(Money::of(100, 'USD')->percentage('000000000000000000001')->amount())->toBe(1);
+});
+
+it('refuses a rate with more digits than it can hold exactly', fn () => Money::of(100, 'USD')->percentage('1234567890123456789'))->throws(OverflowException::class);
+
+it('leaves an exact division alone, whatever the rounding', function (Rounding $mode): void {
+	expect(Money::of(1000, 'USD')->divide('2', $mode)->amount())->toBe(500)
+		->and(Money::of(-1000, 'USD')->divide('2', $mode)->amount())->toBe(-500);
+})->with(Rounding::cases());
+
+it('rounds the smallest negative half away from zero', fn () => expect(Money::of(-1, 'USD')->divide('2')->amount())->toBe(-1));
 
 it('compares by amount and currency', function (): void {
 	expect(Money::of(100, 'USD')->equals(Money::of(100, 'usd')))->toBeTrue()

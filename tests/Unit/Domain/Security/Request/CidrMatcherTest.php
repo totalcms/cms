@@ -141,4 +141,20 @@ final class CidrMatcherTest extends TestCase
 			$this->assertFalse($this->matcher->matches($other, $all), "{$other} should not be Cloudflare");
 		}
 	}
+
+	// A typo in a trusted-proxy list must trust nobody, not everybody.
+	public function testARangeWhoseAddressIsNotAnAddressMatchesNothing(): void
+	{
+		foreach (['not-an-ip/24', '10.0.0/8', '/8', '2001:zz::/32'] as $cidr) {
+			$this->assertFalse($this->matcher->matches('10.0.0.1', [$cidr]), "{$cidr} matched");
+			$this->assertFalse($this->matcher->matches('2001:db8::1', [$cidr]), "{$cidr} matched");
+		}
+	}
+
+	public function testAPrefixLongerThanTheAddressMatchesNothing(): void
+	{
+		$this->assertFalse($this->matcher->matches('10.0.0.1', ['10.0.0.1/33']));
+		$this->assertFalse($this->matcher->matches('10.0.0.1', ['10.0.0.0/36']));
+		$this->assertFalse($this->matcher->matches('2001:db8::1', ['2001:db8::1/129']));
+	}
 }

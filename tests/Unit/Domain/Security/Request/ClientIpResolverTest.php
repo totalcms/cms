@@ -276,6 +276,17 @@ final class ClientIpResolverTest extends TestCase
 		$this->assertSame('198.51.100.9', $resolved);
 	}
 
+	public function testTrustsCloudflaresHeaderFromACloudflareIpv6Edge(): void
+	{
+		// Cloudflare reaches an origin over IPv6 wherever the origin has an
+		// AAAA record, so its IPv6 edges count as much as its IPv4 ones.
+		$resolved = $this->resolver()->resolve($this->request('2400:cb00::1', [
+			'CF-Connecting-IP' => '2001:db8::7',
+		]));
+
+		$this->assertSame('2001:db8::7', $resolved);
+	}
+
 	public function testStillRefusesAForgedCloudflareHeaderFromElsewhere(): void
 	{
 		// Knowing Cloudflare's ranges must not become "believe anyone who sends

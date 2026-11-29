@@ -17,8 +17,9 @@ declare(strict_types=1);
  * was deleted without the deletion being staged (the next run would recreate
  * it silently). Modified snapshots are fine: that is a reviewable diff.
  *
- * Runs after the PHP tests in bin/runtests.sh, in `composer test:build`
- * (CI), and in the pre-commit hook. Exit 0 = clean, 1 = something to commit.
+ * Runs after the PHP tests in bin/runtests.sh, in `composer test:build`,
+ * after each PHP test shard on CI, and in the pre-commit hook.
+ * Exit 0 = clean, 1 = something to commit.
  */
 $root = dirname(__DIR__);
 $dir  = 'tests/.pest/snapshots';

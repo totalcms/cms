@@ -320,6 +320,8 @@ background_checks() {
 	run_step "Dependencies"     '.'             deps_check
 	run_step "Mess detection"   'violations|mess' composer run md
 	run_step "Docs validation"  '^OK:|^ *OK:'   composer run docs:validate
+	# Its own process: it parses all of src/ and keeps about 1.2 GB.
+	run_step "Architecture"     '^ *Tests:'     composer run test:arch
 	if [ "$RUN_LINT" = true ]; then
 		run_step "PHP lint" 'Time:|files|OK'    composer run lint
 	fi

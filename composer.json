@@ -112,7 +112,6 @@
     "phpunit/phpunit": "^13.0",
     "rector/rector": "^2.1",
     "selective/test-traits": "^4.1",
-    "spatie/pest-plugin-snapshots": "^2.0",
     "squizlabs/php_codesniffer": "^4.0",
     "symfony/var-dumper": "^8.0",
     "totalcms/pest-plugin-slim": "^5.0",
@@ -186,6 +185,20 @@
       "phpbench run --report=perf --dump-file=tmp/perf/bench.xml --ref=baseline"
     ],
     "test:clean": "php bin/clean-test-sandboxes.php",
+    "test:shards": "php -d apc.enable_cli=1 -d pcov.enabled=0 vendor/bin/pest --update-shards",
+    "test:arch": [
+      "@putenv TCMS_TEST_MEMORY_LIMIT=2G",
+      "php -d apc.enable_cli=1 -d pcov.enabled=0 vendor/bin/pest --testsuite=Arch"
+    ],
+    "test:mutate": [
+      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Money/MoneyTest.php --class='TotalCMS\\Domain\\Money\\Money' --min=97",
+      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Security/Request --class='TotalCMS\\Domain\\Security\\Request\\CidrMatcher' --min=91",
+      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Security/Request --class='TotalCMS\\Domain\\Security\\Request\\ClientIpResolver' --min=80",
+      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Security/CSRFTokenManagerTest.php --class='TotalCMS\\Domain\\Security\\CSRF\\CSRFTokenManager' --min=89",
+      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Auth/Service --class='TotalCMS\\Domain\\Auth\\Service\\AccessGuard' --min=77",
+      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Commerce/TableTaxCalculatorTest.php --class='TotalCMS\\Domain\\Commerce\\Order\\TableTaxCalculator' --min=87",
+      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Commerce/TableShippingCalculatorTest.php --class='TotalCMS\\Domain\\Commerce\\Order\\TableShippingCalculator' --min=82"
+    ],
     "test:parallel": "php -d apc.enable_cli=1 -d pcov.enabled=0 vendor/bin/pest --parallel --passthru-php=\"-d apc.enable_cli=1 -d pcov.enabled=0\" --display-notices --display-warnings --display-errors --display-deprecations",
     "test:parallel:all": "php -d apc.enable_cli=1 -d pcov.enabled=0 vendor/bin/pest --parallel --passthru-php=\"-d apc.enable_cli=1 -d pcov.enabled=0\" --display-notices --display-warnings --display-errors --display-deprecations",
     "test:phpunit": "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=. vendor/bin/phpunit --configuration phpunit.xml --do-not-cache-result --colors=always --display-warnings --display-deprecations --no-coverage",
@@ -224,6 +237,7 @@
       "@stan",
       "@docs:validate",
       "@md",
+      "@test:arch",
       "@test",
       "@snapshots:check",
       "@lint:js",

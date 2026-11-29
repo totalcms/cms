@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="tests/bootstrap.php" colors="true" resolveDependencies="false">
+<phpunit bootstrap="tests/bootstrap.php" colors="true" resolveDependencies="false" defaultTestSuite="Test Suite">
 	<testsuites>
 		<testsuite name="Test Suite">
 			<directory suffix="Test.php">./tests</directory>
+			<exclude>./tests/Arch</exclude>
+		</testsuite>
+		<!-- Parses every source file and holds the result for the rest of the
+		     process (about 1.2 GB), so it runs on its own: composer run test:arch -->
+		<testsuite name="Arch">
+			<directory suffix="Test.php">./tests/Arch</directory>
 		</testsuite>
 	</testsuites>
 	<coverage/>

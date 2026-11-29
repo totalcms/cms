@@ -5,7 +5,18 @@ on: [ push, pull_request ]
 jobs:
   run:
     runs-on: ubuntu-latest
-    name: PHP 8.4 Test on ubuntu-latest
+    # One job, five machines: `checks` runs everything but the PHP tests, and
+    # the PHP tests are split four ways. Each shard runs serially, as the whole
+    # suite did, so a leak only one long process shows (memory, global state)
+    # still fails CI. tests/.pest/shards.json holds each test class's time, so
+    # the four take about as long as each other: refresh it with
+    # `composer run test:shards` after adding heavy test files. A test file
+    # it does not know yet is still run, on a shard chosen by count.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['checks', '1', '2', '3', '4']
+    name: ${{ matrix.part == 'checks' && 'Checks' || format('PHP tests {0}/4', matrix.part) }}
 
     steps:
       - name: Checkout
@@ -44,9 +55,11 @@ jobs:
       # The npm-global one runs its own bundled Vitest, which cannot resolve
       # @vitest/coverage-v8 from the project's node_modules.
       - name: Lint JS
+        if: matrix.part == 'checks'
         run: node_modules/.bin/vp run lint:js
 
       - name: Run JS tests (with coverage gate)
+        if: matrix.part == 'checks'
         run: node_modules/.bin/vp run test:js:coverage
 
       - name: Check PHP version
@@ -59,6 +72,7 @@ jobs:
         run: php -m
 
       - name: Validate composer.json and composer.lock
+        if: matrix.part == 'checks'
         run: composer validate
 
       # Must run before `composer build`, which regenerates the manifest against
@@ -69,6 +83,7 @@ jobs:
       # under APP_ENV=test — so CI is the only gate before a customer sees it.
       # No dependencies needed: make-bundle.php is plain PHP with no autoload.
       - name: Check bundle integrity manifest is current
+        if: matrix.part == 'checks'
         run: composer run bundle:check
 
       - name: Install dependencies
@@ -79,9 +94,33 @@ jobs:
       # database. A known vulnerability fails the build; an abandoned package
       # (doctrine/annotations, pulled in by a dependency) is only reported.
       - name: Audit PHP dependencies
+        if: matrix.part == 'checks'
         run: composer audit --abandoned=report
 
-      - name: Run test suite
-        run: composer test:build
+      - name: Static analysis
+        if: matrix.part == 'checks'
+        run: composer run stan
+
+      - name: Validate docs
+        if: matrix.part == 'checks'
+        run: composer run docs:validate
+
+      - name: Mess detection
+        if: matrix.part == 'checks'
+        run: composer run md
+
+      - name: Architecture tests
+        if: matrix.part == 'checks'
+        run: composer run test:arch
+
+      - name: Run PHP tests (shard ${{ matrix.part }} of 4)
+        if: matrix.part != 'checks'
+        run: composer test -- --shard=${{ matrix.part }}/4
         env:
           PHP_CS_FIXER_IGNORE_ENV: 1
+
+      # A shard only recreates the snapshots of the tests it ran, so each
+      # checks its own.
+      - name: Check golden snapshots are committed
+        if: matrix.part != 'checks'
+        run: composer run snapshots:check
