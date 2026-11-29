@@ -18,6 +18,7 @@ class DesignerAwareLoader implements LoaderInterface
 	) {
 	}
 
+	#[\Override]
 	public function getSourceContext(string $name): Source
 	{
 		$source = $this->inner->getSourceContext($name);
@@ -28,11 +29,13 @@ class DesignerAwareLoader implements LoaderInterface
 		return new Source($code, $source->getName(), $source->getPath());
 	}
 
+	#[\Override]
 	public function getCacheKey(string $name): string
 	{
 		return $this->inner->getCacheKey($name);
 	}
 
+	#[\Override]
 	public function isFresh(string $name, int $time): bool
 	{
 		$fresh = $this->inner->isFresh($name, $time);
@@ -48,6 +51,7 @@ class DesignerAwareLoader implements LoaderInterface
 		return $fresh;
 	}
 
+	#[\Override]
 	public function exists(string $name): bool
 	{
 		return $this->inner->exists($name);

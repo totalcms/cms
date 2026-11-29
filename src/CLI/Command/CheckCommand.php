@@ -27,6 +27,7 @@ use TotalCMS\Support\Version;
  */
 class CheckCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -37,6 +38,7 @@ class CheckCommand extends BaseCommand
 			->addOption('no-security', null, InputOption::VALUE_NONE, 'Skip the security checks');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$checker = $this->totalcms->container()->get(ServerChecker::class);
@@ -92,6 +94,7 @@ class CheckCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$output->writeln('');

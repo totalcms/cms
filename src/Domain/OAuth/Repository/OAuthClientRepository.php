@@ -12,6 +12,7 @@ use TotalCMS\Domain\Storage\JsonListRepository;
  */
 final class OAuthClientRepository extends JsonListRepository
 {
+	#[\Override]
 	protected function rootKey(): string
 	{
 		return 'clients';

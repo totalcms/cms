@@ -8,16 +8,19 @@ use League\Csv\Writer;
 
 readonly class ExportCsvAction extends ExportDownloadAction
 {
+	#[\Override]
 	protected function format(): string
 	{
 		return 'CSV';
 	}
 
+	#[\Override]
 	protected function contentType(): string
 	{
 		return 'text/csv';
 	}
 
+	#[\Override]
 	protected function export(string $collection, array $params, bool $filtered): array
 	{
 		return $filtered
@@ -25,6 +28,7 @@ readonly class ExportCsvAction extends ExportDownloadAction
 			: $this->objectExporter->exportAllObjectsForCSv($collection);
 	}
 
+	#[\Override]
 	protected function encode(array $objects): ?string
 	{
 		$csv = Writer::fromString('');

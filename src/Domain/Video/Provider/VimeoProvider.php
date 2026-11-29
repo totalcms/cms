@@ -8,16 +8,19 @@ use TotalCMS\Domain\Video\Data\VideoInfo;
 
 final class VimeoProvider extends AbstractVideoProvider
 {
+	#[\Override]
 	public function id(): string
 	{
 		return 'vimeo';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		return $this->match($url) !== null;
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		[$id, $hash] = $this->match($url) ?? ['', null];
@@ -31,6 +34,7 @@ final class VimeoProvider extends AbstractVideoProvider
 	}
 
 	/** @param array<string,mixed> $options */
+	#[\Override]
 	public function embedQuery(array $options): string
 	{
 		$params = [];

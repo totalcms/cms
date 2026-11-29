@@ -28,6 +28,7 @@ use TotalCMS\Support\Config;
  */
 class McpStatusCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -36,6 +37,7 @@ class McpStatusCommand extends BaseCommand
 			->setDescription('Show MCP server status: enabled/edition/tool counts per persona');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$container = $this->totalcms->container();
@@ -98,6 +100,7 @@ class McpStatusCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$ok = static fn (bool $b): string => $b ? '<info>yes</info>' : '<comment>no</comment>';

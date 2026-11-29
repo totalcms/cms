@@ -9,6 +9,7 @@ class HiddenField extends FormField
 	protected string $defaultInputType = 'hidden';
 	protected string $defaultFieldType = 'hidden';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();

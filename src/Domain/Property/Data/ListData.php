@@ -58,11 +58,13 @@ class ListData extends PropertyData implements \Stringable
 	}
 
 	/** @return array<string> */
+	#[\Override]
 	public function transform(): array
 	{
 		return $this->list;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return implode(',', $this->list);

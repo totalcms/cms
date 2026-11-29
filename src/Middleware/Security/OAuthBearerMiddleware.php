@@ -46,6 +46,7 @@ readonly class OAuthBearerMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$auth = $request->getHeaderLine('Authorization');

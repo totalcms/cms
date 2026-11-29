@@ -27,6 +27,7 @@ final readonly class LeagueAccessTokenRepository implements AccessTokenRepositor
 	/**
 	 * @param ScopeEntityInterface[] $scopes
 	 */
+	#[\Override]
 	public function getNewToken(
 		ClientEntityInterface $clientEntity,
 		array $scopes,
@@ -47,16 +48,19 @@ final readonly class LeagueAccessTokenRepository implements AccessTokenRepositor
 	/**
 	 * No-op: access tokens are stateless JWTs, never written to storage.
 	 */
+	#[\Override]
 	public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
 	{
 		// Intentional no-op.
 	}
 
+	#[\Override]
 	public function revokeAccessToken(string $tokenId): void
 	{
 		$this->revocationList->revoke($tokenId);
 	}
 
+	#[\Override]
 	public function isAccessTokenRevoked(string $tokenId): bool
 	{
 		return $this->revocationList->isRevoked($tokenId);

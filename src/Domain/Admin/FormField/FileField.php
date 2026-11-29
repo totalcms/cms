@@ -8,6 +8,7 @@ class FileField extends UploadField
 {
 	protected string $defaultFieldType = 'file';
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$fileData = is_array($this->value) ? $this->value : []; // File data is stored in the value field
@@ -22,11 +23,13 @@ class FileField extends UploadField
 		return $this->dropzoneShell($previewTemplate);
 	}
 
+	#[\Override]
 	protected function linkTool(): string
 	{
 		return 'filelinks';
 	}
 
+	#[\Override]
 	protected function linkDialogClass(): string
 	{
 		return 'file-links-dialog';
@@ -68,6 +71,7 @@ class FileField extends UploadField
 	}
 
 	/** @param array<string,mixed> $data */
+	#[\Override]
 	protected function dialogFields(array $data): string
 	{
 		$passwordHelp = $this->t('file.password_help', 'Require a password to download this file. This overrides all collection level access controls.');

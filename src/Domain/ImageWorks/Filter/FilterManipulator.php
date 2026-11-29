@@ -29,11 +29,13 @@ final class FilterManipulator extends BaseManipulator
 	}
 
 	/** @return list<string> */
+	#[\Override]
 	public function getApiParams(): array
 	{
 		return ['filt', 'filtamt', 'duo', 'filtv'];
 	}
 
+	#[\Override]
 	public function run(ImageInterface $image): ImageInterface
 	{
 		$names  = $this->getParam('filt');

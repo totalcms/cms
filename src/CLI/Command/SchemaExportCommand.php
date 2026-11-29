@@ -12,6 +12,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class SchemaExportCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -22,6 +23,7 @@ class SchemaExportCommand extends BaseCommand
 			->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'Output file path (omit for stdout)');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id      = (string)$input->getArgument('id');

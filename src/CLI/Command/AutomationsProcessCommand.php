@@ -18,6 +18,7 @@ use TotalCMS\Support\ProcessLock;
  */
 class AutomationsProcessCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -26,6 +27,7 @@ class AutomationsProcessCommand extends BaseCommand
 			->setDescription('Fire due scheduled automations (run on its own cron line, parallel to jobs:process)');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$lock = ProcessLock::open(new FileLock($this->totalcms->config->datadir)->file(FileLock::AUTOMATIONS));
@@ -44,6 +46,7 @@ class AutomationsProcessCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		// Two counts: queued event jobs (object saves, extension jobs) run

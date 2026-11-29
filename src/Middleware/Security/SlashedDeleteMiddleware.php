@@ -32,6 +32,7 @@ readonly class SlashedDeleteMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$path = $request->getUri()->getPath();

@@ -35,6 +35,7 @@ readonly class SitemapIndex implements \Stringable
 		return $driver->output();
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->toXML();

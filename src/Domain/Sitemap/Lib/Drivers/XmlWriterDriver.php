@@ -91,6 +91,7 @@ class XmlWriterDriver implements DriverInterface
 		}
 	}
 
+	#[\Override]
 	public function visitSitemapIndex(SitemapIndex $sitemapIndex): void
 	{
 		$this->writer->startElement('sitemapindex');
@@ -113,6 +114,7 @@ class XmlWriterDriver implements DriverInterface
 		$this->writer->endElement();
 	}
 
+	#[\Override]
 	public function visitSitemap(Sitemap $sitemap): void
 	{
 		$this->writer->startElement('sitemap');
@@ -123,6 +125,7 @@ class XmlWriterDriver implements DriverInterface
 		$this->writer->endElement();
 	}
 
+	#[\Override]
 	public function visitUrlset(Urlset $urlset): void
 	{
 		$this->writer->startElement('urlset');
@@ -164,6 +167,7 @@ class XmlWriterDriver implements DriverInterface
 		$this->writer->endElement();
 	}
 
+	#[\Override]
 	public function visitUrl(Url $url): void
 	{
 		$this->writer->startElement('url');
@@ -179,6 +183,7 @@ class XmlWriterDriver implements DriverInterface
 		$this->writer->endElement();
 	}
 
+	#[\Override]
 	public function visitImageExtension(Image $image): void
 	{
 		$this->writer->startElement('image:image');
@@ -190,6 +195,7 @@ class XmlWriterDriver implements DriverInterface
 		$this->writer->endElement();
 	}
 
+	#[\Override]
 	public function visitLinkExtension(Link $link): void
 	{
 		$this->writer->startElement('xhtml:link');
@@ -199,11 +205,13 @@ class XmlWriterDriver implements DriverInterface
 		$this->writer->endElement();
 	}
 
+	#[\Override]
 	public function visitMobileExtension(Mobile $mobile): void
 	{
 		$this->writer->writeElement('mobile:mobile');
 	}
 
+	#[\Override]
 	public function visitNewsExtension(News $news): void
 	{
 		$this->writer->startElement('news:news');
@@ -222,6 +230,7 @@ class XmlWriterDriver implements DriverInterface
 		$this->writer->endElement();
 	}
 
+	#[\Override]
 	public function visitVideoExtension(Video $video): void
 	{
 		$this->writer->startElement('video:video');
@@ -264,6 +273,7 @@ class XmlWriterDriver implements DriverInterface
 		$this->writer->endElement();
 	}
 
+	#[\Override]
 	public function output(): string
 	{
 		return (string)$this->writer->flush();

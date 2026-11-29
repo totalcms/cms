@@ -14,6 +14,7 @@ class SecretField extends FormField
 	protected string $defaultFieldType = 'secret';
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = parent::formFieldAttributes();

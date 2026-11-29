@@ -26,21 +26,25 @@ class SensitiveFilesPublicCheck implements SecurityCheck
 		$this->canary = new CanaryProbe($probe);
 	}
 
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return true;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return self::TITLE;
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		$folders = $this->scanFolders($context);

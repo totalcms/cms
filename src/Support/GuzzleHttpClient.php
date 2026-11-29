@@ -21,6 +21,7 @@ class GuzzleHttpClient implements HttpClientInterface
 	/**
 	 * @param array<string,mixed> $options
 	 */
+	#[\Override]
 	public function request(string $method, string $url, array $options = []): HttpResponse
 	{
 		$guzzleOptions = [

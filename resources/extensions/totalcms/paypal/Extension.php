@@ -24,6 +24,7 @@ require_once __DIR__ . '/PayPalProvider.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$live     = $context->setting('mode', 'sandbox') === 'live';
@@ -41,6 +42,7 @@ class Extension implements ExtensionInterface
 		));
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

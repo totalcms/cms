@@ -28,6 +28,7 @@ final readonly class CartRateLimitMiddleware implements MiddlewareInterface
 	{
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		return $this->limiter->middleware(self::NAME, self::MAX, self::WINDOW_SECONDS)->process($request, $handler);

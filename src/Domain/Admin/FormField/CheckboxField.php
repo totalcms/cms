@@ -11,6 +11,7 @@ class CheckboxField extends FormField
 	protected string $defaultInputType = 'checkbox';
 	protected string $defaultFieldType = 'checkbox';
 
+	#[\Override]
 	public function build(): string
 	{
 		$input = $this->buildFormField();
@@ -21,6 +22,7 @@ class CheckboxField extends FormField
 	}
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = [

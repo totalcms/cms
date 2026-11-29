@@ -21,6 +21,7 @@ final readonly class LeagueUserEntity implements UserEntityInterface
 	/**
 	 * @return non-empty-string
 	 */
+	#[\Override]
 	public function getIdentifier(): string
 	{
 		return $this->identifier; // @phpstan-ignore-line (caller guarantees non-empty)

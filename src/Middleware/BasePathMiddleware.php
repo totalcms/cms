@@ -34,6 +34,7 @@ final readonly class BasePathMiddleware implements MiddlewareInterface
 	{
 	}
 
+	#[\Override]
 	public function process(
 		ServerRequestInterface $request,
 		RequestHandlerInterface $handler,

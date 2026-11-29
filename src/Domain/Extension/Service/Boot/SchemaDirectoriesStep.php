@@ -12,6 +12,7 @@ use TotalCMS\Domain\Schema\Repository\SchemaRepository;
 /** Register extension schema directories on the SchemaRepository (Pro+ only). */
 final readonly class SchemaDirectoriesStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		if (!$this->container->has(SchemaRepository::class)) {

@@ -41,6 +41,7 @@ readonly class CommerceEditionMiddleware extends BaseEditionMiddleware
 		parent::__construct($editionFeatures, $twigRenderer, $jsonRenderer, $responseFactory, $config);
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$status = $this->gate->status();

@@ -13,6 +13,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
  */
 readonly class ImageLayersEditionMiddleware extends BaseEditionMiddleware
 {
+	#[\Override]
 	protected function getFeature(): EditionFeature
 	{
 		return EditionFeature::IMAGE_LAYERS;

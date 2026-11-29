@@ -27,11 +27,13 @@ final readonly class LeagueAuthCodeRepository implements AuthCodeRepositoryInter
 	) {
 	}
 
+	#[\Override]
 	public function getNewAuthCode(): AuthCodeEntityInterface
 	{
 		return new LeagueAuthCodeEntity();
 	}
 
+	#[\Override]
 	public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
 	{
 		$this->state->put(
@@ -42,11 +44,13 @@ final readonly class LeagueAuthCodeRepository implements AuthCodeRepositoryInter
 		);
 	}
 
+	#[\Override]
 	public function revokeAuthCode(string $codeId): void
 	{
 		$this->state->delete(self::BUCKET, $codeId);
 	}
 
+	#[\Override]
 	public function isAuthCodeRevoked(string $codeId): bool
 	{
 		return $this->state->get(self::BUCKET, $codeId) !== true;

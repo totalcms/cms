@@ -13,6 +13,7 @@ use TotalCMS\Domain\Schema\Data\SchemaData;
 
 class SchemaLintCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -23,6 +24,7 @@ class SchemaLintCommand extends BaseCommand
 			->addOption('strict', null, InputOption::VALUE_NONE, 'Treat warnings as failures');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id = $input->getArgument('id');

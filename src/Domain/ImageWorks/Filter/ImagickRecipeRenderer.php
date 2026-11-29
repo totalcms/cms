@@ -13,6 +13,7 @@ use Intervention\Image\Interfaces\ImageInterface;
  */
 final class ImagickRecipeRenderer implements RecipeRenderer
 {
+	#[\Override]
 	public function apply(ImageInterface $image, array $steps, FilterContext $context): ImageInterface
 	{
 		$imagick = $image->core()->native();

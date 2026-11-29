@@ -22,6 +22,7 @@ require_once __DIR__ . '/AbSplitMiddleware.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		// The middleware itself — needs TwigEngine to render the alternate
@@ -38,6 +39,7 @@ class Extension implements ExtensionInterface
 		$context->addPageMiddleware('ab-split', AbSplitMiddleware::class);
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 		// Nothing to do at boot — the middleware registration in register()

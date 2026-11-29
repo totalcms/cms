@@ -19,6 +19,7 @@ use TotalCMS\Domain\Backup\Service\BackupStore;
  */
 class SchemaDeleteCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -29,6 +30,7 @@ class SchemaDeleteCommand extends BaseCommand
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Skip confirmation');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id = (string)$input->getArgument('id');

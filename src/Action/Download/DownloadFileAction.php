@@ -11,6 +11,7 @@ use TotalCMS\Domain\Property\Service\PropertyFile;
  */
 class DownloadFileAction extends DownloadAction
 {
+	#[\Override]
 	protected function resolve(array $args, array $query): PropertyFile
 	{
 		return $this->resolver->file($args['collection'], $args['id'], $args['property']);

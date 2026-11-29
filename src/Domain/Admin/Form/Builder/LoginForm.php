@@ -295,6 +295,7 @@ readonly class LoginForm implements \Stringable
 		return $divider . $field;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

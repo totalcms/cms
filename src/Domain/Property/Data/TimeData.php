@@ -27,11 +27,13 @@ class TimeData extends PropertyData implements \Stringable
 		return $time === date('H:i', $strtotime ?: 0);
 	}
 
+	#[\Override]
 	public function transform(): string
 	{
 		return (string)$this;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->time;

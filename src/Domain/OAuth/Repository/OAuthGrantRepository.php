@@ -13,6 +13,7 @@ use TotalCMS\Domain\Storage\JsonListRepository;
  */
 final class OAuthGrantRepository extends JsonListRepository
 {
+	#[\Override]
 	protected function rootKey(): string
 	{
 		return 'grants';

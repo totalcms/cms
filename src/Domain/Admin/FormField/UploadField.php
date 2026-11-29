@@ -17,6 +17,7 @@ abstract class UploadField extends FormField
 {
 	protected string $defaultInputType = 'file';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();

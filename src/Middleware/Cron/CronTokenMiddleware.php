@@ -32,6 +32,7 @@ final readonly class CronTokenMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// token(), never tokenOrCreate(): reading must not be a way for an

@@ -37,6 +37,7 @@ class Sitemap implements VisitorInterface
 		$this->lastMod = $lastMod;
 	}
 
+	#[\Override]
 	public function accept(DriverInterface $driver): void
 	{
 		$driver->visitSitemap($this);

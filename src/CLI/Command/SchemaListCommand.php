@@ -12,6 +12,7 @@ use TotalCMS\Domain\Schema\Data\SchemaData;
 
 class SchemaListCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -23,6 +24,7 @@ class SchemaListCommand extends BaseCommand
 			->addOption('category', null, InputOption::VALUE_REQUIRED, 'Filter by category');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$lister = $this->totalcms->schemaLister();
@@ -48,6 +50,7 @@ class SchemaListCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		if ($data === []) {

@@ -21,6 +21,7 @@ require_once __DIR__ . '/PushoverTestAction.php';
 
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$appToken = (string)$context->setting('appToken', '');
@@ -77,6 +78,7 @@ class Extension implements ExtensionInterface
 		});
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

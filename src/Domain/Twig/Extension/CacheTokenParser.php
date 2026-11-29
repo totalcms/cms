@@ -16,6 +16,7 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 final class CacheTokenParser extends AbstractTokenParser
 {
+	#[\Override]
 	public function parse(Token $token): CacheNode
 	{
 		$lineno = $token->getLine();
@@ -56,6 +57,7 @@ final class CacheTokenParser extends AbstractTokenParser
 		return $token->test('endcache');
 	}
 
+	#[\Override]
 	public function getTag(): string
 	{
 		return 'cache';

@@ -43,6 +43,7 @@ final readonly class McpNotificationService implements ResourceNotifier
 	 *
 	 * Returns the number of sessions successfully notified.
 	 */
+	#[\Override]
 	public function notifyResourceChanged(string $uri): int
 	{
 		$sent = 0;

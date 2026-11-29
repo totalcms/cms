@@ -285,6 +285,7 @@ readonly class ReportForm implements \Stringable
 		SCRIPT;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

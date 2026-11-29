@@ -25,16 +25,19 @@ readonly class EnsureAutomationsCollectionMigration implements MigrationInterfac
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'ensure-automations-collection';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Create the reserved automations collection for server-side automations (Pro edition).';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		if (!$this->editionFeatures->can(EditionFeature::AUTOMATIONS)) {

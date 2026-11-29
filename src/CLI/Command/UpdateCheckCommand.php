@@ -12,6 +12,7 @@ use TotalCMS\Support\Version;
 
 class UpdateCheckCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -20,6 +21,7 @@ class UpdateCheckCommand extends BaseCommand
 			->setDescription('Check for available updates');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		try {

@@ -13,6 +13,7 @@ class CurlHttpClient implements HttpClientInterface
 	/**
 	 * @param array<string,mixed> $options
 	 */
+	#[\Override]
 	public function request(string $method, string $url, array $options = []): HttpResponse
 	{
 		// cURL rejects an empty custom request, and every caller means a real

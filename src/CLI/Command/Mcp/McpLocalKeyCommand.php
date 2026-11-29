@@ -36,6 +36,7 @@ class McpLocalKeyCommand extends BaseCommand
 
 	private const array EVERY_METHOD = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -45,6 +46,7 @@ class McpLocalKeyCommand extends BaseCommand
 			->addOption('name', null, InputOption::VALUE_REQUIRED, 'Name for the key; an earlier local-only key with this name is replaced', self::DEFAULT_NAME);
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$name = trim((string)$input->getOption('name'));

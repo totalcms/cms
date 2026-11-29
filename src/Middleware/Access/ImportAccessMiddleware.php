@@ -29,6 +29,7 @@ readonly class ImportAccessMiddleware extends BaseAccessMiddleware
 	 * Import access is a single boolean permission (the `import` util), so
 	 * $operation is unused.
 	 */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		return $actor->authority()->canUtil('import');
@@ -39,6 +40,7 @@ readonly class ImportAccessMiddleware extends BaseAccessMiddleware
 	 * default would deny on detection failure before checkPermission() runs.
 	 * Mirrors CacheAccessMiddleware's override.
 	 */
+	#[\Override]
 	protected function detectOperation(ServerRequestInterface $request): ?string
 	{
 		return strtoupper($request->getMethod()) === 'GET' ? 'read' : 'create';

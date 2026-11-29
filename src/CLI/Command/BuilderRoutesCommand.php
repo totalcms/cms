@@ -11,6 +11,7 @@ use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 
 class BuilderRoutesCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -19,6 +20,7 @@ class BuilderRoutesCommand extends BaseCommand
 			->setDescription('List every route the page router would serve, with conflicts flagged');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$builderConfig    = $this->totalcms->container()->get(BuilderConfigService::class);
@@ -94,6 +96,7 @@ class BuilderRoutesCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		if ($data === []) {

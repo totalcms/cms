@@ -25,6 +25,7 @@ final class StatsCommand extends Command
 		parent::__construct();
 	}
 
+	#[\Override]
 	protected function configure(): void
 	{
 		$this
@@ -34,6 +35,7 @@ final class StatsCommand extends Command
 			->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collection = $input->getArgument('collection');

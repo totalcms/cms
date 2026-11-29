@@ -25,6 +25,7 @@ class SchemaForm extends TotalForm
 		parent::__construct($services, $options);
 	}
 
+	#[\Override]
 	protected function init(): void
 	{
 		parent::init();
@@ -62,6 +63,7 @@ class SchemaForm extends TotalForm
 	}
 
 	/** @param array<string,array<string,mixed>> $fieldOptions */
+	#[\Override]
 	public function autoBuild(string $content = '', array $fieldOptions = []): string
 	{
 		if ($this->id === 'schema' || $this->id === 'collection') {
@@ -152,6 +154,7 @@ class SchemaForm extends TotalForm
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	protected function buildFieldOptions(string $name, array $options = []): array
 	{
 		$options['name'] = $name;

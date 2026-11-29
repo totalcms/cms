@@ -38,6 +38,7 @@ readonly class FilesystemService implements CacheInterface
 		$this->createCacheDir();
 	}
 
+	#[\Override]
 	public function isAvailable(): bool
 	{
 		if (!$this->enabled) {
@@ -47,12 +48,14 @@ readonly class FilesystemService implements CacheInterface
 		return $this->isWritable();
 	}
 
+	#[\Override]
 	public function isInstalled(): bool
 	{
 		// Filesystem is always available in PHP
 		return true;
 	}
 
+	#[\Override]
 	public function isActive(): bool
 	{
 		return $this->enabled && $this->isAvailable();
@@ -115,6 +118,7 @@ readonly class FilesystemService implements CacheInterface
 		return $this->localDir;
 	}
 
+	#[\Override]
 	public function get(string $key): mixed
 	{
 		if (!$this->isAvailable()) {
@@ -124,6 +128,7 @@ readonly class FilesystemService implements CacheInterface
 		return $this->readEntry($key);
 	}
 
+	#[\Override]
 	public function set(string $key, mixed $value, int $ttl = 0): bool
 	{
 		if (!$this->isAvailable()) {
@@ -216,6 +221,7 @@ readonly class FilesystemService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function delete(string $key): bool
 	{
 		if (!$this->isAvailable()) {
@@ -249,6 +255,7 @@ readonly class FilesystemService implements CacheInterface
 		return QuietCall::run(static fn (): bool => unlink($filePath)) || !file_exists($filePath);
 	}
 
+	#[\Override]
 	public function clear(): bool
 	{
 		if (!$this->isAvailable()) {
@@ -278,6 +285,7 @@ readonly class FilesystemService implements CacheInterface
 	 * `api` type is cleared on every collection write, so this is the
 	 * difference between an rmdir and unserializing the entire cache.
 	 */
+	#[\Override]
 	public function clearByPattern(string $pattern): bool
 	{
 		if (!$this->isAvailable()) {
@@ -333,6 +341,7 @@ readonly class FilesystemService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function getStats(): array
 	{
 		if (!$this->isAvailable()) {
@@ -367,11 +376,13 @@ readonly class FilesystemService implements CacheInterface
 		];
 	}
 
+	#[\Override]
 	public function getName(): string
 	{
 		return 'Filesystem';
 	}
 
+	#[\Override]
 	public function getRecommendations(): array
 	{
 		if (!$this->isAvailable()) {

@@ -29,16 +29,19 @@ final readonly class GuardedImageFilter implements ImageFilter
 	) {
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return $this->guard->run($this->extensionId, "imagefilter:{$this->name}:label", fn (): string => $this->filter->label(), $this->name);
 	}
 
+	#[\Override]
 	public function version(): string
 	{
 		return $this->guard->run($this->extensionId, "imagefilter:{$this->name}:version", fn (): string => $this->filter->version(), 'err');
 	}
 
+	#[\Override]
 	public function apply(ImageInterface $image, FilterContext $context): ImageInterface
 	{
 		// Set by reference inside the guarded call when the extension throws.

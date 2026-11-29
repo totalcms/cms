@@ -11,6 +11,7 @@ class BundleData implements \Stringable
 	/** @var array<string,string> */
 	public array $bundle;
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->toJson();

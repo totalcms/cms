@@ -97,6 +97,7 @@ readonly class ImportCollectionForm implements \Stringable
 		return $this->simpleform->build($file . $update . $queue);
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

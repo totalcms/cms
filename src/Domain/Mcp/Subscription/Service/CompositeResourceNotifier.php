@@ -38,6 +38,7 @@ final readonly class CompositeResourceNotifier implements ResourceNotifier
 	 * Returns the total across every notifier — sessions pushed to, plus one
 	 * per era that published to a broadcast bus.
 	 */
+	#[\Override]
 	public function notifyResourceChanged(string $uri): int
 	{
 		$total = 0;

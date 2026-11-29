@@ -11,11 +11,13 @@ final class DirectFileProvider extends AbstractVideoProvider
 {
 	private const array EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v', 'ogv'];
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'file';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		// Belt and braces: VideoUrlResolver::resolve() already refuses a
@@ -33,6 +35,7 @@ final class DirectFileProvider extends AbstractVideoProvider
 		return in_array($extension, self::EXTENSIONS, true);
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		return new VideoInfo('file', '', $url, '', null);

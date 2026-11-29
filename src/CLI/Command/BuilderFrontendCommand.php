@@ -14,6 +14,7 @@ use TotalCMS\Domain\Builder\Service\BuilderFrontendInstaller;
 
 class BuilderFrontendCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -24,6 +25,7 @@ class BuilderFrontendCommand extends BaseCommand
 			->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show what would change, and change nothing');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$installer = $this->totalcms->container()->get(BuilderFrontendInstaller::class);

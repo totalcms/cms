@@ -12,6 +12,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
  */
 readonly class DataViewsEditionMiddleware extends BaseEditionMiddleware
 {
+	#[\Override]
 	protected function getFeature(): EditionFeature
 	{
 		return EditionFeature::DATA_VIEWS;

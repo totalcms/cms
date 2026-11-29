@@ -25,11 +25,13 @@ final readonly class LicenseCommerceGate implements CommerceGate
 	) {
 	}
 
+	#[\Override]
 	public function allowed(): bool
 	{
 		return $this->status() === CommerceGateStatus::Allowed;
 	}
 
+	#[\Override]
 	public function status(): CommerceGateStatus
 	{
 		// The edition first: below Pro there is no add-on to offer.

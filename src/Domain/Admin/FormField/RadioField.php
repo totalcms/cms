@@ -16,6 +16,7 @@ class RadioField extends ChoiceField
 	protected const GROUP_LEGEND_CLASS   = 'radio-group-legend';
 	protected const REQUIRED_ON_OPTION   = true;
 
+	#[\Override]
 	protected function isOptionSelected(string $optionValue): bool
 	{
 		return (string)$this->value === $optionValue;

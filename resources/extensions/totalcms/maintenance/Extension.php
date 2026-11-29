@@ -15,6 +15,7 @@ require_once __DIR__ . '/MaintenanceMiddleware.php';
 
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$defaultMessage           = (string)$context->setting('message', MaintenanceMiddleware::DEFAULT_MESSAGE);
@@ -47,6 +48,7 @@ class Extension implements ExtensionInterface
 		$context->addPageMiddleware('maintenance', MaintenanceMiddleware::class);
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

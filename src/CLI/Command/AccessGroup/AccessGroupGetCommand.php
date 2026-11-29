@@ -17,6 +17,7 @@ use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
  */
 class AccessGroupGetCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -26,6 +27,7 @@ class AccessGroupGetCommand extends BaseCommand
 			->addArgument('id', InputArgument::REQUIRED, 'Access group ID');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id    = (string)$input->getArgument('id');
@@ -40,6 +42,7 @@ class AccessGroupGetCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$permissions = (array)($data['permissions'] ?? []);

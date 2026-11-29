@@ -26,6 +26,7 @@ final class MigrationMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(
 		ServerRequestInterface $request,
 		RequestHandlerInterface $handler,

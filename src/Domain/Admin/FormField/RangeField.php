@@ -9,6 +9,7 @@ class RangeField extends FormField
 	protected string $defaultInputType = 'range';
 	protected string $defaultFieldType = 'range';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -16,6 +17,7 @@ class RangeField extends FormField
 		$this->icon = false;
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$attributes = $this->formFieldAttributes();

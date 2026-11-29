@@ -93,6 +93,7 @@ class Url implements VisitorInterface
 		return $this->extensions;
 	}
 
+	#[\Override]
 	public function accept(DriverInterface $driver): void
 	{
 		$driver->visitUrl($this);

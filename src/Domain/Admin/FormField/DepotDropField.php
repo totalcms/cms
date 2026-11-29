@@ -20,6 +20,7 @@ class DepotDropField extends FormField
 	/** Set for an anonymous visitor on a depot that grants public uploads. */
 	private ?PublicUploadGrant $grant = null;
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -85,6 +86,7 @@ class DepotDropField extends FormField
 		return $options;
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$input    = HTMLUtils::inlineElement('input', ['id' => 'field-' . $this->uuid, 'type' => 'text', 'name' => $this->name]);
@@ -95,6 +97,7 @@ class DepotDropField extends FormField
 	}
 
 	/** The tag menu, comment box and Send button follow the zone's own help text. */
+	#[\Override]
 	public function createFormField(string $content): string
 	{
 		return HTMLUtils::element('div', $this->createFieldLabel() . $content . $this->createHelpText() . $this->batchFields(), $this->buildFieldAttributes());

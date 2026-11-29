@@ -24,6 +24,7 @@ class ObjectForm extends TotalForm
 	/** @var array<string,mixed> Duplicate data for prefilling form (raw values, not PropertyData) */
 	private array $duplicateData = [];
 
+	#[\Override]
 	protected function init(): void
 	{
 		// Public-registration mode forces add-only before parent::init() runs,
@@ -78,6 +79,7 @@ class ObjectForm extends TotalForm
 		}
 	}
 
+	#[\Override]
 	public function build(string $content = '', string $contentAfter = ''): string
 	{
 		// `{{ cms.form.builder('contact') }}` on its own is a whole form. A
@@ -229,6 +231,7 @@ class ObjectForm extends TotalForm
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	protected function buildFieldOptions(string $name, array $options = []): array
 	{
 		// Set the name of the field

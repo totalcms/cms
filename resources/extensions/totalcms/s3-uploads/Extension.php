@@ -104,6 +104,7 @@ require_once __DIR__ . '/Action/TestConnectionAction.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$settings = S3Settings::fromArray($context->settings());
@@ -313,6 +314,7 @@ class Extension implements ExtensionInterface
 		});
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

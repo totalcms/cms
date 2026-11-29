@@ -11,6 +11,7 @@ use TotalCMS\CLI\Formatter\TableHelper;
 
 class SchemaGetCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -20,6 +21,7 @@ class SchemaGetCommand extends BaseCommand
 			->addArgument('id', InputArgument::REQUIRED, 'Schema ID');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id      = (string)$input->getArgument('id');
@@ -37,6 +39,7 @@ class SchemaGetCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$output->writeln('');

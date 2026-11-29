@@ -40,6 +40,7 @@ final readonly class ImpersonationBannerMiddleware implements MiddlewareInterfac
 	) {
 	}
 
+	#[\Override]
 	public function process(
 		ServerRequestInterface $request,
 		RequestHandlerInterface $handler,

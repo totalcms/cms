@@ -49,6 +49,7 @@ final readonly class LeagueScopeRepository implements ScopeRepositoryInterface
 	) {
 	}
 
+	#[\Override]
 	public function getScopeEntityByIdentifier(string $identifier): ScopeEntityInterface
 	{
 		// Tolerant on purpose — see class docblock. Unknown identifiers are
@@ -61,6 +62,7 @@ final readonly class LeagueScopeRepository implements ScopeRepositoryInterface
 	 *
 	 * @return ScopeEntityInterface[]
 	 */
+	#[\Override]
 	public function finalizeScopes(
 		array $scopes,
 		string $grantType,

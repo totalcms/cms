@@ -31,6 +31,7 @@ readonly class PublicRateLimitMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$result = $this->limiter->attempt($this->name, $request, $this->max, $this->windowSeconds);

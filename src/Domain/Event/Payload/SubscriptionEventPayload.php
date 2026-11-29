@@ -54,6 +54,7 @@ final readonly class SubscriptionEventPayload extends EventPayload
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function toArray(): array
 	{
 		return $this->data;

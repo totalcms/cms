@@ -35,6 +35,7 @@ class Link implements VisitorInterface
 		return $this->hrefLang;
 	}
 
+	#[\Override]
 	public function accept(DriverInterface $driver): void
 	{
 		$driver->visitLinkExtension($this);

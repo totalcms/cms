@@ -22,6 +22,7 @@ use TotalCMS\Domain\Media\Service\VipsSupport;
  */
 final class OutputEncoder extends Encoder
 {
+	#[\Override]
 	public function run(ImageInterface $image): EncodedImageInterface
 	{
 		if ($this->getFormat($image) !== 'jxl' || $image->driver()->supports(Format::JXL) || !VipsSupport::canWrite('jxl')) {

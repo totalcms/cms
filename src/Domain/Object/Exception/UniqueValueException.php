@@ -21,12 +21,14 @@ final class UniqueValueException extends \DomainException implements Translatabl
 		parent::__construct("{$label} must be unique. The value '{$value}' already exists in this collection.");
 	}
 
+	#[\Override]
 	public function translationKey(): string
 	{
 		return 'object.not_unique';
 	}
 
 	/** @return array<string,string> */
+	#[\Override]
 	public function translationParameters(): array
 	{
 		return ['label' => $this->label, 'value' => $this->value];

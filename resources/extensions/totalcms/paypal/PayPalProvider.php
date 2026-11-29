@@ -73,16 +73,19 @@ final readonly class PayPalProvider implements PaymentProvider
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return 'PayPal';
 	}
 
+	#[\Override]
 	public function capabilities(): ProviderCapabilities
 	{
 		return new ProviderCapabilities();
@@ -93,16 +96,19 @@ final readonly class PayPalProvider implements PaymentProvider
 	 * filled in. Without the webhook id no event could be believed, and an
 	 * order would be paid for and never marked paid.
 	 */
+	#[\Override]
 	public function isConfigured(): bool
 	{
 		return $this->clientId !== '' && $this->secret !== '' && $this->webhookId !== '';
 	}
 
+	#[\Override]
 	public function supportsCurrency(string $currency): bool
 	{
 		return in_array(strtoupper($currency), self::CURRENCIES, true);
 	}
 
+	#[\Override]
 	public function createCheckout(CheckoutRequest $request): CheckoutSession
 	{
 		if ($request->mode !== 'payment') {
@@ -174,6 +180,7 @@ final readonly class PayPalProvider implements PaymentProvider
 	 * while the order is waiting to be paid. The order is not changed here:
 	 * PayPal's webhook says how the capture went.
 	 */
+	#[\Override]
 	public function completeReturn(OrderView $order, ServerRequestInterface $request): void
 	{
 		$token = $request->getQueryParams()['token'] ?? '';
@@ -184,11 +191,13 @@ final readonly class PayPalProvider implements PaymentProvider
 		$this->capture($order->providerSessionRef, $order->id);
 	}
 
+	#[\Override]
 	public function webhookVerifier(): WebhookVerifier
 	{
 		return new PayPalWebhookVerifier($this->client, $this->webhookId);
 	}
 
+	#[\Override]
 	public function parseWebhook(ServerRequestInterface $request): ?ProviderEvent
 	{
 		$event    = json_decode(RawBody::of($request), true);
@@ -214,6 +223,7 @@ final readonly class PayPalProvider implements PaymentProvider
 		};
 	}
 
+	#[\Override]
 	public function fetchPayment(string $providerSessionRef): ?PaymentEvent
 	{
 		if ($providerSessionRef === '') {
@@ -246,6 +256,7 @@ final readonly class PayPalProvider implements PaymentProvider
 		return $this->text($order, 'status') === 'COMPLETED' ? $this->paidOrder($order) : null;
 	}
 
+	#[\Override]
 	public function refund(RefundRequest $request): RefundResult
 	{
 		try {

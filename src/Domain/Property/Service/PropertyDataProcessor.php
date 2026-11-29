@@ -31,6 +31,7 @@ class PropertyDataProcessor implements PropertyDataProcessorInterface
 	/**
 	 * Process property data before save operations.
 	 */
+	#[\Override]
 	public function processBeforeSave(PropertyData $property): PropertyData
 	{
 		// Handle DateData specific processing

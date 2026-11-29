@@ -10,6 +10,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
 /** Wire page-middleware registrations from extensions into the registry. */
 final readonly class PageMiddlewareStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		if (!$this->container->has(PageMiddlewareRegistry::class)) {

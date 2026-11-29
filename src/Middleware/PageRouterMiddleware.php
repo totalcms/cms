@@ -73,6 +73,7 @@ readonly class PageRouterMiddleware implements MiddlewareInterface
 		$this->logger = $loggerFactory->channelLogger(LogChannel::App);
 	}
 
+	#[\Override]
 	public function process(
 		ServerRequestInterface $request,
 		RequestHandlerInterface $handler,

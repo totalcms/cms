@@ -42,6 +42,7 @@ readonly class ImportJumpStartForm implements \Stringable
 		return $this->simpleform->build($file);
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

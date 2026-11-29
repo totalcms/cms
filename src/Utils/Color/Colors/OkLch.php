@@ -27,6 +27,7 @@ class OkLch extends Color implements ColorInterface
 	/**
 	 * @return array<int, string>
 	 */
+	#[\Override]
 	public static function aliases(): array
 	{
 		return [
@@ -40,6 +41,7 @@ class OkLch extends Color implements ColorInterface
 
 	/* #region Public Methods */
 
+	#[\Override]
 	public function change(
 		\Stringable|string|int|float|null $lightness = null,
 		\Stringable|string|int|float|null $chroma    = null,
@@ -66,6 +68,7 @@ class OkLch extends Color implements ColorInterface
 		return $result;
 	}
 
+	#[\Override]
 	public function stringify(
 		?bool $legacy    = null,
 		?bool $alpha     = null,

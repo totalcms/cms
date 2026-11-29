@@ -95,6 +95,7 @@ class DeckData extends PropertyData implements \Stringable
 	}
 
 	/** @return array<int|string,array<string,mixed>> */
+	#[\Override]
 	public function transform(): array
 	{
 		// Return empty array for empty deck (serializes as [] in JSON)
@@ -165,6 +166,7 @@ class DeckData extends PropertyData implements \Stringable
 		return count($this->deck);
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		$data = $this->transform();

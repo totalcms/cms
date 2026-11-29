@@ -90,6 +90,7 @@ readonly class ExportDeckForm implements \Stringable
 		return $form . $script;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

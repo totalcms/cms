@@ -13,6 +13,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
 
 class ExtensionDisableCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -22,6 +23,7 @@ class ExtensionDisableCommand extends BaseCommand
 			->addArgument('id', InputArgument::REQUIRED, 'Extension ID (e.g. vendor/extension-name)');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id      = (string)$input->getArgument('id');

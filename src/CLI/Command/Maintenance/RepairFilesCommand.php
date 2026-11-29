@@ -22,6 +22,7 @@ use TotalCMS\Domain\Repair\Service\CollectionFileRepairService;
  */
 class RepairFilesCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -34,6 +35,7 @@ class RepairFilesCommand extends BaseCommand
 			->addOption('property', 'p', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Limit to property name(s)');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collection = (string)$input->getArgument('collection');

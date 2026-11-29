@@ -10,6 +10,7 @@ use TotalCMS\CLI\Formatter\TableHelper;
 
 class CacheClearCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -18,6 +19,7 @@ class CacheClearCommand extends BaseCommand
 			->setDescription('Clear all caches');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$results = $this->totalcms->clearCache();
@@ -28,6 +30,7 @@ class CacheClearCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$output->writeln('');

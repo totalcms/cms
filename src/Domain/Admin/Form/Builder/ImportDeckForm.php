@@ -115,6 +115,7 @@ readonly class ImportDeckForm implements \Stringable
 		return $this->simpleform->build($content);
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

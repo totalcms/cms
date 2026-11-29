@@ -23,6 +23,7 @@ final readonly class LeagueClientRepository implements ClientRepositoryInterface
 	) {
 	}
 
+	#[\Override]
 	public function getClientEntity(string $clientIdentifier): ?ClientEntityInterface
 	{
 		$client = $this->clients->find($clientIdentifier);
@@ -33,6 +34,7 @@ final readonly class LeagueClientRepository implements ClientRepositoryInterface
 		return new LeagueClientEntity($client);
 	}
 
+	#[\Override]
 	public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
 	{
 		$client = $this->clients->find($clientIdentifier);

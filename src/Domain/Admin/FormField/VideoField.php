@@ -32,6 +32,7 @@ class VideoField extends FormField
 	protected string $defaultFieldType = 'video';
 	protected string $defaultInputType = 'video';
 
+	#[\Override]
 	public function init(): void
 	{
 		$this->uuid      = uniqid();
@@ -46,6 +47,7 @@ class VideoField extends FormField
 		}
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$video = is_array($this->value) ? $this->value : [];
@@ -210,6 +212,7 @@ class VideoField extends FormField
 	 * `.form-field.video-field` wrapper (from `buildFieldAttributes()`) already
 	 * provides the container class this field's CSS and JS key off of.
 	 */
+	#[\Override]
 	public function createFormGroup(string $content): string
 	{
 		return $content;
@@ -221,6 +224,7 @@ class VideoField extends FormField
 	 * direct child of `.video-field`. The URL row already renders its own icon
 	 * inside its `.form-group` (see buildFormField()), so build without it.
 	 */
+	#[\Override]
 	public function build(): string
 	{
 		return $this->createFormField($this->createFormGroup($this->buildFormField()));

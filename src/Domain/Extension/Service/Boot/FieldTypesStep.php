@@ -10,6 +10,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
 /** Register extension field types in the form builder and schema property editor. */
 final readonly class FieldTypesStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		$extFieldTypes = $manager->getAllFieldTypes();

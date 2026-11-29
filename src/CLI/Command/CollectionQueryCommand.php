@@ -12,6 +12,7 @@ use TotalCMS\CLI\Formatter\TableHelper;
 
 class CollectionQueryCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -28,6 +29,7 @@ class CollectionQueryCommand extends BaseCommand
 			->addOption('offset', 'o', InputOption::VALUE_REQUIRED, 'Number of results to skip', '0');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('id');
@@ -79,6 +81,7 @@ class CollectionQueryCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$results = $data['results'] ?? [];

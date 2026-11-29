@@ -18,6 +18,7 @@ use TotalCMS\Domain\Collection\Service\CollectionFormatConverter;
  */
 class CollectionConvertCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -29,6 +30,7 @@ class CollectionConvertCommand extends BaseCommand
 			->addOption('dry-run', null, InputOption::VALUE_NONE, 'Report what would change without writing anything');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collection = (string)$input->getArgument('collection');

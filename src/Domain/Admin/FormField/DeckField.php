@@ -21,6 +21,7 @@ class DeckField extends FormField
 	protected string $deckItemLabel = '';
 	protected string $modalSize     = 'small';
 
+	#[\Override]
 	public function init(): void
 	{
 		$this->uuid      = uniqid();
@@ -50,6 +51,7 @@ class DeckField extends FormField
 		}
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$content = $this->proxyInput([
@@ -78,6 +80,7 @@ class DeckField extends FormField
 	}
 
 	/** @return array<string,string|null> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = parent::formFieldAttributes();

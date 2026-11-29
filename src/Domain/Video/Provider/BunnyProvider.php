@@ -8,16 +8,19 @@ use TotalCMS\Domain\Video\Data\VideoInfo;
 
 final class BunnyProvider extends AbstractVideoProvider
 {
+	#[\Override]
 	public function id(): string
 	{
 		return 'bunny';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		return $this->ids($url) !== null;
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		[$library, $id] = $this->ids($url) ?? ['', ''];

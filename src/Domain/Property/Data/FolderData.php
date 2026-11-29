@@ -45,6 +45,7 @@ class FolderData extends PropertyData
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function transform(): array
 	{
 		return [

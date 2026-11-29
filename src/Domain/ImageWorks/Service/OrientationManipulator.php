@@ -20,6 +20,7 @@ use League\Glide\Manipulators\Orientation;
  */
 final class OrientationManipulator extends Orientation
 {
+	#[\Override]
 	public function run(ImageInterface $image): ImageInterface
 	{
 		$orientation = $this->getOrientation();

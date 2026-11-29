@@ -15,6 +15,7 @@ use Intervention\Image\Interfaces\ImageInterface;
  */
 final class GdRecipeRenderer implements RecipeRenderer
 {
+	#[\Override]
 	public function apply(ImageInterface $image, array $steps, FilterContext $context): ImageInterface
 	{
 		if (!$image->core()->native() instanceof \GdImage) {

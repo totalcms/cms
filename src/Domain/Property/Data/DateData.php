@@ -34,6 +34,7 @@ class DateData extends PropertyData implements \Stringable
 		$this->date = $date === '' ? '' : self::cleanDate($date);
 	}
 
+	#[\Override]
 	public static function defaultValue(mixed $value, mixed $default): mixed
 	{
 		// If value is empty, use the default (e.g., "now")
@@ -87,11 +88,13 @@ class DateData extends PropertyData implements \Stringable
 		}
 	}
 
+	#[\Override]
 	public function transform(): string
 	{
 		return (string)$this;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->date;

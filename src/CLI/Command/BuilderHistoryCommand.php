@@ -16,6 +16,7 @@ use TotalCMS\Domain\Template\Service\TemplateSnapshotService;
 
 class BuilderHistoryCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -27,6 +28,7 @@ class BuilderHistoryCommand extends BaseCommand
 			->addOption('show', null, InputOption::VALUE_REQUIRED, 'Print the contents of the snapshot at this UNIX timestamp');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$path          = (string)$input->getArgument('path');

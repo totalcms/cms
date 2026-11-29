@@ -17,6 +17,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class BackupRestoreCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -30,6 +31,7 @@ class BackupRestoreCommand extends BaseCommand
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Skip confirmation');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('collection');

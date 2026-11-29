@@ -26,6 +26,7 @@ use TotalCMS\Domain\Collection\Data\CollectionData;
  */
 class CollectionDeleteCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -36,6 +37,7 @@ class CollectionDeleteCommand extends BaseCommand
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Skip confirmation, and delete even when something still refers to the collection');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id         = (string)$input->getArgument('id');

@@ -51,6 +51,7 @@ readonly class SystemCollectionGuardMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// Auth disabled globally = no security model; pass through (consistent

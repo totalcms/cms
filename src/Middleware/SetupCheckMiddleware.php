@@ -43,6 +43,7 @@ readonly class SetupCheckMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(
 		ServerRequestInterface $request,
 		RequestHandlerInterface $handler,

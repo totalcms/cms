@@ -63,6 +63,7 @@ class GeoRedirectMiddleware implements PageMiddlewareInterface
 		'X-Vercel-IP-Country',
 	];
 
+	#[\Override]
 	public function handle(ServerRequestInterface $request, PageData $page): ?ResponseInterface
 	{
 		$rules = $this->normalizeRules($page->data['geoRedirects'] ?? null);

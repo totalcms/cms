@@ -17,6 +17,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
  */
 final readonly class PriceResolversStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		if (!$this->container->has(PriceResolverRegistry::class)) {

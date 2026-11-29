@@ -27,6 +27,7 @@ class XyzD65 extends Color implements ColorInterface
 	/**
 	 * @return array<int, string>
 	 */
+	#[\Override]
 	public static function aliases(): array
 	{
 		return [
@@ -41,6 +42,7 @@ class XyzD65 extends Color implements ColorInterface
 
 	/* #region Public Methods */
 
+	#[\Override]
 	public function change(
 		\Stringable|string|int|float|null $x        = null,
 		\Stringable|string|int|float|null $y        = null,
@@ -67,6 +69,7 @@ class XyzD65 extends Color implements ColorInterface
 		return $result;
 	}
 
+	#[\Override]
 	public function stringify(
 		?bool $legacy    = null,
 		?bool $alpha     = null,

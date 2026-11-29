@@ -29,6 +29,7 @@ readonly class SetupWizardOpenMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		if ($this->setupState->isSetupComplete()) {

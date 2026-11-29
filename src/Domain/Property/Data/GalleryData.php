@@ -19,6 +19,7 @@ class GalleryData extends PropertyData implements \Stringable
 	}
 
 	/** @return array<array<string,mixed>> */
+	#[\Override]
 	public function transform(): array
 	{
 		return array_map(
@@ -27,6 +28,7 @@ class GalleryData extends PropertyData implements \Stringable
 		);
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		$json = json_encode($this->transform());

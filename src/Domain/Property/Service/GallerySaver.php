@@ -16,6 +16,7 @@ class GallerySaver extends FileSaver
 
 	public string $type = 'gallery';
 
+	#[\Override]
 	public function rebuildFromStorage(string $collection, string $id, string $property, ?string $subpath = null): ?PropertyData
 	{
 		$files = $this->storage->listPropertyFiles($collection, $id, $property, $subpath);
@@ -34,6 +35,7 @@ class GallerySaver extends FileSaver
 		return new GalleryData($images);
 	}
 
+	#[\Override]
 	public function save(
 		string $collection,
 		string $objectID,

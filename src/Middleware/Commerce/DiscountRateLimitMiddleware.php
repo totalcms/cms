@@ -27,6 +27,7 @@ final readonly class DiscountRateLimitMiddleware implements MiddlewareInterface
 	{
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		return $this->limiter->middleware(self::NAME, self::MAX, self::WINDOW_SECONDS)->process($request, $handler);

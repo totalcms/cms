@@ -14,6 +14,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
  */
 final readonly class AutomationsStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		if (!$this->container->has(AutomationRegistry::class)) {

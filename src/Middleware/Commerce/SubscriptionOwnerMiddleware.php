@@ -29,6 +29,7 @@ final readonly class SubscriptionOwnerMiddleware implements MiddlewareInterface
 	{
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$id    = RouteContext::fromRequest($request)->getRoute()?->getArgument('id') ?? '';

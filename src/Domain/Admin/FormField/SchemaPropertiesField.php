@@ -20,6 +20,7 @@ class SchemaPropertiesField extends PropertiesField
 		'placeholder' => 'Enter a unique identifier',
 	];
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -27,6 +28,7 @@ class SchemaPropertiesField extends PropertiesField
 		$this->properties['id'] ??= $this->createPropertyField('id', self::DEFAULT_ID_OPTIONS);
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$content = parent::buildFormField();
@@ -45,6 +47,7 @@ class SchemaPropertiesField extends PropertiesField
 	}
 
 	/** @param array<string,mixed> $options */
+	#[\Override]
 	protected function createPropertyField(string $property, array $options): SchemaField
 	{
 		if (isset($options['$ref'])) {

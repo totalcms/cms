@@ -44,6 +44,7 @@ readonly class OAuthRestScopeMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$scopes = $request->getAttribute('oauth_scopes');

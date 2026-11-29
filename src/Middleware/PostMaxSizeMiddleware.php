@@ -35,6 +35,7 @@ readonly class PostMaxSizeMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$postMax = FileUtils::iniSizeToBytes((string)ini_get('post_max_size'));

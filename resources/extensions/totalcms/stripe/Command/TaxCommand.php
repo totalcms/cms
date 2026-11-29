@@ -39,6 +39,7 @@ final class TaxCommand extends Command
 		parent::__construct();
 	}
 
+	#[\Override]
 	protected function configure(): void
 	{
 		$this
@@ -53,6 +54,7 @@ final class TaxCommand extends Command
 			);
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$mode = $this->provider->keyMode();

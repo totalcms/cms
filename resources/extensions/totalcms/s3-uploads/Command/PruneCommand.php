@@ -27,6 +27,7 @@ final class PruneCommand extends Command
 		parent::__construct();
 	}
 
+	#[\Override]
 	protected function configure(): void
 	{
 		$this
@@ -39,6 +40,7 @@ final class PruneCommand extends Command
 			->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$olderThan = self::seconds((string)$input->getOption('older-than'));

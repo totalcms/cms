@@ -12,6 +12,7 @@ use TotalCMS\Support\Version;
 
 class UpdateApplyCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -22,6 +23,7 @@ class UpdateApplyCommand extends BaseCommand
 			->addOption('no-backup', null, InputOption::VALUE_NONE, 'Do not keep a copy of the previous version');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$isJson = $this->isJson($input);

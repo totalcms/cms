@@ -62,11 +62,13 @@ final readonly class FilterRecipe implements ImageFilter
 		return new self($label, $group, $steps);
 	}
 
+	#[\Override]
 	public function apply(ImageInterface $image, FilterContext $context): ImageInterface
 	{
 		return RecipeRenderers::for($image)->apply($image, $this->steps, $context);
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return $this->label;
@@ -101,6 +103,7 @@ final readonly class FilterRecipe implements ImageFilter
 	 * First 8 hex characters of a hash of the steps. Part of the cache key,
 	 * so editing a recipe retires files rendered by the old one.
 	 */
+	#[\Override]
 	public function version(): string
 	{
 		$data = array_map(static fn (FilterStep $s): array => ['op' => $s->op, 'args' => $s->args], $this->steps);

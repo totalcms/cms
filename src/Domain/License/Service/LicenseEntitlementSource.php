@@ -20,6 +20,7 @@ final readonly class LicenseEntitlementSource implements EntitlementSource
 	{
 	}
 
+	#[\Override]
 	public function has(string $productId): bool
 	{
 		return $this->find($productId) instanceof Entitlement;

@@ -22,6 +22,7 @@ require_once __DIR__ . '/GeoRedirectMiddleware.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		// The middleware has no service deps — it's a pure stateless
@@ -35,6 +36,7 @@ class Extension implements ExtensionInterface
 		$context->addPageMiddleware('geo-redirect', GeoRedirectMiddleware::class);
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 		// Nothing to do at boot — the middleware registration in register()

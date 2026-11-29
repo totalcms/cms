@@ -34,6 +34,7 @@ class TemplateForm extends TotalForm
 		parent::__construct($services, $options->with(data: []));
 	}
 
+	#[\Override]
 	protected function init(): void
 	{
 		parent::init();
@@ -70,6 +71,7 @@ class TemplateForm extends TotalForm
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	protected function buildFieldOptions(string $name, array $options = []): array
 	{
 		// Get the schema settings for a property

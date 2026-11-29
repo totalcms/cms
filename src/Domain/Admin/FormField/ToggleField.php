@@ -11,6 +11,7 @@ class ToggleField extends CheckboxField
 	protected string $defaultInputType = 'checkbox';
 	protected string $defaultFieldType = 'toggle';
 
+	#[\Override]
 	public function build(): string
 	{
 		$input = $this->buildFormField();

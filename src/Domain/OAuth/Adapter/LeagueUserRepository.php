@@ -18,6 +18,7 @@ use League\OAuth2\Server\Repositories\UserRepositoryInterface;
  */
 final class LeagueUserRepository implements UserRepositoryInterface
 {
+	#[\Override]
 	public function getUserEntityByUserCredentials(
 		string $username,
 		string $password,

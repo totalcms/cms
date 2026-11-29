@@ -10,16 +10,19 @@ final class LividProvider extends AbstractVideoProvider
 {
 	private const string ID = '[A-Za-z0-9_-]+';
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'livid';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		return $this->videoId($url) !== null;
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		$id = (string)$this->videoId($url);

@@ -33,21 +33,25 @@ class RegistrationGroupCheck implements SecurityCheck
 	) {
 	}
 
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return false;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return 'Public registration';
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		$findings = [];

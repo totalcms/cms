@@ -32,6 +32,7 @@ class PasswordData extends PropertyData implements \Stringable
 		return !is_null($info['algo']);
 	}
 
+	#[\Override]
 	public function transform(): string
 	{
 		// The stored hash. API responses and the index leave password
@@ -39,6 +40,7 @@ class PasswordData extends PropertyData implements \Stringable
 		return (string)$this;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->hash;

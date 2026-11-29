@@ -32,6 +32,7 @@ use TotalCMS\Domain\Schema\Data\SchemaData;
  */
 class CollectionCreateCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -44,6 +45,7 @@ class CollectionCreateCommand extends BaseCommand
 			->addOption('singleton', null, InputOption::VALUE_NONE, 'Create as a single-object collection (ignored for a reserved ID, which uses its shipped setting)');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id = trim((string)$input->getArgument('id'));
@@ -78,6 +80,7 @@ class CollectionCreateCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$name      = (string)($data['name'] ?? '');

@@ -16,6 +16,7 @@ use TotalCMS\Domain\Search\Service\SearchProviderRegistry;
  */
 final readonly class SearchProvidersStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		if (!$this->container->has(SearchProviderRegistry::class)) {

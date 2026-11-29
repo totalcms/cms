@@ -13,6 +13,7 @@ use TotalCMS\CLI\Formatter\FileHelper;
 
 class DeckImportCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -27,6 +28,7 @@ class DeckImportCommand extends BaseCommand
 			->addOption('update', null, InputOption::VALUE_NONE, 'Update existing deck items instead of skipping');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('collection');

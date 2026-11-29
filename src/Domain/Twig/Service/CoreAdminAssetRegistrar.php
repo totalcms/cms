@@ -45,6 +45,7 @@ final class CoreAdminAssetRegistrar extends CoreAssetRegistrar
 	/**
 	 * @param list<FrontendAsset> $records
 	 */
+	#[\Override]
 	protected function addAssets(TotalCMSTwigAdapter $adapter, array $records): void
 	{
 		$adapter->addAdminAssets($records);

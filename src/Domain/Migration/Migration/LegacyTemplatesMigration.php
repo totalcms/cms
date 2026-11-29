@@ -19,16 +19,19 @@ readonly class LegacyTemplatesMigration implements MigrationInterface
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'templates-to-builder';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Move legacy tcms-data/templates/ into tcms-data/builder/';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		return $this->templateMigration->migrateFromLegacyTemplates();

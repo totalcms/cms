@@ -10,6 +10,7 @@ use TotalCMS\Domain\Extension\Service\FormActionRegistry;
 /** Wire form-action registrations from extensions into the registry. */
 final readonly class FormActionsStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		if (!$this->container->has(FormActionRegistry::class)) {

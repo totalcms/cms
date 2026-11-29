@@ -33,6 +33,7 @@ require_once __DIR__ . '/Service/AlgoliaSearchProvider.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		// Pro-edition gate: silently skip if not enabled. The Extensions
@@ -60,6 +61,7 @@ class Extension implements ExtensionInterface
 		));
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 		// Nothing to do at boot — registration in register() is enough.

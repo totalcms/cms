@@ -18,16 +18,19 @@ final readonly class FileDownloadSource implements DownloadSource
 	{
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'file';
 	}
 
+	#[\Override]
 	public function fieldType(): string
 	{
 		return 'file';
 	}
 
+	#[\Override]
 	public function find(string $collection, array $product): ?Deliverable
 	{
 		$file = $this->file($collection, $product);
@@ -35,6 +38,7 @@ final readonly class FileDownloadSource implements DownloadSource
 		return $file instanceof FileData ? new Deliverable($file->download !== '' ? $file->download : $file->name, $file->size, DownloadSources::PROPERTY) : null;
 	}
 
+	#[\Override]
 	public function deliver(string $collection, array $product): ?Delivery
 	{
 		$file = $this->file($collection, $product);

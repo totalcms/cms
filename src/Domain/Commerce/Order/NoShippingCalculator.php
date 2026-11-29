@@ -14,6 +14,7 @@ final readonly class NoShippingCalculator implements ShippingCalculator
 {
 	public const string RATE = 'none';
 
+	#[\Override]
 	public function rates(array $lines, Money $subtotal, ?Address $address): array
 	{
 		return [new ShippingRate(self::RATE, 'Shipping', Money::zero($subtotal->currency()))];

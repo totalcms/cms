@@ -148,6 +148,7 @@ class Image implements VisitorInterface
 		return $this;
 	}
 
+	#[\Override]
 	public function accept(DriverInterface $driver): void
 	{
 		$driver->visitImageExtension($this);

@@ -42,16 +42,19 @@ readonly class ClearPublicReadOnSensitiveCollectionsMigration implements Migrati
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'clear-public-read-on-sensitive-collections';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Remove public Read from auth, playground, mailer, automations, Site Builder page, and data view collections.';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		$cleared = 0;

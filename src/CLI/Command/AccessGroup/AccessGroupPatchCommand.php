@@ -12,6 +12,7 @@ use TotalCMS\Domain\AccessGroup\Service\AccessGroupEditor;
  */
 class AccessGroupPatchCommand extends AccessGroupWriteCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -31,6 +32,7 @@ A list (operations, allowed) is replaced by the list sent. See
 HELP);
 	}
 
+	#[\Override]
 	protected function write(AccessGroupEditor $editor, string $id, array $data): AccessGroupData
 	{
 		if ($data === []) {
@@ -40,6 +42,7 @@ HELP);
 		return $editor->patch($id, $data);
 	}
 
+	#[\Override]
 	protected function verb(): string
 	{
 		return 'Updated';

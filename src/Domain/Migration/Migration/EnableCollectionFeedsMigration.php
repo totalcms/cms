@@ -39,16 +39,19 @@ readonly class EnableCollectionFeedsMigration implements MigrationInterface
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'enable-collection-feeds';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Enable the RSS feed on blog and feed collections.';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		$changed = 0;

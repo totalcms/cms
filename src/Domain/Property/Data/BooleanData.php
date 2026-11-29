@@ -35,16 +35,19 @@ class BooleanData extends PropertyData implements \Stringable
 		return in_array(strtolower($value), ['true', '1', 'yes'], true);
 	}
 
+	#[\Override]
 	public function transform(): bool
 	{
 		return $this->status;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->status ? 'true' : 'false';
 	}
 
+	#[\Override]
 	public static function defaultValue(mixed $value, mixed $default): mixed
 	{
 		if (isset($default) && $value === null) {

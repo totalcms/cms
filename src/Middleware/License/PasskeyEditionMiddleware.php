@@ -12,6 +12,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
  */
 readonly class PasskeyEditionMiddleware extends BaseEditionMiddleware
 {
+	#[\Override]
 	protected function getFeature(): EditionFeature
 	{
 		return EditionFeature::PASSKEYS;

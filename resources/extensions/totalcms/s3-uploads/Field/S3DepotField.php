@@ -16,6 +16,7 @@ class S3DepotField extends S3Field
 {
 	protected string $defaultFieldType = 's3depot';
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$pointers = S3Fields::pointers($this->value, S3Fields::DEPOT);

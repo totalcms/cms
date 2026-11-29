@@ -30,6 +30,7 @@ class JobsProcessCommand extends BaseCommand
 	 */
 	private const int FAILED_JOB_RETENTION_DAYS = 15;
 
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -44,6 +45,7 @@ class JobsProcessCommand extends BaseCommand
 	 * @SuppressWarnings("PHPMD.Superglobals")
 	 * @SuppressWarnings("PHPMD.ExitExpression")
 	 */
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		// Memory limit

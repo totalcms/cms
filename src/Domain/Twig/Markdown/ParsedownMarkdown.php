@@ -28,6 +28,7 @@ readonly class ParsedownMarkdown implements MarkdownInterface
 		$this->parsedown->setBreaksEnabled(true);
 	}
 
+	#[\Override]
 	public function convert(string $body): string
 	{
 		return $this->parsedown->text($body);

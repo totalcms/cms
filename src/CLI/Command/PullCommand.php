@@ -13,6 +13,7 @@ class PullCommand extends BaseCommand
 {
 	use SyncFilterOptions;
 
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -22,6 +23,7 @@ class PullCommand extends BaseCommand
 		$this->addSyncFilterOptions('pull');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$sync = new SyncConfig($this->totalcms->config->sync);

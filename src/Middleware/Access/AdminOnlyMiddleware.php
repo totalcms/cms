@@ -20,6 +20,7 @@ readonly class AdminOnlyMiddleware extends BaseAccessMiddleware
 {
 	protected const RESOURCE_NAME = 'admin resource';
 
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		// Trusted actors (super admins) pass in BaseAccessMiddleware; reaching
@@ -30,6 +31,7 @@ readonly class AdminOnlyMiddleware extends BaseAccessMiddleware
 	/**
 	 * Get error message based on environment.
 	 */
+	#[\Override]
 	protected function getErrorMessage(): string
 	{
 		$isDev = $this->config->env === 'dev';

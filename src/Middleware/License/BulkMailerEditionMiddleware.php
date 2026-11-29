@@ -12,6 +12,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
  */
 readonly class BulkMailerEditionMiddleware extends BaseEditionMiddleware
 {
+	#[\Override]
 	protected function getFeature(): EditionFeature
 	{
 		return EditionFeature::BULK_MAILER;

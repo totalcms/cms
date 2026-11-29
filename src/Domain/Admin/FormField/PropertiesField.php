@@ -17,6 +17,7 @@ class PropertiesField extends FormField
 	/** @var array<string,mixed> */
 	protected array $properties = [];
 
+	#[\Override]
 	public function init(): void
 	{
 		$this->uuid       = uniqid();
@@ -36,6 +37,7 @@ class PropertiesField extends FormField
 		}
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$content = '';

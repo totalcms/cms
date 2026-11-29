@@ -83,11 +83,13 @@ class ArrayData extends PropertyData implements \Stringable
 	}
 
 	/** @return array<mixed> */
+	#[\Override]
 	public function transform(): array
 	{
 		return $this->data;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		// Comma-join only when every entry is scalar — preserves the original

@@ -33,16 +33,19 @@ readonly class FoldReverseSortIntoSortByMigration implements MigrationInterface
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'fold-reverse-sort-into-sort-by';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Replace the Reverse Sort setting with a reversed Sort By (a leading "-").';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		$folded = 0;

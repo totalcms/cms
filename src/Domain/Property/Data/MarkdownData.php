@@ -21,6 +21,7 @@ class MarkdownData extends StringData
 	/** Field names whose value is Markdown source. */
 	public const FIELDS = ['markdown', 'styledmarkdown'];
 
+	#[\Override]
 	protected function normalize(): void
 	{
 		// Off unless the field asks for it: "settings": {"htmlclean": true}.

@@ -43,6 +43,7 @@ abstract readonly class BaseEditionMiddleware implements MiddlewareInterface
 		return null;
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$feature = $this->getFeature();

@@ -27,6 +27,7 @@ readonly class ApiKeyAuthMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// Check if API key header is present

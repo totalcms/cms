@@ -42,6 +42,7 @@ readonly class LicenseValidationMiddleware implements MiddlewareInterface
 	/**
 	 * Process the middleware.
 	 */
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// The setup wizard must never be gated by license validation. Until

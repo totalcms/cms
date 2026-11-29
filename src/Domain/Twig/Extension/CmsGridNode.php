@@ -42,6 +42,7 @@ class CmsGridNode extends Node
 		parent::__construct($nodes, [], $lineno);
 	}
 
+	#[\Override]
 	public function compile(Compiler $compiler): void
 	{
 		$compiler->addDebugInfo($this);

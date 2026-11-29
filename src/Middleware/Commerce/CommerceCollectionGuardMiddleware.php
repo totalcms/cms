@@ -62,6 +62,7 @@ final readonly class CommerceCollectionGuardMiddleware implements MiddlewareInte
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$route = RouteContext::fromRequest($request)->getRoute();

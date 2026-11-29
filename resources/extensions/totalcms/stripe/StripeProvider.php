@@ -88,11 +88,13 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 		$this->subscriptions = new StripeSubscriptions($client, $logger);
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return 'Stripe';
@@ -103,12 +105,14 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 	 * publishable key. Without one this says so, and a store set to take
 	 * payment on its own page sends the buyer to Stripe's page instead.
 	 */
+	#[\Override]
 	public function capabilities(): ProviderCapabilities
 	{
 		return new ProviderCapabilities(embedded: preg_match('/^pk_(test|live)_[A-Za-z0-9]+\z/', $this->publishableKey) === 1, subscriptions: true, billingPortal: true, tax: true, recurringCustomAmounts: true);
 	}
 
 	/** Ready when the secret key and the webhook secret are filled in. */
+	#[\Override]
 	public function isConfigured(): bool
 	{
 		return preg_match('/^(sk|rk)_(test|live)_[A-Za-z0-9]+\z/', $this->secretKey) === 1 && str_starts_with($this->webhookSecret, 'whsec_');
@@ -120,11 +124,13 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 		return preg_match('/^(?:sk|rk)_(test|live)_[A-Za-z0-9]+\z/', $this->secretKey, $found) === 1 ? $found[1] : '';
 	}
 
+	#[\Override]
 	public function supportsCurrency(string $currency): bool
 	{
 		return preg_match('/^[A-Za-z]{3}\z/', $currency) === 1;
 	}
 
+	#[\Override]
 	public function createCheckout(CheckoutRequest $request): CheckoutSession
 	{
 		if (!in_array($request->mode, ['payment', self::SUBSCRIPTION], true) || !in_array($request->uiMode, ['hosted', 'embedded'], true)) {
@@ -332,6 +338,7 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 	 * is public by design and the client secret is this one checkout's;
 	 * the secret key and the webhook secret never leave the server.
 	 */
+	#[\Override]
 	public function embed(CheckoutSession $session): EmbeddedCheckout
 	{
 		return new EmbeddedCheckout($this->moduleUrl !== null ? ($this->moduleUrl)() : '', [
@@ -342,15 +349,18 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 	}
 
 	/** Stripe needs nothing done when the buyer comes back: its webhook says how the payment went. */
+	#[\Override]
 	public function completeReturn(OrderView $order, ServerRequestInterface $request): void
 	{
 	}
 
+	#[\Override]
 	public function webhookVerifier(): WebhookVerifier
 	{
 		return new StripeWebhookVerifier($this->webhookSecret);
 	}
 
+	#[\Override]
 	public function parseWebhook(ServerRequestInterface $request): ?ProviderEvent
 	{
 		$event  = json_decode(RawBody::of($request), true);
@@ -398,21 +408,25 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 		return $status === 'paid' || ($status === 'no_payment_required' && $this->text($session, 'mode') === self::SUBSCRIPTION);
 	}
 
+	#[\Override]
 	public function cancelSubscription(string $providerSubscriptionRef, bool $atPeriodEnd): void
 	{
 		$this->subscriptions->cancel($providerSubscriptionRef, $atPeriodEnd);
 	}
 
+	#[\Override]
 	public function fetchSubscription(string $providerSubscriptionRef): ?SubscriptionEvent
 	{
 		return $this->subscriptions->fetch($providerSubscriptionRef);
 	}
 
+	#[\Override]
 	public function billingPortalUrl(string $providerCustomerRef, string $returnUrl): string
 	{
 		return $this->subscriptions->portalUrl($providerCustomerRef, $returnUrl);
 	}
 
+	#[\Override]
 	public function fetchPayment(string $providerSessionRef): ?PaymentEvent
 	{
 		if ($providerSessionRef === '') {
@@ -462,6 +476,7 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 		];
 	}
 
+	#[\Override]
 	public function refund(RefundRequest $request): RefundResult
 	{
 		$known = in_array($request->reason, self::REFUND_REASONS, true);

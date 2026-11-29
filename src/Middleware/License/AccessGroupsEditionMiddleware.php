@@ -12,6 +12,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
  */
 readonly class AccessGroupsEditionMiddleware extends BaseEditionMiddleware
 {
+	#[\Override]
 	protected function getFeature(): EditionFeature
 	{
 		return EditionFeature::ACCESS_GROUPS;

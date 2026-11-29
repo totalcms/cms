@@ -57,6 +57,7 @@ class LocalizedtextData extends PropertyData implements \Stringable
 	}
 
 	/** @return array<string,string> */
+	#[\Override]
 	public function transform(): array
 	{
 		return $this->values;
@@ -67,6 +68,7 @@ class LocalizedtextData extends PropertyData implements \Stringable
 	 * available value. The full lookup chain (region fall-up, region fall-down,
 	 * case canonicalization) lives in `LocaleTwigAdapter::text()`.
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		$default = (string)($this->settings['defaultLocale'] ?? '');

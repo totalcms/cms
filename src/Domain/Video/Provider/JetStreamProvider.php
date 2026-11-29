@@ -38,16 +38,19 @@ final class JetStreamProvider extends AbstractVideoProvider
 	/** Params that only make sense for the playlist form or that Twig owns. */
 	private const array DROPPED_PARAMS = ['output', 'protocol', 'autostart', 'repeat', 'mute'];
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'jetstream';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		return $this->params($url) !== null;
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		$params  = $this->params($url) ?? [];
@@ -74,6 +77,7 @@ final class JetStreamProvider extends AbstractVideoProvider
 	}
 
 	/** @param array<string,mixed> $options */
+	#[\Override]
 	public function embedQuery(array $options): string
 	{
 		$params = [];

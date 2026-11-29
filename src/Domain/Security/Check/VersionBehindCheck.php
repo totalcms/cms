@@ -20,21 +20,25 @@ class VersionBehindCheck implements SecurityCheck
 	}
 
 	/** The update checker caches its lookups, but a cold cache makes a live request (up to 5 s). */
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return true;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return self::TITLE;
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		try {

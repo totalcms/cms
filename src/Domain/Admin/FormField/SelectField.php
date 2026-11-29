@@ -9,6 +9,7 @@ class SelectField extends FormField
 	protected string $defaultFieldType = 'select';
 	protected string $defaultInputType = 'select';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -19,6 +20,7 @@ class SelectField extends FormField
 	}
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = [
@@ -51,12 +53,14 @@ class SelectField extends FormField
 		]);
 	}
 
+	#[\Override]
 	public function disable(): void
 	{
 		parent::disable();
 		$this->settings['clearValue'] = false;
 	}
 
+	#[\Override]
 	protected function buildOptions(string $options = ''): string
 	{
 		$options .= $this->placeholderOption();
@@ -64,6 +68,7 @@ class SelectField extends FormField
 		return parent::buildOptions($options);
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$attributes = $this->formFieldAttributes();

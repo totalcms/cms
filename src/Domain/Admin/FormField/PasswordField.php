@@ -12,6 +12,7 @@ class PasswordField extends FormField
 	protected string $defaultFieldType = 'password';
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = parent::formFieldAttributes();
@@ -40,6 +41,7 @@ class PasswordField extends FormField
 		return $this->withExtraAttributes($attributes);
 	}
 
+	#[\Override]
 	public function build(): string
 	{
 		// Main Password Input

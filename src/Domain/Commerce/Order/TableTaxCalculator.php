@@ -31,11 +31,13 @@ final readonly class TableTaxCalculator implements TaxCalculator
 	{
 	}
 
+	#[\Override]
 	public function mode(): string
 	{
 		return $this->settings->taxMode();
 	}
 
+	#[\Override]
 	public function needsRegion(string $country): bool
 	{
 		$country = strtoupper(trim($country));
@@ -52,6 +54,7 @@ final readonly class TableTaxCalculator implements TaxCalculator
 		return false;
 	}
 
+	#[\Override]
 	public function calculate(array $lines, int $shipping, ?Address $address, string $currency): array
 	{
 		$nothing = ['lines' => array_fill_keys(array_keys($lines), 0), 'shipping' => 0, 'taxLines' => []];

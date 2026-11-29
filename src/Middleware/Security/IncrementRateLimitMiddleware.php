@@ -37,6 +37,7 @@ readonly class IncrementRateLimitMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// DualAuthMiddleware stamps `authMethod` for every identified caller.

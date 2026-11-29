@@ -20,6 +20,7 @@ readonly class PlaygroundAccessMiddleware extends BaseAccessMiddleware
 	 * Check if the user has permission to access playground.
 	 * Playground doesn't have operation-based permissions, just boolean access.
 	 */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		return $actor->authority()->canPlayground();

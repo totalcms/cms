@@ -31,6 +31,7 @@ final readonly class SyncPageData implements UtilsPageData
 	) {
 	}
 
+	#[\Override]
 	public function build(ServerRequestInterface $request, string $page, string $action): array
 	{
 		// Git-managed sites deliver templates via git, not sync — the

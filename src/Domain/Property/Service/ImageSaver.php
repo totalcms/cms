@@ -13,6 +13,7 @@ class ImageSaver extends FileSaver
 
 	public string $type = 'image';
 
+	#[\Override]
 	public function rebuildFromStorage(string $collection, string $id, string $property, ?string $subpath = null): ?PropertyData
 	{
 		$files = $this->storage->listPropertyFiles($collection, $id, $property, $subpath);
@@ -23,6 +24,7 @@ class ImageSaver extends FileSaver
 		return new ImageData($this->deriveImageData($collection, $id, $property, $files[0], $subpath));
 	}
 
+	#[\Override]
 	public function save(
 		string $collection,
 		string $objectID,

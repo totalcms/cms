@@ -31,6 +31,7 @@ readonly class RequestScopeResetMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$this->actors->reset($this->actorResolver->fromSession(...));

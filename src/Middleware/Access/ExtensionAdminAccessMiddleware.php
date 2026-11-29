@@ -69,6 +69,7 @@ readonly class ExtensionAdminAccessMiddleware extends BaseAccessMiddleware
 	 * permission: 'any' pass — and only when the user's access group grants
 	 * this extension (the `extensions` block; missing block = all granted).
 	 */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		$extensionId = $this->requestedExtensionId($request);
@@ -92,6 +93,7 @@ readonly class ExtensionAdminAccessMiddleware extends BaseAccessMiddleware
 	 * checkPermission() — this only keeps the base class from denying on
 	 * detection failure.
 	 */
+	#[\Override]
 	protected function detectOperation(ServerRequestInterface $request): ?string
 	{
 		return match (strtoupper($request->getMethod())) {

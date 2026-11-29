@@ -41,6 +41,7 @@ final readonly class SearchService implements SearchServiceInterface
 	/**
 	 * @return list<SearchResult>
 	 */
+	#[\Override]
 	public function search(SearchQuery $query): array
 	{
 		$provider = $this->resolveProviderForQuery($query);

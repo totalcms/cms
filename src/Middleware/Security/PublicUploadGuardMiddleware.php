@@ -68,6 +68,7 @@ readonly class PublicUploadGuardMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$route = $request->getAttribute(RouteContext::ROUTE);

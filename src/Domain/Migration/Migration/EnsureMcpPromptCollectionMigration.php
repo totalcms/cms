@@ -36,16 +36,19 @@ readonly class EnsureMcpPromptCollectionMigration implements MigrationInterface
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'ensure-mcp-prompt-collection';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Create the reserved mcp-prompt collection for MCP prompts.';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		if (!$this->editionFeatures->can(EditionFeature::MCP_SERVER)) {

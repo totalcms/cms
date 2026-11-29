@@ -37,6 +37,7 @@ readonly class PageAuthMiddleware implements PageMiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function handle(ServerRequestInterface $request, PageData $page): ?ResponseInterface
 	{
 		// Stage 1: not logged in at all → kick to login.

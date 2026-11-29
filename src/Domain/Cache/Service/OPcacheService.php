@@ -10,6 +10,7 @@ class OPcacheService implements CacheInterface
 {
 	// No configuration needed - OPcache runs automatically when enabled in PHP
 
+	#[\Override]
 	public function isAvailable(): bool
 	{
 		if (!function_exists('opcache_get_status')) {
@@ -40,28 +41,33 @@ class OPcacheService implements CacheInterface
 		return $enabled && filter_var(ini_get('opcache.file_cache_only'), FILTER_VALIDATE_BOOL);
 	}
 
+	#[\Override]
 	public function isInstalled(): bool
 	{
 		return function_exists('opcache_get_status');
 	}
 
+	#[\Override]
 	public function isActive(): bool
 	{
 		return $this->isAvailable();
 	}
 
+	#[\Override]
 	public function get(string $key): mixed
 	{
 		// OPcache doesn't support key-value storage
 		return null;
 	}
 
+	#[\Override]
 	public function set(string $key, mixed $value, int $ttl = 0): bool
 	{
 		// OPcache doesn't support key-value storage
 		return false;
 	}
 
+	#[\Override]
 	public function delete(string $key): bool
 	{
 		// OPcache can invalidate specific files
@@ -72,6 +78,7 @@ class OPcacheService implements CacheInterface
 		return false;
 	}
 
+	#[\Override]
 	public function clear(): bool
 	{
 		if (!$this->isAvailable()) {
@@ -86,11 +93,13 @@ class OPcacheService implements CacheInterface
 	 * anything here. Never falls back to opcache_reset(): that is pool-wide
 	 * and would flush every co-located site for a data-key clear.
 	 */
+	#[\Override]
 	public function clearByPattern(string $pattern): bool
 	{
 		return true;
 	}
 
+	#[\Override]
 	public function getStats(): array
 	{
 		if (!$this->isAvailable()) {
@@ -123,11 +132,13 @@ class OPcacheService implements CacheInterface
 		];
 	}
 
+	#[\Override]
 	public function getName(): string
 	{
 		return 'OPcache';
 	}
 
+	#[\Override]
 	public function getRecommendations(): array
 	{
 		if (!$this->isAvailable()) {

@@ -11,6 +11,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class ObjectCreateCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -21,6 +22,7 @@ class ObjectCreateCommand extends BaseCommand
 			->addArgument('file', InputArgument::REQUIRED, 'Path to a JSON file holding one object, or "-" for stdin');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('collection');

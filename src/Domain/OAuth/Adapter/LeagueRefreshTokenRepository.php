@@ -28,6 +28,7 @@ final readonly class LeagueRefreshTokenRepository implements RefreshTokenReposit
 	) {
 	}
 
+	#[\Override]
 	// @phpstan-ignore-next-line return.unusedType
 	public function getNewRefreshToken(): RefreshTokenEntityInterface
 	{
@@ -35,6 +36,7 @@ final readonly class LeagueRefreshTokenRepository implements RefreshTokenReposit
 		return new LeagueRefreshTokenEntity();
 	}
 
+	#[\Override]
 	public function persistNewRefreshToken(RefreshTokenEntityInterface $refreshTokenEntity): void
 	{
 		$accessToken    = $refreshTokenEntity->getAccessToken();
@@ -61,6 +63,7 @@ final readonly class LeagueRefreshTokenRepository implements RefreshTokenReposit
 		$this->grants->save($grant);
 	}
 
+	#[\Override]
 	public function revokeRefreshToken(string $tokenId): void
 	{
 		$hash  = hash('sha256', $tokenId);
@@ -71,6 +74,7 @@ final readonly class LeagueRefreshTokenRepository implements RefreshTokenReposit
 		}
 	}
 
+	#[\Override]
 	public function isRefreshTokenRevoked(string $tokenId): bool
 	{
 		$hash = hash('sha256', $tokenId);

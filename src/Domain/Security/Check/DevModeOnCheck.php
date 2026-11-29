@@ -19,21 +19,25 @@ class DevModeOnCheck implements SecurityCheck
 	{
 	}
 
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return false;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return 'Dev mode';
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		if (!$this->devMode->isDevModeActive()) {

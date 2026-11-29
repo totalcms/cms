@@ -34,6 +34,7 @@ readonly class PostReadHandler implements MethodHandler
 	}
 
 	/** @return array<string,callable(array<int,mixed>,?string):mixed> */
+	#[\Override]
 	public function methods(): array
 	{
 		return [

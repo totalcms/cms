@@ -17,6 +17,7 @@ final readonly class UpdatePageData implements UtilsPageData
 	) {
 	}
 
+	#[\Override]
 	public function build(ServerRequestInterface $request, string $page, string $action): array
 	{
 		$forceCheck = ($request->getQueryParams()['check'] ?? '') === '1';

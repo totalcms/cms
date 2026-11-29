@@ -27,6 +27,7 @@ readonly class AccessDeniedPayload extends EventPayload
 	) {
 	}
 
+	#[\Override]
 	public function toArray(): array
 	{
 		return [

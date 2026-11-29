@@ -54,6 +54,7 @@ final class ListenCommand extends Command
 		parent::__construct();
 	}
 
+	#[\Override]
 	protected function configure(): void
 	{
 		$this
@@ -71,6 +72,7 @@ final class ListenCommand extends Command
 			->addOption('check', null, InputOption::VALUE_NONE, 'Set everything up and report, without forwarding anything');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		if (!$this->cli->installed()) {

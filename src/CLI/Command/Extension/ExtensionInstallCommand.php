@@ -21,6 +21,7 @@ use TotalCMS\Domain\Extension\Service\Install\InstallResult;
  */
 class ExtensionInstallCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -31,6 +32,7 @@ class ExtensionInstallCommand extends BaseCommand
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Replace an existing copy without asking');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$zip = (string)$input->getArgument('zip');

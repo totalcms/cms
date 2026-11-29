@@ -43,6 +43,7 @@ final readonly class AutomationWebhookMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// The id is the final path segment (`<base>/automations/<id>`); ids are

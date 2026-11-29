@@ -60,6 +60,7 @@ class MaintenanceMiddleware implements PageMiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function handle(ServerRequestInterface $request, PageData $page): ?ResponseInterface
 	{
 		// The page opted into this middleware, so it's in maintenance. A

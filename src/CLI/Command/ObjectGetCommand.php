@@ -11,6 +11,7 @@ use TotalCMS\CLI\Formatter\TableHelper;
 
 class ObjectGetCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -21,6 +22,7 @@ class ObjectGetCommand extends BaseCommand
 			->addArgument('id', InputArgument::REQUIRED, 'Object ID');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('collection');
@@ -38,6 +40,7 @@ class ObjectGetCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$id = $data['id'] ?? 'unknown';

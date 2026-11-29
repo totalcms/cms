@@ -31,16 +31,19 @@ readonly class ProtectDataDirectoryMigration implements MigrationInterface
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'protect-data-directory';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Add the .htaccess that denies web access to the data directory.';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		$datadir = rtrim($this->config->datadir, '/');

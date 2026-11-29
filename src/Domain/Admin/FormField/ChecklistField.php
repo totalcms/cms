@@ -18,6 +18,7 @@ class ChecklistField extends ChoiceField
 	protected const REQUIRED_ON_CONTAINER  = true;
 	protected const SUPPORTS_TOGGLE_ALL    = true;
 
+	#[\Override]
 	protected function isOptionSelected(string $optionValue): bool
 	{
 		$currentValue = $this->getValue();
@@ -32,6 +33,7 @@ class ChecklistField extends ChoiceField
 	/**
 	 * Normalize empty/missing values to an empty array so array-shaped checks work.
 	 */
+	#[\Override]
 	public function getValue(): mixed
 	{
 		$value = parent::getValue();

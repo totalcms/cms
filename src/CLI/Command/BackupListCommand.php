@@ -17,6 +17,7 @@ use TotalCMS\CLI\Formatter\TableHelper;
  */
 class BackupListCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -27,6 +28,7 @@ class BackupListCommand extends BaseCommand
 			->addArgument('id', InputArgument::REQUIRED, 'Object ID');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('collection');
@@ -52,6 +54,7 @@ class BackupListCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		/** @var list<array{file:string,at:string,format:string,bytes:int}> $snapshots */

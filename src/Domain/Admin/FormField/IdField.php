@@ -9,6 +9,7 @@ class IdField extends FormField
 	protected string $defaultInputType = 'text';
 	protected string $defaultFieldType = 'id';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -26,6 +27,7 @@ class IdField extends FormField
 	}
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes                   = parent::formFieldAttributes();

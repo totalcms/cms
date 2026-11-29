@@ -16,6 +16,7 @@ use TotalCMS\Domain\Object\Service\ObjectExporter;
 
 class CollectionExportCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -27,6 +28,7 @@ class CollectionExportCommand extends BaseCommand
 			->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'Output file path (omit for stdout)');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('id');

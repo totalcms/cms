@@ -30,6 +30,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class ObjectPatchCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -61,6 +62,7 @@ Use <info>object:create</info> for new objects and <info>collection:import</info
 HELP);
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('collection');

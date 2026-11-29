@@ -33,16 +33,19 @@ final class AlgoliaSearchProvider implements SearchProvider
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'algolia';
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return 'Algolia';
 	}
 
+	#[\Override]
 	public function search(SearchQuery $query): array
 	{
 		if (!$this->isAvailable()) {
@@ -88,6 +91,7 @@ final class AlgoliaSearchProvider implements SearchProvider
 		return $results;
 	}
 
+	#[\Override]
 	public function index(string $collection, string $id, array $data): void
 	{
 		if (!$this->isAvailable()) {
@@ -101,6 +105,7 @@ final class AlgoliaSearchProvider implements SearchProvider
 		$this->getClient()->saveObject($this->indexName, $record);
 	}
 
+	#[\Override]
 	public function delete(string $collection, string $id): void
 	{
 		if (!$this->isAvailable()) {
@@ -110,6 +115,7 @@ final class AlgoliaSearchProvider implements SearchProvider
 		$this->getClient()->deleteObject($this->indexName, $collection . '/' . $id);
 	}
 
+	#[\Override]
 	public function isAvailable(): bool
 	{
 		return $this->appId !== ''

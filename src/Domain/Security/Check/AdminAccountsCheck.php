@@ -26,21 +26,25 @@ class AdminAccountsCheck implements SecurityCheck
 	) {
 	}
 
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return false;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return 'Administrator accounts';
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		$collection = (string)($this->config->auth['collection'] ?? 'auth');

@@ -8,16 +8,19 @@ use TotalCMS\Domain\Video\Data\VideoInfo;
 
 final class WistiaProvider extends AbstractVideoProvider
 {
+	#[\Override]
 	public function id(): string
 	{
 		return 'wistia';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		return $this->videoId($url) !== null;
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		$id = (string)$this->videoId($url);

@@ -14,6 +14,7 @@ require_once __DIR__ . '/ScheduledMiddleware.php';
 
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$context->addContainerDefinition(
@@ -33,6 +34,7 @@ class Extension implements ExtensionInterface
 		$context->addPageMiddleware('scheduled', ScheduledMiddleware::class);
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

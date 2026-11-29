@@ -38,6 +38,7 @@ readonly class XmlRpcRateLimitMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$limit = (int)($this->config->xmlrpc['ratePerIp'] ?? 60);

@@ -35,6 +35,7 @@ final readonly class LazySessionStartMiddleware implements MiddlewareInterface
 	{
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		if ($this->isSessionlessPath($this->routePath($request))) {

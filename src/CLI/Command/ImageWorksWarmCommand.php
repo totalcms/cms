@@ -24,6 +24,7 @@ class ImageWorksWarmCommand extends BaseCommand
 {
 	private const int MAX_FAILURES_SHOWN = 5;
 
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -43,6 +44,7 @@ class ImageWorksWarmCommand extends BaseCommand
 			->addOption('memory', 'm', InputOption::VALUE_REQUIRED, 'Memory limit', '512M');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$memory = $input->getOption('memory');
@@ -98,6 +100,7 @@ class ImageWorksWarmCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$dryRun = (bool)($data['dryRun'] ?? false);

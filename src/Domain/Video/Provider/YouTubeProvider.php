@@ -10,16 +10,19 @@ final class YouTubeProvider extends AbstractVideoProvider
 {
 	private const string ID = '[A-Za-z0-9_-]{6,}';
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'youtube';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		return $this->videoId($url) !== null || $this->playlistId($url) !== null;
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		$listId = $this->playlistId($url);
@@ -39,6 +42,7 @@ final class YouTubeProvider extends AbstractVideoProvider
 	 *
 	 * @param array<string,mixed> $options
 	 */
+	#[\Override]
 	public function embedQuery(array $options): string
 	{
 		$params = [];

@@ -25,6 +25,7 @@ readonly class BulkEventPayload extends EventPayload
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function toArray(): array
 	{
 		return [

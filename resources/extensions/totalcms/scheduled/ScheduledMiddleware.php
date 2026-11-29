@@ -44,6 +44,7 @@ class ScheduledMiddleware implements PageMiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function handle(ServerRequestInterface $request, PageData $page): ?ResponseInterface
 	{
 		// Logged-in operators preview the page regardless of its schedule.

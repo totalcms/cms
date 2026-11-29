@@ -183,6 +183,7 @@ class VideoData extends PropertyData implements \Stringable
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	public function transform(): array
 	{
 		$video = [
@@ -206,6 +207,7 @@ class VideoData extends PropertyData implements \Stringable
 	}
 
 	/** What the search index and the CSV single-column fallback see. */
+	#[\Override]
 	public function __toString(): string
 	{
 		return trim($this->title . ' ' . $this->url);

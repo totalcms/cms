@@ -22,6 +22,7 @@ final readonly class ActivityPageData implements UtilsPageData
 	) {
 	}
 
+	#[\Override]
 	public function build(ServerRequestInterface $request, string $page, string $action): array
 	{
 		$filter = ActivityFilter::fromQuery($request->getQueryParams());

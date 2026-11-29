@@ -53,6 +53,7 @@ final readonly class DemoModeMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		if (!$this->config->demoEnabled()) {

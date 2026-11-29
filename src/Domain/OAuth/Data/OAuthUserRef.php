@@ -31,6 +31,7 @@ final readonly class OAuthUserRef implements \Stringable
 		return $collection . ':' . $userId;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return self::compose($this->collection, $this->userId);

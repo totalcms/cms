@@ -11,6 +11,7 @@ class S3FileField extends S3Field
 {
 	protected string $defaultFieldType = 's3file';
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$pointer = Pointer::fromArray($this->value);

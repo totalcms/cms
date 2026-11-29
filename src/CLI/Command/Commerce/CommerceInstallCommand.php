@@ -13,6 +13,7 @@ use TotalCMS\Domain\Commerce\Service\CommerceInstaller;
 
 class CommerceInstallCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -27,6 +28,7 @@ class CommerceInstallCommand extends BaseCommand
 			);
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$container = $this->totalcms->container();
@@ -47,6 +49,7 @@ class CommerceInstallCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		foreach (['created' => 'Created', 'existing' => 'Already there'] as $key => $label) {

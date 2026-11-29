@@ -26,6 +26,7 @@ abstract class Color implements \Stringable
 	 * Returns the color as a CSS string (examples: '#ff0000', 'rgb(100% 0% 0% / 100%)'...).
 	 * This method is a shortcut to calling the stringify() method with its default parameters.
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->stringify();

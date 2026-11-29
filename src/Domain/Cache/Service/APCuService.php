@@ -24,6 +24,7 @@ class APCuService implements CacheInterface
 		$this->enabled = $config->cache['apcu'] ?? true;
 	}
 
+	#[\Override]
 	public function isAvailable(): bool
 	{
 		// Return cached result if already tested
@@ -62,16 +63,19 @@ class APCuService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function isInstalled(): bool
 	{
 		return extension_loaded('apcu') && function_exists('apcu_store') && function_exists('apcu_fetch');
 	}
 
+	#[\Override]
 	public function isActive(): bool
 	{
 		return $this->enabled && $this->isAvailable();
 	}
 
+	#[\Override]
 	public function get(string $key): mixed
 	{
 		if (!$this->isAvailable()) {
@@ -87,6 +91,7 @@ class APCuService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function set(string $key, mixed $value, int $ttl = 0): bool
 	{
 		if (!$this->isAvailable()) {
@@ -103,6 +108,7 @@ class APCuService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function delete(string $key): bool
 	{
 		if (!$this->isAvailable()) {
@@ -116,6 +122,7 @@ class APCuService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function clear(): bool
 	{
 		if (!$this->isAvailable()) {
@@ -129,6 +136,7 @@ class APCuService implements CacheInterface
 	/**
 	 * Clear cache entries by pattern (for APCu we use prefix matching).
 	 */
+	#[\Override]
 	public function clearByPattern(string $pattern): bool
 	{
 		if (!$this->isAvailable()) {
@@ -162,6 +170,7 @@ class APCuService implements CacheInterface
 	/**
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	public function getStats(): array
 	{
 		if (!$this->isAvailable()) {
@@ -195,6 +204,7 @@ class APCuService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function getName(): string
 	{
 		return 'APCu';
@@ -203,6 +213,7 @@ class APCuService implements CacheInterface
 	/**
 	 * @return array<string>
 	 */
+	#[\Override]
 	public function getRecommendations(): array
 	{
 		$recommendations = [];

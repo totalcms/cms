@@ -13,11 +13,13 @@ use Intervention\Image\Interfaces\ImageInterface;
  */
 final readonly class DuotoneFilter implements ImageFilter
 {
+	#[\Override]
 	public function label(): string
 	{
 		return 'imageworks.filter.duotone';
 	}
 
+	#[\Override]
 	public function apply(ImageInterface $image, FilterContext $context): ImageInterface
 	{
 		[$shadow, $highlight] = $context->duo ?? ['000000', 'ffffff'];
@@ -26,6 +28,7 @@ final readonly class DuotoneFilter implements ImageFilter
 		return RecipeRenderers::for($image)->apply($image, [$step], $context);
 	}
 
+	#[\Override]
 	public function version(): string
 	{
 		return '1';

@@ -38,6 +38,7 @@ class RedisService implements CacheInterface
 		$this->database = $redisConfig['database'] ?? 0;
 	}
 
+	#[\Override]
 	public function isAvailable(): bool
 	{
 		if ($this->availabilityCache !== null) {
@@ -61,16 +62,19 @@ class RedisService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function isInstalled(): bool
 	{
 		return extension_loaded('redis') && class_exists('Redis');
 	}
 
+	#[\Override]
 	public function isActive(): bool
 	{
 		return $this->enabled && $this->isAvailable();
 	}
 
+	#[\Override]
 	public function get(string $key): mixed
 	{
 		if (!$this->isAvailable()) {
@@ -89,6 +93,7 @@ class RedisService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function set(string $key, mixed $value, int $ttl = 0): bool
 	{
 		if (!$this->isAvailable()) {
@@ -111,6 +116,7 @@ class RedisService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function delete(string $key): bool
 	{
 		if (!$this->isAvailable()) {
@@ -129,6 +135,7 @@ class RedisService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function clear(): bool
 	{
 		if (!$this->isAvailable()) {
@@ -149,6 +156,7 @@ class RedisService implements CacheInterface
 	/**
 	 * Clear cache entries by pattern using Redis SCAN and DEL.
 	 */
+	#[\Override]
 	public function clearByPattern(string $pattern): bool
 	{
 		if (!$this->isAvailable()) {
@@ -179,6 +187,7 @@ class RedisService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function getStats(): array
 	{
 		if (!$this->isAvailable()) {
@@ -217,11 +226,13 @@ class RedisService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function getName(): string
 	{
 		return 'Redis';
 	}
 
+	#[\Override]
 	public function getRecommendations(): array
 	{
 		if (!$this->isAvailable()) {

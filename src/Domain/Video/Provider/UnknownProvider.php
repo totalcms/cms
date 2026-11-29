@@ -18,11 +18,13 @@ use TotalCMS\Domain\Video\Service\VideoUrlResolver;
  */
 final class UnknownProvider extends AbstractVideoProvider
 {
+	#[\Override]
 	public function id(): string
 	{
 		return 'unknown';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		// Belt and braces: VideoUrlResolver::resolve() already refuses a
@@ -31,6 +33,7 @@ final class UnknownProvider extends AbstractVideoProvider
 		return !VideoUrlResolver::hasUnsafeScheme($url);
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		return new VideoInfo('unknown', '', $url, '', null);

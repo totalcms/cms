@@ -14,6 +14,7 @@ use TotalCMS\Domain\Extension\Data\ExtensionRoute;
  */
 readonly class ExtensionAdminRouteAction extends AbstractExtensionRouteAction
 {
+	#[\Override]
 	protected function match(string $extensionId, string $method, string $path): ?ExtensionRoute
 	{
 		return $this->extensionManager->matchExtensionAdminRoute($extensionId, $method, $path);

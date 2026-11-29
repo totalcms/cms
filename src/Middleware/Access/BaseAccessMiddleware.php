@@ -56,6 +56,7 @@ abstract readonly class BaseAccessMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// If auth is disabled globally, allow through

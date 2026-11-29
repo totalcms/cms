@@ -31,6 +31,7 @@ final class BreadcrumbProvider implements JsonLdProvider
 	}
 
 	/** @return list<array<string,mixed>> */
+	#[\Override]
 	public function nodes(SeoContext $ctx, MetaPayload $meta): array
 	{
 		if (!self::applies($ctx)) {

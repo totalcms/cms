@@ -10,6 +10,7 @@ class EmailField extends FormField
 	protected string $defaultFieldType = 'email';
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes                   = parent::formFieldAttributes();

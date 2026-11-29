@@ -82,11 +82,13 @@ class StringData extends PropertyData implements \Stringable
 		return trim($html);
 	}
 
+	#[\Override]
 	public function transform(): string
 	{
 		return (string)$this;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->text;

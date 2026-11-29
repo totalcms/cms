@@ -33,27 +33,32 @@ final readonly class GalleryProvider implements PhotoProvider
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::COLLECTION . ':' . $this->galleryId;
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return ucwords(str_replace(['-', '_'], ' ', $this->galleryId));
 	}
 
 	/** The gallery's page in the admin, relative to the dashboard. */
+	#[\Override]
 	public function homeUrl(): string
 	{
 		return 'collections/' . self::COLLECTION . '/' . rawurlencode($this->galleryId);
 	}
 
+	#[\Override]
 	public function licenseUrl(): string
 	{
 		return '';
 	}
 
+	#[\Override]
 	public function browses(): bool
 	{
 		return true;
@@ -64,6 +69,7 @@ final readonly class GalleryProvider implements PhotoProvider
 		return $this->galleryId;
 	}
 
+	#[\Override]
 	public function search(string $query, int $page, string $orientation): array
 	{
 		$words   = preg_split('/\s+/', mb_strtolower(trim($query)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -81,6 +87,7 @@ final readonly class GalleryProvider implements PhotoProvider
 	}
 
 	/** The gallery's own files are served by this extension's library route, never the proxy. */
+	#[\Override]
 	public function servesImage(string $url): bool
 	{
 		return false;

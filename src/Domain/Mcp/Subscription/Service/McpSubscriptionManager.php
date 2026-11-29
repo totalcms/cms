@@ -38,6 +38,7 @@ final readonly class McpSubscriptionManager implements SubscriptionManagerInterf
 	/**
 	 * @throws InvalidArgumentException
 	 */
+	#[\Override]
 	public function subscribe(SessionInterface $session, string $uri): void
 	{
 		// Mirror the SDK default: write into the session's resource_subscriptions map.
@@ -63,6 +64,7 @@ final readonly class McpSubscriptionManager implements SubscriptionManagerInterf
 	/**
 	 * @throws InvalidArgumentException
 	 */
+	#[\Override]
 	public function unsubscribe(SessionInterface $session, string $uri): void
 	{
 		// Mirror the SDK default: remove from the session map.
@@ -84,6 +86,7 @@ final readonly class McpSubscriptionManager implements SubscriptionManagerInterf
 	/**
 	 * @throws InvalidArgumentException
 	 */
+	#[\Override]
 	public function isSubscribed(SessionInterface $session, string $uri): bool
 	{
 		// Read from the session only — identical to SDK default.
@@ -99,6 +102,7 @@ final readonly class McpSubscriptionManager implements SubscriptionManagerInterf
 	/**
 	 * @throws InvalidArgumentException
 	 */
+	#[\Override]
 	public function notifyResourceChanged(Protocol $protocol, SessionInterface $session, string $uri): void
 	{
 		// Identical to the SDK default — per-session check + send.

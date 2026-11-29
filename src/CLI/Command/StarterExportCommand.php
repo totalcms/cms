@@ -23,6 +23,7 @@ use TotalCMS\Support\Version;
 
 class StarterExportCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -37,6 +38,7 @@ class StarterExportCommand extends BaseCommand
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Write into a folder that is not empty');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$dir     = (string)$input->getArgument('dir');

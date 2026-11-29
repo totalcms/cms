@@ -39,6 +39,7 @@ use TotalCMS\Support\Config;
  */
 class DeployCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -51,6 +52,7 @@ class DeployCommand extends BaseCommand
 			->addOption('skip-index', null, InputOption::VALUE_NONE, 'Skip queueing a rebuild of each collection\'s table.');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$results = [];
@@ -152,6 +154,7 @@ class DeployCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$output->writeln('');

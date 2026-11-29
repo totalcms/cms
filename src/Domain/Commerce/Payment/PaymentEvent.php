@@ -48,6 +48,7 @@ final readonly class PaymentEvent implements ProviderEvent
 	) {
 	}
 
+	#[\Override]
 	public function eventKey(): string
 	{
 		return $this->provider . ':' . $this->eventId;

@@ -77,6 +77,7 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 		$this->logger = $loggerFactory->channelLogger(LogChannel::DualAuth);
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// If auth is disabled globally, allow through

@@ -34,6 +34,7 @@ readonly class CollectionEditionMiddleware extends BaseEditionMiddleware
 		parent::__construct($editionFeatures, $twigRenderer, $jsonRenderer, $responseFactory, $config);
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// Get collection from route argument

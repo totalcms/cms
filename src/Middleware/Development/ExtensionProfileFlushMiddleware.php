@@ -21,6 +21,7 @@ final readonly class ExtensionProfileFlushMiddleware implements MiddlewareInterf
 	{
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$response = $handler->handle($request);

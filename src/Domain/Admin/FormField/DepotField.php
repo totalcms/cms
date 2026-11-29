@@ -9,6 +9,7 @@ class DepotField extends UploadField
 {
 	protected string $defaultFieldType = 'file';
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$depot = is_array($this->value) ? $this->value : []; // Depot data is stored in the value field
@@ -24,11 +25,13 @@ class DepotField extends UploadField
 		return $input . $browser . $addFolder . $folderDialog . $fileTemplate . $folderTemplate . $protectionDialog;
 	}
 
+	#[\Override]
 	protected function linkTool(): string
 	{
 		return 'filelinks';
 	}
 
+	#[\Override]
 	protected function linkDialogClass(): string
 	{
 		return 'file-links-dialog';
@@ -246,12 +249,14 @@ class DepotField extends UploadField
 	}
 
 	/** @param array<string,mixed> $data */
+	#[\Override]
 	protected function dialogFields(array $data): string
 	{
 		return $this->infoFields($data) . $this->metaFields($data);
 	}
 
 	/** Depot files are not indexed as media, so the tags field gets no suggestions. */
+	#[\Override]
 	protected function tagSuggestions(): ?array
 	{
 		return null;

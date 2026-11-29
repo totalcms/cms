@@ -20,6 +20,7 @@ readonly class VersionCheckMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$this->cacheManager->clearIfVersionChanged();

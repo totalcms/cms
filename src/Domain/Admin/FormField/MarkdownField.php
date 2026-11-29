@@ -17,6 +17,7 @@ class MarkdownField extends TextareaField
 	/** An editor replaces the textarea and sizes itself. */
 	protected bool $sizesToContent = false;
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$attributes = $this->formFieldAttributes();

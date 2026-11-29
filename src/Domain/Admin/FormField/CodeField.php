@@ -13,6 +13,7 @@ class CodeField extends TextareaField
 	protected string $defaultInputType = 'code';
 
 	/** @return array<string,string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		// Get base textarea attributes
@@ -61,6 +62,7 @@ class CodeField extends TextareaField
 		return $this->withExtraAttributes($attributes);
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$attributes = $this->formFieldAttributes();

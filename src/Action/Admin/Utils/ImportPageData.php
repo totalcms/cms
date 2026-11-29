@@ -25,6 +25,7 @@ final readonly class ImportPageData implements UtilsPageData
 	) {
 	}
 
+	#[\Override]
 	public function build(ServerRequestInterface $request, string $page, string $action): array
 	{
 		$detection = null;

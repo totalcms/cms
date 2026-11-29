@@ -17,6 +17,7 @@ use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
  */
 final readonly class ImageFiltersStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		$byExtension = $manager->getAllImageFilters();

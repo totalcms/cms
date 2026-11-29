@@ -23,6 +23,7 @@ final class ArticleProvider implements JsonLdProvider
 	private const int HEADLINE_LENGTH = 110;
 
 	/** @return list<array<string,mixed>> */
+	#[\Override]
 	public function nodes(SeoContext $ctx, MetaPayload $meta): array
 	{
 		if (!$this->applies($ctx, $meta)) {

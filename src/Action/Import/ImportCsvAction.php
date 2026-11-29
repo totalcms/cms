@@ -15,11 +15,13 @@ readonly class ImportCsvAction extends CollectionFileImportAction
 		parent::__construct($renderer);
 	}
 
+	#[\Override]
 	protected function fileField(): string
 	{
 		return 'csv';
 	}
 
+	#[\Override]
 	protected function import(string $collection, UploadedFileInterface $file, bool $update, bool $queue): int
 	{
 		if ($queue) {

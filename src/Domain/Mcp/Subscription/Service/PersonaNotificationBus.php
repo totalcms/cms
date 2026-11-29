@@ -62,16 +62,19 @@ final class PersonaNotificationBus implements NotificationBusInterface
 		$this->visible = array_fill_keys($visibleUris, true);
 	}
 
+	#[\Override]
 	public function publish(Notification $notification): void
 	{
 		$this->inner->publish($notification);
 	}
 
+	#[\Override]
 	public function cursor(): int
 	{
 		return $this->inner->cursor();
 	}
 
+	#[\Override]
 	public function since(int $cursor): array
 	{
 		[$notifications, $next] = $this->inner->since($cursor);

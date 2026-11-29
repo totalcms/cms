@@ -12,6 +12,7 @@ use TotalCMS\Domain\Sitemap\Lib\Interfaces\VisitorInterface;
  */
 class Mobile implements VisitorInterface
 {
+	#[\Override]
 	public function accept(DriverInterface $driver): void
 	{
 		$driver->visitMobileExtension($this);

@@ -11,6 +11,7 @@ class DateField extends FormField
 	protected string $defaultFieldType = 'date';
 	protected string $dateFormat       = 'Y-m-d';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -37,6 +38,7 @@ class DateField extends FormField
 	 * only while the field holds a date. It goes last in the group, as the
 	 * select's clear button does, so the input stays next to its icon.
 	 */
+	#[\Override]
 	public function createFormGroup(string $content): string
 	{
 		if (!$this->clearable()) {
@@ -60,6 +62,7 @@ class DateField extends FormField
 	 *
 	 * @return array<string,string>
 	 */
+	#[\Override]
 	protected function buildFieldAttributes(array $extraStyles = [], array $extraClasses = []): array
 	{
 		if ($this->clearable() && empty($this->value)) {

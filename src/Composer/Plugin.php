@@ -40,16 +40,19 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 	private Composer $composer;
 	private IOInterface $io;
 
+	#[\Override]
 	public function activate(Composer $composer, IOInterface $io): void
 	{
 		$this->composer = $composer;
 		$this->io       = $io;
 	}
 
+	#[\Override]
 	public function deactivate(Composer $composer, IOInterface $io): void
 	{
 	}
 
+	#[\Override]
 	public function uninstall(Composer $composer, IOInterface $io): void
 	{
 	}
@@ -57,6 +60,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 	/**
 	 * @return array<string, string|list<array{0: string, 1?: int}>>
 	 */
+	#[\Override]
 	public static function getSubscribedEvents(): array
 	{
 		return [

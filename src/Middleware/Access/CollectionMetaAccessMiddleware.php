@@ -64,6 +64,7 @@ readonly class CollectionMetaAccessMiddleware extends BaseAccessMiddleware
 	 * Everyone reaching here is a non-super-admin, so a write that changes the
 	 * registration settings is refused whatever the group grants.
 	 */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		if ($this->changesRegistration($operation, $request)) {
@@ -87,6 +88,7 @@ readonly class CollectionMetaAccessMiddleware extends BaseAccessMiddleware
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	protected function denialContext(ServerRequestInterface $request, Actor $actor, string $operation): array
 	{
 		return $this->changesRegistration($operation, $request) ? ['reason' => 'protected'] : [];

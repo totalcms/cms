@@ -9,6 +9,7 @@ class JsonField extends TextareaField
 	protected string $defaultFieldType = 'json';
 	protected string $defaultInputType = 'textarea';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();

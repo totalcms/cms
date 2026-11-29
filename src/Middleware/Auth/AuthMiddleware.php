@@ -47,6 +47,7 @@ readonly class AuthMiddleware implements MiddlewareInterface
 		$this->logger                = $loggerFactory->channelLogger(LogChannel::AuthMiddleware);
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		if (!$this->config->authEnabled()) {

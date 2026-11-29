@@ -48,6 +48,7 @@ readonly class McpRateLimitMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// Admin (API-key-bearing) callers bypass the limit. We don't validate

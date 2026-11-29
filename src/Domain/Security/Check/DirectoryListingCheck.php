@@ -23,21 +23,25 @@ class DirectoryListingCheck implements SecurityCheck
 	) {
 	}
 
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return true;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return self::TITLE;
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		$name   = trim((string)($this->config->builder['assetsPath'] ?? ''), '/\\');

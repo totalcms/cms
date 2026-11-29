@@ -21,6 +21,7 @@ readonly class SchemaAccessMiddleware extends BaseAccessMiddleware
 	/**
 	 * Check if the user has permission to access the requested schema.
 	 */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		// Get schema ID from route

@@ -33,6 +33,7 @@ require_once __DIR__ . '/PodcastFeedAction.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$feed = new PodcastFeed(
@@ -64,6 +65,7 @@ class Extension implements ExtensionInterface
 		});
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

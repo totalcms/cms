@@ -12,6 +12,7 @@ use TotalCMS\Domain\Collection\Data\CollectionData;
 
 class CollectionGetCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -21,6 +22,7 @@ class CollectionGetCommand extends BaseCommand
 			->addArgument('id', InputArgument::REQUIRED, 'Collection ID');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id         = (string)$input->getArgument('id');
@@ -36,6 +38,7 @@ class CollectionGetCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$output->writeln('');

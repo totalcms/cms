@@ -19,6 +19,7 @@ use TotalCMS\Support\PathResolver;
 
 class BuilderInitCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -32,6 +33,7 @@ class BuilderInitCommand extends BaseCommand
 			->addOption('no-build', null, InputOption::VALUE_NONE, 'With --frontend: install the files, but skip npm install and the build');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$service = $this->totalcms->container()->get(StarterService::class);

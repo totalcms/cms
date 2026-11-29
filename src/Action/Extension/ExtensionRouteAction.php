@@ -37,6 +37,7 @@ readonly class ExtensionRouteAction extends AbstractExtensionRouteAction
 		parent::__construct($extensionManager, $container, $renderer);
 	}
 
+	#[\Override]
 	protected function match(string $extensionId, string $method, string $path): ?ExtensionRoute
 	{
 		return $this->extensionManager->matchExtensionRoute($extensionId, $method, $path);
@@ -53,6 +54,7 @@ readonly class ExtensionRouteAction extends AbstractExtensionRouteAction
 	 * scheme couldn't close this gap without breaking every third-party
 	 * extension's JS.
 	 */
+	#[\Override]
 	protected function authorize(ServerRequestInterface $request, ResponseInterface $response, ExtensionRoute $route): ?ResponseInterface
 	{
 		if ($route->public) {

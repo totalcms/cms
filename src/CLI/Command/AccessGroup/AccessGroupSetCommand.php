@@ -12,6 +12,7 @@ use TotalCMS\Domain\AccessGroup\Service\AccessGroupEditor;
  */
 class AccessGroupSetCommand extends AccessGroupWriteCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -47,11 +48,13 @@ operation is refused. The admin group cannot be changed. Use
 HELP);
 	}
 
+	#[\Override]
 	protected function write(AccessGroupEditor $editor, string $id, array $data): AccessGroupData
 	{
 		return $editor->set($id, $data);
 	}
 
+	#[\Override]
 	protected function verb(): string
 	{
 		return 'Saved';

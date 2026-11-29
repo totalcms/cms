@@ -27,6 +27,7 @@ use function Sentry\withScope;
  */
 final class McpSentryErrorDispatcher implements EventDispatcherInterface
 {
+	#[\Override]
 	public function dispatch(object $event): object
 	{
 		if (!$event instanceof ErrorEvent) {

@@ -17,6 +17,7 @@ final readonly class LegacyGlideFilter implements ImageFilter
 	{
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return match ($this->name) {
@@ -25,6 +26,7 @@ final readonly class LegacyGlideFilter implements ImageFilter
 		};
 	}
 
+	#[\Override]
 	public function apply(ImageInterface $image, FilterContext $context): ImageInterface
 	{
 		$manipulator = new Filter();
@@ -33,6 +35,7 @@ final readonly class LegacyGlideFilter implements ImageFilter
 		return $manipulator->run($image);
 	}
 
+	#[\Override]
 	public function version(): string
 	{
 		return '';

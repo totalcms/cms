@@ -30,11 +30,13 @@ class LocalizedtextField extends FormField
 	 * the bottom of the tab stack. The field-level label and help text are
 	 * still produced by `createFormField()`.
 	 */
+	#[\Override]
 	public function build(): string
 	{
 		return $this->createFormField($this->buildFormField());
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$locales = $this->form->getLocales();
@@ -91,6 +93,7 @@ class LocalizedtextField extends FormField
 	 * own label inside the header row (next to the locale tabs) via
 	 * buildHeaderLabel(); without this override the label would appear twice.
 	 */
+	#[\Override]
 	protected function createFieldLabel(string $tag = 'label', ?string $content = null): string
 	{
 		return '';

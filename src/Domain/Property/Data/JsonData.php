@@ -41,6 +41,7 @@ class JsonData extends PropertyData implements \Stringable
 		$this->data = $data;
 	}
 
+	#[\Override]
 	public function transform(): mixed
 	{
 		// A blank value is written as '' and never as null: the json property
@@ -48,6 +49,7 @@ class JsonData extends PropertyData implements \Stringable
 		return $this->data ?? '';
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		if ($this->data === null) {

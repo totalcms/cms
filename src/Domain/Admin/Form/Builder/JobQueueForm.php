@@ -43,6 +43,7 @@ readonly class JobQueueForm implements \Stringable
 		return $this->clearQueueForm();
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

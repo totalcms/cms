@@ -18,6 +18,7 @@ final readonly class JumpStartPageData implements UtilsPageData
 	) {
 	}
 
+	#[\Override]
 	public function build(ServerRequestInterface $request, string $page, string $action): array
 	{
 		// The picker shows collection names, so sort by name: the lister's

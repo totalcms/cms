@@ -24,6 +24,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
  */
 final readonly class PaymentProvidersStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		$this->wireCheckoutValidators($manager);

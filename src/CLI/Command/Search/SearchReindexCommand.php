@@ -18,6 +18,7 @@ use TotalCMS\Support\Config;
 
 class SearchReindexCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -28,6 +29,7 @@ class SearchReindexCommand extends BaseCommand
 			->addOption('all', null, InputOption::VALUE_NONE, 'Reindex every collection on the site');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$container = $this->totalcms->container();

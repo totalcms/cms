@@ -32,6 +32,7 @@ abstract class S3Field extends FormField
 	}
 
 	/** No input icon: the field is a drop zone and cards, not a text box. */
+	#[\Override]
 	public function build(): string
 	{
 		return $this->createFormField($this->createFormGroup($this->buildFormField()));

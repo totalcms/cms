@@ -12,6 +12,7 @@ use TotalCMS\Support\Version;
 
 class InfoCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -20,6 +21,7 @@ class InfoCommand extends BaseCommand
 			->setDescription('Show site status, version, and configuration');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$config = $this->totalcms->config;
@@ -138,6 +140,7 @@ class InfoCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$license = $data['license'];

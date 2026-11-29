@@ -10,6 +10,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
 /** Wire event listeners from extensions into the EventDispatcher. */
 final readonly class EventListenersStep extends BootStep
 {
+	#[\Override]
 	public function wire(ExtensionManager $manager): void
 	{
 		if (!$this->container->has(EventDispatcher::class)) {

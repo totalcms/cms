@@ -34,6 +34,7 @@ require_once __DIR__ . '/Command/TaxCommand.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$live   = $context->setting('mode', 'test') === 'live';
@@ -81,6 +82,7 @@ class Extension implements ExtensionInterface
 		$context->addCommand(new TaxCommand($provider, static fn (): CommerceSettings => $context->get(CommerceSettings::class)));
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

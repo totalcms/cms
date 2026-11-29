@@ -16,16 +16,19 @@ use TotalCMS\Domain\Commerce\Contract\DownloadSource;
  */
 final readonly class UrlDownloadSource implements DownloadSource
 {
+	#[\Override]
 	public function id(): string
 	{
 		return 'url';
 	}
 
+	#[\Override]
 	public function fieldType(): string
 	{
 		return 'url';
 	}
 
+	#[\Override]
 	public function find(string $collection, array $product): ?Deliverable
 	{
 		$url = $this->url($product);
@@ -33,6 +36,7 @@ final readonly class UrlDownloadSource implements DownloadSource
 		return $url === '' ? null : new Deliverable($this->name($url), 0, DownloadSources::PROPERTY);
 	}
 
+	#[\Override]
 	public function deliver(string $collection, array $product): ?Delivery
 	{
 		$url = $this->url($product);

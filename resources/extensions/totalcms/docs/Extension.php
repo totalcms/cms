@@ -73,6 +73,7 @@ class Extension implements ExtensionInterface
 
 	private bool $referenceLoaded = false;
 
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		// Public-exposure opt-in (default off): most sites should keep the
@@ -144,6 +145,7 @@ class Extension implements ExtensionInterface
 		$this->registerPrompts($context, $access);
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

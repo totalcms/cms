@@ -27,6 +27,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	/**
 	 * Access the flysystem filesystem.
 	 */
+	#[\Override]
 	public function flysystem(): FilesystemOperator
 	{
 		return $this->filesystem;
@@ -37,6 +38,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @param string $location The path of file to read
 	 */
+	#[\Override]
 	public function read(string $location): string
 	{
 		return $this->filesystem->read($location);
@@ -49,6 +51,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @return resource
 	 */
+	#[\Override]
 	public function readStream(string $location)
 	{
 		return $this->filesystem->readStream($location);
@@ -59,6 +62,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @param string $location The path of file to delete
 	 */
+	#[\Override]
 	public function delete(string $location): bool
 	{
 		$this->filesystem->delete($location);
@@ -71,6 +75,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @param string $location The path of directory to delete
 	 */
+	#[\Override]
 	public function deleteDirectory(string $location): bool
 	{
 		$this->filesystem->deleteDirectory($location);
@@ -85,11 +90,13 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @return bool True if exists
 	 */
+	#[\Override]
 	public function fileExists(string $location): bool
 	{
 		return $this->filesystem->fileExists($location);
 	}
 
+	#[\Override]
 	public function directoryExists(string $location): bool
 	{
 		return $this->filesystem->directoryExists($location);
@@ -102,6 +109,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @return string the mime type
 	 */
+	#[\Override]
 	public function mimeType(string $location): string
 	{
 		return $this->filesystem->mimeType($location);
@@ -114,6 +122,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @return int file size
 	 */
+	#[\Override]
 	public function fileSize(string $location): int
 	{
 		return $this->filesystem->fileSize($location);
@@ -125,6 +134,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 * @param string $location The path of file to write to
 	 * @param string $contents The data to write to the file
 	 */
+	#[\Override]
 	public function write(string $location, string $contents): bool
 	{
 		$this->replace($location, fn (string $tmp) => $this->filesystem->write($tmp, $contents));
@@ -138,6 +148,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 * @param string $location The path of file to write to
 	 * @param resource $stream The data to write to the file
 	 */
+	#[\Override]
 	public function writeStream(string $location, $stream): bool
 	{
 		$this->replace($location, fn (string $tmp) => $this->filesystem->writeStream($tmp, $stream));
@@ -205,6 +216,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 * @param string $import Path to the file to import
 	 * @param string $dest Path to put the file
 	 */
+	#[\Override]
 	public function import(string $import, string $dest): bool
 	{
 		$stream = @fopen($import, 'r');
@@ -229,6 +241,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 * @param string $old Existing path
 	 * @param string $new New location
 	 */
+	#[\Override]
 	public function move(string $old, string $new): bool
 	{
 		$this->filesystem->move($old, $new);
@@ -236,6 +249,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 		return $this->filesystem->fileExists($new);
 	}
 
+	#[\Override]
 	public function copyDirectory(string $sourceDir, string $targetDir): bool
 	{
 		$contents = $this->filesystem->listContents($sourceDir, true); // recursive = true
@@ -265,6 +279,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @return array<string>
 	 */
+	#[\Override]
 	public function listDirectories(string $path): array
 	{
 		return $this->filesystem->listContents($path)
@@ -273,6 +288,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 			->toArray();
 	}
 
+	#[\Override]
 	public function listFileTimes(string $path): array
 	{
 		$times = [];
@@ -292,6 +308,7 @@ readonly class StorageFilesystemAdapter implements StorageAdapterInterface
 	 *
 	 * @return array<string>
 	 */
+	#[\Override]
 	public function listFiles(string $path): array
 	{
 		return $this->filesystem->listContents($path)

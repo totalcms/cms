@@ -22,6 +22,7 @@ abstract class BaseCommand extends Command
 		parent::__construct();
 	}
 
+	#[\Override]
 	protected function configure(): void
 	{
 		$this->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON');

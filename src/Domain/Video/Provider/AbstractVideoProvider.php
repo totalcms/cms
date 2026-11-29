@@ -12,6 +12,7 @@ namespace TotalCMS\Domain\Video\Provider;
 abstract class AbstractVideoProvider implements VideoProvider
 {
 	/** @param array<string,mixed> $options */
+	#[\Override]
 	public function embedQuery(array $options): string
 	{
 		return '';

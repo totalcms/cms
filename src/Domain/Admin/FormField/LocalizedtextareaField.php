@@ -21,6 +21,7 @@ class LocalizedtextareaField extends LocalizedtextField
 	protected string $defaultFieldType = 'localizedtextarea';
 	protected string $defaultInputType = 'textarea';
 
+	#[\Override]
 	protected function buildLocaleInput(string $code, string $dir, string $id, string $value): string
 	{
 		$attributes = [

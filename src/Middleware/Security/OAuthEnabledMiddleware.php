@@ -39,6 +39,7 @@ readonly class OAuthEnabledMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		if (($this->config->oauth['enabled'] ?? true) === true) {

@@ -15,11 +15,13 @@ readonly class ImportDeckCsvAction extends DeckFileImportAction
 		parent::__construct($renderer);
 	}
 
+	#[\Override]
 	protected function fileField(): string
 	{
 		return 'csv';
 	}
 
+	#[\Override]
 	protected function import(string $collection, string $objectId, string $property, UploadedFileInterface $file, bool $update): int
 	{
 		return $this->deckCsvImporter->import($collection, $objectId, $property, $file, $update);

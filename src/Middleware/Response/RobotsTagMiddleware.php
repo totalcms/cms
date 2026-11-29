@@ -20,6 +20,7 @@ class RobotsTagMiddleware implements MiddlewareInterface
 	 *
 	 * @return ResponseInterface The response
 	 */
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$response = $handler->handle($request);

@@ -45,6 +45,7 @@ class FileData extends PropertyData implements \Stringable
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function transform(): array
 	{
 		return [
@@ -62,6 +63,7 @@ class FileData extends PropertyData implements \Stringable
 		];
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		$json = json_encode($this->transform());

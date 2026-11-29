@@ -21,6 +21,11 @@ use Twig\TwigFunction;
 
 /**
  * Twig Integration with Total CMS.
+ *
+ * PHPMD counts the #[\Override] attribute as a dependency, which takes this
+ * class from 20 to 21: no real coupling was added.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 class TotalCMSTwigExtension extends AbstractExtension implements GlobalsInterface
 {
@@ -38,6 +43,7 @@ class TotalCMSTwigExtension extends AbstractExtension implements GlobalsInterfac
 	}
 
 	/** @SuppressWarnings("PHPMD.Superglobals") */
+	#[\Override]
 	public function getGlobals(): array
 	{
 		return [
@@ -58,6 +64,7 @@ class TotalCMSTwigExtension extends AbstractExtension implements GlobalsInterfac
 		];
 	}
 
+	#[\Override]
 	public function getFunctions(): array
 	{
 		$functions = TotalCMSTwigFunctions::getFunctions();
@@ -78,6 +85,7 @@ class TotalCMSTwigExtension extends AbstractExtension implements GlobalsInterfac
 		return $functions;
 	}
 
+	#[\Override]
 	public function getFilters(): array
 	{
 		$filters = TotalCMSTwigFilters::getFilters();
@@ -140,6 +148,7 @@ class TotalCMSTwigExtension extends AbstractExtension implements GlobalsInterfac
 		return $sorter->sort($options);
 	}
 
+	#[\Override]
 	public function getTokenParsers(): array
 	{
 		return [

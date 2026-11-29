@@ -59,6 +59,7 @@ final readonly class McpCorsMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$origin    = $request->getHeaderLine('Origin');

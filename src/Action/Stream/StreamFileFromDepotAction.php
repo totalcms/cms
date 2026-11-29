@@ -12,6 +12,7 @@ use TotalCMS\Domain\Property\Service\PropertyFile;
  */
 class StreamFileFromDepotAction extends StreamAction
 {
+	#[\Override]
 	protected function resolve(array $args, array $query): PropertyFile
 	{
 		return $this->resolver->depotOrNested(

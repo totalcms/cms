@@ -16,6 +16,7 @@ use Twig\TokenParser\AbstractTokenParser;
  */
 class CmsGridTokenParser extends AbstractTokenParser
 {
+	#[\Override]
 	public function parse(Token $token): Node
 	{
 		$lineno = $token->getLine();
@@ -57,6 +58,7 @@ class CmsGridTokenParser extends AbstractTokenParser
 		return $token->test('endcmsgrid');
 	}
 
+	#[\Override]
 	public function getTag(): string
 	{
 		return 'cmsgrid';

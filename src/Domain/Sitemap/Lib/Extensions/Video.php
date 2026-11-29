@@ -586,6 +586,7 @@ class Video implements VisitorInterface
 		return $this;
 	}
 
+	#[\Override]
 	public function accept(DriverInterface $driver): void
 	{
 		$driver->visitVideoExtension($this);

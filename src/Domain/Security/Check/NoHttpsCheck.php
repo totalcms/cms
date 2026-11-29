@@ -15,21 +15,25 @@ class NoHttpsCheck implements SecurityCheck
 	private const string TITLE = 'The site is not served over HTTPS';
 	private const string DOCS  = 'operations/security#no-https';
 
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return false;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return self::TITLE;
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		if ($context->baseUrl === '' || $context->hostUnknown()) {

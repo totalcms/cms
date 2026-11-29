@@ -39,11 +39,13 @@ final class MarkLayersManipulator extends BaseManipulator
 	}
 
 	/** @return list<string> */
+	#[\Override]
 	public function getApiParams(): array
 	{
 		return ['marks', 'dpr'];
 	}
 
+	#[\Override]
 	public function run(ImageInterface $image): ImageInterface
 	{
 		$layers = $this->getParam('marks');

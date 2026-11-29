@@ -31,6 +31,7 @@ readonly class RateLimitMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// Get rate limit config (cast to int since JSON settings come as strings)

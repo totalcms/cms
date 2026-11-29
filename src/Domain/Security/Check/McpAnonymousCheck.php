@@ -26,21 +26,25 @@ class McpAnonymousCheck implements SecurityCheck
 	) {
 	}
 
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return false;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return 'Anonymous MCP access';
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		$mcp = $this->config->mcp;

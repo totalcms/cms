@@ -50,6 +50,7 @@ abstract class ChoiceField extends FormField
 	/** Whether this variant supports a "select all / none" toggle (checklist yes, radio no). Further gated by the `toggleAll` setting (default on). */
 	protected const SUPPORTS_TOGGLE_ALL = false;
 
+	#[\Override]
 	public function build(): string
 	{
 		$choices = $this->renderChoices();

@@ -40,6 +40,7 @@ class Extension implements ExtensionInterface
 
 	private const string DEFAULT_LABEL = 'Help';
 
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$context->addAdminNavItem(self::navItem((string)$context->setting('navLabel', self::DEFAULT_LABEL)));
@@ -76,6 +77,7 @@ class Extension implements ExtensionInterface
 		});
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 		self::ensureCollection(

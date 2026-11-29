@@ -16,6 +16,7 @@ class DepotSaver extends FileSaver
 	/** The name the last saved file was stored under, which can differ from the uploaded name. */
 	public string $savedName = '';
 
+	#[\Override]
 	public function rebuildFromStorage(string $collection, string $id, string $property, ?string $subpath = null): ?PropertyData
 	{
 		// Walk the on-disk folder tree (listPropertyFiles is non-recursive and
@@ -62,6 +63,7 @@ class DepotSaver extends FileSaver
 		return $entries;
 	}
 
+	#[\Override]
 	public function save(
 		string $collection,
 		string $objectID,

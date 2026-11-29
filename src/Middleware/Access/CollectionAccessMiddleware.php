@@ -95,6 +95,7 @@ readonly class CollectionAccessMiddleware extends BaseAccessMiddleware
 		parent::__construct($actorResolver, $actors, $jsonRenderer, $twigRenderer, $responseFactory, $config, $operationDetector, $loggerFactory, $denials);
 	}
 
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		$route = $this->routeOf($request);
@@ -218,6 +219,7 @@ readonly class CollectionAccessMiddleware extends BaseAccessMiddleware
 	 * Hand the two list routes of an owned collection the actor's owner scope;
 	 * every other request passes untouched.
 	 */
+	#[\Override]
 	protected function scopeRequest(ServerRequestInterface $request, Actor $actor, string $operation): ServerRequestInterface
 	{
 		$route = $this->routeOf($request);
@@ -237,6 +239,7 @@ readonly class CollectionAccessMiddleware extends BaseAccessMiddleware
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	protected function denialContext(ServerRequestInterface $request, Actor $actor, string $operation): array
 	{
 		$route = $this->routeOf($request);

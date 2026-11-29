@@ -17,6 +17,7 @@ use Slim\Routing\RouteContext;
  */
 class ExternalCorsMiddleware implements MiddlewareInterface
 {
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// Handle preflight OPTIONS requests immediately

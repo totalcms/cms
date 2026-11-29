@@ -29,6 +29,7 @@ use TotalCMS\Domain\Mcp\Tool\Service\McpToolsValidator;
  */
 class CollectionUpdateCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -68,6 +69,7 @@ renamed, and its storage format changes only with collection:convert.
 HELP);
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id         = (string)$input->getArgument('id');

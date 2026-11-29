@@ -40,6 +40,7 @@ final readonly class StockEventPayload extends EventPayload
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function toArray(): array
 	{
 		return [

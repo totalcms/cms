@@ -9,6 +9,7 @@ use TotalCMS\Domain\Property\Data\DepotData;
 
 class DepotRemover extends FileRemover
 {
+	#[\Override]
 	public function deleteFile(
 		string $collection,
 		string $objectID,

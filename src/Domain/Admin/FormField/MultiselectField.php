@@ -11,6 +11,7 @@ class MultiselectField extends SelectField
 	protected string $defaultFieldType = 'multiselect';
 	protected string $defaultInputType = 'select';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -24,6 +25,7 @@ class MultiselectField extends SelectField
 		}
 	}
 
+	#[\Override]
 	protected function placeholderOption(): string
 	{
 		if ($this->placeholder === '') {

@@ -10,6 +10,7 @@ class GalleryField extends ImageField
 	protected string $defaultFieldType = 'gallery';
 	protected string $defaultInputType = 'gallery';
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$imageData  = is_array($this->value) ? $this->value : []; // Image data is stored in the value field
@@ -69,6 +70,7 @@ class GalleryField extends ImageField
 	 * label's sibling rather than its child: with help on the label, the label
 	 * fades out while the help shows, and a button inside it would go too.
 	 */
+	#[\Override]
 	public function createFormField(string $content): string
 	{
 		return HTMLUtils::element('div', $this->createFieldLabel() . $this->selectButton() . $content . $this->createHelpText(), $this->buildFieldAttributes());

@@ -62,16 +62,19 @@ readonly class BuilderPageSeoFieldsMigration implements MigrationInterface
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'builder-page-seo-fields';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Move builder-page description and image onto the page SEO card.';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		if (!$this->builderConfig->pagesCollectionExists()) {

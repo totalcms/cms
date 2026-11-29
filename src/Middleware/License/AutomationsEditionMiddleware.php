@@ -11,6 +11,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
  */
 readonly class AutomationsEditionMiddleware extends BaseEditionMiddleware
 {
+	#[\Override]
 	protected function getFeature(): EditionFeature
 	{
 		return EditionFeature::AUTOMATIONS;

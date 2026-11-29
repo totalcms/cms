@@ -28,6 +28,7 @@ final readonly class RequestLocaleMiddleware implements MiddlewareInterface
 	{
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$locale = $this->requestedLocale($request);

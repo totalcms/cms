@@ -11,6 +11,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class UpdateRollbackCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -20,6 +21,7 @@ class UpdateRollbackCommand extends BaseCommand
 			->addOption('force', null, InputOption::VALUE_NONE, 'Skip confirmation prompt');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$isJson = $this->isJson($input);

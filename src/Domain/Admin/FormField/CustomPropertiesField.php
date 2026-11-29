@@ -10,6 +10,7 @@ class CustomPropertiesField extends PropertiesField
 	protected string $defaultInputType = 'customProperties';
 	protected string $defaultFieldType = 'customProperties';
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$content = HTMLUtils::inlineElement('input', [
@@ -31,6 +32,7 @@ class CustomPropertiesField extends PropertiesField
 	}
 
 	/** @param array<string,mixed> $properties */
+	#[\Override]
 	protected function createPropertyField(string $objectID, array $properties): CustomPropertyField
 	{
 		return new CustomPropertyField(

@@ -25,6 +25,7 @@ class CardField extends FormField
 
 	protected string $schemaref = '';
 
+	#[\Override]
 	public function init(): void
 	{
 		$this->uuid      = uniqid();
@@ -41,6 +42,7 @@ class CardField extends FormField
 		}
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		// Hidden marker input — the card's value is collected from its sub-fields
@@ -81,6 +83,7 @@ class CardField extends FormField
 	}
 
 	/** @return array<string,string|null> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = parent::formFieldAttributes();
@@ -97,6 +100,7 @@ class CardField extends FormField
 	 * a direct child of `.form-field` for the layout to lay out cleanly. Skip the
 	 * default `.form-group` wrapper that the base class adds.
 	 */
+	#[\Override]
 	public function createFormGroup(string $content): string
 	{
 		return $content;

@@ -57,6 +57,7 @@ readonly class SimpleForm implements \Stringable
 		return HTMLUtils::element('form', $csrfField . $content . $buttonWrapper, $formAttrs);
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

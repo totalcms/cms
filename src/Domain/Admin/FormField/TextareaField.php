@@ -18,6 +18,7 @@ class TextareaField extends FormField
 	protected bool $sizesToContent = true;
 
 	/** @return array<string,string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		if (isset($this->settings['rows'])) {
@@ -57,6 +58,7 @@ class TextareaField extends FormField
 		return $this->sizesToContent && ($this->settings['autoGrow'] ?? true) !== false;
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$attributes = $this->formFieldAttributes();

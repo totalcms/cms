@@ -13,11 +13,13 @@ class PhoneData extends PropertyData implements \Stringable
 	{
 	}
 
+	#[\Override]
 	public function transform(): string
 	{
 		return (string)$this;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->phone;

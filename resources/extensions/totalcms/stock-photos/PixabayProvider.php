@@ -32,31 +32,37 @@ final readonly class PixabayProvider implements PhotoProvider
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'pixabay';
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return 'Pixabay';
 	}
 
+	#[\Override]
 	public function homeUrl(): string
 	{
 		return 'https://pixabay.com/';
 	}
 
+	#[\Override]
 	public function licenseUrl(): string
 	{
 		return 'https://pixabay.com/service/license-summary/';
 	}
 
+	#[\Override]
 	public function browses(): bool
 	{
 		return false;
 	}
 
+	#[\Override]
 	public function search(string $query, int $page, string $orientation): array
 	{
 		if ($this->key === '') {
@@ -99,6 +105,7 @@ final readonly class PixabayProvider implements PhotoProvider
 		return $result;
 	}
 
+	#[\Override]
 	public function servesImage(string $url): bool
 	{
 		$parts = parse_url($url);

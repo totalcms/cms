@@ -21,6 +21,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
  */
 class RssImportCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -65,6 +66,7 @@ class RssImportCommand extends BaseCommand
 			->addOption('user-agent', null, InputOption::VALUE_REQUIRED, 'User-Agent for the feed request. Defaults to identifying Total CMS; set this when a host blocks the default.');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$url        = trim((string)$input->getArgument('url'));
@@ -115,6 +117,7 @@ class RssImportCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$count      = (int)($data['imported'] ?? 0);

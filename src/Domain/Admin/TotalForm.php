@@ -1662,6 +1662,7 @@ class TotalForm implements \Stringable
 		return $clean;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

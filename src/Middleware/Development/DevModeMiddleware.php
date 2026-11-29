@@ -26,6 +26,7 @@ class DevModeMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// Check dev mode status only once per request (performance optimization)

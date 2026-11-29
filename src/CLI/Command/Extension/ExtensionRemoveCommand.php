@@ -15,6 +15,7 @@ use TotalCMS\Domain\Extension\Service\Install\InstallException;
 
 class ExtensionRemoveCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -25,6 +26,7 @@ class ExtensionRemoveCommand extends BaseCommand
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Skip confirmation');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$id      = (string)$input->getArgument('id');

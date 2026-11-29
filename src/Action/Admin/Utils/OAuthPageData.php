@@ -53,6 +53,7 @@ final readonly class OAuthPageData implements UtilsPageData
 	) {
 	}
 
+	#[\Override]
 	public function build(ServerRequestInterface $request, string $page, string $action): array
 	{
 		$clients = null;

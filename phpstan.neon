@@ -4,6 +4,11 @@ parameters:
   stubFiles:
     - phpstan-stubs/laminas-feed-writer-feed.stub
   reportUnmatchedIgnoredErrors: false
+  # Every method that overrides a parent's or implements an interface's says
+  # so with #[\Override]: if that method is renamed or removed, PHP refuses to
+  # load the class, instead of the override quietly never being called.
+  # `vendor/bin/phpstan analyse --fix` adds a missing one.
+  checkMissingOverrideMethodAttribute: true
   paths:
     - src
     - config

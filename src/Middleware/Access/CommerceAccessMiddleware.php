@@ -27,6 +27,7 @@ readonly class CommerceAccessMiddleware extends BaseAccessMiddleware
 	protected const RESOURCE_NAME = 'commerce';
 
 	/** A yes or no for the whole store: there are no per-operation grants. */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		return $actor->authority()->canCommerce();

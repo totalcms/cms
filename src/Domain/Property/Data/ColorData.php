@@ -259,6 +259,7 @@ class ColorData extends PropertyData implements \Stringable
 	}
 
 	/** @return array<string,mixed>|string The stored shape, or '' when empty (the schema's empty branch) */
+	#[\Override]
 	public function transform(): array|string
 	{
 		if ($this->isEmpty()) {
@@ -271,6 +272,7 @@ class ColorData extends PropertyData implements \Stringable
 		];
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		if ($this->isEmpty()) {

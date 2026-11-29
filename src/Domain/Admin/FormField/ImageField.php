@@ -28,6 +28,7 @@ class ImageField extends UploadField
 		'All rights reserved',
 	];
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$imageData = is_array($this->value) ? $this->value : []; // Image data is stored in the value field
@@ -52,11 +53,13 @@ class ImageField extends UploadField
 		return $this->dropzoneShell($previewTemplate);
 	}
 
+	#[\Override]
 	protected function linkTool(): string
 	{
 		return 'imageworks';
 	}
 
+	#[\Override]
 	protected function linkDialogClass(): string
 	{
 		return 'image-link-dialog';
@@ -139,6 +142,7 @@ class ImageField extends UploadField
 	}
 
 	/** @param array<string,mixed> $data */
+	#[\Override]
 	protected function dialogFields(array $data): string
 	{
 		return $this->infoFields($data)
@@ -152,6 +156,7 @@ class ImageField extends UploadField
 	}
 
 	/** Save + Discard rather than the plain Close the file dialogs use. */
+	#[\Override]
 	protected function closeSection(): string
 	{
 		// Save keeps the edits (the field autosaves on close); Discard puts
@@ -166,6 +171,7 @@ class ImageField extends UploadField
 	}
 
 	/** @param array<string,mixed> $imageData */
+	#[\Override]
 	protected function infoFields(array $imageData): string
 	{
 		$content = $this->form->subField('featured', [
@@ -193,6 +199,7 @@ class ImageField extends UploadField
 		return HTMLUtils::details($this->t('upload.section_info', 'Info'), $content);
 	}
 
+	#[\Override]
 	protected function tagsHelp(): string
 	{
 		return $this->t('image.tags_help', 'Add tags to help organize your images.');
@@ -475,6 +482,7 @@ class ImageField extends UploadField
 	}
 
 	/** Image meta: dimensions first, no extension or download count. @param array<string,mixed> $data */
+	#[\Override]
 	protected function metaFields(array $data): string
 	{
 		$content = $this->readonlyField('height', $this->t('image.height_label', 'Height'), $data['height'] ?? '', 'number');

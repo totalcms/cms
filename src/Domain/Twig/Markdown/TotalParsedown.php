@@ -32,6 +32,7 @@ class TotalParsedown extends \ParsedownExtra
 	 *
 	 * @return array<string,mixed>|null
 	 */
+	#[\Override]
 	protected function inlineImage($excerpt)
 	{
 		$this->inImage = true;
@@ -47,6 +48,7 @@ class TotalParsedown extends \ParsedownExtra
 	 *
 	 * @return array<string,mixed>|null
 	 */
+	#[\Override]
 	protected function inlineLink($excerpt)
 	{
 		$link  = parent::inlineLink($excerpt);
@@ -67,6 +69,7 @@ class TotalParsedown extends \ParsedownExtra
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	protected function handle(array $element)
 	{
 		$element = parent::handle($element);

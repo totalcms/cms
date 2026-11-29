@@ -12,6 +12,7 @@ use TotalCMS\Domain\Collection\Data\CollectionData;
 
 class CollectionListCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -22,6 +23,7 @@ class CollectionListCommand extends BaseCommand
 			->addOption('category', null, InputOption::VALUE_REQUIRED, 'Filter by category');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$lister = $this->totalcms->collectionLister();
@@ -42,6 +44,7 @@ class CollectionListCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		if ($data === []) {

@@ -29,11 +29,13 @@ class EmailData extends PropertyData implements \Stringable
 		return $email;
 	}
 
+	#[\Override]
 	public function transform(): string
 	{
 		return (string)$this;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->email;

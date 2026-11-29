@@ -14,6 +14,7 @@ use TotalCMS\Support\Config;
 
 class OAuthSetupCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -23,6 +24,7 @@ class OAuthSetupCommand extends BaseCommand
 			->addOption('force', null, InputOption::VALUE_NONE, 'Regenerate keys even if they already exist');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$editionFeatures = $this->totalcms->container()->get(EditionFeatureService::class);

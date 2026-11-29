@@ -41,6 +41,7 @@ final readonly class PayPalWebhookVerifier implements WebhookVerifier
 	) {
 	}
 
+	#[\Override]
 	public function verify(ServerRequestInterface $request): bool
 	{
 		if ($this->webhookId === '') {

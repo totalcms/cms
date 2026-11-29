@@ -19,6 +19,7 @@ class DeckTableField extends FormField
 	protected string $schemaref     = '';
 	protected string $deckItemLabel = '';
 
+	#[\Override]
 	public function init(): void
 	{
 		$this->uuid      = uniqid();
@@ -36,6 +37,7 @@ class DeckTableField extends FormField
 		}
 	}
 
+	#[\Override]
 	public function buildFormField(): string
 	{
 		// Hidden validation input - must be first child of form-group, outside deck-table
@@ -191,6 +193,7 @@ class DeckTableField extends FormField
 	}
 
 	/** @return array<string,string|null> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = parent::formFieldAttributes();

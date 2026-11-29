@@ -23,21 +23,25 @@ class RawRequestDataCheck implements SecurityCheck
 	{
 	}
 
+	#[\Override]
 	public function makesRequests(): bool
 	{
 		return false;
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return self::ID;
 	}
 
+	#[\Override]
 	public function title(): string
 	{
 		return 'Templates that print request data';
 	}
 
+	#[\Override]
 	public function run(SecurityContext $context): array
 	{
 		$findings = [];

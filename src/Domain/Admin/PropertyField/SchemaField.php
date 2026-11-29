@@ -51,6 +51,7 @@ class SchemaField extends PropertyField
 	) {
 	}
 
+	#[\Override]
 	protected function formInfoFields(): string
 	{
 		return parent::formInfoFields() . $this->form->field('default', [
@@ -126,11 +127,13 @@ class SchemaField extends PropertyField
 		return HTMLUtils::details('MCP Details', $content);
 	}
 
+	#[\Override]
 	protected function dialogSections(): string
 	{
 		return parent::dialogSections() . $this->buildPropertyInfo() . $this->buildMcpInfo();
 	}
 
+	#[\Override]
 	public function build(): string
 	{
 		$inputAttributes = [

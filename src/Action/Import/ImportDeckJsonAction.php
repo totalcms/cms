@@ -15,11 +15,13 @@ readonly class ImportDeckJsonAction extends DeckFileImportAction
 		parent::__construct($renderer);
 	}
 
+	#[\Override]
 	protected function fileField(): string
 	{
 		return 'json';
 	}
 
+	#[\Override]
 	protected function import(string $collection, string $objectId, string $property, UploadedFileInterface $file, bool $update): int
 	{
 		return $this->deckJsonImporter->import($collection, $objectId, $property, $file, $update);

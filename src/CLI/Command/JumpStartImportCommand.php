@@ -11,6 +11,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class JumpStartImportCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -20,6 +21,7 @@ class JumpStartImportCommand extends BaseCommand
 			->addArgument('file', InputArgument::REQUIRED, 'Path to JumpStart JSON file');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$filePath = (string)$input->getArgument('file');

@@ -24,6 +24,7 @@ class CollectionForm extends TotalForm
 		parent::__construct($services, $options->with(data: []));
 	}
 
+	#[\Override]
 	protected function init(): void
 	{
 		parent::init();
@@ -63,6 +64,7 @@ class CollectionForm extends TotalForm
 		$this->collectionData = $collectionData;
 	}
 
+	#[\Override]
 	protected function fieldContent(): string
 	{
 		// Generate the schema field options
@@ -181,6 +183,7 @@ class CollectionForm extends TotalForm
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	protected function buildFieldOptions(string $name, array $options = []): array
 	{
 		$options['name'] = $name;

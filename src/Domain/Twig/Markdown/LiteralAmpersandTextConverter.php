@@ -24,6 +24,7 @@ use League\HTMLToMarkdown\ElementInterface;
  */
 final class LiteralAmpersandTextConverter extends TextConverter
 {
+	#[\Override]
 	public function convert(ElementInterface $element): string
 	{
 		return (string)preg_replace(

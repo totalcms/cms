@@ -19,6 +19,7 @@ final readonly class TwigDebuggerPageData implements UtilsPageData
 	) {
 	}
 
+	#[\Override]
 	public function build(ServerRequestInterface $request, string $page, string $action): array
 	{
 		return [

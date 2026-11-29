@@ -14,6 +14,7 @@ use TotalCMS\Domain\OAuth\Service\OAuthClientPruner;
 
 class OAuthGcCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -22,6 +23,7 @@ class OAuthGcCommand extends BaseCommand
 			->setDescription('Prune expired OAuth grants, stale self-registered clients and expired OAuth state');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$editionFeatures = $this->totalcms->container()->get(EditionFeatureService::class);

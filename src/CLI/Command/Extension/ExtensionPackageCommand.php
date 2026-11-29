@@ -19,6 +19,7 @@ use TotalCMS\Domain\Extension\Service\Install\InstallException;
  */
 class ExtensionPackageCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -30,6 +31,7 @@ class ExtensionPackageCommand extends BaseCommand
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Overwrite an existing zip');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$dir    = (string)($input->getArgument('dir') ?? getcwd());

@@ -30,6 +30,7 @@ use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
  */
 class McpTestCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -41,6 +42,7 @@ class McpTestCommand extends BaseCommand
 			->addOption('persona', null, InputOption::VALUE_REQUIRED, 'Persona for this call: admin | public', 'admin');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$toolName   = (string)$input->getArgument('tool');

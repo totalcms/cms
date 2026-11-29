@@ -29,16 +29,19 @@ use TotalCMS\Domain\Video\Data\VideoInfo;
  */
 final class PublitioProvider extends AbstractVideoProvider
 {
+	#[\Override]
 	public function id(): string
 	{
 		return 'publitio';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		return $this->filePath($url) !== null;
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		$parts = parse_url($url);

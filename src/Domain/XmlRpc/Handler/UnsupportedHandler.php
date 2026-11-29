@@ -23,6 +23,7 @@ readonly class UnsupportedHandler implements MethodHandler
 		. 'Site Builder pages are managed in the Total CMS admin.';
 
 	/** @return array<string,callable(array<int,mixed>,?string):mixed> */
+	#[\Override]
 	public function methods(): array
 	{
 		return [

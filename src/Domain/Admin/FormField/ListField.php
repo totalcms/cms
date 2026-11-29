@@ -11,6 +11,7 @@ class ListField extends MultiselectField
 	protected string $defaultInputType = 'select';
 	protected string $defaultFieldType = 'list';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -18,6 +19,7 @@ class ListField extends MultiselectField
 		$this->rows = 1;
 	}
 
+	#[\Override]
 	protected function buildOptions(string $options = ''): string
 	{
 		parent::buildOptions($options);

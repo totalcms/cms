@@ -36,6 +36,7 @@ class DeckItemForm extends TotalForm
 	}
 
 	/** @SuppressWarnings("PHPMD.Superglobals") */
+	#[\Override]
 	protected function init(): void
 	{
 		if ($this->property === '') {
@@ -99,6 +100,7 @@ class DeckItemForm extends TotalForm
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	protected function buildFieldOptions(string $name, array $options = []): array
 	{
 		$options['name'] = $name;
@@ -143,6 +145,7 @@ class DeckItemForm extends TotalForm
 	 *
 	 * @return array<string,mixed>
 	 */
+	#[\Override]
 	protected function fieldAttributeSettings(string $property): array
 	{
 		if ($this->schemaref === '' || !$this->schemaData instanceof SchemaData) {
@@ -269,6 +272,7 @@ class DeckItemForm extends TotalForm
 	 *
 	 * @param array<string,mixed> $options
 	 */
+	#[\Override]
 	public function addField(string $name, array $options = []): void
 	{
 		// Check if field exists in deck schema (schemaData is already the deck schema)

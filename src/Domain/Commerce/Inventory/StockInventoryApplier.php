@@ -40,6 +40,7 @@ final readonly class StockInventoryApplier implements InventoryApplier
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Commerce);
 	}
 
+	#[\Override]
 	public function apply(OrderData $order): OrderData
 	{
 		// A renewal sells nothing new: the seat was taken when the subscription started.
@@ -65,6 +66,7 @@ final readonly class StockInventoryApplier implements InventoryApplier
 	 * A refund was confirmed. When staff asked for it and said the items
 	 * are coming back, they go back into stock, once for the order.
 	 */
+	#[\Override]
 	public function restock(OrderData $order, PaymentEvent $event): OrderData
 	{
 		$flag = SideEffect::Restock->value;

@@ -40,6 +40,7 @@ readonly class EmergencyRateLimitMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		// One subject for the whole site: the limit is global, not per IP.

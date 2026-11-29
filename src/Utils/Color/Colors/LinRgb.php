@@ -27,6 +27,7 @@ class LinRgb extends Color implements ColorInterface
 	/**
 	 * @return array<int, string>
 	 */
+	#[\Override]
 	public static function aliases(): array
 	{
 		return [
@@ -44,6 +45,7 @@ class LinRgb extends Color implements ColorInterface
 
 	/* #region Public Methods */
 
+	#[\Override]
 	public function change(
 		\Stringable|string|int|float|null $red       = null,
 		\Stringable|string|int|float|null $green     = null,
@@ -70,6 +72,7 @@ class LinRgb extends Color implements ColorInterface
 		return $result;
 	}
 
+	#[\Override]
 	public function stringify(
 		?bool $legacy    = null,
 		?bool $alpha     = null,

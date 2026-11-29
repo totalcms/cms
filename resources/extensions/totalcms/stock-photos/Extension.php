@@ -32,6 +32,7 @@ require_once __DIR__ . '/LibraryAction.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$key       = trim((string)$context->setting('pixabayKey', ''));
@@ -91,6 +92,7 @@ class Extension implements ExtensionInterface
 		$context->addAdminAsset('js', 'stock-photos.js');
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

@@ -51,6 +51,7 @@ class PriceField extends FormField
 		'de' => 'DE', 'fr' => 'FR', 'es' => 'ES', 'it' => 'IT', 'nl' => 'NL',
 	];
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -78,6 +79,7 @@ class PriceField extends FormField
 	}
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = parent::formFieldAttributes();
@@ -87,6 +89,7 @@ class PriceField extends FormField
 		return $this->withExtraAttributes($attributes);
 	}
 
+	#[\Override]
 	public function createFormGroup(string $content): string
 	{
 		if ($this->currencySymbol !== '') {

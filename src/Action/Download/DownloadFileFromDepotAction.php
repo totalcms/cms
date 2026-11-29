@@ -12,6 +12,7 @@ use TotalCMS\Domain\Property\Service\PropertyFile;
  */
 class DownloadFileFromDepotAction extends DownloadAction
 {
+	#[\Override]
 	protected function resolve(array $args, array $query): PropertyFile
 	{
 		return $this->resolver->depotOrNested(

@@ -69,6 +69,7 @@ class CardData extends PropertyData implements \Stringable
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function transform(): array
 	{
 		return $this->card;
@@ -98,6 +99,7 @@ class CardData extends PropertyData implements \Stringable
 		return $this->card === [];
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		$json = json_encode($this->card, JSON_UNESCAPED_SLASHES);

@@ -20,6 +20,7 @@ final readonly class ServerCheckerPageData implements UtilsPageData
 	) {
 	}
 
+	#[\Override]
 	public function build(ServerRequestInterface $request, string $page, string $action): array
 	{
 		$report = $this->auditor->audit(SecurityContext::fromRequest($request, $this->config));

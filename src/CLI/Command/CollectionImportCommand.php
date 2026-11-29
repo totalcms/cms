@@ -13,6 +13,7 @@ use TotalCMS\CLI\Formatter\FileHelper;
 
 class CollectionImportCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -25,6 +26,7 @@ class CollectionImportCommand extends BaseCommand
 			->addOption('update', null, InputOption::VALUE_NONE, 'Update existing objects instead of skipping');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$collectionId = (string)$input->getArgument('id');

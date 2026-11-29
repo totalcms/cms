@@ -119,6 +119,7 @@ readonly class TwigEngine
 			{
 			}
 
+			#[\Override]
 			public function load(string $class)
 			{
 				if (MarkdownRuntime::class === $class) {

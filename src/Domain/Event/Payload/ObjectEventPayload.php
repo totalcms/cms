@@ -24,6 +24,7 @@ readonly class ObjectEventPayload extends EventPayload
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function toArray(): array
 	{
 		$data = [

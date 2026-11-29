@@ -45,6 +45,7 @@ readonly class CacheAccessMiddleware extends BaseAccessMiddleware
 	 * Cache access is a single boolean permission (the `cache` util) — no
 	 * per-target/per-operation dimension, so $operation is unused.
 	 */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		return $actor->authority()->canUtil('cache');
@@ -57,6 +58,7 @@ readonly class CacheAccessMiddleware extends BaseAccessMiddleware
 	 * override only keeps the base class from denying before reaching it.
 	 * Mirrors ExtensionAdminAccessMiddleware's identical override.
 	 */
+	#[\Override]
 	protected function detectOperation(ServerRequestInterface $request): ?string
 	{
 		return match (strtoupper($request->getMethod())) {

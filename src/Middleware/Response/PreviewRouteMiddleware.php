@@ -18,6 +18,7 @@ readonly class PreviewRouteMiddleware implements MiddlewareInterface
 	{
 	}
 
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		$route = $this->getPreviewRoute($request);

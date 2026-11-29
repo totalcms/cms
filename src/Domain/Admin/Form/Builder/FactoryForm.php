@@ -112,6 +112,7 @@ readonly class FactoryForm implements \Stringable
 		return $this->simpleform->build($qty . $jobQueue . $rules);
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->build();

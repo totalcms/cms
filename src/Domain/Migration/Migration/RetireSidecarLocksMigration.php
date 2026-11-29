@@ -39,16 +39,19 @@ final readonly class RetireSidecarLocksMigration implements MigrationInterface
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'retire-sidecar-locks';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Remove the lock files kept beside the files they guarded; locks are in .system/locks now.';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		$removed = 0;

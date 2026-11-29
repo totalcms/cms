@@ -21,6 +21,7 @@ readonly class UtilsAccessMiddleware extends BaseAccessMiddleware
 	/**
 	 * Check if the user has permission to access the requested utils page.
 	 */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		// Get page from route

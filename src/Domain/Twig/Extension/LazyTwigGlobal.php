@@ -53,6 +53,7 @@ class LazyTwigGlobal implements \Stringable
 	/**
 	 * Magic method to allow the object to be treated as a string.
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		$instance = $this->getInstance();

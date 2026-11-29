@@ -42,6 +42,7 @@ final class TwigTemplateCache extends FilesystemCache
 		$this->stringDir = rtrim($directory, '\/') . '/' . self::STRING_DIR;
 	}
 
+	#[\Override]
 	public function generateKey(string $name, string $className): string
 	{
 		if (!self::isStringTemplate($name)) {
@@ -53,6 +54,7 @@ final class TwigTemplateCache extends FilesystemCache
 		return "{$this->stringDir}/{$hash[0]}{$hash[1]}/{$hash}.php";
 	}
 
+	#[\Override]
 	public function load(string $key): void
 	{
 		parent::load($key);
@@ -77,6 +79,7 @@ final class TwigTemplateCache extends FilesystemCache
 	 * false to file_put_contents(), which threw "Path must not be empty"
 	 * (TOTAL-CMS-RT, -RV): the whole admin was down.
 	 */
+	#[\Override]
 	public function write(string $key, string $content): void
 	{
 		try {

@@ -51,6 +51,7 @@ final readonly class ExtensionPromptHandler implements PromptHandlerInterface
 	/**
 	 * @param array<string,mixed> $arguments
 	 */
+	#[\Override]
 	public function get(array $arguments, ClientGateway $gateway): mixed
 	{
 		if (!PromptRegistrar::personaCanAccess($this->persona, $this->access)) {

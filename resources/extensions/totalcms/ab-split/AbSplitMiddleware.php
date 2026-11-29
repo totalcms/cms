@@ -41,6 +41,7 @@ class AbSplitMiddleware implements PageMiddlewareInterface
 	{
 	}
 
+	#[\Override]
 	public function handle(ServerRequestInterface $request, PageData $page): ?ResponseInterface
 	{
 		$altTemplate = $this->stringConfig($page, 'abTemplate');

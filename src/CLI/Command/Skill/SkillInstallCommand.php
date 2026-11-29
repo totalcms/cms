@@ -28,6 +28,7 @@ use TotalCMS\Support\PathResolver;
  */
 class SkillInstallCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -42,6 +43,7 @@ class SkillInstallCommand extends BaseCommand
 			);
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$source = PathResolver::packageRoot() . '/resources/skill';
@@ -138,6 +140,7 @@ class SkillInstallCommand extends BaseCommand
 	/**
 	 * @param array{installed: bool, source: string, target: string, copied: list<string>, failed: list<string>, hash: string, extensions?: array{installed: list<array{id: string, target: string, hash: string, copied: int, failed: list<string>}>, removed: list<array{id: string, target: string}>, skipped: list<array{id: string, target: string, reason: string}>}} $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		$output->writeln('');

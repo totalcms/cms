@@ -38,6 +38,7 @@ final readonly class GlobalsRequestCreator implements ServerRequestCreatorInterf
 		$this->headers = $headers ?? static fn (): array => function_exists('getallheaders') ? (getallheaders()) : [];
 	}
 
+	#[\Override]
 	public function createServerRequestFromGlobals(): ServerRequestInterface
 	{
 		try {

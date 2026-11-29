@@ -26,6 +26,7 @@ use Twig\TwigFilter;
 final class ClosureArrowExtension extends AbstractExtension
 {
 	/** @return list<TwigFilter> */
+	#[\Override]
 	public function getFilters(): array
 	{
 		return [

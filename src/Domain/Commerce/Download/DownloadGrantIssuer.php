@@ -33,6 +33,7 @@ final readonly class DownloadGrantIssuer implements DownloadIssuer
 	{
 	}
 
+	#[\Override]
 	public function issue(OrderData $order): OrderData
 	{
 		foreach ($order->lines() as $lineId => $line) {

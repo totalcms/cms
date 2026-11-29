@@ -32,6 +32,7 @@ class MemcachedService implements CacheInterface
 		$this->port      = $memcachedConfig['port'] ?? 11211;
 	}
 
+	#[\Override]
 	public function isAvailable(): bool
 	{
 		if ($this->availabilityCache !== null) {
@@ -54,16 +55,19 @@ class MemcachedService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function isInstalled(): bool
 	{
 		return extension_loaded('memcached') && class_exists('Memcached');
 	}
 
+	#[\Override]
 	public function isActive(): bool
 	{
 		return $this->enabled && $this->isAvailable();
 	}
 
+	#[\Override]
 	public function get(string $key): mixed
 	{
 		if (!$this->isAvailable()) {
@@ -82,6 +86,7 @@ class MemcachedService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function set(string $key, mixed $value, int $ttl = 0): bool
 	{
 		if (!$this->isAvailable()) {
@@ -99,6 +104,7 @@ class MemcachedService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function delete(string $key): bool
 	{
 		if (!$this->isAvailable()) {
@@ -116,6 +122,7 @@ class MemcachedService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function clear(): bool
 	{
 		if (!$this->isAvailable()) {
@@ -139,6 +146,7 @@ class MemcachedService implements CacheInterface
 	 * so this implementation falls back to clearing all cache.
 	 * A more sophisticated implementation would require tracking keys separately.
 	 */
+	#[\Override]
 	public function clearByPattern(string $pattern): bool
 	{
 		if (!$this->isAvailable()) {
@@ -159,6 +167,7 @@ class MemcachedService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function getStats(): array
 	{
 		if (!$this->isAvailable()) {
@@ -199,11 +208,13 @@ class MemcachedService implements CacheInterface
 		}
 	}
 
+	#[\Override]
 	public function getName(): string
 	{
 		return 'Memcached';
 	}
 
+	#[\Override]
 	public function getRecommendations(): array
 	{
 		if (!$this->isAvailable()) {

@@ -83,6 +83,7 @@ class ProtectMiddleware implements PageMiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function handle(ServerRequestInterface $request, PageData $page): ?ResponseInterface
 	{
 		// Logged-in operators preview the page instead of the gate, like Maintenance.

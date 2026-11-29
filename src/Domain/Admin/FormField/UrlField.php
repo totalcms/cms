@@ -10,6 +10,7 @@ class UrlField extends FormField
 	protected string $defaultInputType = 'url';
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes                   = parent::formFieldAttributes();

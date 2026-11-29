@@ -26,6 +26,7 @@ use TotalCMS\Domain\Index\Service\IndexChecker;
  */
 class RepairIndexCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -37,6 +38,7 @@ class RepairIndexCommand extends BaseCommand
 			->addOption('check', null, InputOption::VALUE_NONE, 'Only report how the index and the object files disagree; change nothing');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$all        = (bool)$input->getOption('all');

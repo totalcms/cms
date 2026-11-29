@@ -22,16 +22,19 @@ class IntegerData extends PropertyData implements \Stringable
 		$this->number = floor($float) === $float ? (int)$float : $float;
 	}
 
+	#[\Override]
 	public function transform(): int|float
 	{
 		return $this->number;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return (string)$this->number;
 	}
 
+	#[\Override]
 	public static function defaultValue(mixed $value, mixed $default): mixed
 	{
 		if (isset($default) && $value === null) {

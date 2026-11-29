@@ -11,6 +11,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class JumpStartExportCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -22,6 +23,7 @@ class JumpStartExportCommand extends BaseCommand
 			->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'Output file path');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$name        = (string)$input->getOption('name');

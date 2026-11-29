@@ -38,16 +38,19 @@ final readonly class ProductDownloadSource implements DownloadSource
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 's3';
 	}
 
+	#[\Override]
 	public function fieldType(): string
 	{
 		return 's3file';
 	}
 
+	#[\Override]
 	public function find(string $collection, array $product): ?Deliverable
 	{
 		$pointer = $this->pointer($collection, $product);
@@ -55,6 +58,7 @@ final readonly class ProductDownloadSource implements DownloadSource
 		return $pointer instanceof Pointer ? new Deliverable($pointer->name, $pointer->size, DownloadSources::PROPERTY) : null;
 	}
 
+	#[\Override]
 	public function deliver(string $collection, array $product): ?Delivery
 	{
 		$pointer = $this->pointer($collection, $product);

@@ -34,6 +34,7 @@ readonly class VersionData implements \Stringable
 	 * Returns the full version string for backwards compatibility.
 	 * e.g., "3.0.47-baee5e0e".
 	 */
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->full;

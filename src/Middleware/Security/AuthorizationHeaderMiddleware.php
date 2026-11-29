@@ -25,6 +25,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  */
 readonly class AuthorizationHeaderMiddleware implements MiddlewareInterface
 {
+	#[\Override]
 	public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
 	{
 		if ($request->getHeaderLine('Authorization') === '') {

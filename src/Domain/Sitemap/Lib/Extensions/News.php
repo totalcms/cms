@@ -220,6 +220,7 @@ class News implements VisitorInterface
 		return $this;
 	}
 
+	#[\Override]
 	public function accept(DriverInterface $driver): void
 	{
 		$driver->visitNewsExtension($this);

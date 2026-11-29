@@ -34,12 +34,14 @@ final readonly class ImpersonationService implements ImpersonationServiceInterfa
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Access);
 	}
 
+	#[\Override]
 	public function isImpersonating(): bool
 	{
 		return $this->session->has(SessionKeys::IMPERSONATOR);
 	}
 
 	/** @return array{userId: string, collection: string}|null */
+	#[\Override]
 	public function impersonator(): ?array
 	{
 		$data = $this->session->get(SessionKeys::IMPERSONATOR);
@@ -49,6 +51,7 @@ final readonly class ImpersonationService implements ImpersonationServiceInterfa
 			: null;
 	}
 
+	#[\Override]
 	public function start(string $collection, string $userId): void
 	{
 		$realUser          = (string)($this->session->get(SessionKeys::AUTH_USER) ?? '');
@@ -91,6 +94,7 @@ final readonly class ImpersonationService implements ImpersonationServiceInterfa
 		]);
 	}
 
+	#[\Override]
 	public function stop(): void
 	{
 		$real = $this->impersonator();

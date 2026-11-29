@@ -17,6 +17,7 @@ class PropertyData implements PropertyDataInterface, \Stringable
 	/**
 	 * transform the property data.
 	 */
+	#[\Override]
 	public function transform(): mixed
 	{
 		return null;
@@ -32,6 +33,7 @@ class PropertyData implements PropertyDataInterface, \Stringable
 		return $value;
 	}
 
+	#[\Override]
 	public function __toString(): string
 	{
 		return $this->id;

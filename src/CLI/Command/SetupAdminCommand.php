@@ -24,6 +24,7 @@ class SetupAdminCommand extends BaseCommand
 {
 	private const int MIN_PASSWORD = 8;
 
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -35,6 +36,7 @@ class SetupAdminCommand extends BaseCommand
 			->addOption('password-stdin', null, InputOption::VALUE_NONE, 'Read the password from the first line of stdin');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$email = trim((string)$input->getOption('email'));

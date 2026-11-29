@@ -8,16 +8,19 @@ use TotalCMS\Domain\Video\Data\VideoInfo;
 
 final class CloudflareProvider extends AbstractVideoProvider
 {
+	#[\Override]
 	public function id(): string
 	{
 		return 'cloudflare';
 	}
 
+	#[\Override]
 	public function matches(string $url): bool
 	{
 		return $this->match($url) !== null;
 	}
 
+	#[\Override]
 	public function parse(string $url): VideoInfo
 	{
 		[$code, $id] = $this->match($url) ?? ['', ''];

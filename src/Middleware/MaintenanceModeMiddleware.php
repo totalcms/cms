@@ -22,6 +22,7 @@ readonly class MaintenanceModeMiddleware implements MiddlewareInterface
 	) {
 	}
 
+	#[\Override]
 	public function process(
 		ServerRequestInterface $request,
 		RequestHandlerInterface $handler,

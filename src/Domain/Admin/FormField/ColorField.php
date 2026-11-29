@@ -11,6 +11,7 @@ class ColorField extends FormField
 	protected string $defaultInputType = 'color';
 	protected string $defaultFieldType = 'color';
 
+	#[\Override]
 	public function init(): void
 	{
 		parent::init();
@@ -27,6 +28,7 @@ class ColorField extends FormField
 	}
 
 	/** @return array<string,?string> */
+	#[\Override]
 	protected function formFieldAttributes(): array
 	{
 		$attributes = [
@@ -49,6 +51,7 @@ class ColorField extends FormField
 	 * button that marks it empty; the JavaScript sends '' while the mark is on
 	 * and lifts it the moment a color is picked. Off unless the schema asks.
 	 */
+	#[\Override]
 	public function buildFormField(): string
 	{
 		$field = parent::buildFormField();
@@ -73,6 +76,7 @@ class ColorField extends FormField
 	 *
 	 * @return array<string,string>
 	 */
+	#[\Override]
 	protected function buildFieldAttributes(array $extraStyles = [], array $extraClasses = []): array
 	{
 		if ($this->clearable()) {

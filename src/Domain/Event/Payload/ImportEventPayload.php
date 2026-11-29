@@ -22,6 +22,7 @@ readonly class ImportEventPayload extends EventPayload
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function toArray(): array
 	{
 		return [

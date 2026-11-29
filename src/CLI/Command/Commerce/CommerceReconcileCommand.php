@@ -25,6 +25,7 @@ class CommerceReconcileCommand extends BaseCommand
 		OrderReconciler::ERROR   => 'could not be checked (see the commerce log)',
 	];
 
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -44,6 +45,7 @@ class CommerceReconcileCommand extends BaseCommand
 			);
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$container = $this->totalcms->container();
@@ -69,6 +71,7 @@ class CommerceReconcileCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		if ($data['dryRun']) {

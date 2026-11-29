@@ -32,6 +32,7 @@ final readonly class StripeWebhookVerifier implements WebhookVerifier
 	) {
 	}
 
+	#[\Override]
 	public function verify(ServerRequestInterface $request): bool
 	{
 		if ($this->secret === '') {

@@ -42,16 +42,19 @@ final readonly class SqliteIndexMigration implements MigrationInterface
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'sqlite-index';
 	}
 
+	#[\Override]
 	public function description(): string
 	{
 		return 'Replace each collection\'s .index.json with its table.';
 	}
 
+	#[\Override]
 	public function run(): int
 	{
 		$changed = 0;

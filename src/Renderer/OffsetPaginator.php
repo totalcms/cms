@@ -27,21 +27,25 @@ class OffsetPaginator implements PaginatorInterface
 		$this->lastPage    = $perPage > 0 ? max(1, (int)ceil($total / $perPage)) : 1;
 	}
 
+	#[\Override]
 	public function getCurrentPage(): int
 	{
 		return $this->currentPage;
 	}
 
+	#[\Override]
 	public function getLastPage(): int
 	{
 		return $this->lastPage;
 	}
 
+	#[\Override]
 	public function getTotal(): int
 	{
 		return $this->total;
 	}
 
+	#[\Override]
 	public function getCount(): int
 	{
 		$remaining = $this->total - $this->offset;
@@ -49,11 +53,13 @@ class OffsetPaginator implements PaginatorInterface
 		return max(0, min($this->perPage, $remaining));
 	}
 
+	#[\Override]
 	public function getPerPage(): int
 	{
 		return $this->perPage;
 	}
 
+	#[\Override]
 	public function getUrl(int $page): string
 	{
 		$offset    = ($page - 1) * $this->perPage;

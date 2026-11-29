@@ -29,6 +29,7 @@ abstract class AccessGroupWriteCommand extends BaseCommand
 
 	abstract protected function verb(): string;
 
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -37,6 +38,7 @@ abstract class AccessGroupWriteCommand extends BaseCommand
 			->addArgument('file', InputArgument::REQUIRED, 'Path to a JSON file, or "-" for stdin');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		if (!$this->totalcms->editionFeatures()->can(EditionFeature::ACCESS_GROUPS)) {

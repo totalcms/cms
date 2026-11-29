@@ -15,6 +15,7 @@ readonly class SchemaEventPayload extends EventPayload
 	}
 
 	/** @return array<string,mixed> */
+	#[\Override]
 	public function toArray(): array
 	{
 		return [

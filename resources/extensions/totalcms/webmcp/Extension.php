@@ -32,6 +32,7 @@ require_once __DIR__ . '/WebMcpFormBuilder.php';
  */
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$context->addContainerDefinition(
@@ -79,6 +80,7 @@ class Extension implements ExtensionInterface
 		}
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

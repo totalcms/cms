@@ -38,6 +38,7 @@ final readonly class BusResourceNotifier implements ResourceNotifier
 	 * here is the publish itself: 1 when the change reached the log, 0 when it
 	 * did not. Callers use it for observability only.
 	 */
+	#[\Override]
 	public function notifyResourceChanged(string $uri): int
 	{
 		try {

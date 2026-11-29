@@ -34,6 +34,7 @@ final readonly class TableShippingCalculator implements ShippingCalculator
 	) {
 	}
 
+	#[\Override]
 	public function rates(array $lines, Money $subtotal, ?Address $address): array
 	{
 		$currency = $subtotal->currency();

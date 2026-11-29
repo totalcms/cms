@@ -20,6 +20,7 @@ require_once __DIR__ . '/ProtectMiddleware.php';
 
 class Extension implements ExtensionInterface
 {
+	#[\Override]
 	public function register(ExtensionContext $context): void
 	{
 		$defaultPasscode    = (string)$context->setting('passcode', '');
@@ -89,6 +90,7 @@ class Extension implements ExtensionInterface
 		));
 	}
 
+	#[\Override]
 	public function boot(ExtensionContext $context): void
 	{
 	}

@@ -13,6 +13,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
 
 class ExtensionListCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -21,6 +22,7 @@ class ExtensionListCommand extends BaseCommand
 			->setDescription('List all discovered extensions');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$discovery = $this->totalcms->container()->get(ExtensionDiscovery::class);
@@ -49,6 +51,7 @@ class ExtensionListCommand extends BaseCommand
 	}
 
 	/** @param array<string,mixed>|list<mixed> $data */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		if ($data === []) {

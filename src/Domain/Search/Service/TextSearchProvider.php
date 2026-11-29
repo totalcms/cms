@@ -36,16 +36,19 @@ final readonly class TextSearchProvider implements SearchProvider
 	) {
 	}
 
+	#[\Override]
 	public function id(): string
 	{
 		return 'text';
 	}
 
+	#[\Override]
 	public function label(): string
 	{
 		return 'Text Search (built-in)';
 	}
 
+	#[\Override]
 	public function search(SearchQuery $query): array
 	{
 		if ($query->collection === null) {
@@ -126,16 +129,19 @@ final readonly class TextSearchProvider implements SearchProvider
 		return $results;
 	}
 
+	#[\Override]
 	public function index(string $collection, string $id, array $data): void
 	{
 		// No-op: IndexBuilder maintains IndexData on object events.
 	}
 
+	#[\Override]
 	public function delete(string $collection, string $id): void
 	{
 		// No-op: IndexBuilder removes from IndexData on object.deleted.
 	}
 
+	#[\Override]
 	public function isAvailable(): bool
 	{
 		return true;

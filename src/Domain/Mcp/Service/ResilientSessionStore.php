@@ -41,11 +41,13 @@ final readonly class ResilientSessionStore implements SessionStoreInterface
 	) {
 	}
 
+	#[\Override]
 	public function exists(Uuid $id): bool
 	{
 		return $this->inner->exists($id);
 	}
 
+	#[\Override]
 	public function read(Uuid $id): string|false
 	{
 		$data = $this->inner->read($id);
@@ -71,6 +73,7 @@ final readonly class ResilientSessionStore implements SessionStoreInterface
 		return $data;
 	}
 
+	#[\Override]
 	public function write(Uuid $id, string $data): bool
 	{
 		$path = $this->directory . '/' . $id->toRfc4122();
@@ -92,12 +95,14 @@ final readonly class ResilientSessionStore implements SessionStoreInterface
 		return true;
 	}
 
+	#[\Override]
 	public function destroy(Uuid $id): bool
 	{
 		return $this->inner->destroy($id);
 	}
 
 	/** @return Uuid[] */
+	#[\Override]
 	public function gc(): array
 	{
 		// Sweep staging files an interrupted write may have orphaned. They are

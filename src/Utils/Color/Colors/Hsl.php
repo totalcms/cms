@@ -27,6 +27,7 @@ class Hsl extends Color implements ColorInterface
 	/**
 	 * @return array<int, string>
 	 */
+	#[\Override]
 	public static function aliases(): array
 	{
 		return [
@@ -39,6 +40,7 @@ class Hsl extends Color implements ColorInterface
 
 	/* #region Public Methods */
 
+	#[\Override]
 	public function change(
 		\Stringable|string|int|float|null $hue        = null,
 		\Stringable|string|int|float|null $saturation = null,
@@ -65,6 +67,7 @@ class Hsl extends Color implements ColorInterface
 		return $result;
 	}
 
+	#[\Override]
 	public function stringify(
 		?bool $legacy    = null,
 		?bool $alpha     = null,

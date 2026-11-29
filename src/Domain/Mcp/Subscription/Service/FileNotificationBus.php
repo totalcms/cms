@@ -75,6 +75,7 @@ final readonly class FileNotificationBus implements NotificationBusInterface
 	// NotificationBusInterface
 	// -------------------------------------------------------------------------
 
+	#[\Override]
 	public function publish(Notification $notification): void
 	{
 		try {
@@ -102,11 +103,13 @@ final readonly class FileNotificationBus implements NotificationBusInterface
 		});
 	}
 
+	#[\Override]
 	public function cursor(): int
 	{
 		return $this->read()['cursor'];
 	}
 
+	#[\Override]
 	public function since(int $cursor): array
 	{
 		$state  = $this->read();

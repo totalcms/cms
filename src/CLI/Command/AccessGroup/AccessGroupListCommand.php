@@ -18,6 +18,7 @@ use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
  */
 class AccessGroupListCommand extends BaseCommand
 {
+	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
@@ -26,6 +27,7 @@ class AccessGroupListCommand extends BaseCommand
 			->setDescription('List access groups and what each grants on collections');
 	}
 
+	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$groups = array_map(
@@ -39,6 +41,7 @@ class AccessGroupListCommand extends BaseCommand
 	/**
 	 * @param array<string,mixed>|list<mixed> $data
 	 */
+	#[\Override]
 	protected function renderHuman(InputInterface $input, OutputInterface $output, array $data): void
 	{
 		if ($data === []) {

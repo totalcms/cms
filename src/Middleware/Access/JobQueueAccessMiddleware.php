@@ -26,6 +26,7 @@ readonly class JobQueueAccessMiddleware extends BaseAccessMiddleware
 	/**
 	 * A single boolean permission per util, so $operation is unused.
 	 */
+	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
 		$authority = $actor->authority();
@@ -38,6 +39,7 @@ readonly class JobQueueAccessMiddleware extends BaseAccessMiddleware
 	 * default would deny on detection failure before checkPermission() runs.
 	 * Mirrors ImportAccessMiddleware's override.
 	 */
+	#[\Override]
 	protected function detectOperation(ServerRequestInterface $request): ?string
 	{
 		return 'delete';
