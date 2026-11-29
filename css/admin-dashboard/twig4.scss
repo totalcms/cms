@@ -1,0 +1,106 @@
+// Twig 4 readiness: the issue list (Twig Debugger report, builder editor,
+// playground) and the report's per-template groups.
+
+.twig4-issues {
+	list-style : none;
+	margin     : 0.5rem 0 0;
+	padding    : 0;
+}
+
+.twig4-issue {
+	padding    : 0.75rem 0;
+	border-top : 1px solid oklch(var(--totalform-border-color));
+
+	&:first-child {
+		border-top : 0;
+	}
+
+	p {
+		margin : 0.25rem 0 0;
+	}
+
+	details {
+		margin-top : 0.25rem;
+		font-size  : 0.875rem;
+	}
+
+	summary {
+		cursor : pointer;
+		color  : oklch(var(--totalform-darkgray));
+	}
+}
+
+.twig4-issue-head {
+	display         : flex;
+	flex-wrap       : wrap;
+	gap             : 0.5rem;
+	align-items     : baseline;
+	justify-content : space-between;
+}
+
+.twig4-issue-where {
+	font-size : 0.875rem;
+	color     : oklch(var(--totalform-darkgray));
+}
+
+.twig4-issue-message {
+	display     : block;
+	margin-top  : 0.25rem;
+	white-space : normal;
+	word-break  : break-word;
+}
+
+.twig4-issue-seen {
+	font-size : 0.8125rem;
+	color     : oklch(var(--totalform-darkgray));
+}
+
+.twig4-report {
+	margin-top : 3rem;
+	max-width  : 900px;
+
+	h2 {
+		margin-bottom : 0.5rem;
+	}
+}
+
+.twig4-report-meta {
+	color : oklch(var(--totalform-darkgray));
+}
+
+.twig4-report-actions {
+	display   : flex;
+	flex-wrap : wrap;
+	gap       : 0.5rem;
+	margin    : 1rem 0 1.5rem;
+
+	form {
+		margin : 0;
+	}
+}
+
+.twig4-report-group {
+	padding       : 1rem 1.25rem;
+	margin-bottom : 1rem;
+	border        : 1px solid oklch(var(--totalform-border-color));
+	border-radius : var(--totalform-radius);
+
+	h3 {
+		display     : flex;
+		flex-wrap   : wrap;
+		gap         : 0.75rem;
+		align-items : baseline;
+		margin      : 0;
+		font-size   : 1rem;
+	}
+}
+
+.twig4-report-clean {
+	color : oklch(var(--totalform-success));
+}
+
+.twig4-warning {
+	.twig4-issue {
+		border-top-color : oklch(var(--totalform-warning) / 0.3);
+	}
+}

@@ -22,7 +22,7 @@ function arrowTwig(): TwigEngine
 
 it('refuses a PHP function name as the callable', function (string $template): void {
 	expect(fn () => arrowTwig()->renderString($template))
-		->toThrow(RuntimeError::class, 'must be a Closure');
+		->toThrow(RuntimeError::class, 'Closure'); // Twig 3: "must be a Closure"; Twig 4: "must be of type Closure"
 })->with([
 	'map'    => ["{{ ['tcms-arrow-probe']|map('strtoupper')|join }}"],
 	'filter' => ["{{ ['tcms-arrow-probe']|filter('strlen')|join }}"],

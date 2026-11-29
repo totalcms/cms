@@ -28,6 +28,7 @@ use TotalCMS\Domain\Security\Data\SecurityContext;
 use TotalCMS\Domain\Security\Data\SecurityReport;
 use TotalCMS\Domain\Security\Service\SecurityAuditor;
 use TotalCMS\Domain\Security\Service\SecurityReportStore;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatAlert;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Twig\Adapter\AuthTwigAdapter;
 use TotalCMS\Domain\Update\Service\UpdateChecker;
@@ -65,6 +66,7 @@ readonly class DashboardRenderer
 		private ActivityRepository $activity,
 		private SecurityReportStore $securityReports,
 		private SecurityAuditor $securityAuditor,
+		private TwigCompatAlert $twigCompatAlert,
 	) {
 	}
 
@@ -522,6 +524,12 @@ readonly class DashboardRenderer
 		$securityAlert = $this->securityAlert();
 		if ($securityAlert !== null) {
 			$alerts[] = $securityAlert;
+		}
+
+		// 4d. Templates that Twig 4 (Total CMS 3.8) will refuse
+		$twig4Alert = $this->twigCompatAlert->alert();
+		if ($twig4Alert !== null) {
+			$alerts[] = $twig4Alert;
 		}
 
 		// 5. Extension boot failures (enabled extensions only)

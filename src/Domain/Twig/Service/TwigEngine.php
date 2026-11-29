@@ -12,6 +12,7 @@ use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
 use TotalCMS\Domain\Cache\FragmentCache;
 use TotalCMS\Domain\Cache\Service\DevModeManager;
 use TotalCMS\Domain\Template\Repository\TemplateRepository;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatCollector;
 use TotalCMS\Domain\Twig\Designer\DesignerAwareLoader;
 use TotalCMS\Domain\Twig\Designer\TemplateDesignerPreprocessor;
 use TotalCMS\Domain\Twig\Designer\TemplateDesignerSync;
@@ -54,6 +55,7 @@ readonly class TwigEngine
 		TemplateDesignerSync $designerSync,
 		BuilderTemplatePaths $builderTemplatePaths,
 		private FragmentCache $fragmentCache,
+		private TwigCompatCollector $compat,
 	) {
 		$internalTemplates = TemplateRepository::reservedTemplateDir();
 		if (!file_exists($internalTemplates)) {
@@ -92,23 +94,7 @@ readonly class TwigEngine
 
 		$this->twig->getExtension(CoreExtension::class)->setTimezone($config->timezone);
 
-		$this->twig->addExtension(new ClosureArrowExtension());
-		$this->twig->addExtension($extension);
-		$this->twig->addExtension(new StringExtension());
-		$this->twig->addExtension(new StringLoaderExtension());
-		$this->twig->addExtension(new HtmlExtension());
-		$this->twig->addExtension(new MarkdownExtension());
-
-		// Configure locale for internationalization (requires intl extension)
-		// Check both extension_loaded AND class existence to handle edge cases
-		if (extension_loaded('intl') && class_exists('IntlDateFormatter')) {
-			// Set PHP's default locale for IntlExtension and other intl functions
-			\Locale::setDefault($config->locale);
-			// Set CakePHP I18n locale for RelativeTimeFormatter translations
-			// Note: I18n::setLocale() internally calls \Locale::setDefault()
-			I18n::setLocale($config->locale);
-			$this->twig->addExtension(new IntlExtension());
-		}
+		$this->addExtensions($extension, $config);
 
 		// Configure Chronos to use locale-aware RelativeTimeFormatter
 		// This works without intl but translations will default to English
@@ -120,7 +106,7 @@ readonly class TwigEngine
 			}
 
 			#[\Override]
-			public function load(string $class)
+			public function load(string $class): ?object
 			{
 				if (MarkdownRuntime::class === $class) {
 					return new MarkdownRuntime(new ParsedownMarkdown());
@@ -146,8 +132,41 @@ readonly class TwigEngine
 		));
 	}
 
+	/**
+	 * Core and Twig extensions, and the locale the intl ones format in.
+	 */
+	private function addExtensions(TotalCMSTwigExtension $extension, Config $config): void
+	{
+		// Twig 3 only: Twig 4 refuses anything but a Closure on its own.
+		if (ClosureArrowExtension::isNeeded()) {
+			$this->twig->addExtension(new ClosureArrowExtension());
+		}
+		$this->twig->addExtension($extension);
+		$this->twig->addExtension(new StringExtension());
+		$this->twig->addExtension(new StringLoaderExtension());
+		$this->twig->addExtension(new HtmlExtension());
+		$this->twig->addExtension(new MarkdownExtension());
+
+		// Configure locale for internationalization (requires intl extension)
+		// Check both extension_loaded AND class existence to handle edge cases
+		if (extension_loaded('intl') && class_exists('IntlDateFormatter')) {
+			// Set PHP's default locale for IntlExtension and other intl functions
+			\Locale::setDefault($config->locale);
+			// Set CakePHP I18n locale for RelativeTimeFormatter translations
+			// Note: I18n::setLocale() internally calls \Locale::setDefault()
+			I18n::setLocale($config->locale);
+			$this->twig->addExtension(new IntlExtension());
+		}
+	}
+
 	/** @param array<mixed> $data */
 	public function render(string $templateName, array $data = []): string
+	{
+		return $this->compat->capture(fn (): string => $this->renderTemplate($templateName, $data))[0];
+	}
+
+	/** @param array<mixed> $data */
+	private function renderTemplate(string $templateName, array $data): string
 	{
 		try {
 			return $this->twig->render($templateName, $data);
@@ -190,6 +209,12 @@ readonly class TwigEngine
 	/** @param array<mixed> $data */
 	public function renderString(string $template, array $data = []): string
 	{
+		return $this->compat->capture(fn (): string => $this->renderStringTemplate($template, $data))[0];
+	}
+
+	/** @param array<mixed> $data */
+	private function renderStringTemplate(string $template, array $data): string
+	{
 		// Run the designer preprocessor on string templates since createTemplate() bypasses the loader
 		$template = $this->designerPreprocessor->preprocess($template, '__string_template__');
 
@@ -213,6 +238,64 @@ readonly class TwigEngine
 	 */
 	public function renderWithOverride(string $name, string $content, array $data = []): string
 	{
+		return $this->compat->capture(fn (): string => $this->withOverride(
+			$name,
+			$content,
+			fn (): string => $this->twig->render($name, $data),
+		))[0];
+	}
+
+	/**
+	 * Compile a template without rendering it, so Twig raises the notices
+	 * it gives at compile time (which a cached template never repeats) and
+	 * any syntax error. With $content, that is compiled under $name in place
+	 * of what the loader has, as renderWithOverride() does.
+	 *
+	 * @throws \Twig\Error\Error
+	 */
+	public function compileTemplate(string $name, ?string $content = null): void
+	{
+		if ($content === null) {
+			$this->twig->compileSource($this->twig->getLoader()->getSourceContext($name));
+
+			return;
+		}
+
+		$this->withOverride($name, $content, function () use ($name): void {
+			$this->twig->compileSource($this->twig->getLoader()->getSourceContext($name));
+		});
+	}
+
+	/**
+	 * Extension template folders by namespace (`vendor-name` => paths), for
+	 * listing every template the site can render.
+	 *
+	 * @return array<string,list<string>>
+	 */
+	public function namespacedTemplatePaths(): array
+	{
+		$paths = [];
+		foreach ($this->filesystemLoader->getNamespaces() as $namespace) {
+			if ($namespace !== TwigFilesystemLoader::MAIN_NAMESPACE) {
+				$paths[$namespace] = $this->filesystemLoader->getPaths($namespace);
+			}
+		}
+
+		return $paths;
+	}
+
+	/**
+	 * Run $fn with $content standing in for template $name; everything else
+	 * (extends, include, import) still resolves through the normal loader.
+	 *
+	 * @template T
+	 *
+	 * @param \Closure(): T $fn
+	 *
+	 * @return T
+	 */
+	private function withOverride(string $name, string $content, \Closure $fn): mixed
+	{
 		$originalLoader = $this->twig->getLoader();
 
 		$preprocessed = $this->designerPreprocessor->preprocess($content, $name);
@@ -222,7 +305,7 @@ readonly class TwigEngine
 		$this->twig->setLoader($chainLoader);
 
 		try {
-			return $this->twig->render($name, $data);
+			return $fn();
 		} finally {
 			$this->twig->setLoader($originalLoader);
 		}

@@ -110,6 +110,7 @@ them back. Files over `backups.maxFileSizeMB` (100) are never kept.
 - `builder:frontend` — install and build the Vite pipeline at the project root; `--no-build`, `--dry-run`; stops if `package.json` exists
 - `builder:routes` — list every route the page router serves; flags conflicts
 - `builder:history` — list/restore snapshot versions of a builder template
+- `twig:check` — compile every template and list what Twig 4 (Total CMS 3.8) will refuse, with the problems pages recorded while rendering; exits 1 when there is something to fix. Run it after editing templates. Fixes: docs `twig/twig-4`
 - `starter:export <dir> --name=vendor/starter-x` — write a clean copy of this site as a Composer starter (users, credentials, secrets and runtime state left out; sqlite collections are always exported empty and reported under "Left out the records of (SQLite collections)"; `--structure-only` drops content; a `.starterignore` at the project root lists more paths to leave out)
 
 ### Bulk data

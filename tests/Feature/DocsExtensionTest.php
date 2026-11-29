@@ -221,8 +221,10 @@ it('docs_search returns real results for "twig", proving path resolution works f
 	expect($result['results'])->not->toBe([]);
 	expect($result['total'])->toBeGreaterThan(0);
 
+	// Any Twig page proves the index was found; which ones rank in the top
+	// eight changes as pages are added.
 	$paths = array_column($result['results'], 'path');
-	expect($paths)->toContain('twig/filters');
+	expect(array_filter($paths, static fn (string $path): bool => str_starts_with($path, 'twig/')))->not->toBe([]);
 });
 
 it('docs_get refuses a path that is not in the search index (traversal guard)', function (): void {

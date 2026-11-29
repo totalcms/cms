@@ -1,0 +1,15 @@
+{#
+	The Twig 4 warning shown beside an editor (builder template, playground):
+	the issues found in what is being edited, with a link to the guide.
+
+	issues : list of TwigCompatIssue::toView() arrays; nothing renders when empty
+#}
+{% if issues|default([]) is not empty %}
+<div class="warning-box twig4-warning" role="status">
+	<div>
+		<strong>{{ t('twig4.warning_title', {'{count}': issues|length})|e }}</strong>
+		<p>{{ t('twig4.warning_desc')|e }} <a href="docs/twig/twig-4" target="_blank" rel="noopener">{{ t('twig4.guide_link')|e }}</a></p>
+		{% include 'admin/partials/twig4-issues.twig' with {issues: issues} only %}
+	</div>
+</div>
+{% endif %}

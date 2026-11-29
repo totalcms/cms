@@ -67,6 +67,9 @@ use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Cache\FragmentCache;
 use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
 use TotalCMS\Domain\Cache\Service\DevModeManager;
+use TotalCMS\Domain\Twig\Compat\Listener\TwigCompatTemplateListener;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatCollector;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatStore;
 use TotalCMS\Domain\Twig\Designer\TemplateDesignerPreprocessor;
 use TotalCMS\Domain\Twig\Designer\TemplateDesignerSync;
 use TotalCMS\Domain\Twig\Extension\TotalCMSTwigExtension;
@@ -773,6 +776,12 @@ return [
 	// request passes through, takes it in its constructor. Holding the proxy
 	// costs nothing; the first call on it builds the engine, adds what the
 	// extensions registered, and from then on the proxy passes calls to it.
+	// Twig 4 issues found by renders and scans (Total CMS 3.8 moves to Twig 4).
+	TwigCompatStore::class => fn (ContainerInterface $container): TwigCompatStore => new TwigCompatStore(
+		$container->get(AtomicJsonStore::class),
+		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Twig),
+	),
+
 	TwigEngine::class => fn (ContainerInterface $container): TwigEngine => new ReflectionClass(TwigEngine::class)->newLazyProxy(
 		function () use ($container): TwigEngine {
 			$core   = $container->get(TotalCMSTwigExtension::class);
@@ -784,6 +793,7 @@ return [
 				$container->get(TemplateDesignerSync::class),
 				$container->get(BuilderTemplatePaths::class),
 				$container->get(FragmentCache::class),
+				$container->get(TwigCompatCollector::class),
 			);
 			$container->get(ExtensionTwigWiring::class)->wireEngine($engine, $core);
 
@@ -915,6 +925,10 @@ return [
 		$dispatcher->listen('collection.created', $lazy(McpSessionListener::class, 'onToolSurfaceChange'), -100);
 		$dispatcher->listen('collection.updated', $lazy(McpSessionListener::class, 'onToolSurfaceChange'), -100);
 		$dispatcher->listen('collection.deleted', $lazy(McpSessionListener::class, 'onToolSurfaceChange'), -100);
+
+		// TwigCompatTemplateListener — a saved template is re-checked for
+		// Twig 4 issues at once, so a fix leaves the report straight away.
+		$dispatcher->listen(CoreEvent::TEMPLATE_SAVED, $lazy(TwigCompatTemplateListener::class, 'onTemplateSaved'), -100);
 
 		// ExtensionSkillListener — an enabled extension's agent skill lands in
 		// .claude/skills/ at once, a disabled one's is removed. Best effort.

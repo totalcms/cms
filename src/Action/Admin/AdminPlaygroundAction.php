@@ -5,6 +5,11 @@ namespace TotalCMS\Action\Admin;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Playground\Service\PlaygroundLister;
+use TotalCMS\Domain\Twig\Compat\Data\TwigCompatIssue;
+use TotalCMS\Domain\Twig\Compat\Data\TwigCompatKind;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatCollector;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatScanner;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatWarning;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Renderer\RawRenderer;
 use TotalCMS\Renderer\TwigRenderer;
@@ -16,6 +21,9 @@ readonly class AdminPlaygroundAction
 		private TwigEngine $twigEngine,
 		private RawRenderer $rawRenderer,
 		private PlaygroundLister $playgroundLister,
+		private TwigCompatCollector $twigCompat,
+		private TwigCompatScanner $twigCompatScanner,
+		private TwigCompatWarning $twigCompatWarning,
 	) {
 	}
 
@@ -46,23 +54,51 @@ readonly class AdminPlaygroundAction
 
 	private function renderResultsFragment(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
-		$post   = (array)$request->getParsedBody();
-		$render = '';
+		$post    = (array)$request->getParsedBody();
+		$render  = '';
+		$warning = '';
 
 		if (isset($post['twig'])) {
+			$twig   = (string)$post['twig'];
+			$raised = [];
 			try {
-				$render = $this->twigEngine->renderString($post['twig']);
+				// A snippet is not part of the site: what it raises is shown, not recorded.
+				[$render, $raised] = $this->twigCompat->capture(fn (): string => $this->twigEngine->renderString($twig), record: false);
 			} catch (\Throwable $e) {
 				$render = '<div class="cms-twig-error"><strong>Error:</strong> <pre>' .
 					htmlspecialchars($e->getMessage()) .
 					'</pre></div>';
 			}
+			$warning = $this->twigCompatWarning->html($this->snippetIssues($twig, $raised));
 		}
 
-		$html     = $this->buildResultsFragment($render);
+		$html     = $warning . $this->buildResultsFragment($render);
 		$response = $response->withHeader('Content-Type', 'text/html');
 
 		return $this->rawRenderer->render($response, $html);
+	}
+
+	/**
+	 * What Twig 4 will refuse in a snippet: a fresh compile (a cached snippet
+	 * repeats none of its compile-time notices) and what its render raised,
+	 * once each.
+	 *
+	 * @param list<TwigCompatIssue> $raised
+	 *
+	 * @return list<TwigCompatIssue>
+	 */
+	private function snippetIssues(string $twig, array $raised): array
+	{
+		$name   = 'playground.twig';
+		$issues = [];
+		foreach ([...$this->twigCompatScanner->check($name, $twig), ...$raised] as $issue) {
+			// The render ran it as a string template under a generated name.
+			$issue = new TwigCompatIssue($issue->kind, $issue->template !== '' ? str_replace($issue->template, $name, $issue->message) : $issue->message, $name, $issue->line, $issue->source);
+			// Twig names the template inside its message, so compare without it.
+			$issues[$issue->kind->value . ':' . $issue->line] ??= $issue;
+		}
+
+		return array_values(array_filter($issues, static fn (TwigCompatIssue $issue): bool => $issue->kind !== TwigCompatKind::SyntaxError));
 	}
 
 	private function buildResultsFragment(string $results): string

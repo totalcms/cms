@@ -148,6 +148,7 @@ $menu = [
 					['title' => 'HTMX Recipes',         'path' => 'twig/htmx'],
 					['title' => 'Twig Recipes',         'path' => 'twig/recipes'],
 					['title' => 'Twig Playground',      'path' => 'twig/playground'],
+					['title' => 'Preparing for Twig 4', 'path' => 'twig/twig-4'],
 				],
 			],
 			[

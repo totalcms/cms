@@ -48,6 +48,60 @@
 	{% endif %}
 </section>
 
+<section class="dash-content-section twig4-report" id="twig4">
+	<h2>{{ t('twig4.report_title')|e }}</h2>
+	<p>{{ t('twig4.report_desc')|e }} <a href="docs/twig/twig-4">{{ t('twig4.guide_link')|e }}</a></p>
+	<p class="twig4-report-meta">
+		{% if twig4.scannedAt %}
+			{{ t('twig4.last_scan', {'{count}': twig4.scanned, '{date}': twig4.scannedAt|date('M j, Y g:i a')})|e }}
+		{% else %}
+			{{ t('twig4.never_scanned')|e }}
+		{% endif %}
+	</p>
+
+	{% if twig4.done == 'scan' %}
+		<p class="twig4-report-clean">{{ t('twig4.scan_done')|e }}</p>
+	{% elseif twig4.done == 'clear' %}
+		<p class="twig4-report-clean">{{ t('twig4.clear_done')|e }}</p>
+	{% endif %}
+
+	<div class="twig4-report-actions">
+		<form method="post" action="utils/twig-debugger/scan#twig4">
+			{{ csrf_field() }}
+			<button type="submit" class="dash-button">{{ t('twig4.scan_btn')|e }}</button>
+		</form>
+		{% if twig4.groups|filter(g => g.issues|filter(i => i.source == 'render')|length > 0)|length > 0 %}
+			<form method="post" action="utils/twig-debugger/clear#twig4">
+				{{ csrf_field() }}
+				<button type="submit" class="dash-button transparent" title="{{ t('twig4.clear_help')|e }}">{{ t('twig4.clear_btn')|e }}</button>
+			</form>
+		{% endif %}
+	</div>
+
+	{% if twig4.failed %}
+		<p class="twig4-report-clean"><strong>{{ t('twig4.check_failed')|e }}</strong></p>
+	{% elseif twig4.groups is empty %}
+		<p class="twig4-report-clean"><strong>{{ t('twig4.all_clear')|e }}</strong></p>
+	{% else %}
+		{% for group in twig4.groups %}
+			{% set first = group.issues|first %}
+			<div class="twig4-report-group">
+				<h3>
+					{% if first.stringTemplate %}
+						<span>{{ t('twig4.string_template')|e }}</span>
+					{% elseif first.editable %}
+						<a href="builder/{{ group.template|e('url')|replace({'%2F': '/'}) }}"><code>{{ group.template|e }}</code></a>
+					{% else %}
+						<code>{{ group.template|e }}</code>
+					{% endif %}
+					<span class="twig4-issue-where">{{ t('twig4.issue_count', {'{count}': group.issues|length})|e }}</span>
+				</h3>
+				{% include 'admin/partials/twig4-issues.twig' with {issues: group.issues} only %}
+			</div>
+		{% endfor %}
+	{% endif %}
+</section>
+
 <style>
 .lint-results {
 	margin-top : 4rem;

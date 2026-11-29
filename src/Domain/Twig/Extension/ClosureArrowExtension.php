@@ -25,6 +25,17 @@ use Twig\TwigFilter;
  */
 final class ClosureArrowExtension extends AbstractExtension
 {
+	/**
+	 * Whether the core filters still need replacing. Twig 4's
+	 * CoreExtension::map($array, \Closure $arrow) and its siblings accept
+	 * only a Closure themselves, and no longer take the $env and
+	 * $checkSecurity arguments the filters below pass.
+	 */
+	public static function isNeeded(): bool
+	{
+		return (new \ReflectionMethod(CoreExtension::class, 'map'))->getNumberOfParameters() > 2;
+	}
+
 	/** @return list<TwigFilter> */
 	#[\Override]
 	public function getFilters(): array

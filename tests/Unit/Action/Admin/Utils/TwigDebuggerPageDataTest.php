@@ -9,6 +9,8 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Utils\TwigDebuggerPageData;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatScanner;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatStore;
 use TotalCMS\Domain\Twig\Service\TwigLintService;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
@@ -35,7 +37,15 @@ final class TwigDebuggerPageDataTest extends TestCase
 		$this->request         = $this->createStub(ServerRequestInterface::class);
 		$this->config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->config->docroot = $this->docroot;
-		$this->builder         = new TwigDebuggerPageData($this->twigLintService, $this->config);
+		// The Twig 4 report has its own tests (TwigCompatTest); bare services make
+		// it fail, which the page survives, so these tests see only the linter.
+		$this->builder         = new TwigDebuggerPageData(
+			$this->twigLintService,
+			$this->config,
+			(new \ReflectionClass(TwigCompatScanner::class))->newInstanceWithoutConstructor(),
+			(new \ReflectionClass(TwigCompatStore::class))->newInstanceWithoutConstructor(),
+			testNullLoggerFactory(),
+		);
 	}
 
 	protected function tearDown(): void
@@ -63,6 +73,18 @@ final class TwigDebuggerPageDataTest extends TestCase
 		$data = $this->builder->build($this->request, 'twig-debugger', '');
 
 		$this->assertNull($data['lintResults']);
+	}
+
+	public function testATwig4CheckThatFailsLeavesThePageUpAndSaysSo(): void
+	{
+		$this->request->method('getMethod')->willReturn('GET');
+		$this->request->method('getQueryParams')->willReturn([]);
+		$this->twigLintService->expects($this->never())->method('lintFile');
+
+		$data = $this->builder->build($this->request, 'twig-debugger', '');
+
+		$this->assertTrue($data['twig4']['failed']);
+		$this->assertSame([], $data['twig4']['groups']);
 	}
 
 	public function testDebuggerRejectsAPathThatDoesNotExist(): void

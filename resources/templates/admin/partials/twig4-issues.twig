@@ -1,0 +1,32 @@
+{#
+	A list of Twig 4 issues: what each is, how to fix it, and Twig's own
+	message (which names the operator, macro or argument).
+
+	issues       : list of TwigCompatIssue::toView() arrays
+	showTemplate : true to name the template on each row (a list that mixes templates)
+#}
+{% set showTemplate = showTemplate|default(false) %}
+<ul class="twig4-issues">
+	{% for issue in issues %}
+		<li class="twig4-issue">
+			<div class="twig4-issue-head">
+				<strong>{{ t('twig4.kind.' ~ issue.kind)|e }}</strong>
+				<span class="twig4-issue-where">
+					{% if showTemplate %}<code>{{ issue.template|e }}</code>{% endif %}
+					{% if issue.line > 0 %}{{ t('twig4.line', {'{line}': issue.line})|e }}{% endif %}
+				</span>
+			</div>
+			<p>{{ t('twig4.fix.' ~ issue.kind)|e }}</p>
+			<details>
+				<summary>{{ t('twig4.twig_says')|e }}</summary>
+				<code class="twig4-issue-message">{{ issue.message|replace({'Since twig/twig ': 'Twig '})|e }}</code>
+			</details>
+			{% if issue.source == 'render' and issue.lastSeen %}
+				<p class="twig4-issue-seen">
+					{{ t('twig4.seen', {'{count}': issue.count, '{date}': issue.lastSeen|date('M j, Y g:i a')})|e }}
+					{% if issue.path %}{{ t('twig4.seen_on')|e }} <code>{{ issue.path|e }}</code>{% endif %}
+				</p>
+			{% endif %}
+		</li>
+	{% endfor %}
+</ul>

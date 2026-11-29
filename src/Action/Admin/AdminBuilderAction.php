@@ -11,6 +11,8 @@ use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Builder\Service\BuilderInstaller;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Template\Service\TemplateFetcher;
+use TotalCMS\Domain\Twig\Compat\Data\TwigCompatIssue;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatScanner;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**
@@ -26,6 +28,7 @@ readonly class AdminBuilderAction
 		private TemplateFetcher $templateFetcher,
 		private IndexReader $indexReader,
 		private BuilderAssetScanner $assetScanner,
+		private TwigCompatScanner $twigCompat,
 	) {
 	}
 
@@ -76,6 +79,11 @@ readonly class AdminBuilderAction
 					'contents' => $template->contents,
 					'path'     => $file,
 				];
+				// What Twig 4 (Total CMS 3.8) will refuse in this template.
+				$templateData['twig4Issues'] = array_map(
+					static fn (TwigCompatIssue $issue): array => $issue->toView(),
+					$this->twigCompat->editorIssues($file),
+				);
 			} catch (\DomainException) {
 				// Template not found — editor will show error
 			}

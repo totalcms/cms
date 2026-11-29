@@ -132,6 +132,7 @@ class CliApplication
 		$app->addCommand(new Command\SchemaExportCommand($totalcms));
 		$app->addCommand(new Command\SchemaImportCommand($totalcms));
 		$app->addCommand(new Command\SchemaLintCommand($totalcms));
+		$app->addCommand(new Command\TwigCheckCommand($totalcms));
 		$app->addCommand(new Command\SchemaDeleteCommand($totalcms));
 
 		// Collection commands

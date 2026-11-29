@@ -5,17 +5,27 @@ declare(strict_types=1);
 namespace TotalCMS\Action\Admin\Utils;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatScanner;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatStore;
 use TotalCMS\Domain\Twig\Service\TwigLintService;
+use TotalCMS\Factory\LogChannel;
+use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 
 /**
- * Twig Debugger: lint a file under the document root.
+ * Twig Debugger: lint a file under the document root, and the Twig 4
+ * readiness report — what the site's templates use that Total CMS 3.8
+ * (Twig 4) will refuse. POST `scan` checks every template again; POST
+ * `clear` forgets what renders recorded, once those templates are fixed.
  */
 final readonly class TwigDebuggerPageData implements UtilsPageData
 {
 	public function __construct(
 		private TwigLintService $twigLintService,
 		private Config $config,
+		private TwigCompatScanner $compatScanner,
+		private TwigCompatStore $compatStore,
+		private LoggerFactory $loggerFactory,
 	) {
 	}
 
@@ -24,6 +34,55 @@ final readonly class TwigDebuggerPageData implements UtilsPageData
 	{
 		return [
 			'lintResults' => $this->lintResults($request),
+			'twig4'       => $this->twig4Report($request, $action),
+		];
+	}
+
+	/**
+	 * A check that throws must not take the debugger page down with it; the
+	 * page says it could not check rather than that all is well.
+	 *
+	 * @return array{groups:list<array{template:string,issues:list<array<string,mixed>>}>,count:int,scannedAt:string,scanned:int,done:string,failed:bool}
+	 */
+	private function twig4Report(ServerRequestInterface $request, string $action): array
+	{
+		try {
+			return $this->runTwig4Report($request, $action);
+		} catch (\Throwable $e) {
+			$this->loggerFactory->channelLogger(LogChannel::Twig)->error('Twig 4 readiness check failed: ' . $e->getMessage(), ['exception' => $e]);
+
+			return ['groups' => [], 'count' => 0, 'scannedAt' => '', 'scanned' => 0, 'done' => '', 'failed' => true];
+		}
+	}
+
+	/** @return array{groups:list<array{template:string,issues:list<array<string,mixed>>}>,count:int,scannedAt:string,scanned:int,done:string,failed:bool} */
+	private function runTwig4Report(ServerRequestInterface $request, string $action): array
+	{
+		$done = '';
+		if ($request->getMethod() === 'POST' && $action === 'scan') {
+			$this->compatScanner->scan();
+			$done = 'scan';
+		} elseif ($request->getMethod() === 'POST' && $action === 'clear') {
+			$this->compatStore->clearRendered();
+			$done = 'clear';
+		} else {
+			$this->compatScanner->scanIfStale();
+		}
+
+		$groups = [];
+		$issues = $this->compatStore->issues();
+		foreach ($issues as $issue) {
+			$groups[$issue->template][] = $issue->toView();
+		}
+		$scan = $this->compatStore->lastScan();
+
+		return [
+			'groups'    => array_map(static fn (string $template, array $rows): array => ['template' => $template, 'issues' => $rows], array_keys($groups), array_values($groups)),
+			'count'     => count($issues),
+			'scannedAt' => $scan['scannedAt'],
+			'scanned'   => $scan['scanned'],
+			'done'      => $done,
+			'failed'    => false,
 		];
 	}
 

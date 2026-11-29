@@ -38,6 +38,8 @@
 </div>
 {% endif %}
 
+<div id="twig4-editor-warning">{% include 'admin/partials/twig4-warning.twig' with {issues: twig4Issues|default([])} only %}</div>
+
 {{ cms.form.template({
 	path        : url.file,
 	save        : (cms.auth.canAccessBuilder() and not templatesLocked),
@@ -211,6 +213,12 @@
 				headers: { 'X-CSRF-Token': '{{ csrf_token() }}' },
 			});
 			const html = await res.text();
+			// The Twig 4 warning for the edited content (base64 HTML; empty when clean).
+			const twig4 = res.headers.get('X-Twig4-Warning');
+			const twig4Box = document.getElementById('twig4-editor-warning');
+			if (twig4 !== null && twig4Box) {
+				twig4Box.innerHTML = new TextDecoder().decode(Uint8Array.from(atob(twig4), (c) => c.charCodeAt(0)));
+			}
 			// Reveal the panel BEFORE setting srcdoc — assigning srcdoc on an
 			// iframe inside a display:none parent leaves the iframe's first
 			// paint underpainted (you see the dashboard bg bleed through).

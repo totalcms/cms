@@ -143,6 +143,7 @@ use TotalCMS\Domain\Twig\Service\BuilderNavigation;
 use TotalCMS\Domain\Twig\Service\BuilderTemplateRenderer;
 use TotalCMS\Domain\Twig\Service\CloneDialogRenderer;
 use TotalCMS\Domain\Twig\Service\CollectionTableAccess;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatAlert;
 use TotalCMS\Domain\Twig\Service\DashboardRenderer;
 use TotalCMS\Domain\Twig\Service\DepotBrowserRenderer;
 use TotalCMS\Domain\Twig\Service\GalleryRenderer;
@@ -744,7 +745,7 @@ function buildAdminTwigAdapter(
 		$cacheSizingAdvisor,
 		$translator,
 		$editionFeatures,
-		new DashboardRenderer($config, $auth, $collectionLister, $schemaLister, $templateLister, $jobManager, $cacheReporter, $licenseStatus, $indexReader, $updateChecker, $jobQueueHealth, $editionFeatures, $automationLoader, $automationRunReader, $extensionStateRepository, $activity ?? new ActivityRepository($config), (new ReflectionClass(SecurityReportStore::class))->newInstanceWithoutConstructor(), (new ReflectionClass(SecurityAuditor::class))->newInstanceWithoutConstructor()),
+		new DashboardRenderer($config, $auth, $collectionLister, $schemaLister, $templateLister, $jobManager, $cacheReporter, $licenseStatus, $indexReader, $updateChecker, $jobQueueHealth, $editionFeatures, $automationLoader, $automationRunReader, $extensionStateRepository, $activity ?? new ActivityRepository($config), (new ReflectionClass(SecurityReportStore::class))->newInstanceWithoutConstructor(), (new ReflectionClass(SecurityAuditor::class))->newInstanceWithoutConstructor(), (new ReflectionClass(TwigCompatAlert::class))->newInstanceWithoutConstructor()),
 		new JobQueueRenderer($config, $jobManager, $cronTokens),
 		new BuilderTemplateRenderer($templateLister, $paths, $builderConfig, $indexReader, $collectionFetcher),
 		// The adapter tests never render the rail, so a bare ExtensionManager

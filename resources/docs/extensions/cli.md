@@ -1082,6 +1082,17 @@ Nothing was changed. Run without --check to rebuild the index from the files.
 
 ---
 
+### `twig:check`
+
+Check every template for Twig features that stop working in Total CMS 3.8, which moves to Twig 4. It compiles each template the site owns (the builder folders and extension templates) and lists what it finds, with the problems pages recorded as they rendered, such as a macro called with an extra argument. The same report is in **Utilities → Twig Debugger**. See [Preparing for Twig 4](docs/twig/twig-4) for how to fix each problem.
+
+```bash
+tcms twig:check          # list problems by template
+tcms twig:check --json   # machine-readable report
+```
+
+Exit code is `0` when nothing was found, `1` otherwise, so it can stop a deploy.
+
 ## Update Commands
 
 ### `update:check`

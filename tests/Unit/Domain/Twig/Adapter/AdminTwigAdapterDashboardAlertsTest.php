@@ -24,6 +24,7 @@ use TotalCMS\Domain\Security\Data\Severity;
 use TotalCMS\Domain\Security\Service\SecurityAuditor;
 use TotalCMS\Domain\Security\Service\SecurityReportStore;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatAlert;
 use TotalCMS\Domain\Twig\Service\DashboardRenderer;
 use TotalCMS\Domain\Update\Data\UpdateInfo;
 use TotalCMS\Domain\Update\Service\UpdateChecker;
@@ -261,6 +262,8 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 		$store = $overrides['securityStore'] ?? $this->mockSecurityStore(new SecurityReport([], '2026-10-31T10:00:00+00:00'));
 		$ref->getProperty('securityReports')->setValue($adapter, $store);
 		$ref->getProperty('securityAuditor')->setValue($adapter, $overrides['securityAuditor'] ?? new SecurityAuditor($config, []));
+		// A bare one has nothing to scan with, so it raises no alert.
+		$ref->getProperty('twigCompatAlert')->setValue($adapter, (new \ReflectionClass(TwigCompatAlert::class))->newInstanceWithoutConstructor());
 
 		return $adapter;
 	}

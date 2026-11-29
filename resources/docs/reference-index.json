@@ -5606,6 +5606,17 @@
             "since": "3.5.0"
         },
         {
+            "name": "twig:check",
+            "description": "Check every template for Twig features that stop working in Total CMS 3.8, which moves to Twig 4. It compiles each template the site owns (the builder folders and extension templates) and lists what it finds, with the problems pages recorded as they rendered, such as a macro called with an extra argument. The same report is in **Utilities \u2192 Twig Debugger**. See [Preparing for Twig 4](docs/twig/twig-4) for how to fix each problem.",
+            "arguments": [],
+            "options": [],
+            "examples": [
+                "tcms twig:check          # list problems by template\ntcms twig:check --json   # machine-readable report"
+            ],
+            "url": "https://docs.totalcms.co/extensions/cli/",
+            "since": "3.5.0"
+        },
+        {
             "name": "update:check",
             "description": "Check for available updates from the license server.",
             "arguments": [],
