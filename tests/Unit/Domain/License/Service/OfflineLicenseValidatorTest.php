@@ -505,11 +505,34 @@ describe('OfflineLicenseValidator and the keyring', function (): void {
 		$validator = twoKeyOfflineValidator(offlineTokenWithKid('tcms-2031-z', 'newer'));
 
 		expect($validator->validate())->toBeNull()
-			->and($validator->getValidationError())->toContain("unknown key ('tcms-2031-z')");
+			->and($validator->getValidationError())->toBe('License is signed with an unknown key');
 	});
 
-	it('refuses a file that names one key and is signed by another', function (): void {
-		expect(twoKeyOfflineValidator(offlineTokenWithKid('tcms-2026-a', 'forger'))->validate())->toBeNull();
+	it('refuses a file that names one key and is signed by the other key the site holds', function (): void {
+		// Signed with the first offline key, but naming the newer one.
+		$token = JWT::encode(['type' => 'offline', 'domain' => 'example.test', 'edition' => 'pro'], offlineSigningKeys()[0], 'RS256', 'tcms-2026-a');
+
+		$validator = twoKeyOfflineValidator($token);
+
+		expect($validator->validate())->toBeNull()
+			->and($validator->getValidationError())->toContain('Signature verification failed');
+	});
+
+	it('does not repeat a strange key id in the message it shows the admin', function (): void {
+		$validator = twoKeyOfflineValidator(offlineTokenWithKid('<b>x</b>', 'newer'));
+
+		expect($validator->validate())->toBeNull()
+			->and($validator->getValidationError())->toBe('License is signed with an unknown key')
+			->and($validator->getDetails()['error'] ?? '')->not->toContain('<b>');
+	});
+
+	it('refuses a file whose header would crash the JWT library, without an error page', function (): void {
+		$header    = rtrim(strtr(base64_encode('{"alg":"RS256","typ":"JWT","kid":["k1"]}'), '+/', '-_'), '=');
+		$validator = twoKeyOfflineValidator($header . '.e30.x');
+
+		expect($validator->validate())->toBeNull()
+			->and($validator->getValidationError())->not->toBeNull()
+			->and($validator->getDetails()['valid'] ?? null)->toBeFalse();
 	});
 
 	it('refuses a file with no key id that is signed by a newer key', function (): void {

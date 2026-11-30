@@ -27,9 +27,15 @@ final readonly class LicenseKeyring
 	/**
 	 * Key id => public key (PEM). Every id starts `tcms-`.
 	 *
-	 * The production pairs `tcms-2026-a` (current) and `tcms-2027-b` (next, for
-	 * rotation) are added here when they exist. A release that requires signed
-	 * answers must not ship before they do.
+	 *   - tcms-offline-2025  offline license files made before key ids existed.
+	 *                        Never an online answer: LicenseTokenVerifier
+	 *                        refuses a token that names it.
+	 *   - tcms-2026-a        current: license and trial answers, new offline
+	 *                        files, marketplace responses.
+	 *   - tcms-2027-b        next, so the license manager can change keys
+	 *                        without waiting for sites to update.
+	 *
+	 * LicenseKeyringTest pins the fingerprint of each one.
 	 */
 	private const array KEYS = [
 		self::LEGACY_OFFLINE_KID => <<<'EOD'
@@ -41,6 +47,32 @@ final readonly class LicenseKeyring
 		UvDp+obFif1KpXxbih3T3zAwZxhkVwnCsaZuVvmFSFZMqZIcWvLl3+YEZkZUuEBg
 		MMvhypRRgR3Iibqr/WoGLbaGUgXwDpwJqsZ98WysaLDV+6Wko1VhgDoF+eadOduE
 		4QIDAQAB
+		-----END PUBLIC KEY-----
+		EOD,
+		'tcms-2026-a' => <<<'EOD'
+		-----BEGIN PUBLIC KEY-----
+		MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA211N6xB4cRq7E+++HVD0
+		swcSoSLq/MWonNQ6U2Uv2LmjOygvTLo9aXBv12OaGs32jwoFxE6gbp2I5skYJyn6
+		/460szBe2Gj8KLgVEDciR5i7hJT5KEahnvbc8O8x6/J8ZsOEPTyyme8Eii6D3nax
+		HjmaCoONHsv60NW8brDk6Cj/SKIUhGaFGA+WbZODZx6LCX2/uMpxISmMUe4yxfwq
+		4bYvc3o7cvm0QBi/LUOSDst9g59phg6WpnN7dk3+Exr3U8Ni6QG5ss5lvHz8rRm9
+		Ypo5ChfjhHaREH64TsmpxerxjXJFv/v4B61m7yOEfH5VKdPz3zpgvAtoL7vFEnkd
+		qxvd2+TfxULffB7GQcP9IzuEjo68lsJy67MqhdAGZnECtu2/oLNcT9u+oH1Xe0Ar
+		B8MJ7CjA5Tf6CmoLieCy7IZSPxj3jRcFI7Cg3b9ML+atwRYu6lkSepreEH6L1cY2
+		fSBp0kQBjeG1kqH0MyqTqnskKhdrGqbPSgEZnD+zcZNlAgMBAAE=
+		-----END PUBLIC KEY-----
+		EOD,
+		'tcms-2027-b' => <<<'EOD'
+		-----BEGIN PUBLIC KEY-----
+		MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA2NhXnSVKQqmFJhI1EI8B
+		LLWQppdQmbC8mSdLV8whhzZRQNEghwQsRmOk2Sgfa81MaluRssvRsrM0RpN7pf9Q
+		j7yKSSL6jUoE+Tv9Sv1EmTvNP3OGHcFbcGpM2L9VO5dzZXubjnuVR5HEx0sQRzlB
+		VA4PhQeNHB0ivNpYp17pXpgHaHu2k9XwvHt1RcYvPhnqhYs/bvQPA/WwiHyfitc0
+		PDbHN8ds/moAyoFqa8YYd0Diuvcfuv6drQGePr7xUpjQ/VdSa0B4CQiDefAYpCjC
+		DDv+zrAeakgkkBfI3PSIEiLKsv+e0T4vZ/ls1WGctWgphANqhZ0W0guEwZXmUgk4
+		PNNhmHuIGq299aWCec6R+DDIaVdD02VRe937QOz8rOm7Unoq578UuBP1s4FZ6HMa
+		y0D/tibLCMVWYQFApaTsH791hLULeBGjHX44ZNvDPHG1Wu4tuhulLi76GqcJWORX
+		LSaxdv9yuH1jAAgPoUAuAhIgPMUdylBEa6DXsUDZuUIzAgMBAAE=
 		-----END PUBLIC KEY-----
 		EOD,
 	];

@@ -28,6 +28,13 @@ class LicenseValidator
 	/** The claims of the RS256 token behind the license in use, when it has one. */
 	private ?LicenseTokenClaims $claims = null;
 
+	/**
+	 * Why this request has no license, once that is known. A page asks for the
+	 * license many times; without this each ask would be another request to
+	 * the license server, with the same result.
+	 */
+	private ?LicenseException $failure = null;
+
 	private readonly LoggerInterface $logger;
 
 	/**
@@ -57,6 +64,9 @@ class LicenseValidator
 		// Return in-memory cached result (unless force refresh)
 		if (!$forceRefresh && $this->cachedResult instanceof LicenseData) {
 			return $this->cachedResult;
+		}
+		if (!$forceRefresh && $this->failure instanceof LicenseException) {
+			throw $this->failure;
 		}
 
 		// Skip license validation for preview environment
@@ -103,6 +113,10 @@ class LicenseValidator
 			// Try cached data as fallback, even if expired
 			$cached = $this->getCachedLicense();
 			if ($cached instanceof LicenseData) {
+				// Said out loud: without this line a server that signs badly, or
+				// cannot be reached, is invisible for as long as the stored
+				// answer lasts.
+				$this->logger->warning('License answer refused or not received, using the stored one', ['error' => $e->getMessage()]);
 				$this->cachedResult = $cached;
 
 				return $cached;
@@ -110,7 +124,9 @@ class LicenseValidator
 
 			// If no cache available and API fails, re-throw the exception
 			// The middleware will handle this gracefully with read-only mode
-			throw new LicenseException('License validation failed and no cached data available: ' . $e->getMessage(), 0, $e);
+			$this->failure = new LicenseException('License validation failed and no cached data available: ' . $e->getMessage(), 0, $e);
+
+			throw $this->failure;
 		}
 	}
 
@@ -273,6 +289,8 @@ class LicenseValidator
 	public function clearCache(): void
 	{
 		$this->cachedResult = null;
+		$this->claims       = null;
+		$this->failure      = null;
 		$this->cacheManager->clearLicenseData(LicenseData::CACHE_KEY);
 	}
 
@@ -384,8 +402,10 @@ class LicenseValidator
 			}
 
 			// JWT token validation passed
-		} catch (\Exception $e) {
-			throw new LicenseException('JWT token validation failed: ' . $e->getMessage(), $e->getCode(), $e);
+		} catch (\Throwable $e) {
+			// Throwable: the JWT library ends with a TypeError, not an exception,
+			// on a header whose `kid` is not a string.
+			throw new LicenseException('JWT token validation failed: ' . $e->getMessage(), (int)$e->getCode(), $e);
 		}
 	}
 

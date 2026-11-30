@@ -10,17 +10,31 @@ use TotalCMS\Domain\License\Service\LicenseKeyring;
 // nothing outside the class can add to it.
 
 describe('LicenseKeyring', function (): void {
-	it('holds the offline license key and nothing a test did not ask for', function (): void {
+	it('holds the offline key and the two production keys, and nothing else', function (): void {
 		$keyring = new LicenseKeyring();
 
-		expect($keyring->keyIds())->toBe(['tcms-offline-2025'])
-			->and($keyring->legacyOfflineKid())->toBe('tcms-offline-2025')
-			->and($keyring->publicKey('tcms-offline-2025'))->toStartWith('-----BEGIN PUBLIC KEY-----');
+		expect($keyring->keyIds())->toBe(['tcms-offline-2025', 'tcms-2026-a', 'tcms-2027-b'])
+			->and($keyring->legacyOfflineKid())->toBe('tcms-offline-2025');
 	});
 
-	it('holds the production keys tcms-2026-a and tcms-2027-b', function (): void {
-		expect((new LicenseKeyring())->keyIds())->toBe(['tcms-offline-2025', 'tcms-2026-a', 'tcms-2027-b']);
-	})->skip('Joe has not generated the production key pairs yet (license manager spec, Open question 18). 3.7.0 cannot ship without them.');
+	// A key swapped for another one would verify licenses nobody at Total CMS
+	// signed. These are the SHA-256 of each key's base64 body. One changes only
+	// when a key is rotated on purpose, in the same commit as its new value here.
+	it('holds exactly the keys Total CMS made', function (string $kid, string $fingerprint): void {
+		$pem  = (string)(new LicenseKeyring())->publicKey($kid);
+		$body = implode('', array_filter(
+			array_map(trim(...), explode("\n", $pem)),
+			static fn (string $line): bool => $line !== '' && !str_starts_with($line, '-----'),
+		));
+
+		expect($pem)->toStartWith('-----BEGIN PUBLIC KEY-----')
+			->and(hash('sha256', $body))->toBe($fingerprint)
+			->and(openssl_pkey_get_details(openssl_pkey_get_public($pem))['bits'] ?? 0)->toBeGreaterThanOrEqual(2048);
+	})->with([
+		'tcms-offline-2025' => ['tcms-offline-2025', '335391b9f44dd1466af5c5fc86770b04cbbeb70093874e3159d96eb1e23a49c1'],
+		'tcms-2026-a'       => ['tcms-2026-a', '0857df9422f8bc47327a940d6b4696b4abdc3d44894a3b33668f6ae53d210840'],
+		'tcms-2027-b'       => ['tcms-2027-b', '9a23436f2b394e587baabbff94b79dd94a1a803da3b47de225ee21829f5c36a0'],
+	]);
 
 	it('gives every key an id that starts tcms-', function (): void {
 		foreach ((new LicenseKeyring())->keyIds() as $kid) {

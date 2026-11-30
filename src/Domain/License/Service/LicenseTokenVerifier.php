@@ -51,8 +51,13 @@ final readonly class LicenseTokenVerifier
 			throw new LicenseException('License token is from the wrong issuer');
 		}
 
+		$siteDomain = self::normalizeDomain($expectedDomain);
+		if ($siteDomain === '') {
+			throw new LicenseException('This site has no domain to check the license token against');
+		}
+
 		$domain = $claims['aud'] ?? null;
-		if (!is_string($domain) || $domain !== self::normalizeDomain($expectedDomain)) {
+		if (!is_string($domain) || $domain !== $siteDomain) {
 			throw new LicenseException('License token was issued to another domain');
 		}
 
@@ -90,6 +95,13 @@ final readonly class LicenseTokenVerifier
 		$kid = $header['kid'] ?? null;
 		if (!is_string($kid) || $kid === '') {
 			throw new LicenseException('License token names no key');
+		}
+
+		// The first offline key verifies old offline license files, and that is
+		// all it may do. It has to stay usable for those files for good, so it
+		// must not also be able to sign a license answer.
+		if ($kid === $this->keys->legacyOfflineKid()) {
+			throw new LicenseException('License token is signed with the key for offline license files only');
 		}
 
 		return $this->keys->publicKey($kid) ?? throw new LicenseException('License token is signed with an unknown key');
@@ -156,10 +168,8 @@ final readonly class LicenseTokenVerifier
 	{
 		$domain = strtolower(trim($domain));
 
-		$scheme = strpos($domain, '://');
-		if ($scheme !== false) {
-			$domain = substr($domain, $scheme + 3);
-		}
+		// Only a scheme at the start: `example.com/?u=http://evil.com` is example.com.
+		$domain = (string)preg_replace('#^[a-z][a-z0-9+.\-]*://#', '', $domain);
 		$domain = explode('/', $domain, 2)[0];
 		$domain = (string)preg_replace('/:\d+$/', '', $domain);
 
@@ -173,7 +183,10 @@ final readonly class LicenseTokenVerifier
 		// idn_to_ascii() comes from intl or from Symfony's polyfill; neither is a
 		// requirement of this package, so a site without both keeps the name as it is.
 		if (preg_match('/[^\x00-\x7f]/', $domain) === 1 && function_exists('idn_to_ascii')) {
-			$ascii = idn_to_ascii($domain, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46);
+			// Non-transitional on purpose, and named: IDNA_DEFAULT means one thing
+			// with intl and another with the polyfill (faß.de would become fass.de,
+			// which is somebody else's domain).
+			$ascii = idn_to_ascii($domain, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46);
 			if ($ascii !== false) {
 				$domain = $ascii;
 			}

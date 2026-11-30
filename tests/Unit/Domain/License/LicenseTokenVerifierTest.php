@@ -54,8 +54,27 @@ describe('LicenseTokenVerifier::verify', function (): void {
 		'data that is not a map'    => [static fn (): string => signedLicenseToken(['data' => 'valid']), 'no license data'],
 		'garbage'                   => [static fn (): string => 'not-a-token', 'not a signed token'],
 		'an empty string'           => [static fn (): string => '', 'not a signed token'],
+		'iat ahead, behind an nbf'  => [static fn (): string => signedLicenseToken(['nbf' => time() - 60, 'iat' => time() + 900]), 'future'],
+		'a kid that is a list'      => [static fn (): string => rtrim(strtr(base64_encode('{"alg":"RS256","typ":"JWT","kid":["test-kid"]}'), '+/', '-_'), '=') . '.e30.x', 'names no key'],
 		'alg none'                  => [static fn (): string => rtrim(strtr(base64_encode('{"alg":"none","typ":"JWT","kid":"test-kid"}'), '+/', '-_'), '=') . '.e30.', 'RS256'],
 	]);
+
+	// The first offline key signs offline license files and nothing else. If it
+	// could also sign an online answer, the oldest key, which has to stay
+	// usable for old offline files, would be able to make any license.
+	it('refuses a token signed with the offline file key, though the keyring holds it', function (): void {
+		$keys  = licenseTestKeyring('tcms-offline-2025', 'test-kid');
+		$token = signedLicenseToken(kid: 'tcms-offline-2025');
+
+		expect($keys->publicKey('tcms-offline-2025'))->not->toBeNull();
+		expect(static fn () => licenseVerifier($keys)->verify($token, 'example.com'))
+			->toThrow(LicenseException::class, 'offline license files only');
+	});
+
+	it('refuses to compare against a site domain that normalizes to nothing', function (string $siteDomain): void {
+		expect(static fn () => licenseVerifier()->verify(signedLicenseToken(['aud' => '']), $siteDomain))
+			->toThrow(LicenseException::class, 'no domain');
+	})->with(['empty' => [''], 'a dot' => ['.'], 'a bare scheme' => ['http://'], 'spaces' => ['   ']]);
 
 	it('refuses every token when the keyring is empty', function (): void {
 		expect(static fn () => licenseVerifier(new LicenseKeyring([]))->verify(signedLicenseToken(), 'example.com'))
@@ -84,7 +103,9 @@ describe('LicenseTokenVerifier::verify', function (): void {
 			licenseVerifier(now: time())->verify(signedLicenseToken(), 'example.com');
 			expect(JWT::$timestamp)->toBe(123)->and(JWT::$leeway)->toBe(7);
 
-			expect(static fn () => licenseVerifier(now: time())->verify('garbage', 'example.com'))->toThrow(LicenseException::class);
+			// A bad signature fails inside the library, after the clock was set.
+			expect(static fn () => licenseVerifier(now: time())->verify(signedLicenseToken(signWith: 'other-kid'), 'example.com'))
+				->toThrow(LicenseException::class, 'signature does not match');
 			expect(JWT::$timestamp)->toBe(123)->and(JWT::$leeway)->toBe(7);
 		} finally {
 			JWT::$timestamp = null;
@@ -118,6 +139,8 @@ describe('LicenseTokenVerifier::verify', function (): void {
 		'a trailing dot'       => ['example.com.', 'example.com'],
 		'a scheme and a path'  => ['https://www.Example.com/admin', 'example.com'],
 		'an IDN'               => ['münchen.de', 'xn--mnchen-3ya.de'],
+		'an IDN with ß'        => ['faß.de', 'xn--fa-hia.de'],
+		'a URL in the query'   => ['example.com/path?u=http://evil.com', 'example.com'],
 		'a subdomain'          => ['shop.example.co.uk', 'shop.example.co.uk'],
 	]);
 

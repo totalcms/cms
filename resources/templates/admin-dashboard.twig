@@ -104,7 +104,7 @@
             {% if licenseStatus.showIcon and cms.auth.isAdmin() %}
             <a href="utils/license-manager"
 				class="license-status license-{{ licenseStatus.severity }}"
-				title="{{ licenseStatus.tooltip }}">{{ t('nav.license_status') }}</a>
+				title="{{ licenseStatus.tooltip|e('html_attr') }}">{{ t('nav.license_status') }}</a>
             {% endif %}
 
             <div class="user-profile" >

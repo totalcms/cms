@@ -102,6 +102,9 @@ describe('LicenseValidator with an answer signed by the license manager', functi
 		expect($license->valid)->toBeFalse()
 			->and($license->updatesValid)->toBeFalse()
 			->and($license->dnsVerified)->toBeFalse()
+			->and($license->versionAuthorized)->toBeFalse()
+			->and($license->registered)->toBeTrue()
+			->and($license->entitlements)->toBe([])
 			->and($license->edition)->toBe('pro');
 	});
 
@@ -131,12 +134,11 @@ describe('LicenseValidator with an answer signed by the license manager', functi
 	});
 
 	it('refuses a token signed by a key it does not trust, and never tries it as an old-server token', function (): void {
-		$answer = signedTestApiAnswer(signedLicenseToken(signWith: 'forger'));
-		// Asked twice: a refused answer is not remembered, so verifiedClaims() asks again.
-		$validator = licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer($answer, times: 2));
+		$answer    = signedTestApiAnswer(signedLicenseToken(signWith: 'forger'));
+		$validator = licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer($answer));
 
 		expect(static fn () => $validator->validateLicense())
-			->toThrow(LicenseException::class, 'License response signature is not valid');
+			->toThrow(LicenseException::class, 'License response signature is not valid: License token signature does not match');
 		expect($validator->verifiedClaims())->toBeNull();
 	});
 
@@ -144,7 +146,57 @@ describe('LicenseValidator with an answer signed by the license manager', functi
 		$answer = signedTestApiAnswer(signedLicenseToken(['aud' => 'other.com']));
 
 		expect(static fn () => licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer($answer))->validateLicense())
-			->toThrow(LicenseException::class, 'License response signature is not valid');
+			->toThrow(LicenseException::class, 'issued to another domain');
+	});
+
+	// A page asks for the license several times (the sidebar status alone asks
+	// six). A refused answer must not mean one request to the server for each.
+	it('asks the server once in a request, however often the license is wanted', function (): void {
+		$answer    = signedTestApiAnswer(signedLicenseToken(signWith: 'forger'));
+		$validator = licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer($answer, times: 1));
+
+		foreach ([1, 2, 3] as $ignored) {
+			expect(static fn () => $validator->validateLicense())->toThrow(LicenseException::class, 'signature is not valid');
+		}
+	});
+
+	it('asks again when a fresh check is forced, or after the stored answer is cleared', function (): void {
+		$answer    = signedTestApiAnswer(signedLicenseToken(signWith: 'forger'));
+		$validator = licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer($answer, times: 3));
+
+		expect(static fn () => $validator->validateLicense())->toThrow(LicenseException::class);
+		expect(static fn () => $validator->validateLicense(true))->toThrow(LicenseException::class);
+		$validator->clearCache();
+		expect(static fn () => $validator->validateLicense())->toThrow(LicenseException::class);
+	});
+
+	it('says in the license log that an answer was refused, when a stored one covers for it', function (): void {
+		$logger = new class () extends Psr\Log\AbstractLogger {
+			/** @var list<string> */
+			public array $lines = [];
+
+			public function log($level, string|Stringable $message, array $context = []): void
+			{
+				$this->lines[] = $level . ': ' . $message . ' ' . json_encode($context);
+			}
+		};
+		$loggerFactory = test()->createStub(TotalCMS\Factory\LoggerFactory::class);
+		$loggerFactory->method('channelLogger')->willReturn($logger);
+		$offline = test()->createStub(OfflineLicenseValidator::class);
+		$offline->method('validate')->willReturn(null);
+
+		$validator = new LicenseValidator(
+			signedTestConfig(),
+			signedTestCache(signedTestCached(signedLicenseToken(), age: 2 * 86400)),
+			signedTestServer(signedTestApiAnswer(signedLicenseToken(signWith: 'forger'))),
+			$offline,
+			$loggerFactory,
+			new TotalCMS\Domain\License\Service\LicenseTokenVerifier(licenseTestKeyring()),
+		);
+
+		expect($validator->validateLicense()->message)->toBe('from the cache');
+		expect(implode("\n", $logger->lines))->toContain('warning: License answer refused')
+			->toContain('signature does not match');
 	});
 
 	it('keeps the stored answer when a fresh one is refused', function (): void {
@@ -223,6 +275,13 @@ describe('LicenseValidator with the old license server', function (): void {
 			->toThrow(LicenseException::class, 'expired');
 	});
 
+	it('refuses a token whose header would crash the JWT library, without an error page', function (): void {
+		$header = rtrim(strtr(base64_encode('{"alg":"HS256","typ":"JWT","kid":["x"]}'), '+/', '-_'), '=');
+
+		expect(static fn () => licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer($header . '.e30.x')))->validateLicense())
+			->toThrow(LicenseException::class, 'JWT token validation failed');
+	});
+
 	it('refuses a token that is neither kind', function (): void {
 		expect(static fn () => licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer('test-token')))->validateLicense())
 			->toThrow(LicenseException::class, 'JWT token validation failed');
@@ -249,7 +308,7 @@ describe('LicenseValidator in the container', function (): void {
 			->and(array_map(static fn (ReflectionParameter $p): string => (string)$p->getType(), $declared))->toContain(OfflineLicenseValidator::class);
 	});
 
-	it('reads an offline license file through the container-built validator', function (): void {
+	it('gives the offline validator every dependency too, the keyring among them', function (): void {
 		$constructor = (new ReflectionBasedAutowiring())->autowire(OfflineLicenseValidator::class)?->getConstructorInjection();
 		$declared    = (new ReflectionClass(OfflineLicenseValidator::class))->getConstructor()?->getParameters() ?? [];
 

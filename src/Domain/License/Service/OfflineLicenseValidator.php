@@ -104,7 +104,7 @@ class OfflineLicenseValidator
 			$this->cachedLicense = $licenseData;
 
 			return $licenseData;
-		} catch (\Exception $e) {
+		} catch (\Throwable $e) {
 			$this->logger->warning('Offline license validation failed', [
 				'error' => $e->getMessage(),
 			]);
@@ -205,7 +205,9 @@ class OfflineLicenseValidator
 		$publicKey = $this->keyring->publicKey($kid);
 
 		if ($publicKey === null) {
-			throw new \InvalidArgumentException("License is signed with an unknown key ('{$kid}')");
+			// The key id is not repeated: it comes from the file, unsigned, and
+			// this message is shown in the admin.
+			throw new \InvalidArgumentException('License is signed with an unknown key');
 		}
 
 		return new Key($publicKey, 'RS256');
@@ -327,7 +329,7 @@ class OfflineLicenseValidator
 			];
 
 			return $this->cachedDetails;
-		} catch (\Exception $e) {
+		} catch (\Throwable $e) {
 			$this->logger->warning('Failed to get offline license details', [
 				'error' => $e->getMessage(),
 			]);
