@@ -28,6 +28,7 @@ namespace TotalCMS\Domain\Storage\Sqlite;
  * overtaken by another all the same notices and gives up.
  *
  * @SuppressWarnings("PHPMD.TooManyPublicMethods") One object per collection is the point: readers, writers and the rebuild share the one connection and the one layout.
+ * @SuppressWarnings("PHPMD.TooManyMethods") The same reason: splitting the rebuild's methods out would put a second owner on the connection and the rebuild table.
  */
 final class CollectionDatabase
 {
