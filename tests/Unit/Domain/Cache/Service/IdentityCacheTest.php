@@ -113,10 +113,76 @@ final class IdentityCacheTest extends TestCase
 		$key = self::PREFIX . ':license';
 
 		$this->apcu->method('isInstalled')->willReturn(true);
-		$this->apcu->expects($this->once())->method('delete')->with($key)->willReturn(false);
-		$this->filesystem->expects($this->once())->method('deleteMandatory')->with($key)->willReturn(true);
+		$this->apcu->expects($this->exactly(2))->method('delete')
+			->willReturnCallback(fn (string $deleted): bool => $deleted !== $key);
+		$this->filesystem->method('deleteMandatory')->willReturn(true);
 
+		// The license's own memory copy failed to clear: that is the answer.
 		$this->assertFalse($this->cache()->clearLicense('license'));
+	}
+
+	/**
+	 * Whoever clears the license wants a fresh check now, so the wait a failed
+	 * check left behind goes with it, in memory and on disk.
+	 */
+	public function testClearLicenseAlsoClearsTheWaitAFailedCheckLeft(): void
+	{
+		$deleted = [];
+		$this->apcu->method('isInstalled')->willReturn(true);
+		$this->apcu->method('delete')->willReturnCallback(function (string $key) use (&$deleted): bool {
+			$deleted[] = 'memory ' . $key;
+
+			return true;
+		});
+		$this->filesystem->method('deleteMandatory')->willReturnCallback(function (string $key) use (&$deleted): bool {
+			$deleted[] = 'disk ' . $key;
+
+			return true;
+		});
+
+		$this->assertTrue($this->cache()->clearLicense('license'));
+
+		sort($deleted);
+		$this->assertSame([
+			'disk ' . self::PREFIX . ':license',
+			'disk ' . self::PREFIX . ':license:pause',
+			'memory ' . self::PREFIX . ':license',
+			'memory ' . self::PREFIX . ':license:pause',
+		], $deleted);
+	}
+
+	public function testALicensePauseIsStoredInMemoryAndOnDiskUnderItsOwnKey(): void
+	{
+		$key   = self::PREFIX . ':license:pause';
+		$pause = ['until' => 1_800_000_300, 'reason' => 'Connection timed out'];
+
+		$this->apcu->method('isInstalled')->willReturn(true);
+		$this->apcu->expects($this->once())->method('set')->with($key, $pause, 300)->willReturn(true);
+		$this->filesystem->expects($this->once())->method('setMandatory')->with($key, $pause, 300)->willReturn(true);
+
+		$this->assertTrue($this->cache()->storeLicensePause('license', 1_800_000_300, 'Connection timed out', 300));
+	}
+
+	public function testALicensePauseReadsBackFromDiskWhenMemoryHasNone(): void
+	{
+		$key = self::PREFIX . ':license:pause';
+
+		$this->apcu->method('isInstalled')->willReturn(true);
+		$this->apcu->method('get')->willReturn(null);
+		$this->filesystem->expects($this->once())->method('getMandatory')->with($key)
+			->willReturn(['until' => 1_800_000_300, 'reason' => 'Connection timed out']);
+
+		$this->assertSame(['until' => 1_800_000_300, 'reason' => 'Connection timed out'], $this->cache()->getLicensePause('license'));
+	}
+
+	public function testAnythingElseUnderThePauseKeyReadsAsNoPause(): void
+	{
+		$this->filesystem->method('getMandatory')->willReturnOnConsecutiveCalls(null, 'soon', ['until' => 'soon'], ['reason' => 'x']);
+
+		$this->assertNull($this->cache()->getLicensePause('license'));
+		$this->assertNull($this->cache()->getLicensePause('license'));
+		$this->assertNull($this->cache()->getLicensePause('license'));
+		$this->assertNull($this->cache()->getLicensePause('license'));
 	}
 
 	public function testPasswordResetUsesOneConfiguredLayerUnderItsOwnPrefix(): void

@@ -25,6 +25,15 @@ class LicenseValidator
 	/** @var LicenseData|null In-memory cache for current request */
 	private ?LicenseData $cachedResult = null;
 
+	/**
+	 * How long to wait after a failed check before the license server is asked
+	 * again, in seconds. Without it a site whose answers are refused, or that
+	 * cannot reach the server, asks on every request, and during a fault on
+	 * the server that is every site at once. A forced check and a cleared
+	 * license do not wait.
+	 */
+	private const int RETRY_PAUSE = 300;
+
 	/** The claims of the RS256 token behind the license in use, when it has one. */
 	private ?LicenseTokenClaims $claims = null;
 
@@ -93,6 +102,12 @@ class LicenseValidator
 
 				return $this->cachedResult;
 			}
+
+			// The last check failed a moment ago: do not ask again yet.
+			$pause = $this->cacheManager->licenseCheckPause(LicenseData::CACHE_KEY);
+			if ($pause !== null && $pause['until'] > time()) {
+				return $this->withoutAsking($cached, $pause['reason']);
+			}
 		}
 
 		try {
@@ -110,24 +125,36 @@ class LicenseValidator
 
 			return $licenseData;
 		} catch (\Exception $e) {
+			$this->cacheManager->pauseLicenseChecks(LicenseData::CACHE_KEY, self::RETRY_PAUSE, $e->getMessage());
+
+			// Said out loud: without this line a server that signs badly, or
+			// cannot be reached, is invisible for as long as a stored answer lasts.
+			$this->logger->warning('License answer refused or not received', ['error' => $e->getMessage(), 'retryInSeconds' => self::RETRY_PAUSE]);
+
 			// Try cached data as fallback, even if expired
-			$cached = $this->getCachedLicense();
-			if ($cached instanceof LicenseData) {
-				// Said out loud: without this line a server that signs badly, or
-				// cannot be reached, is invisible for as long as the stored
-				// answer lasts.
-				$this->logger->warning('License answer refused or not received, using the stored one', ['error' => $e->getMessage()]);
-				$this->cachedResult = $cached;
-
-				return $cached;
-			}
-
-			// If no cache available and API fails, re-throw the exception
-			// The middleware will handle this gracefully with read-only mode
-			$this->failure = new LicenseException('License validation failed and no cached data available: ' . $e->getMessage(), 0, $e);
-
-			throw $this->failure;
+			return $this->withoutAsking($this->getCachedLicense(), $e->getMessage(), $e);
 		}
+	}
+
+	/**
+	 * The license to use when the server was not asked, or its answer could
+	 * not be used: the stored answer, even past its refresh age. With none,
+	 * the failure, which the middleware turns into a site that serves its
+	 * pages and refuses saves.
+	 *
+	 * @throws LicenseException
+	 */
+	private function withoutAsking(?LicenseData $stored, string $reason, ?\Throwable $previous = null): LicenseData
+	{
+		if ($stored instanceof LicenseData) {
+			$this->cachedResult = $stored;
+
+			return $stored;
+		}
+
+		$this->failure = new LicenseException('License validation failed and no cached data available: ' . $reason, 0, $previous);
+
+		throw $this->failure;
 	}
 
 	/**
@@ -205,12 +232,14 @@ class LicenseValidator
 
 		// A stored answer is trusted no further than a fresh one: its token is
 		// checked again on every read, so a file edited by hand, or a token
-		// past its date, is thrown away and the server is asked.
+		// past its date, is not used and the server is asked. It is ignored,
+		// not deleted: when the cause is this server's clock, the same answer
+		// is good again once the clock is right, and the next good answer
+		// from the license server replaces it either way.
 		try {
 			return $this->checkToken($cached);
 		} catch (LicenseException $e) {
-			$this->logger->warning('Stored license answer discarded', ['error' => $e->getMessage()]);
-			$this->clearCache();
+			$this->logger->warning('Stored license answer not used', ['error' => $e->getMessage()]);
 
 			return null;
 		}
@@ -255,7 +284,7 @@ class LicenseValidator
 
 		$this->claims = $claims;
 
-		return $licenseData->withVerified($claims->data);
+		return $licenseData->withVerified($claims->data, $this->getCurrentVersion(), time());
 	}
 
 	/**

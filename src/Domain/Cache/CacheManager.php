@@ -665,6 +665,18 @@ class CacheManager
 		return $this->identity->clearLicense($key);
 	}
 
+	/** After a failed license check: do not ask the license server again for $seconds. */
+	public function pauseLicenseChecks(string $key, int $seconds, string $reason): bool
+	{
+		return $this->identity->storeLicensePause($key, time() + $seconds, $reason, $seconds);
+	}
+
+	/** @return array{until:int, reason:string}|null the wait a failed license check left, if it is still on record */
+	public function licenseCheckPause(string $key): ?array
+	{
+		return $this->identity->getLicensePause($key);
+	}
+
 	/**
 	 * Password reset tokens live outside devmode and outside the customer-facing
 	 * cache clear, like the license.

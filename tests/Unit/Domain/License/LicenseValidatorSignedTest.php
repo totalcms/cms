@@ -228,10 +228,13 @@ describe('LicenseValidator with a stored answer', function (): void {
 			->and($license->timestamp)->toBe($stored->timestamp);
 	});
 
-	it('throws away a stored answer whose token no longer verifies, and asks again', function (): void {
+	// Ignored, not deleted: when the reason is this server's clock, the stored
+	// answer is good again once the clock is right, and the next good answer
+	// from the license server replaces it either way.
+	it('ignores a stored answer whose token no longer verifies, and asks again', function (): void {
 		$cache = test()->createMock(CacheManager::class);
 		$cache->method('getLicenseData')->willReturn(signedTestCached(signedLicenseToken(signWith: 'forger')));
-		$cache->expects(test()->once())->method('clearLicenseData')->with(LicenseData::CACHE_KEY);
+		$cache->expects(test()->never())->method('clearLicenseData');
 		$cache->expects(test()->once())->method('storeLicenseData');
 
 		$fresh   = signedTestApiAnswer(signedLicenseToken(), ['message' => 'fresh']);
@@ -240,16 +243,82 @@ describe('LicenseValidator with a stored answer', function (): void {
 		expect($license->message)->toBe('fresh');
 	});
 
-	it('throws away a stored answer whose token has expired', function (): void {
+	it('ignores a stored answer whose token has expired', function (): void {
 		$expired = signedLicenseToken(['iat' => time() - 20 * 86400, 'exp' => time() - 6 * 86400]);
 		$cache   = test()->createMock(CacheManager::class);
 		$cache->method('getLicenseData')->willReturn(signedTestCached($expired));
-		$cache->expects(test()->once())->method('clearLicenseData');
+		$cache->expects(test()->never())->method('clearLicenseData');
 
 		$fresh = signedTestApiAnswer(signedLicenseToken(), ['message' => 'fresh']);
 
 		expect(licenseValidatorWith(signedTestConfig(), $cache, signedTestServer($fresh))->validateLicense()->message)->toBe('fresh');
 	});
+});
+
+describe('LicenseValidator checks a signed answer against what it can see itself', function (): void {
+	// The server decides versionAuthorized for the version a request claims to
+	// run. Anyone can ask for a site's domain with an old version number and
+	// get a real token, so the site compares the newest version its license
+	// covers with the version it is running.
+	it('does not authorize a version newer than the license covers, whatever the token says', function (): void {
+		$token = signedLicenseToken(data: ['versionAuthorized' => true, 'allowedVersion' => '0.0.1']);
+
+		$license = licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer($token)))->validateLicense();
+
+		expect($license->versionAuthorized)->toBeFalse()
+			->and($license->allowedVersion)->toBe('0.0.1')
+			->and($license->valid)->toBeTrue();
+	});
+
+	it('authorizes the running version when the license covers it', function (?string $allowedVersion): void {
+		$token = signedLicenseToken(data: ['versionAuthorized' => true, 'allowedVersion' => $allowedVersion]);
+
+		expect(licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer($token)))->validateLicense()->versionAuthorized)->toBeTrue();
+	})->with(['a newer version is covered' => ['99.0.0'], 'exactly this version' => [TotalCMS\Support\Version::number()], 'the token names none' => [null]]);
+
+	it('never authorizes a version the server refused', function (): void {
+		$token = signedLicenseToken(data: ['versionAuthorized' => false, 'allowedVersion' => '99.0.0']);
+
+		expect(licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer($token)))->validateLicense()->versionAuthorized)->toBeFalse();
+	});
+
+	it('catches an old-version token put into the stored answer', function (): void {
+		$stored = signedTestCached(signedLicenseToken(data: ['versionAuthorized' => true, 'allowedVersion' => '0.0.1']));
+
+		expect(licenseValidatorWith(signedTestConfig(), signedTestCache($stored), signedTestServer([], times: 0))->validateLicense()->versionAuthorized)->toBeFalse();
+	});
+
+	// A trial token is good for 14 days. The trial it describes can end sooner.
+	it('ends a trial at its signed end date, not when the token expires', function (): void {
+		$token = signedLicenseToken(['kind' => 'trial'], ['trial' => true, 'edition' => 'trial', 'trialExpiresAt' => gmdate('Y-m-d\\TH:i:s\\Z', time() - 3600)]);
+
+		$license = licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer($token, ['trial' => true])))->validateLicense();
+
+		expect($license->valid)->toBeFalse()
+			->and($license->trial)->toBeTrue();
+	});
+
+	it('keeps a trial that has not reached its end date', function (): void {
+		$token = signedLicenseToken(['kind' => 'trial'], ['trial' => true, 'edition' => 'trial', 'trialExpiresAt' => gmdate('Y-m-d\\TH:i:s\\Z', time() + 3600)]);
+
+		expect(licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer($token)))->validateLicense()->valid)->toBeTrue();
+	});
+
+	it('ends a stored trial once its end date has passed', function (): void {
+		$stored = signedTestCached(signedLicenseToken(['kind' => 'trial'], ['trial' => true, 'trialExpiresAt' => gmdate('Y-m-d\\TH:i:s\\Z', time() - 60)]));
+
+		expect(licenseValidatorWith(signedTestConfig(), signedTestCache($stored), signedTestServer([], times: 0))->validateLicense()->valid)->toBeFalse();
+	});
+
+	it('leaves the server\'s verdict alone when the end date cannot be read, or the license is not a trial', function (array $data): void {
+		$token = signedLicenseToken(data: $data);
+
+		expect(licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer($token)))->validateLicense()->valid)->toBeTrue();
+	})->with([
+		'a date that is not a date'      => [['trial' => true, 'trialExpiresAt' => 'soon']],
+		'no date'                        => [['trial' => true]],
+		'a license with a stale date in' => [['trial' => false, 'trialExpiresAt' => '2020-01-01T00:00:00Z']],
+	]);
 });
 
 describe('LicenseValidator with the old license server', function (): void {
@@ -306,6 +375,26 @@ describe('LicenseValidator in the container', function (): void {
 
 		expect(array_keys($constructor?->getParameters() ?? []))->toBe(array_keys($declared))
 			->and(array_map(static fn (ReflectionParameter $p): string => (string)$p->getType(), $declared))->toContain(OfflineLicenseValidator::class);
+	});
+
+	// The same thing seen from outside: a file in the data folder reaches the
+	// validator the container builds. The file is not a license, so it is found
+	// and refused, which is all this needs: before the fix it was not found.
+	it('finds an offline license file through the validator the container builds', function (): void {
+		$container = bootstrap()->getContainer();
+		$storage   = $container->get(TotalCMS\Domain\Storage\StorageAdapterInterface::class);
+		$path      = '.system/' . $container->get(Config::class)->domain . '-offline-license.key';
+		$storage->write($path, 'not-a-license');
+
+		try {
+			$validator = $container->get(LicenseValidator::class);
+
+			expect($validator->hasOfflineLicense())->toBeTrue()
+				->and($validator->getOfflineLicenseError())->not->toBeNull()
+				->and($validator->getOfflineLicenseFilename())->toEndWith('-offline-license.key');
+		} finally {
+			$storage->delete($path);
+		}
 	});
 
 	it('gives the offline validator every dependency too, the keyring among them', function (): void {

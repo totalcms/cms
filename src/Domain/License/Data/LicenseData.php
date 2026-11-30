@@ -111,15 +111,34 @@ readonly class LicenseData
 	 * one the token leaves out is not granted, whatever the unsigned JSON says.
 	 * The domain, the message and the trial countdown are for display and stay.
 	 *
+	 * Two facts are also checked against what this site can see for itself,
+	 * because a token is good for 14 days and for any request that asked for it:
+	 *
+	 *   - The server authorizes the version a request claims to run, and anyone
+	 *     can claim an old one. So a version newer than `allowedVersion` is not
+	 *     authorized here, whatever `versionAuthorized` says.
+	 *   - A trial ends at `trialExpiresAt`, which can come before the token's
+	 *     own expiry. A date that cannot be read leaves the server's verdict.
+	 *
 	 * @param array<string,mixed> $data
+	 * @param string              $runningVersion this site's version, as it reports it to the license server
+	 * @param int                 $now            Unix time
 	 */
-	public function withVerified(array $data): self
+	public function withVerified(array $data, string $runningVersion, int $now): self
 	{
 		$text = static fn (string $key): ?string => is_string($data[$key] ?? null) ? $data[$key] : null;
 
+		$allowedVersion    = $text('allowedVersion');
+		$versionAuthorized = ($data['versionAuthorized'] ?? false) === true
+			&& ($allowedVersion === null || version_compare($runningVersion, $allowedVersion, '<='));
+
+		$trial      = ($data['trial'] ?? false) === true;
+		$trialEnds  = $trial && $text('trialExpiresAt') !== null ? strtotime((string)$text('trialExpiresAt')) : false;
+		$trialEnded = $trialEnds !== false && $trialEnds <= $now;
+
 		return new self(
-			valid              : ($data['valid'] ?? false) === true,
-			trial              : ($data['trial'] ?? false) === true,
+			valid              : ($data['valid'] ?? false) === true && !$trialEnded,
+			trial              : $trial,
 			domain             : $this->domain,
 			edition            : $text('edition') ?? 'unknown',
 			message            : $this->message,
@@ -128,8 +147,8 @@ readonly class LicenseData
 			updatesExpireDate  : $text('updatesExpireDate'),
 			trialDaysRemaining : $this->trialDaysRemaining,
 			dnsVerified        : ($data['dnsVerified'] ?? false) === true,
-			versionAuthorized  : ($data['versionAuthorized'] ?? false) === true,
-			allowedVersion     : $text('allowedVersion'),
+			versionAuthorized  : $versionAuthorized,
+			allowedVersion     : $allowedVersion,
 			registered         : ($data['registered'] ?? true) !== false,
 			timestamp          : $this->timestamp,
 			entitlements       : Entitlement::listFrom($data['entitlements'] ?? null),

@@ -66,7 +66,40 @@ final readonly class IdentityCache
 		$domainKey     = $this->key($key);
 		$memoryCleared = $this->backends->deleteFrom($this->backends->memory(installed: true), $domainKey);
 
+		// The wait that follows a failed license check goes with the license:
+		// whoever clears one wants a fresh check now.
+		$this->backends->deleteFrom($this->backends->memory(installed: true), $this->pauseKey($key));
+		$this->backends->filesystem()->deleteMandatory($this->pauseKey($key));
+
 		return $this->backends->filesystem()->deleteMandatory($domainKey) && $memoryCleared;
+	}
+
+	/**
+	 * Remember that the license server is not to be asked before $until, and
+	 * why. Stored like the license, in memory and on disk, so every PHP worker
+	 * of the site waits, not only the one whose check failed.
+	 */
+	public function storeLicensePause(string $key, int $until, string $reason, int $ttl): bool
+	{
+		$pause = ['until' => $until, 'reason' => $reason];
+
+		$memoryStored     = $this->backends->storeFirst($this->backends->memory(installed: true), $this->pauseKey($key), $pause, $ttl);
+		$filesystemStored = $this->backends->filesystem()->setMandatory($this->pauseKey($key), $pause, $ttl);
+
+		return $memoryStored || $filesystemStored;
+	}
+
+	/** @return array{until:int, reason:string}|null */
+	public function getLicensePause(string $key): ?array
+	{
+		$result = $this->backends->firstHit($this->backends->memory(installed: true), $this->pauseKey($key))
+			?? $this->backends->filesystem()->getMandatory($this->pauseKey($key));
+
+		if (!is_array($result) || !is_int($result['until'] ?? null)) {
+			return null;
+		}
+
+		return ['until' => $result['until'], 'reason' => is_string($result['reason'] ?? null) ? $result['reason'] : ''];
 	}
 
 	/**
@@ -93,6 +126,11 @@ final readonly class IdentityCache
 	public function clearPasswordReset(string $key): bool
 	{
 		return $this->backends->deleteFrom($this->backends->available(), $this->resetKey($key));
+	}
+
+	private function pauseKey(string $key): string
+	{
+		return $this->key($key) . ':pause';
 	}
 
 	private function key(string $key): string
