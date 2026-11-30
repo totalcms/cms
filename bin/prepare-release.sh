@@ -494,6 +494,7 @@ fi
 # Register version with license API
 TOTALCMS_RELEASE_KEY="${TOTALCMS_RELEASE_KEY:-}"
 REGISTRATION_FAILED=0
+REGISTRATION_SKIPPED=0
 if [ "$ZIP_UPLOADED" != 1 ]; then
     REGISTRATION_FAILED=1
     print_warning "Version not registered: the zip is not in the bucket."
@@ -518,7 +519,7 @@ EOF
         -H "X-API-Key: ${TOTALCMS_RELEASE_KEY}" \
         -H "Content-Type: application/json" \
         -A "TotalCMS-Release/1.0" \
-        -d "$JSON_BODY")
+        -d "$JSON_BODY" || true)
 
     HTTP_CODE=$(echo "$REGISTER_RESPONSE" | tail -1)
     RESPONSE_BODY=$(echo "$REGISTER_RESPONSE" | sed '$d')
@@ -530,6 +531,7 @@ EOF
         print_warning "Response: $RESPONSE_BODY"
     fi
 else
+    REGISTRATION_SKIPPED=1
     print_warning "TOTALCMS_RELEASE_KEY not set — skipping version registration"
     print_info "Set TOTALCMS_RELEASE_KEY environment variable to auto-register releases"
 fi
@@ -627,6 +629,8 @@ echo "  ✓ Sentry release notified"
 echo "  ✓ Distribution zip created: $DIST_ZIP"
 if [ "$REGISTRATION_FAILED" = 1 ]; then
     echo "  ✗ Version NOT registered with license API (see the warnings above)"
+elif [ "$REGISTRATION_SKIPPED" = 1 ]; then
+    echo "  - Version not registered with license API (TOTALCMS_RELEASE_KEY not set)"
 else
     echo "  ✓ Version registered with license API"
 fi
