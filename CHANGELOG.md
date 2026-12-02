@@ -15,6 +15,7 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Changed
 
+- **Extensions: a version requirement can name a prerelease.** `"requires": {"totalcms": ">=3.7.0-beta.1"}` is now read as written. It used to count as no requirement at all, so the extension was enabled on any version. A requirement with an operator Total CMS does not know is ignored instead of ending in an error.
 - **Total CMS needs PHP 8.4.1 or newer.** 3.6 ran on PHP 8.2. Check your server before you update. See [System Requirements](docs/get-started/requirements).
 - **Requests start faster.** Every request built the Twig engine and the MCP tools before it did anything, about 220 parts of the app, even an image or a REST API call that uses neither. They are now built only by a request that needs them, so the app starts in about two thirds of the time.
 - **ImageWorks runs on Glide 4 and Intervention Image 4.** Your images render as they did: of 113 test renders across both image drivers, 102 are the same pixel for pixel. The one change you may see is `con` (contrast) on Imagick, which was far too strong and now matches GD. `filt=greyscale` on Imagick is also a shade closer to GD. On Imagick, a small image made from a large JPEG is ready about four times sooner and uses about a fifth of the memory, because the photo is read at a fraction of its size.

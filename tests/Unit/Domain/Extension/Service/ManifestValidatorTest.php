@@ -3,7 +3,6 @@
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
 use TotalCMS\Domain\Extension\Service\ManifestValidator;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
-use TotalCMS\Support\Version;
 
 function createManifestValidator(): ManifestValidator
 {
@@ -24,14 +23,12 @@ function createManifestValidator(): ManifestValidator
  */
 function withTotalCmsVersion(string $version, callable $fn): mixed
 {
-	$property = new ReflectionProperty(Version::class, 'data');
-	$original = $property->getValue();
-	$property->setValue(null, ['version' => $version]);
+	$saved = pinTotalCmsVersion($version, null);
 
 	try {
 		return $fn();
 	} finally {
-		$property->setValue(null, $original);
+		restoreTotalCmsVersion($saved);
 	}
 }
 
@@ -245,4 +242,29 @@ describe('ManifestValidator', function (): void {
 
 		expect($validator->getIncompatibilityReasons($manifest))->toBe([]);
 	});
+	// An extension written for an unreleased version names a beta or a release
+	// candidate. A release candidate is older than its release, so `>=3.7.0`
+	// does not admit `3.7.0-rc.1`: the requirement has to name the prerelease.
+	test('reads a prerelease version in a requirement', function (string $current, string $requirement, bool $compatible): void {
+		$manifest = ExtensionManifest::fromArray(['id' => 'vendor/test', 'name' => 'Test', 'version' => '1.0.0', 'requires' => ['totalcms' => $requirement]]);
+
+		$reasons = withTotalCmsVersion($current, fn (): array => createManifestValidator()->getIncompatibilityReasons($manifest));
+
+		expect($reasons)->toBe($compatible ? [] : ["Requires Total CMS {$requirement} (current: {$current})"]);
+	})->with([
+		'the last release is too old'            => ['3.6.12', '>=3.7.0-beta.1', false],
+		'the named beta'                         => ['3.7.0-beta.1', '>=3.7.0-beta.1', true],
+		'a later beta'                           => ['3.7.0-beta.2', '>=3.7.0-beta.1', true],
+		'a release candidate after the beta'     => ['3.7.0-rc.1', '>=3.7.0-beta.1', true],
+		'the release'                            => ['3.7.0', '>=3.7.0-beta.1', true],
+		'a beta is older than a release candidate' => ['3.7.0-beta.1', '>=3.7.0-rc.1', false],
+		'a prerelease is older than its release' => ['3.7.0-rc.1', '>=3.7.0', false],
+		'below a prerelease'                     => ['3.7.0-beta.1', '<3.7.0-rc.1', true],
+	]);
+
+	test('a requirement it cannot read is no requirement, and never an error', function (string $requirement): void {
+		$manifest = ExtensionManifest::fromArray(['id' => 'vendor/test', 'name' => 'Test', 'version' => '1.0.0', 'requires' => ['totalcms' => $requirement]]);
+
+		expect(withTotalCmsVersion('3.6.0', fn (): array => createManifestValidator()->getIncompatibilityReasons($manifest)))->toBe([]);
+	})->with(['an operator PHP does not know' => ['=>99.0.0'], 'a tilde' => ['~99.0'], 'words' => ['latest'], 'markup' => ['>=99.0.0<script>']]);
 });

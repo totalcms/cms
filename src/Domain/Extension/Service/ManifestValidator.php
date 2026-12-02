@@ -105,14 +105,22 @@ final readonly class ManifestValidator
 		return $reasons;
 	}
 
+	/** The comparisons a requirement may use; version_compare() throws on any other. */
+	private const array OPERATORS = ['<', '<=', '>', '>=', '==', '=', '!=', '<>'];
+
 	/**
-	 * Returns true if $current satisfies a constraint like ">=3.3.0" or "<8.4".
-	 * Unknown constraint formats fall through as satisfied so we don't reject
-	 * extensions on parse errors.
+	 * Returns true if $current satisfies a constraint like ">=3.3.0", "<8.4"
+	 * or ">=3.7.0-beta.1". Unknown constraint formats fall through as
+	 * satisfied so we don't reject extensions on parse errors.
+	 *
+	 * A prerelease is older than its release: "3.7.0-rc.1" does not satisfy
+	 * ">=3.7.0". An extension written against an unreleased version names the
+	 * first prerelease it works on.
 	 */
 	private function satisfies(string $current, string $constraint): bool
 	{
-		if (!preg_match('/^([<>=!]+)\s*(\d+(?:\.\d+){0,2})$/', $constraint, $matches)) {
+		if (!preg_match('/^([<>=!]+)\s*(\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)\z/', $constraint, $matches)
+			|| !in_array($matches[1], self::OPERATORS, true)) {
 			return true;
 		}
 
