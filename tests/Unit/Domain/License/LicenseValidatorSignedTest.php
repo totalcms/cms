@@ -22,6 +22,16 @@ use TotalCMS\Support\HttpResponse;
 //
 // The second and third go away in the release that requires a signed answer.
 
+// The version checks compare against the running version: pin it, so neither
+// version.json nor an earlier test in the worker decides them.
+beforeEach(function (): void {
+	$this->pinnedVersion = pinTotalCmsVersion('3.7.0');
+});
+
+afterEach(function (): void {
+	restoreTotalCmsVersion($this->pinnedVersion);
+});
+
 /** @param array<string,mixed> $overrides */
 function signedTestApiAnswer(?string $token, array $overrides = []): array
 {
@@ -274,7 +284,7 @@ describe('LicenseValidator checks a signed answer against what it can see itself
 		$token = signedLicenseToken(data: ['versionAuthorized' => true, 'allowedVersion' => $allowedVersion]);
 
 		expect(licenseValidatorWith(signedTestConfig(), signedTestCache(), signedTestServer(signedTestApiAnswer($token)))->validateLicense()->versionAuthorized)->toBeTrue();
-	})->with(['a newer version is covered' => ['99.0.0'], 'exactly this version' => [TotalCMS\Support\Version::number()], 'the token names none' => [null]]);
+	})->with(['a newer version is covered' => ['99.0.0'], 'exactly this version' => ['3.7.0'], 'the token names none' => [null]]);
 
 	it('never authorizes a version the server refused', function (): void {
 		$token = signedLicenseToken(data: ['versionAuthorized' => false, 'allowedVersion' => '99.0.0']);

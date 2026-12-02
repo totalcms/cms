@@ -172,6 +172,7 @@ use TotalCMS\Support\HttpResponse;
 use TotalCMS\Support\PathResolver;
 use TotalCMS\Support\PublicHttpClient;
 use TotalCMS\Support\RemoteFileDownloader;
+use TotalCMS\Support\Version;
 // Aliased: a plain `TotalCMS` import would capture every unqualified
 // TotalCMS\… name in this file (TotalCMS\Slim\Pest\withHeader() among them).
 use TotalCMS\TotalCMS as TotalCMSFacade;
@@ -2566,4 +2567,43 @@ function licenseValidatorWith(
 		$loggerFactory,
 		new LicenseTokenVerifier($keys ?? licenseTestKeyring()),
 	);
+}
+
+/**
+ * Make Version report $version, released on $date, with a valid signature,
+ * and return what it held before, for restoreTotalCmsVersion().
+ *
+ * Version keeps what it read in static properties for the life of the
+ * process, so a test that compares against the running version must set it:
+ * version.json changes with every release, and another test in the same
+ * worker can leave the cache holding "unknown" with no date. Either one turns
+ * a version or updates check into a pass.
+ *
+ * Pass $date null for data with no date and no signature, as a bare
+ * `['version' => ...]` reads.
+ *
+ * @return array{data:mixed, valid:mixed}
+ */
+function pinTotalCmsVersion(string $version, ?string $date = '2026-01-15'): array
+{
+	$data  = new ReflectionProperty(Version::class, 'data');
+	$valid = new ReflectionProperty(Version::class, 'valid');
+	$saved = ['data' => $data->getValue(), 'valid' => $valid->getValue()];
+
+	$data->setValue(null, $date === null ? ['version' => $version] : [
+		'version'   => $version,
+		'build'     => 'test',
+		'date'      => $date,
+		'signature' => Version::generateSignature($version, $date),
+	]);
+	$valid->setValue(null, null);
+
+	return $saved;
+}
+
+/** @param array{data:mixed, valid:mixed} $saved what pinTotalCmsVersion() returned */
+function restoreTotalCmsVersion(array $saved): void
+{
+	(new ReflectionProperty(Version::class, 'data'))->setValue(null, $saved['data']);
+	(new ReflectionProperty(Version::class, 'valid'))->setValue(null, $saved['valid']);
 }

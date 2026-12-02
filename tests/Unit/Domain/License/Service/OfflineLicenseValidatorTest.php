@@ -21,6 +21,17 @@ use TotalCMS\Support\Version;
 // own validator is built. The second half ("Past the signature") hands the
 // validator a test key pair, to reach the checks a forged token never gets to.
 
+// The updates and version checks compare against this release's version and
+// date: pin them, so neither version.json nor an earlier test in the worker
+// decides them.
+beforeEach(function (): void {
+	$this->pinnedVersion = pinTotalCmsVersion('3.7.0', '2026-01-15');
+});
+
+afterEach(function (): void {
+	restoreTotalCmsVersion($this->pinnedVersion);
+});
+
 /**
  * Sign a token with a freshly generated key — deliberately NOT the key the
  * validator trusts.
