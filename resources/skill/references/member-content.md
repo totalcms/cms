@@ -71,6 +71,12 @@ Counts and totals that an automation or extension computes take
 shows them read-only, and the code that keeps them writes as the system. A
 server-only property cannot be `required`.
 
+When every object in a collection is the site's own record (a license, a
+ledger line an extension keeps), put `"systemOnly": true` at the top of the
+schema instead: nobody but the site's own code can create, change or delete
+an object there, an admin and an API key included. See
+`schemas/validation.md#systemonly`.
+
 ## 4. The account page: forms with `cms.form.builder`
 
 One page where a member manages their work. List their objects with

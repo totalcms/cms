@@ -139,7 +139,7 @@ test('saving a parent clears its child\'s flattened schema under the versioned k
 	$key   = SchemaData::flattenedCacheKey('child');
 	$this->c->get(SchemaFetcher::class)->fetchSchema('child');
 
-	expect($key)->toBe('schema_flattened:v2:child')
+	expect($key)->toBe('schema_flattened:v3:child')
 		->and($cache->getComputedData($key))->not->toBeNull();
 
 	$saver->saveSchema($parent);

@@ -59,6 +59,26 @@ readonly class SchemaSaver
 	}
 
 	/**
+	 * Whether the schema is system-only once this save is written.
+	 *
+	 * A save that does not mention `systemOnly` keeps what the stored schema
+	 * says. The admin's schema form does not carry the flag, and a collection
+	 * must not open to every writer because someone edited a help text. Only
+	 * an explicit `"systemOnly": false` takes it off.
+	 *
+	 * @param array<string,mixed> $schemaData the save as it was sent
+	 */
+	private function systemOnlyAfterSave(array $schemaData, SchemaData $schema): bool
+	{
+		if (array_key_exists('systemOnly', $schemaData)) {
+			return $schema->systemOnly;
+		}
+
+		return $this->schemaFetcher->schemaExists($schema->id)
+			&& $this->schemaFetcher->fetchRawSchema($schema->id)->systemOnly;
+	}
+
+	/**
 	 * Save a schema.
 	 *
 	 * @param array<string,mixed> $schemaData
@@ -106,6 +126,8 @@ readonly class SchemaSaver
 		if ($schema->id === '') {
 			throw new \UnexpectedValueException('Schema ID is required: ' . json_encode($schemaData), 1);
 		}
+
+		$schema->systemOnly = $this->systemOnlyAfterSave($schemaData, $schema);
 
 		// Ensure that the ID is required
 		if (!in_array('id', $schema->required)) {

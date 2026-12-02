@@ -535,6 +535,28 @@ Make a property writable by the site only. Use it for values the site computes, 
 - A server-only property cannot be `required`. Other writers have the value dropped before validation, so each of their saves would fail. `tcms schema:lint` reports this, and reports a `serverOnly` value that is not `true` or `false`.
 - `serverOnly` is honored on top-level properties only.
 
+### systemOnly
+
+Make a whole collection writable by the site only. `serverOnly` protects one property; `systemOnly` goes at the top of the schema and protects every object in any collection that uses it. It is for records an extension keeps and changes through its own code, such as a license or a ledger line.
+
+```json
+{
+	"id": "ledger-entry",
+	"type": "object",
+	"systemOnly": true,
+	"properties": {
+		"title": { "type": "string", "field": "text" }
+	}
+}
+```
+
+- Every writer except the site's own code is refused with `403`: members, admins, API keys and MCP clients, whatever their access group or key allows. Creating, updating, deleting, cloning and importing are all refused, and each attempt is written to the access log.
+- Reading is not changed. Who can read the collection is decided by its access settings, as for any collection.
+- Code writes by acting as the system. In an extension, wrap the write in `ActorContext::runAs(Actor::system(), fn () => ...)`.
+- A schema that inherits from a system-only schema (`inheritFrom`) is system-only too.
+- Saving the schema without the key keeps the flag, so editing the schema in the admin does not open the collection. Only an explicit `"systemOnly": false` takes it off.
+- The flag only restricts. Total CMS's own store records (orders, transactions, carts, subscriptions) are protected the same way without it.
+
 ## Disabling Automatic Required Validation
 
 If you want to allow empty values for a required field, explicitly set:

@@ -179,6 +179,7 @@ readonly class SchemaFetcher
 		$flattened->formgrid    = $schema->formgrid;
 		$flattened->description = $schema->description;
 		$flattened->category    = $schema->category;
+		$flattened->systemOnly  = $schema->systemOnly;
 		$flattened->inheritFrom = $schema->inheritFrom;
 
 		// Start with the schema's own properties (they take precedence)
@@ -214,6 +215,10 @@ readonly class SchemaFetcher
 
 			// Merge index array (union, preserve order)
 			$mergedIndex = array_unique(array_merge($mergedIndex, $parentSchema->index));
+
+			// System-only is inherited: the flag only restricts, so a child
+			// schema cannot shake off what a parent asked for.
+			$flattened->systemOnly = $flattened->systemOnly || $parentSchema->systemOnly;
 		}
 
 		$flattened->properties = $mergedProperties;
@@ -227,6 +232,7 @@ readonly class SchemaFetcher
 			'formgrid'    => $flattened->formgrid,
 			'description' => $flattened->description,
 			'category'    => $flattened->category,
+			'systemOnly'  => $flattened->systemOnly,
 			'properties'  => $flattened->properties,
 			'required'    => $flattened->required,
 			'index'       => $flattened->index,

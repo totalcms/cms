@@ -21,7 +21,7 @@ class SchemaData
 	 * Bumped when the flattened shape changes, so a cache written by an older
 	 * version is never read back after an update.
 	 */
-	private const string FLATTENED_CACHE_VERSION = 'v2';
+	private const string FLATTENED_CACHE_VERSION = 'v3';
 	public const RESERVED_NAMES           = [
 		'collection',
 		'jumpstart',
@@ -379,6 +379,15 @@ class SchemaData
 	public string $category    = '';
 	/** ISO-8601 timestamp of the last save, maintained by SchemaSaver. */
 	public string $updated = '';
+	/**
+	 * `"systemOnly": true` in the schema file: only the site's own code (the
+	 * system actor) writes objects in a collection on this schema. Every
+	 * other writer is refused, an admin and an API key included. For an
+	 * extension's own records, which it changes through its own actions.
+	 * A schema that inherits from a system-only schema is system-only too,
+	 * and a save that does not mention the flag keeps it ({@see SchemaSaver}).
+	 */
+	public bool $systemOnly = false;
 	/** @var array<string,mixed> */
 	public array $properties = [];
 	/** @var array<string> */
@@ -447,6 +456,11 @@ class SchemaData
 		// files without one round-trip unchanged.
 		if ($this->updated !== '') {
 			$array['updated'] = $this->updated;
+		}
+
+		// Only written when set, so every other schema file stays as it is.
+		if ($this->systemOnly) {
+			$array['systemOnly'] = true;
 		}
 
 		// Only include category if it's not empty

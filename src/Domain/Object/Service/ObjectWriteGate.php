@@ -96,7 +96,7 @@ final readonly class ObjectWriteGate
 
 		$this->denials->write($actor, $collection, $id, $operation, Decision::DenySystemOnly);
 
-		throw new AccessDeniedException(sprintf('Objects in "%s" are written by the store and cannot be changed here.', $collection));
+		throw new AccessDeniedException(sprintf('Objects in "%s" are written by the site itself and cannot be changed here.', $collection));
 	}
 
 	/**

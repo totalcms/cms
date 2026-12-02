@@ -301,7 +301,7 @@ describe('SchemaFetcher', function (): void {
 			->expects($this->once())
 			->method('storeComputedData')
 			->with(
-				$this->equalTo('schema_flattened:v2:blog-pro'),
+				$this->equalTo('schema_flattened:v3:blog-pro'),
 				$this->callback(fn (array $data): bool => isset($data['properties']['author'])),
 				$this->equalTo(CacheManager::TTL_FLATTENED_SCHEMA),
 			)
@@ -316,7 +316,7 @@ describe('SchemaFetcher', function (): void {
 
 		$this->cacheManager
 			->expects($this->atLeastOnce())->method('getComputedData')
-			->with('schema_flattened:v2:blog-pro')
+			->with('schema_flattened:v3:blog-pro')
 			->willReturn([
 				'id'          => 'blog-pro',
 				'properties'  => ['cached_prop' => ['field' => 'text']],
@@ -455,7 +455,7 @@ describe('SchemaFetcher', function (): void {
 			->expects($this->once())
 			->method('storeComputedData')
 			->with(
-				$this->equalTo('schema_flattened:v2:child'),
+				$this->equalTo('schema_flattened:v3:child'),
 				$this->callback(fn (array $data): bool => $data['formgrid'] === "id sku\ntitle title\n--- Digital Delivery\ndownload download"),
 				$this->anything(),
 			)
@@ -509,6 +509,41 @@ describe('SchemaFetcher', function (): void {
 		wireSchemas($this, $child, $five, $seven);
 
 		expect($this->fetcher->fetchSchema('child')->formgrid)->toBe("a a a a a\nb b b b b b b");
+	});
+
+	// --- systemOnly ---
+
+	test('a flattened schema keeps its own systemOnly flag', function (): void {
+		$child             = makeSchema('ledger', ['title' => ['field' => 'text']], ['base']);
+		$child->systemOnly = true;
+		serveSchemas($this, [$child, makeSchema('base', ['sku' => ['field' => 'text']])]);
+
+		expect($this->fetcher->fetchSchema('ledger')->systemOnly)->toBeTrue();
+	});
+
+	test('a schema that inherits from a systemOnly schema is systemOnly too', function (): void {
+		// The flag only ever restricts, so a child cannot shake it off.
+		$base             = makeSchema('base', ['sku' => ['field' => 'text']]);
+		$base->systemOnly = true;
+		serveSchemas($this, [makeSchema('child', ['title' => ['field' => 'text']], ['middle']), makeSchema('middle', [], ['base']), $base]);
+
+		expect($this->fetcher->fetchSchema('child')->systemOnly)->toBeTrue();
+	});
+
+	test('a schema with no systemOnly anywhere in its line is not systemOnly', function (): void {
+		serveSchemas($this, [makeSchema('child', ['title' => ['field' => 'text']], ['base']), makeSchema('base', ['sku' => ['field' => 'text']])]);
+
+		expect($this->fetcher->fetchSchema('child')->systemOnly)->toBeFalse();
+	});
+
+	test('the flattened copy that is cached carries systemOnly', function (): void {
+		$child             = makeSchema('ledger', ['title' => ['field' => 'text']], ['base']);
+		$child->systemOnly = true;
+		serveSchemas($this, [$child, makeSchema('base')]);
+		$this->cacheManager->expects($this->once())->method('storeComputedData')
+			->with($this->anything(), $this->callback(fn (array $cached): bool => ($cached['systemOnly'] ?? null) === true));
+
+		$this->fetcher->fetchSchema('ledger');
 	});
 });
 

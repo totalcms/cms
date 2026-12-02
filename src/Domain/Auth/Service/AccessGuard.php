@@ -530,8 +530,9 @@ final class AccessGuard
 			'owner'       => $owner,
 			'ownerIsList' => $this->isListProperty($schema, $owner),
 			'serverOnly'  => $serverOnly,
-			// By the schema's own id, as the route guard decides it.
-			'systemOnly'  => SchemaData::isSystemOnly($schema->id),
+			// The store's record schemas by their id, as the route guard decides
+			// it; any other schema by its own `systemOnly` flag.
+			'systemOnly'  => SchemaData::isSystemOnly($schema->id) || $schema->systemOnly,
 		];
 	}
 
