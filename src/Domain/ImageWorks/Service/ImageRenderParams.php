@@ -63,6 +63,13 @@ final readonly class ImageRenderParams
 			$params = $this->resolvePreset($params);
 		}
 
+		// Glide 4 throws on `jpeg` (it only names the format `jpg`), and the
+		// image route passes a `photo.jpeg` URL's extension through as `fm`.
+		if (isset($params['fm'])) {
+			$format       = strtolower((string)$params['fm']);
+			$params['fm'] = $format === 'jpeg' ? 'jpg' : $format;
+		}
+
 		if ($sizeLadder instanceof SizeLadder) {
 			$params = $sizeLadder->snap($params, $imageData);
 		}

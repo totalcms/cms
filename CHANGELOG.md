@@ -29,6 +29,7 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Fixed
 
+- **An image saved as `.jpeg` shows again.** Its ImageWorks URL (`…/photo.jpeg`) returned 404 "Invalid format provided: jpeg" whenever it needed a render, so the admin and the site showed no image even though the upload had saved. `fm=jpeg` in a URL or a preset was refused the same way
 - **A form token sent as a list no longer writes a PHP warning to the error log.** It was refused before and still is.
 - **`tcms starter:export` no longer writes a PHP warning on a site without a cron token.**
 - **An offline license file is read again.** From 3.5.0 to 3.6.12 a site with an offline license file ignored it and asked the license server as if the file were not there, and the license log stayed empty. The file is checked first again, and license checks are logged.

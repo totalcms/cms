@@ -40,6 +40,19 @@ test('only the source format means the original file', function (): void {
 		->and(renderParamsWith()->clean(['fm' => 'webp'], renderParamsImage(), renderParamsLocation()))->toBe(['fm' => 'webp']);
 });
 
+// Glide 4 throws on `fm=jpeg` (it only knows `jpg`), and the image route
+// passes the URL's extension straight through as `fm`: every `photo.jpeg`
+// upload 404ed once it needed a render.
+test('jpeg is rendered as jpg, from the URL or a preset', function (): void {
+	$jpeg = new ImageData(['name' => 'photo.jpeg', 'width' => 1200, 'height' => 800]);
+
+	expect(renderParamsWith()->clean(['fm' => 'jpeg'], $jpeg, renderParamsLocation()))->toBe([])
+		->and(renderParamsWith()->clean(['fm' => 'jpeg', 'w' => 300], $jpeg, renderParamsLocation()))->toBe(['fm' => 'jpg', 'w' => 300])
+		->and(renderParamsWith()->clean(['fm' => 'JPEG', 'w' => 300], renderParamsImage(), renderParamsLocation()))->toBe(['fm' => 'jpg', 'w' => 300])
+		->and(renderParamsWith(imageworks: ['presets' => ['thumb' => ['w' => 300, 'fm' => 'jpeg']]])
+			->clean(['p' => 'thumb'], renderParamsImage(), renderParamsLocation()))->toBe(['w' => 300, 'fm' => 'jpg']);
+});
+
 test('sizes are capped at the source and 0 drops the size', function (): void {
 	expect(renderParamsWith()->clean(['w' => 5000, 'h' => 0, 'fm' => 'jpg'], renderParamsImage(), renderParamsLocation()))
 		->toBe(['w' => 1200, 'fm' => 'jpg']);
