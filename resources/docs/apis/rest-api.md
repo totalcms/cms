@@ -52,6 +52,8 @@ Navigate to **Utilities** → **API Keys** in the admin interface, or visit `/ad
 
 For detailed information on scopes, permissions, and best practices, see the [API Keys documentation](docs/apis/api-keys).
 
+To be told when content changes instead of asking for it, register an [event webhook](docs/apis/event-webhooks).
+
 ### Session Authentication
 
 For admin panel and same-origin requests using cookies:
@@ -94,74 +96,52 @@ of a session cookie.
 GET /api/collections
 ```
 
+Returns every collection with its settings.
+
 **Response:**
 ```json
 {
     "data": [
         {
-            "name": "blog",
-            "title": "Blog Posts",
-            "count": 25,
-            "schema": "/schemas/blog"
-        },
-        {
-            "name": "products",
-            "title": "Products",
-            "count": 150,
-            "schema": "/schemas/products"
+            "id": "blog",
+            "schema": "blog",
+            "name": "Blog",
+            "description": "A collection of blog objects that conform to the blog schema.",
+            "url": "/blog",
+            "labelPlural": "Posts",
+            "labelSingular": "Post",
+            "singleton": false,
+            "totalObjects": 25,
+            "lastUpdated": "2024-01-16T10:30:00-08:00"
         }
     ]
 }
 ```
 
-### Get Collection Objects
+`id` is the collection's ID, the value to use for `{collection}` in every other endpoint. `schema` is the ID of its schema. `totalObjects` is the number of objects in the collection. Each entry also carries the collection's other settings, such as its access groups and public operations.
+
+### Get Collection
 
 ```http
 GET /api/collections/{collection}
 ```
 
-**Query Parameters:**
-- `limit` - Number of results (default: 50, max: 100)
-- `offset` - Starting position (default: 0)
-- `sort` - Sort field (default: created)
-- `order` - Sort direction: `asc` or `desc` (default: desc)
-- `filter` - Filter by field values
-- `search` - Full-text search
+Returns one collection's settings, in the same shape as an entry of the list above. It does not return the collection's objects: list those with the [Query API](#query-api).
 
-**Examples:**
-
+**Example:**
 ```bash
-# Get all blog posts
 curl https://yoursite.com/api/collections/blog
-
-# Get published posts only
-curl "https://yoursite.com/api/collections/blog?filter[status]=published"
-
-# Get latest 10 posts
-curl "https://yoursite.com/api/collections/blog?limit=10&sort=date&order=desc"
-
-# Search posts
-curl "https://yoursite.com/api/collections/blog?search=tutorial"
-
-# Pagination
-curl "https://yoursite.com/api/collections/blog?limit=20&offset=40"
 ```
 
 **Response:**
 ```json
 {
-    "data": [
-        {
-            "id": "my-first-post",
-            "title": "My First Post",
-            "content": "Post content here...",
-            "author": "john-doe",
-            "status": "published",
-            "date": "2024-01-15",
-            "created": "2024-01-15T09:00:00Z",
-            "modified": "2024-01-16T10:30:00Z"
-        }
-    ]
+    "data": {
+        "id": "blog",
+        "schema": "blog",
+        "name": "Blog",
+        "totalObjects": 25
+    }
 }
 ```
 
@@ -377,24 +357,29 @@ GET /api/collections/{collection}/query
 ```
 
 **Query Parameters:**
-- `limit` - Items per page
-- `offset` - Pagination offset
-- `sort` - Property name to sort by
-- `search` - Full-text search term
-- `include` - Comma-separated property names to include in results
-- `exclude` - Comma-separated property names to exclude from results
+- `limit` - Items per page, from 1 to 100 (default: 20)
+- `offset` - Pagination offset (default: 0)
+- `sort` - Property to sort by. Put `-` in front for descending order (`-date`), or write `date:desc`. Separate several with commas. `shuffle` gives a random order.
+- `search` - Full-text search term. A search ignores `include` and `exclude`.
+- `include` - Keep only the objects that match every one of these filters, for example `draft:false,category:in:news|events`. See [Index Filtering](docs/apis/index-filter) for the syntax.
+- `exclude` - Drop the objects that match any of these filters, for example `draft:true`
 - `format` - Output format: `json` (default), `csv`, `html`
+
+`include` and `exclude` filter which objects come back. They do not choose which properties each object has: every result holds the properties in the collection's index. Fetch an object by ID to get the rest.
 
 **Example:**
 ```bash
-# Paginated query with sorting
-curl "https://yoursite.com/api/collections/blog/query?limit=10&offset=0&sort=date"
+# Paginated query, newest first
+curl "https://yoursite.com/api/collections/blog/query?limit=10&offset=0&sort=-date"
 
-# Search with field filtering
-curl "https://yoursite.com/api/collections/blog/query?search=tutorial&include=title,date,status"
+# Search
+curl "https://yoursite.com/api/collections/blog/query?search=tutorial"
 
-# Export as CSV
-curl "https://yoursite.com/api/collections/blog/query?format=csv&include=title,date"
+# Published posts in a category
+curl "https://yoursite.com/api/collections/blog/query?include=draft:false,categories:in:news"
+
+# Export published posts as CSV
+curl "https://yoursite.com/api/collections/blog/query?format=csv&include=draft:false"
 ```
 
 **Response (JSON, default):**
@@ -428,8 +413,8 @@ GET /api/collections/{collection}/index
 Returns the full collection index. Supports filtering and sorting.
 
 **Query Parameters:**
-- `include` - Comma-separated property names to include
-- `exclude` - Comma-separated property names to exclude
+- `include` - Keep only the objects that match every one of these filters. See [Index Filtering](docs/apis/index-filter).
+- `exclude` - Drop the objects that match any of these filters
 - `sort` - Property name to sort by
 
 ### Rebuild Collection Index

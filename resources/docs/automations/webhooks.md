@@ -55,7 +55,7 @@ The trigger's `sync` flag (the **Synchronous** toggle in the trigger form) contr
 
 | `sync` | Behaviour | Response |
 |--------|-----------|----------|
-| `true` | The handler runs inline and the request blocks until it finishes. | `200` with the handler's return value as JSON. |
+| `true` | The handler runs inline and the request blocks until it finishes. | `200` with `{ "runId": "…", "status": "success", "return": …, "exception": null }`, where `return` is the handler's return value. A handler that fails answers `500` with the same shape and the error in `exception`. |
 | `false` (default) | The run is queued and processed on the next `automations:process` tick. | `202 Accepted` with `{ "status": "queued", "runId": "…" }`. |
 
 Use **sync** when the caller needs the result (e.g. a lookup). Use **async** for fire-and-forget work, or anything slow — the caller isn't kept waiting and a long handler can't tie up a web worker.
