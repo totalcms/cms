@@ -38,6 +38,7 @@ readonly class AdminUtilsAction
 	private const array DEFAULT_PAGE_DATA = [
 		'totalcms1DetectionData' => null,
 		'apiKeys'                => null,
+		'webhooks'               => null,
 		'accessGroupsData'       => null,
 		'oauthClients'           => null,
 		'oauthClientsForm'       => null,
@@ -78,6 +79,8 @@ readonly class AdminUtilsAction
 			$args['page'] = 'access-groups';
 		} elseif ($routeName === 'admin-utils-api-keys') {
 			$args['page'] = 'api-keys';
+		} elseif ($routeName === 'admin-utils-webhooks') {
+			$args['page'] = 'webhooks';
 		}
 		$page = $args['page'] ?? 'index';
 

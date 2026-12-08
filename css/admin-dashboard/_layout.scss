@@ -444,7 +444,7 @@ body {
 			&.twig-debugger { --collection-icon : var(--icon-twig-playground) }
 			&.playground-snippet { --collection-icon : var(--icon-macro) }
 			&.jumpstart { --collection-icon : var(--icon-jumpstart) }
-			&.api-keys, &.oauth-clients, &.oauth-grants { --collection-icon : var(--icon-apikey) }
+			&.api-keys, &.webhooks, &.oauth-clients, &.oauth-grants { --collection-icon : var(--icon-apikey) }
 			&.license-manager { --collection-icon : var(--icon-license) }
 			&.collection-report, &.collection-visualizer, &.object-visualizer, &.permission-matrix { --collection-icon : var(--icon-file-doc) }
 			&.share-cards { --collection-icon : var(--icon-file-image) }

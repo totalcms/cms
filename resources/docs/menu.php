@@ -250,6 +250,7 @@ $menu = [
 			['title' => 'REST API',              'path' => 'apis/rest-api'],
 			['title' => 'PHP API',               'path' => 'apis/php-api'],
 			['title' => 'API Keys',              'path' => 'apis/api-keys'],
+			['title' => 'Event Webhooks',        'path' => 'apis/event-webhooks'],
 			['title' => 'OAuth Server',          'path' => 'apis/oauth'],
 			['title' => 'Index Filter',          'path' => 'apis/index-filter'],
 			['title' => 'OpenAPI Docs',          'path' => 'apis/openapi'],

@@ -7,6 +7,7 @@ namespace TotalCMS\Support;
 /**
  * GET a URL that someone else typed — a member's website, a feed, a link
  * pasted into a form — without letting it reach this server's own network.
+ * {@see post()} sends to one the same way (a webhook somebody registered).
  *
  * The host must resolve only to public addresses, and the connection is
  * pinned to the address that was checked (no second DNS lookup to rebind
@@ -70,6 +71,32 @@ final readonly class PublicHttpClient
 		}
 
 		throw new \RuntimeException('Too many redirects');
+	}
+
+	/**
+	 * POST a body to a URL that someone else typed, under the same rules as
+	 * {@see get()}. A redirect is not followed: the answer comes back as it
+	 * is, so a 3xx is the caller's to treat as a failure.
+	 *
+	 * @param array{timeout?: int, max_bytes?: int, user_agent?: string, headers?: array<string,string>} $options
+	 *   Defaults: 10 second timeout, 64 KB of the answer kept
+	 *
+	 * @throws RefusedUrlException when the URL or its address is refused
+	 * @throws \RuntimeException   when the request fails
+	 */
+	public function post(string $url, string $body, array $options = []): HttpResponse
+	{
+		[$host, $port] = $this->target($url);
+		$reply         = ($this->transport)($url, $host, $port, $this->publicAddress($host), [
+			'timeout'    => (int)($options['timeout'] ?? 10),
+			'max_bytes'  => (int)($options['max_bytes'] ?? 65_536),
+			'user_agent' => (string)($options['user_agent'] ?? self::USER_AGENT),
+			'headers'    => $options['headers'] ?? [],
+			'method'     => 'POST',
+			'body'       => $body,
+		]);
+
+		return new HttpResponse($reply['status'], $reply['body']);
 	}
 
 	/**
@@ -182,6 +209,10 @@ final readonly class PublicHttpClient
 				return $maxBytes > 0 && strlen($body) >= $maxBytes ? 0 : strlen($chunk);
 			},
 		]);
+
+		if (($opts['method'] ?? 'GET') === 'POST') {
+			curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => (string)($opts['body'] ?? '')]);
+		}
 
 		curl_exec($ch);
 		$status   = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);

@@ -100,6 +100,9 @@ window.TCMS_QUICK_NAV = [
 {% if cms.auth.canAccessUtil('api-keys', 'read') %}
 {"label":"API Keys","section":"Utilities","path":"utils/api-keys","keywords":"Authentication"},
 {% endif %}
+{% if cms.auth.canAccessUtil('webhooks', 'read') %}
+{"label":"Webhooks","section":"Utilities","path":"utils/webhooks","keywords":"Authentication Events"},
+{% endif %}
 {% endif %}
 {% if cms.edition.can('image_layers') and cms.auth.canAccessUtil('share-cards', 'read') %}
 {"label":"Share Cards","section":"Utilities","path":"utils/share-cards","keywords":"Reporting"},

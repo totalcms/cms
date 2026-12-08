@@ -3787,8 +3787,8 @@
         {
             "method": "GET",
             "path": "/api/collections/{collection}",
-            "title": "Get Collection Objects",
-            "description": "Get Collection Objects",
+            "title": "Get Collection",
+            "description": "Get Collection",
             "parameters": [],
             "edition": "lite",
             "url": "https://docs.totalcms.co/apis/rest-api/"

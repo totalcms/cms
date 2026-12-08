@@ -1373,7 +1373,7 @@ function stubPublicHttp(HttpClientInterface $httpClient, array $dns = []): Publi
 	return new PublicHttpClient(
 		static fn (string $host): array => $dns[$host] ?? ['93.184.216.34'],
 		static function (string $url, string $host, int $port, string $ip, array $opts) use ($httpClient): array {
-			$response = $httpClient->request('GET', $url, $opts);
+			$response = $httpClient->request((string)($opts['method'] ?? 'GET'), $url, $opts);
 
 			return ['status' => $response->statusCode, 'location' => '', 'body' => $response->body];
 		},

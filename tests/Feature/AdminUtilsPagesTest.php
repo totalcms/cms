@@ -11,6 +11,8 @@ use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
 use TotalCMS\Domain\OAuth\Repository\OAuthGrantRepository;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Session\SessionKeys;
+use TotalCMS\Domain\WebhookSubscription\Data\WebhookSubscriptionData;
+use TotalCMS\Domain\WebhookSubscription\Repository\WebhookSubscriptionRepository;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
 
@@ -90,7 +92,7 @@ $pages = [
 	'jobqueue', 'jumpstart', 'license-manager', 'logs', 'macro-builder',
 	'oauth-clients', 'oauth-grants', 'object-visualizer', 'orphan-scanner',
 	'permission-matrix', 'pretty-url-builder', 'project-setup', 'server-checker',
-	'sync', 'twig-debugger', 'update',
+	'sync', 'twig-debugger', 'update', 'webhooks',
 ];
 
 // 'index' and 'macro-builder' aren't listed in the utils.twig sidebar menu
@@ -136,6 +138,31 @@ test('the two named routes force their page', function (): void {
 		->and(get('/admin/utils/api-keys')->getStatusCode())->toBe(200)
 		->and(get('/admin/utils/access-groups/new')->getStatusCode())->toBe(200)
 		->and(get('/admin/utils/api-keys/new')->getStatusCode())->toBe(200);
+});
+
+test('the webhooks page lists each webhook with who registered it, and has a new form', function (): void {
+	$this->app->getContainer()->get(WebhookSubscriptionRepository::class)->save(new WebhookSubscriptionData([
+		'id' => 'wh_test', 'name' => 'Newsletter sync', 'url' => 'https://hooks.example.com/listed', 'events' => ['object.created'], 'collections' => [], 'secret' => 'not-shown-anywhere',
+	]));
+
+	$list = (string)get('/admin/utils/webhooks')->getBody();
+	$new  = get('/admin/utils/webhooks/new');
+
+	expect($list)->toContain('https://hooks.example.com/listed')
+		->and($list)->toContain('/api/webhooks/wh_test')
+		->and($list)->toContain('Newsletter sync')
+		->and($list)->toContain('data-webhook="wh_test"')
+		->and($list)->toContain('An admin')
+		->and($list)->not->toContain('not-shown-anywhere')
+		->and($new->getStatusCode())->toBe(200)
+		->and((string)$new->getBody())->toContain('webhooks-form')
+		// Events is a multiselect with a heading per family, and only the object events start picked.
+		->and((string)$new->getBody())->toContain('<optgroup label="Order">')
+		->and((string)$new->getBody())->toMatch('/<select[^>]*name="events[^"]*"[^>]*multiple/')
+		->and((string)$new->getBody())->toMatch('/<select[^>]*name="collections[^"]*"[^>]*multiple/')
+		->and((string)$new->getBody())->toContain('toggle-field')
+		->and((string)$new->getBody())->toMatch('/<option[^>]*value="object\.created"[^>]*selected/')
+		->and((string)$new->getBody())->not->toMatch('/<option[^>]*value="order\.paid"[^>]*selected/');
 });
 
 test('oauth-grants lists a seeded grant joined to its client name', function (): void {

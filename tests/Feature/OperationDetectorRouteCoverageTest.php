@@ -78,6 +78,7 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'admin-update-backup-delete',
 		'admin-utils-access-groups',
 		'admin-utils-api-keys',
+		'admin-utils-webhooks',
 		'all-collection-image-cache-delete',
 		'api-docs',
 		// Admin-only and session-only (AdminOnlyMiddleware + SessionOnlyMiddleware); no operation detection.
@@ -194,6 +195,11 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'verify-email',
 		'unsubscribe', // Bulk Send link: the signed token is the authorization
 		'watermark-cache-delete',
+		// Event webhooks: DualAuth + AdminOnly, an API key scoped to /webhooks or a super admin.
+		'webhook-list',
+		'webhook-secret',
+		'webhook-subscribe',
+		'webhook-unsubscribe',
 		// XML-RPC routes handle auth in the handler via XmlRpcAuth; no middleware-level authorization.
 		'xmlrpc',
 		'xmlrpc-collection',

@@ -39,6 +39,7 @@ test('the container maps each page name to its expected builder', function (stri
 	'oauth-grants'          => ['oauth-grants', OAuthPageData::class],
 	'access-groups'         => ['access-groups', AccessPageData::class],
 	'api-keys'              => ['api-keys', AccessPageData::class],
+	'webhooks'              => ['webhooks', AccessPageData::class],
 	'project-setup'         => ['project-setup', ImportPageData::class],
 	'import-totalcms-one'   => ['import-totalcms-one', ImportPageData::class],
 	'import-rss'            => ['import-rss', ImportPageData::class],

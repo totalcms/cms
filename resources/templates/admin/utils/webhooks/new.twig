@@ -1,0 +1,78 @@
+{# New Webhook Form Page #}
+<h1>{{ t('webhooks.new_title') }}</h1>
+
+<section class="dash-content-section">
+	<p>{{ t('webhooks.new_desc') }}</p>
+
+	{% set formFields %}
+		{{ cms.form.field("text", "name", {
+			label     : t('webhooks.name_label'),
+			help      : t('webhooks.name_help'),
+			maxlength : 100,
+		}) }}
+
+		{{ cms.form.field("text", "url", {
+			label       : t('webhooks.url_label'),
+			help        : t('webhooks.url_help'),
+			placeholder : "https://",
+			required    : true,
+		}) }}
+
+		{# One heading per family of events: Object, Import, Order, Subscription, Stock #}
+		{% set eventGroups = {} %}
+		{% for event in constant('TotalCMS\\Domain\\WebhookSubscription\\Data\\WebhookSubscriptionData::EVENTS') %}
+			{% set family = event | split('.') | first | capitalize %}
+			{% set eventGroups = eventGroups | merge({ (family): (eventGroups[family] ?? []) | merge([{ value: event, label: event }]) }) %}
+		{% endfor %}
+
+		{{ cms.form.field("multiselect", "events", {
+			label    : t('webhooks.events_label'),
+			help     : t('webhooks.events_help'),
+			required : true,
+			value    : ["object.created", "object.updated", "object.deleted"],
+			options  : eventGroups,
+		}) }}
+
+		{{ cms.form.field("multiselect", "collections", {
+			label       : t('webhooks.collection_label'),
+			help        : t('webhooks.collection_help'),
+			placeholder : t('webhooks.all_collections'),
+			options     : cms.collection.list() | map(c => { value: c.id, label: c.name }) | sortBy("label"),
+		}) }}
+
+		{{ cms.form.field("toggle", "instant", {
+			label : t('webhooks.instant_label'),
+			help  : t('webhooks.instant_help'),
+			value : false,
+		}) }}
+	{% endset %}
+
+	{{ cms.form.totalform("/webhooks", formFields, {
+		class  : "webhooks-form",
+		method : "POST",
+		save   : t('webhooks.create_submit'),
+	}) }}
+
+</section>
+
+{# Show the signing secret #}
+{% include 'admin/utils/webhooks/secret-dialog.twig' with { title: t('webhooks.success_title') } %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+	const form    = document.querySelector('.webhooks-form');
+	const modalEl = document.getElementById('show-webhook-modal');
+
+	form.addEventListener('success', function(event) {
+		const webhook = event.detail && event.detail.data;
+		if (!webhook || !webhook.secret) return;
+
+		const secretInput = document.querySelector('input[name="generated-secret"]');
+		if (secretInput) secretInput.value = webhook.secret;
+		// Open after the form's own saved message, as the API key page does
+		setTimeout(() => {
+			modalEl.dialog ? modalEl.dialog.open() : modalEl.showModal();
+		}, 2500);
+	});
+});
+</script>

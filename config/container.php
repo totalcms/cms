@@ -68,6 +68,8 @@ use TotalCMS\Domain\Cache\FragmentCache;
 use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
 use TotalCMS\Domain\Cache\Service\DevModeManager;
 use TotalCMS\Domain\Twig\Compat\Listener\TwigCompatTemplateListener;
+use TotalCMS\Domain\WebhookSubscription\Data\WebhookSubscriptionData;
+use TotalCMS\Domain\WebhookSubscription\Service\WebhookEventListener;
 use TotalCMS\Domain\Twig\Compat\Service\TwigCompatCollector;
 use TotalCMS\Domain\Twig\Compat\Service\TwigCompatStore;
 use TotalCMS\Domain\Twig\Designer\TemplateDesignerPreprocessor;
@@ -1055,6 +1057,20 @@ return [
 			);
 		}
 
+		// WebhookEventListener — queues a delivery for every webhook registered
+		// through POST /api/webhooks for the event. Queued, not sent: a save
+		// never waits on a receiver. Priority 100, as automations below: after
+		// all core listeners, so the index is current when a receiver reads back.
+		foreach (WebhookSubscriptionData::EVENTS as $webhookEvent) {
+			$dispatcher->listen(
+				$webhookEvent,
+				static function (array $payload) use ($container, $webhookEvent): void {
+					$container->get(WebhookEventListener::class)->handle($webhookEvent, $payload);
+				},
+				100,
+			);
+		}
+
 		// AutomationEventSubscriber — fans every core event out to matching
 		// event-trigger automations (enqueued async). Priority 100 = after all
 		// core listeners, so index/cache are already updated when an automation
@@ -1727,6 +1743,7 @@ return [
 			'oauth-grants'          => $oauth,
 			'access-groups'         => $access,
 			'api-keys'              => $access,
+			'webhooks'              => $access,
 			'project-setup'         => $import,
 			'import-totalcms-one'   => $import,
 			'import-rss'            => $import,

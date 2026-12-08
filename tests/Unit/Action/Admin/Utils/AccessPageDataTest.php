@@ -16,6 +16,7 @@ use TotalCMS\Domain\ApiKey\Service\ApiKeyFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Schema\Service\SchemaLister;
+use TotalCMS\Domain\WebhookSubscription\Repository\WebhookSubscriptionRepository;
 
 #[AllowMockObjectsWithoutExpectations]
 final class AccessPageDataTest extends TestCase
@@ -40,6 +41,7 @@ final class AccessPageDataTest extends TestCase
 			$this->collectionLister,
 			$this->schemaLister,
 			$this->extensionManager,
+			$this->createStub(WebhookSubscriptionRepository::class),
 		);
 	}
 

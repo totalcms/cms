@@ -21,6 +21,7 @@ use TotalCMS\Domain\Object\Service\ObjectImporter;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Search\Job\ReindexJob;
 use TotalCMS\Domain\Seo\IndexNow\IndexNowJob;
+use TotalCMS\Domain\WebhookSubscription\Service\WebhookDeliveryJob;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -45,6 +46,7 @@ readonly class JobRunner
 		private BulkMailerRepository $bulkMailerRepository,
 		private ReindexJob $searchReindexJob,
 		private IndexNowJob $indexNowJob,
+		private WebhookDeliveryJob $webhookJob,
 		private Config $config,
 		private ActorContext $actors,
 		private FileBackupStore $fileBackups,
@@ -97,6 +99,9 @@ readonly class JobRunner
 				break;
 			case JobData::TYPE_INDEXNOW:
 				$this->indexNowJob->run($job);
+				break;
+			case JobData::TYPE_WEBHOOK:
+				$this->webhookJob->run($job);
 				break;
 			default:
 				$error = 'Unknown job type: ' . $job->type;

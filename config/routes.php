@@ -56,6 +56,7 @@ return function (App $app): void {
 		(require __DIR__ . '/routes/api/ext.php')($api);
 		(require __DIR__ . '/routes/api/extensions.php')($api);
 		(require __DIR__ . '/routes/api/action.php')($api);
+		(require __DIR__ . '/routes/api/webhooks.php')($api);
 		// OAuthBearerMiddleware runs first (outermost): validates JWT + sets oauth_* request attributes.
 		// OAuthRestScopeMiddleware runs second (inner): gates Bearer-authed requests by scope.
 		// Requests without a Bearer header pass through both transparently so the

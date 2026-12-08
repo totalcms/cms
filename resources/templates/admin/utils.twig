@@ -6,6 +6,7 @@
 {% endif %}
 {% if cms.auth.isAdmin() and cms.edition.can('api_keys') %}
 	{% set authSub = authSub | merge([{ "title": "API Keys", "path": "api-keys" }]) %}
+	{% set authSub = authSub | merge([{ "title": "Webhooks", "path": "webhooks" }]) %}
 {% endif %}
 {% if cms.auth.isAdmin() and cms.edition.can('oauth_server') %}
 	{% set authSub = authSub | merge([{ "title": "OAuth Apps",   "path": "oauth-clients" }]) %}

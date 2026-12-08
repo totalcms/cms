@@ -1,0 +1,5 @@
+{% if action == 'new' %}
+	{% include 'admin/utils/webhooks/new.twig' %}
+{% else %}
+	{% include 'admin/utils/webhooks/list.twig' %}
+{% endif %}

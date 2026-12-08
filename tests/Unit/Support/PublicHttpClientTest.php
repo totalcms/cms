@@ -38,6 +38,30 @@ describe('PublicHttpClient', function (): void {
 			->and($calls)->toBe([['https://example.com/', 'example.com', 443, '93.184.215.14']]);
 	});
 
+	test('posts a body to a public host without following a redirect', function (): void {
+		$sent   = [];
+		$client = new PublicHttpClient(
+			static fn (string $host): array => ['93.184.215.14'],
+			static function (string $url, string $host, int $port, string $ip, array $opts) use (&$sent): array {
+				$sent[] = [$url, $ip, $opts['method'], $opts['body'], $opts['headers']];
+
+				return ['status' => 302, 'location' => 'http://127.0.0.1/', 'body' => ''];
+			},
+		);
+
+		$response = $client->post('https://example.com/hook', '{"a":1}', ['headers' => ['X-Test' => 'yes']]);
+
+		expect($response->statusCode)->toBe(302)
+			->and($sent)->toBe([['https://example.com/hook', '93.184.215.14', 'POST', '{"a":1}', ['X-Test' => 'yes']]]);
+	});
+
+	test('refuses to post to a host that resolves to a non-public address', function (): void {
+		$client = publicClient(['evil.test' => ['10.0.0.5']], [], $calls);
+
+		expect(fn () => $client->post('https://evil.test/hook', '{}'))->toThrow(RuntimeException::class, 'non-public');
+		expect($calls)->toBe([]);
+	});
+
 	test('refuses hosts that resolve to non-public addresses', function (string $ip): void {
 		$client = publicClient(['evil.test' => [$ip]], []);
 

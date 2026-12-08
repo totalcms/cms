@@ -20,11 +20,18 @@
     }
 }
 
-.check-field .help,
 .checklist-field .help,
 .radio-field .help {
 	flex-basis         : 100%;
 	margin-block-start : 1rem;
+}
+
+// A checkbox and a toggle have no box around them for the help to sit
+// under, so the help keeps the distance a checkbox's label keeps from its
+// tick box.
+.checkbox-field .help,
+.toggle-field .help {
+	margin-block-start : 0.5rem;
 }
 
 //------------------------------

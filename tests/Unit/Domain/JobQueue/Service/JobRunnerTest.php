@@ -18,6 +18,7 @@ use TotalCMS\Domain\Object\Service\ObjectExporter;
 use TotalCMS\Domain\Object\Service\ObjectImporter;
 use TotalCMS\Domain\Search\Job\ReindexJob;
 use TotalCMS\Domain\Seo\IndexNow\IndexNowJob;
+use TotalCMS\Domain\WebhookSubscription\Service\WebhookDeliveryJob;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 
@@ -60,6 +61,7 @@ function jobRunnerMocks(): array
 		'bulkMailerRepository' => test()->createMock(BulkMailerRepository::class),
 		'searchReindexJob'     => test()->createMock(ReindexJob::class),
 		'indexNowJob'          => test()->createMock(IndexNowJob::class),
+		'webhookJob'           => test()->createMock(WebhookDeliveryJob::class),
 	];
 }
 
@@ -85,6 +87,7 @@ function jobRunnerFrom(array $m, array $smtp = []): JobRunner
 		$m['bulkMailerRepository'],
 		$m['searchReindexJob'],
 		$m['indexNowJob'],
+		$m['webhookJob'],
 		$config,
 		systemActors(),
 		$m['fileBackups'] ?? test()->createStub(FileBackupStore::class),

@@ -35,15 +35,24 @@
 	// Card header: title + actions
 	> header {
 		display         : flex;
+		// The page header wraps its children; a card keeps its actions beside
+		// the title, and a long title gives way instead.
+		flex-wrap       : nowrap;
 		justify-content : space-between;
 		align-items     : center;
 		padding-bottom  : 1rem;
 		border-bottom   : 1px solid oklch(var(--totalform-border-color));
 
 		h3 {
-			margin      : 0;
-			font-size   : 1.2rem;
-			font-weight : 600;
+			margin        : 0;
+			min-width     : 0;
+			font-size     : 1.2rem;
+			font-weight   : 600;
+			overflow-wrap : anywhere;
+		}
+
+		.dash-card-actions {
+			flex-shrink : 0;
 		}
 
 		// When an icon is present, use grid for cleaner alignment

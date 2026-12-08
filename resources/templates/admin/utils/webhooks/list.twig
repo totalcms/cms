@@ -1,0 +1,107 @@
+{# List Webhooks Page: every webhook registered through POST /api/webhooks #}
+<h1>{{ t('webhooks.title') }}</h1>
+
+<section class="dash-content-section">
+
+	<p>{{ t('webhooks.desc') }} {{ t('webhooks.desc_register') }}</p>
+
+	<div style="margin-block: 2rem; text-align: right;">
+		<a href="utils/webhooks/new" class="dash-button">＋ {{ t('webhooks.create_btn') }}</a>
+	</div>
+
+	{% if webhooks|length > 0 %}
+		<div class="dash-card-grid">
+			{% for webhook in webhooks %}
+			{% set owner = apiKeys|filter(key => key.id == webhook.apiKeyId)|first %}
+			<article class="dash-card">
+				<header>
+					<h3 class="dash-truncate" title="{{ webhook.name ?: webhook.url }}">{{ webhook.name ?: webhook.url }}</h3>
+					<div class="dash-card-actions">
+						{{ cms.admin.quickActionButton('', '/api/webhooks/' ~ webhook.id, {
+							method: 'delete',
+							confirm: t('webhooks.confirm_delete'),
+							reload: true,
+							class: 'dash-card-action delete',
+						}) }}
+					</div>
+				</header>
+
+				<div class="dash-card-details">
+					{% if webhook.name %}
+					<div class="dash-card-detail" style="grid-template-columns:120px minmax(0, 1fr);">
+						<strong>{{ t('webhooks.url') }}</strong>
+						<span class="dash-truncate" title="{{ webhook.url }}">{{ webhook.url }}</span>
+					</div>
+					{% endif %}
+
+					<div class="dash-card-detail" style="grid-template-columns:120px minmax(0, 1fr);">
+						<strong>{{ t('webhooks.events') }}</strong>
+						<div class="dash-badge-group">
+							{% for event in webhook.events %}
+								<span class="dash-badge accent">{{ event }}</span>
+							{% endfor %}
+							{% if webhook.instant %}<span class="dash-badge">{{ t('webhooks.instant') }}</span>{% endif %}
+							{% if not webhook.enabled %}<span class="dash-badge">{{ t('webhooks.disabled') }}</span>{% endif %}
+						</div>
+					</div>
+
+					<div class="dash-card-detail" style="grid-template-columns:120px minmax(0, 1fr);">
+						<strong>{{ t('webhooks.collection') }}</strong>
+						<span>{% for collection in webhook.collections %}<code>{{ collection }}</code> {% else %}<em>{{ t('webhooks.all_collections') }}</em>{% endfor %}</span>
+					</div>
+
+					<div class="dash-card-detail" style="grid-template-columns:120px minmax(0, 1fr);">
+						<strong>{{ t('webhooks.registered_by') }}</strong>
+						<span>
+							{% if not webhook.apiKeyId %}
+								<em>{{ t('webhooks.by_admin') }}</em>
+							{% elseif owner %}
+								{{ owner.name }}
+							{% else %}
+								<em>{{ t('webhooks.key_deleted') }}</em>
+							{% endif %}
+						</span>
+					</div>
+
+					<div class="dash-card-detail" style="grid-template-columns:120px minmax(0, 1fr);">
+						<strong>{{ t('api_keys.created') }}</strong>
+						<span>{{ webhook.created|date('Y-m-d H:i') }}</span>
+					</div>
+
+					<div class="dash-card-detail" style="grid-template-columns:120px minmax(0, 1fr);">
+						<strong>{{ t('webhooks.secret') }}</strong>
+						<span><button type="button" class="dash-button transparent small webhook-show-secret" data-webhook="{{ webhook.id }}">{{ t('webhooks.show_secret') }}</button></span>
+					</div>
+				</div>
+			</article>
+			{% endfor %}
+		</div>
+	{% else %}
+		<div class="dash-empty-state">
+			<em>{{ t('webhooks.empty') }}</em>
+		</div>
+	{% endif %}
+</section>
+
+{# Show Secret: fetched when asked for, so no secret is in this page until then #}
+{% include 'admin/utils/webhooks/secret-dialog.twig' with { title: t('webhooks.secret_label') } %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+	const modalEl = document.getElementById('show-webhook-modal');
+
+	document.querySelectorAll('.webhook-show-secret').forEach(function(button) {
+		button.addEventListener('click', async function() {
+			const response = await fetch('{{ cms.api }}/webhooks/' + encodeURIComponent(button.dataset.webhook) + '/secret', {
+				credentials : 'same-origin',
+				headers     : { Accept: 'application/json' },
+			});
+			if (!response.ok) return;
+
+			const body = await response.json();
+			document.querySelector('input[name="generated-secret"]').value = body.data.secret;
+			modalEl.dialog ? modalEl.dialog.open() : modalEl.showModal();
+		});
+	});
+});
+</script>

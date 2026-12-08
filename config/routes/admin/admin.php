@@ -151,6 +151,7 @@ return function (App $app): void {
 
 		$group->get('/utils/access-groups[/{action}]', AdminUtilsAction::class)->setName('admin-utils-access-groups')->add(AccessGroupsEditionMiddleware::class)->add(AdminOnlyMiddleware::class);
 		$group->get('/utils/api-keys[/{action}]', AdminUtilsAction::class)->setName('admin-utils-api-keys')->add(ApiKeysEditionMiddleware::class)->add(AdminOnlyMiddleware::class);
+		$group->get('/utils/webhooks[/{action}]', AdminUtilsAction::class)->setName('admin-utils-webhooks')->add(ApiKeysEditionMiddleware::class)->add(AdminOnlyMiddleware::class);
 
 		// `{page:…}` so UtilsAccessMiddleware checks that page's own grant,
 		// not just access to some utility.
