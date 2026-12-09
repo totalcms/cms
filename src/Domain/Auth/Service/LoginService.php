@@ -75,9 +75,7 @@ class LoginService
 				$collection = (string)$user['_authenticated_collection'];
 			}
 		} catch (\Exception $e) {
-			// Hash anyway, so a miss costs about what a wrong password does
-			// and response time doesn't say which one it was.
-			password_hash($password, PASSWORD_DEFAULT);
+			$this->spendHashTime($password);
 			$this->logger->error("$collection: login failed, " . $e->getMessage());
 			throw new InvalidCredentialsException();
 		}
@@ -212,5 +210,16 @@ class LoginService
 			$this->logger->error($error);
 			throw new \Exception($error);
 		}
+	}
+
+	/**
+	 * Hash the password and throw the hash away: the time it takes is the
+	 * point. A miss then costs about what a wrong password does, so response
+	 * time doesn't say which one it was.
+	 */
+	private function spendHashTime(string $password): void
+	{
+		$discarded = password_hash($password, PASSWORD_DEFAULT);
+		unset($discarded);
 	}
 }

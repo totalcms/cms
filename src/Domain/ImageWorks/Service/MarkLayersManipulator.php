@@ -227,7 +227,8 @@ final class MarkLayersManipulator extends BaseManipulator
 			}
 		}
 
-		if ($native instanceof \Imagick && $draw instanceof \ImagickDraw) {
+		// $draw was made above exactly when the image is Imagick's.
+		if ($native instanceof \Imagick) {
 			$native->drawImage($draw);
 		}
 
