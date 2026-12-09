@@ -62,9 +62,18 @@ readonly class ApiKeyAuthenticator
 	}
 
 	/**
-	 * Extract API key from request headers.
-	 * Tries Authorization: Bearer first, then falls back to X-API-Key.
+	 * Whether $request carries a key this site knows and accepts from here,
+	 * whatever the key grants. After authenticate() has refused a request,
+	 * this tells a wrong key (answer 401) from a right key that does not
+	 * grant the call (answer 403), which the caller fixes in a different place.
 	 */
+	public function carriesKnownKey(ServerRequestInterface $request): bool
+	{
+		$apiKey = $this->extractApiKey($request);
+
+		return $apiKey !== '' && $this->onlyWhereAllowed($this->apiKeyFetcher->findKey($apiKey), $request) instanceof ApiKeyData;
+	}
+
 	/**
 	 * The key on $request, checked against its path but not its HTTP method:
 	 * for surfaces where every call is one method whatever it does (MCP is
@@ -133,6 +142,12 @@ readonly class ApiKeyAuthenticator
 		return $host === 'localhost' || str_ends_with($host, '.localhost') || self::isLoopback($host);
 	}
 
+	/** The message for a known key that does not grant the request's method and path. */
+	public static function notGrantedMessage(ServerRequestInterface $request): string
+	{
+		return 'This API key does not allow ' . $request->getMethod() . ' on this endpoint. Check its methods and endpoints in Utilities → API Keys.';
+	}
+
 	/** $apiKey, unless it is local-only and $request came from elsewhere. */
 	private function onlyWhereAllowed(?ApiKeyData $apiKey, ServerRequestInterface $request): ?ApiKeyData
 	{
@@ -143,6 +158,10 @@ readonly class ApiKeyAuthenticator
 		return $apiKey;
 	}
 
+	/**
+	 * The key in the request headers: Authorization: Bearer first, then
+	 * X-API-Key. Empty when neither carries one.
+	 */
 	private function extractApiKey(ServerRequestInterface $request): string
 	{
 		// Try Authorization: Bearer first (standard)

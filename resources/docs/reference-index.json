@@ -4002,7 +4002,7 @@
         },
         {
             "method": "GET",
-            "path": "/api/schemas/{collection}",
+            "path": "/api/schemas/{id}",
             "title": "Get Schema Definition",
             "description": "Get Schema Definition",
             "parameters": [],

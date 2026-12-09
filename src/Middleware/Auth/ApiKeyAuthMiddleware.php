@@ -39,7 +39,15 @@ readonly class ApiKeyAuthMiddleware implements MiddlewareInterface
 		$validatedKey = $this->authenticator->authenticate($request);
 
 		if (!$validatedKey instanceof ApiKeyData) {
-			return $this->unauthorizedResponse('Invalid API key or insufficient permissions');
+			// 403 for a key the site knows that does not grant this call.
+			if ($this->authenticator->carriesKnownKey($request)) {
+				return $this->jsonRenderer->json(
+					$this->responseFactory->createResponse()->withStatus(403),
+					['error' => ['message' => ApiKeyAuthenticator::notGrantedMessage($request)]]
+				);
+			}
+
+			return $this->unauthorizedResponse('Invalid API key');
 		}
 
 		// API key is valid, add it to the request attributes for later use

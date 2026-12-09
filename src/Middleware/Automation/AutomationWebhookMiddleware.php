@@ -76,7 +76,10 @@ final readonly class AutomationWebhookMiddleware implements MiddlewareInterface
 			// to POST /automations is rejected here — same as the REST API.
 			$apiKey = $this->authenticator->authenticate($request);
 			if (!$apiKey instanceof ApiKeyData) {
-				return $this->error(401, 'API key is missing, invalid, or not scoped for the automations endpoint.');
+				// 403 for a key the site knows that does not grant this call.
+				return $this->authenticator->carriesKnownKey($request)
+					? $this->error(403, 'This API key is not scoped for the automations endpoint. It needs POST and All Automations in Utilities → API Keys.')
+					: $this->error(401, 'API key is missing or invalid.');
 			}
 		}
 

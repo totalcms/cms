@@ -42,7 +42,7 @@ it('accepts the same key in X-API-Key', function (): void {
 });
 
 it('still holds a Bearer key to its paths', function (): void {
-	expect(get('/api/collections/bearer-other', ['Authorization' => 'Bearer ' . $this->key])->getStatusCode())->toBe(401);
+	expect(get('/api/collections/bearer-other', ['Authorization' => 'Bearer ' . $this->key])->getStatusCode())->toBe(403);
 });
 
 it('refuses an unknown key sent as Bearer, rather than treating the caller as anonymous', function (): void {

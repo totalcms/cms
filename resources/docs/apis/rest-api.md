@@ -198,7 +198,7 @@ POST /api/collections/{collection}
 }
 ```
 
-**Response (201 Created):**
+**Response (200 OK):**
 ```json
 {
     "data": {
@@ -291,16 +291,18 @@ Creates a copy of an existing object. Optionally clone to a different ID or coll
 }
 ```
 
-If no body is provided, the clone uses the same ID and collection as the source.
+Both fields are optional, and each defaults to the source's own value. Send at least one: a copy with the same ID in the same collection is refused with `400`, because that object already exists.
 
-**Response (200 OK):**
+**Response (200 OK):** The new object, in the same `data` wrapper as every other object response.
 ```json
 {
-    "id": "new-object-id",
-    "title": "My First Post",
-    "content": "Post content here...",
-    "created": "2024-01-20T14:30:00Z",
-    "modified": "2024-01-20T14:30:00Z"
+    "data": {
+        "id": "new-object-id",
+        "title": "My First Post",
+        "content": "Post content here...",
+        "created": "2024-01-20T14:30:00Z",
+        "updated": "2024-01-20T14:30:00Z"
+    }
 }
 ```
 
@@ -331,17 +333,32 @@ Returns the schema definition for a specific collection.
 **Query Parameters:**
 - `raw` - Set to `true` to return the raw (non-flattened) schema. Default returns the flattened schema.
 
-**Response (200 OK):**
+**Response (200 OK):** The schema as JSON Schema, inside `data`. Each property carries `field` (the form field that edits it), `label` and `help`. The properties an object must have are listed once, in the top-level `required` array, not on each property. `index` lists the properties the collection index holds.
 ```json
 {
-    "name": "blog",
-    "title": "Blog Posts",
-    "properties": {
-        "title": {
-            "type": "string",
-            "required": true,
-            "maxLength": 255
-        }
+    "data": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://www.totalcms.co/schemas/blog.json",
+        "id": "blog",
+        "type": "object",
+        "description": "A schema for a Total CMS Blog object",
+        "properties": {
+            "title": {
+                "type": "string",
+                "label": "Title",
+                "help": "Blog Post title",
+                "field": "text"
+            },
+            "draft": {
+                "type": "boolean",
+                "label": "Draft",
+                "help": "Mark this post as a draft",
+                "field": "checkbox",
+                "default": false
+            }
+        },
+        "required": ["id", "title", "updated", "created"],
+        "index": ["id", "title", "date", "draft"]
     }
 }
 ```
@@ -491,9 +508,22 @@ curl -X POST https://yoursite.com/api/collections/blog/my-post/views/increment
 curl -X POST https://yoursite.com/api/collections/blog/my-post/views/increment/5
 ```
 
-**Response (200 OK):** The updated property value.
+**Response (200 OK):** The property name and its new value. There is no `data` wrapper.
+```json
+{
+    "property": "views",
+    "value": 43
+}
+```
 
-**Response (400 Bad Request):** If the property is not numeric.
+**Response (400 Bad Request):** The object has no such property, or the property is not numeric. On these two endpoints `error` is a plain string:
+```json
+{
+    "error": "Property 'title' is not numeric"
+}
+```
+
+A caller with no API key and no session (on a collection that allows the update publicly) may send 60 counter updates a minute from one IP address. See [Rate Limiting](#rate-limiting).
 
 ### Decrement Property
 
@@ -502,7 +532,7 @@ POST /api/collections/{collection}/{id}/{property}/decrement
 POST /api/collections/{collection}/{id}/{property}/decrement/{amount}
 ```
 
-Decrements a numeric property value. Defaults to decrementing by 1.
+Decrements a numeric property value. Defaults to decrementing by 1. The responses and the limit are the same as for Increment Property.
 
 ## Property Metadata
 
@@ -704,15 +734,19 @@ If any objects are skipped due to data errors, the response wraps the data:
 GET /api/schemas
 ```
 
-**Response:**
+**Response:** Every schema on the site, each one complete, in a `data` array.
 ```json
 {
-    "schemas": [
+    "data": [
         {
-            "name": "blog",
-            "title": "Blog Posts",
-            "description": "Blog post collection",
-            "url": "/schemas/blog"
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://www.totalcms.co/schemas/blog.json",
+            "id": "blog",
+            "type": "object",
+            "description": "A schema for a Total CMS Blog object",
+            "properties": {},
+            "required": ["id", "title", "updated", "created"],
+            "index": ["id", "title", "date", "draft"]
         }
     ]
 }
@@ -721,47 +755,42 @@ GET /api/schemas
 ### Get Schema Definition
 
 ```http
-GET /api/schemas/{collection}
+GET /api/schemas/{id}
 ```
 
-**Response:**
+`{id}` is the schema's ID (`blog`), not a collection's.
+
+**Response:** One schema, in the same shape as [Get Collection Schema](#get-collection-schema).
 ```json
 {
-    "name": "blog",
-    "title": "Blog Posts",
-    "description": "Blog post collection",
-    "properties": {
-        "title": {
-            "type": "string",
-            "required": true,
-            "maxLength": 255
-        },
-        "content": {
-            "type": "string",
-            "format": "html"
-        },
-        "author": {
-            "type": "string",
-            "reference": "users"
-        },
-        "status": {
-            "type": "string",
-            "enum": ["draft", "published", "archived"],
-            "default": "draft"
-        },
-        "tags": {
-            "type": "array",
-            "items": {
-                "type": "string"
+    "data": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://www.totalcms.co/schemas/blog.json",
+        "id": "blog",
+        "type": "object",
+        "description": "A schema for a Total CMS Blog object",
+        "properties": {
+            "title": {
+                "type": "string",
+                "label": "Title",
+                "help": "Blog Post title",
+                "field": "text"
+            },
+            "date": {
+                "$ref": "https://www.totalcms.co/schemas/properties/date.json",
+                "label": "Date",
+                "help": "Blog Post date",
+                "field": "date",
+                "default": "now"
             }
         },
-        "date": {
-            "type": "string",
-            "format": "date"
-        }
+        "required": ["id", "title", "updated", "created"],
+        "index": ["id", "title", "date", "draft"]
     }
 }
 ```
+
+A property is either a plain JSON Schema type or a `$ref` to one of the shared property definitions (date, image, gallery and so on).
 
 ## Property Files API
 
@@ -1222,61 +1251,73 @@ GET /imageworks/{collection}/{id}/{property}/{action}
 
 ### Error Response Format
 
+An error answers with the HTTP status and a JSON body that holds one message. The message often starts with the status text, as here.
+
 ```json
 {
     "error": {
-        "code": 400,
-        "message": "Validation failed",
-        "details": {
-            "title": ["Title is required"],
-            "email": ["Invalid email format"]
-        }
+        "message": "400 Bad Request - Required field(s) cannot be empty: Title"
     }
 }
 ```
 
+There is no error code inside the body and no per-field list: read the HTTP status, and show the message. Two endpoints, Increment Property and Decrement Property, answer with `error` as a plain string.
+
 ### HTTP Status Codes
 
-- `200 OK` - Successful request
-- `201 Created` - Resource created successfully
+- `200 OK` - Successful request. Creating an object answers `200`.
+- `201 Created` - A deck item or an event webhook was created
 - `204 No Content` - Successful request with no response body
-- `400 Bad Request` - Invalid request data
-- `401 Unauthorized` - Authentication required
-- `403 Forbidden` - Insufficient permissions
+- `400 Bad Request` - Invalid request data, or a required field is missing
+- `401 Unauthorized` - No API key and no session, or an API key the site does not know
+- `403 Forbidden` - The caller is known but may not do this: an API key that does not allow the method or the endpoint, a collection the caller cannot reach, or a feature the site's edition does not include
 - `404 Not Found` - Resource not found
-- `422 Unprocessable Entity` - Validation errors
 - `429 Too Many Requests` - Rate limit exceeded
 - `500 Internal Server Error` - Server error
 
+A `401` and a `403` for an API key need different fixes. After a `401`, check the key itself. After a `403`, the key is right: add the method or the endpoint to it in **Utilities → API Keys**. (Before 3.7.0 both cases answered `401`.)
+
 ## Rate Limiting
 
-**Headers:**
-- `X-RateLimit-Limit` - Request limit per window
-- `X-RateLimit-Remaining` - Remaining requests
-- `X-RateLimit-Reset` - Time when limit resets
+Of the collection endpoints, two are rate limited: Increment Property and Decrement Property allow 60 calls a minute from one IP address when the caller has no API key and no session. A call with an API key or a signed-in session is not counted.
+
+**Headers on those responses:**
+- `X-RateLimit-Limit` - Requests allowed in the window
+- `X-RateLimit-Remaining` - Requests left in the window
+- `X-RateLimit-Window` - Length of the window in seconds
 
 **Example Response Headers:**
 ```
 X-RateLimit-Limit: 60
 X-RateLimit-Remaining: 45
-X-RateLimit-Reset: 1705751400
+X-RateLimit-Window: 60
 ```
+
+Over the limit, the answer is `429` with a `Retry-After` header that gives the seconds to wait.
 
 ## Pagination
 
-For endpoints that return multiple items:
+The [Query API](#query-api) pages its results. The page details are in the body, under `meta.pagination`, not in response headers:
 
-**Headers:**
-- `X-Total-Count` - Total number of items
-- `Link` - Pagination links (next, prev, first, last)
+```json
+{
+    "data": [],
+    "meta": {
+        "pagination": {
+            "total": 25,
+            "count": 10,
+            "per_page": 10,
+            "current_page": 1,
+            "total_pages": 3,
+            "links": {
+                "next": "/api/collections/blog/query?offset=10&limit=10"
+            }
+        }
+    }
+}
+```
 
-**Example:**
-```
-X-Total-Count: 150
-Link: </collections/blog?offset=20&limit=20>; rel="next",
-      </collections/blog?offset=0&limit=20>; rel="first",
-      </collections/blog?offset=140&limit=20>; rel="last"
-```
+Ask for the next page with `offset` and `limit`, or follow `links.next` while it is present.
 
 ## CORS Support
 

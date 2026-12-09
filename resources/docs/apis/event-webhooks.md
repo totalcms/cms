@@ -73,8 +73,8 @@ Save the `secret`. The API shows it only this once, and you need it to [check th
 | Status | Meaning |
 |---|---|
 | `400` | The URL is not `https://`, its host has no public address, an event is not one of those listed below, a collection does not exist, or the site already has 100 webhooks |
-| `401` | The key does not allow `POST` on Webhooks |
-| `403` | The key cannot read one of the collections, or the site is not on the Pro edition |
+| `401` | No API key was sent, or the site does not know the key |
+| `403` | The key does not allow `POST` on Webhooks, the key cannot read one of the collections, or the site is not on the Pro edition |
 
 ## Events
 

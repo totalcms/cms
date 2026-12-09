@@ -108,7 +108,7 @@ On your **production** Total CMS instance:
 1. Go to **Utilities > API Keys**
 2. Create a new key with **GET** and **POST** permissions
 3. Under endpoints, choose **Specific endpoints** and tick **Sync Manager** — this grants the `/sync` routes that push (`POST /sync/import`) and pull (`GET /sync/export`) use, and nothing else. Both routes are admin only for a signed-in session; an API key is checked against its own endpoint grant instead. A key with Sync Manager can push everything sync moves, **automations included**, and an automation's handler is PHP that runs on the server. Only a super-admin can create a key, so this is their authority, but keep the key as safe as an admin password
-4. If you will seed objects with `tcms push --objects`, also tick **Content Import (seeding)**. Seeded objects go to `POST /import/jumpstart`, a different route from the rest of a push, so a key granted only Sync Manager answers `401 Invalid API key or insufficient permissions` for that half while everything else succeeds
+4. If you will seed objects with `tcms push --objects`, also tick **Content Import (seeding)**. Seeded objects go to `POST /import/jumpstart`, a different route from the rest of a push, so a key granted only Sync Manager answers `403` ("This API key does not allow POST on this endpoint") for that half while everything else succeeds
 5. Copy the generated API key
 
 ### 2. Configure Sync Settings
@@ -339,7 +339,9 @@ Both approaches can coexist. Use git for your primary deployment workflow, and S
 
 **"Sync not configured"** — Set the production URL and API key in Settings > Sync.
 
-**Push fails with HTTP 401** — The API key is invalid or doesn't have the required permissions. Verify the key on the production server has GET and POST and the **Sync Manager** endpoint (plus **Content Import** if you seed objects).
+**Push fails with HTTP 401** — The production server does not know the API key. Check that the key in Settings > Sync is the whole key, and that it still exists on the production server.
+
+**Push fails with HTTP 403** — The key is right but does not grant the call. Verify the key on the production server has GET and POST and the **Sync Manager** endpoint (plus **Content Import** if you seed objects). A production server older than 3.7.0 answers `401` for this case too.
 
 **Push fails with HTTP 404** — The production server URL may be incorrect. Make sure it points to the Total CMS API root (e.g., `https://example.com/tcms`), not the site root.
 

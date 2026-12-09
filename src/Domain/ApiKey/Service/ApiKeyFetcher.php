@@ -46,6 +46,12 @@ readonly class ApiKeyFetcher
 		return $apiKey;
 	}
 
+	/** The key with this secret, whatever it grants: null when the site has no such key. */
+	public function findKey(string $keyString): ?ApiKeyData
+	{
+		return $this->repository->findByKey($keyString);
+	}
+
 	/**
 	 * Validate an API key against a path grant only, with no HTTP-method check.
 	 *

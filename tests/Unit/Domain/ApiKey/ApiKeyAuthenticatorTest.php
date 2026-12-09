@@ -267,4 +267,37 @@ final class ApiKeyAuthenticatorTest extends TestCase
 
 		$this->assertNull($result);
 	}
+
+	public function testCarriesKnownKeyTellsAKeyTheSiteHasFromOneItDoesNot(): void
+	{
+		$known = new ApiKeyData(['id' => 'k', 'name' => 'Known', 'key' => 'tcms_known', 'created' => gmdate('Y-m-d\TH:i:s\Z'), 'scopes' => ['methods' => ['GET'], 'paths' => ['/collections']]]);
+		$this->apiKeyFetcher->method('findKey')->willReturnCallback(static fn (string $key): ?ApiKeyData => $key === 'tcms_known' ? $known : null);
+
+		$with = function (string $key): ServerRequestInterface {
+			$request = $this->createStub(ServerRequestInterface::class);
+			$request->method('getHeaderLine')->willReturnCallback(static fn (string $name): string => $name === 'X-API-Key' ? $key : '');
+			$request->method('hasHeader')->willReturnCallback(static fn (string $name): bool => $name === 'X-API-Key' && $key !== '');
+			$request->method('getServerParams')->willReturn([]);
+
+			return $request;
+		};
+
+		$this->assertTrue($this->authenticator->carriesKnownKey($with('tcms_known')));
+		$this->assertFalse($this->authenticator->carriesKnownKey($with('tcms_guess')));
+		$this->assertFalse($this->authenticator->carriesKnownKey($with('')));
+	}
+
+	public function testCarriesKnownKeyIsFalseForALocalOnlyKeyUsedFromElsewhere(): void
+	{
+		$local = new ApiKeyData(['id' => 'l', 'name' => 'Local', 'key' => 'tcms_local', 'created' => gmdate('Y-m-d\TH:i:s\Z'), 'localOnly' => true, 'scopes' => ['methods' => ['GET'], 'paths' => ['/collections']]]);
+		$this->apiKeyFetcher->method('findKey')->willReturn($local);
+
+		$request = $this->createStub(ServerRequestInterface::class);
+		$request->method('getHeaderLine')->willReturnCallback(static fn (string $name): string => $name === 'X-API-Key' ? 'tcms_local' : '');
+		$request->method('hasHeader')->willReturnCallback(static fn (string $name): bool => $name === 'X-API-Key');
+		$request->method('getServerParams')->willReturn(['REMOTE_ADDR' => '203.0.113.9']);
+
+		$this->assertTrue($local->localOnly);
+		$this->assertFalse($this->authenticator->carriesKnownKey($request));
+	}
 }

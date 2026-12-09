@@ -131,18 +131,27 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 		// If API key header was provided but validation failed, return JSON error
 		// Don't fall back to session auth - the client is clearly making an API request
 		if ($hasApiKeyHeader) {
-			// The response stays deliberately vague: distinguishing "no such key"
-			// from "key lacks this path" would confirm a valid key to anyone
-			// guessing. The operator gets the detail in the log instead, because
-			// the two failures need completely different fixes and the message
-			// alone sends you looking at the key when the grant is the problem.
+			// 401 for a key the site does not know, 403 for a key it knows that
+			// does not grant this call. The two need different fixes (replace
+			// the key, or edit its grants), and a client that reads 401 as
+			// "sign in again" would otherwise ask for a new key when the grant
+			// is the problem. The 403 does confirm that a key exists, but only
+			// to a caller who already holds the whole key.
+			$known = $this->authenticator->carriesKnownKey($request);
 			$this->logger->warning('API key rejected', [
 				'method' => $request->getMethod(),
 				'path'   => $request->getUri()->getPath(),
-				'reason' => 'unknown key, or the key does not grant this method and path',
+				'reason' => $known ? 'the key does not grant this method and path' : 'unknown key',
 			]);
 
-			return $this->unauthorizedJsonResponse('Invalid API key or insufficient permissions');
+			if ($known) {
+				return $this->jsonRenderer->json(
+					$this->responseFactory->createResponse()->withStatus(403),
+					['error' => ['message' => ApiKeyAuthenticator::notGrantedMessage($request)]]
+				);
+			}
+
+			return $this->unauthorizedJsonResponse('Invalid API key');
 		}
 
 		// No API key provided, fall back to session authentication

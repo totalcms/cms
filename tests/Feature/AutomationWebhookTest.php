@@ -102,14 +102,15 @@ it('fires an apiKey webhook for a key scoped to POST /automations', function ():
 	expect(json_decode((string)$response->getBody(), true)['return'])->toBe(['ok' => true]);
 });
 
-it('rejects an apiKey webhook for a key not scoped for /automations (401)', function (): void {
+it('rejects an apiKey webhook for a key not scoped for /automations (403), and for a key the site does not know (401)', function (): void {
 	// The key is valid but scoped to /collections, so authenticate() rejects it
-	// against POST /automations — same 401 the REST API returns for a scope miss.
+	// against POST /automations: the same 403 the REST API returns for a scope miss.
 	$container = $this->app->getContainer();
 	saveWebhookAutomation($container, 'secure2', 'apiKey', false, "<?php\n\nreturn function (\$ctx) { return true; };\n");
 	$key = $container->get(ApiKeyCreator::class)->createApiKey('wrong', ['methods' => ['POST'], 'paths' => ['/collections']]);
 
-	expect(postJson('/automations/secure2', [], ['X-API-Key' => $key->key])->getStatusCode())->toBe(401);
+	expect(postJson('/automations/secure2', [], ['X-API-Key' => $key->key])->getStatusCode())->toBe(403);
+	expect(postJson('/automations/secure2', [], ['X-API-Key' => 'tcms_' . str_repeat('0', 64)])->getStatusCode())->toBe(401);
 });
 
 // The host a request is compared against comes from the request URI (the

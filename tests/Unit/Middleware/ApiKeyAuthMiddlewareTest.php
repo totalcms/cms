@@ -100,13 +100,46 @@ final class ApiKeyAuthMiddlewareTest extends TestCase
 		$this->jsonRenderer->expects($this->once())
 			->method('json')
 			->with($unauthorizedResponse, [
-				'error' => ['message' => 'Invalid API key or insufficient permissions'],
+				'error' => ['message' => 'Invalid API key'],
 			])
 			->willReturn($jsonResponse);
 
 		$result = $this->middleware->process($this->request, $this->handler);
 
 		$this->assertSame($jsonResponse, $result);
+	}
+
+	public function testReturns403WhenTheKeyIsKnownButDoesNotGrantTheRequest(): void
+	{
+		$this->authenticator->method('hasApiKeyHeader')->willReturn(true);
+		$this->authenticator->method('authenticate')->willReturn(null);
+		$this->authenticator->expects($this->once())
+			->method('carriesKnownKey')
+			->with($this->request)
+			->willReturn(true);
+		$this->request->method('getMethod')->willReturn('DELETE');
+
+		$forbiddenResponse = $this->createStub(ResponseInterface::class);
+		$this->responseFactory->expects($this->once())
+			->method('createResponse')
+			->willReturn($this->response);
+
+		$this->response->expects($this->once())
+			->method('withStatus')
+			->with(403)
+			->willReturn($forbiddenResponse);
+
+		$jsonResponse = $this->createStub(ResponseInterface::class);
+		$this->jsonRenderer->expects($this->once())
+			->method('json')
+			->with($forbiddenResponse, [
+				'error' => ['message' => 'This API key does not allow DELETE on this endpoint. Check its methods and endpoints in Utilities → API Keys.'],
+			])
+			->willReturn($jsonResponse);
+
+		$this->handler->expects($this->never())->method('handle');
+
+		$this->assertSame($jsonResponse, $this->middleware->process($this->request, $this->handler));
 	}
 
 	public function testAllowsRequestWithValidApiKey(): void

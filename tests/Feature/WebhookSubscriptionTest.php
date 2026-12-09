@@ -120,10 +120,17 @@ it('refuses a key a webhook for collections the key cannot read', function (): v
 	expect($other->getStatusCode())->toBe(403);
 });
 
-it('rejects a key that is not scoped to /webhooks', function (): void {
-	$key = $this->app->getContainer()->get(ApiKeyCreator::class)->createApiKey('reader', ['methods' => ['GET', 'POST'], 'paths' => ['/collections']]);
+it('answers 403 to a key that is not scoped to /webhooks, and 401 to a key the site does not know', function (): void {
+	$key  = $this->app->getContainer()->get(ApiKeyCreator::class)->createApiKey('reader', ['methods' => ['GET', 'POST'], 'paths' => ['/collections']]);
+	$body = ['url' => 'https://hooks.example.com/in', 'events' => ['object.created']];
 
-	expect(postJson('/api/webhooks', ['url' => 'https://hooks.example.com/in', 'events' => ['object.created']], ['X-API-Key' => $key->key])->getStatusCode())->toBe(401);
+	$unscoped = postJson('/api/webhooks', $body, ['X-API-Key' => $key->key]);
+	$unknown  = postJson('/api/webhooks', $body, ['X-API-Key' => 'tcms_' . str_repeat('0', 64)]);
+
+	expect($unscoped->getStatusCode())->toBe(403);
+	expect(json_decode((string)$unscoped->getBody(), true)['error']['message'])->toContain('does not allow POST on this endpoint');
+	expect($unknown->getStatusCode())->toBe(401);
+	expect(json_decode((string)$unknown->getBody(), true)['error']['message'])->toBe('Invalid API key');
 });
 
 it('lets a key see and remove only its own webhooks', function (): void {

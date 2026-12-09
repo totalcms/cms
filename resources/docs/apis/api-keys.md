@@ -241,6 +241,8 @@ Last used timestamps appear in the API Keys management interface and update with
 
 ### "Invalid API key" Error
 
+The answer is `401`: the site does not know this key.
+
 **Causes:**
 - Key was deleted or revoked
 - Key is not properly formatted (should start with `tcms_`)
@@ -248,7 +250,9 @@ Last used timestamps appear in the API Keys management interface and update with
 
 **Solution:** Create a new API key and update your integration.
 
-### "Insufficient permissions" Error
+### "This API key does not allow ..." Error
+
+The answer is `403`: the key is right, but it does not grant this call. A new key will not help; the grants need to change. (Before 3.7.0 this case also answered `401`, with the message "Invalid API key or insufficient permissions".)
 
 **Causes:**
 - HTTP method not allowed in key scopes (e.g., trying POST with GET-only key)

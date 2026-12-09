@@ -213,7 +213,7 @@ describe('JumpStart system-collection guard', function (): void {
 
 		[$status] = $pushAutomation->call($this, $key->key, 'refused-nightly');
 
-		expect($status)->toBe(401)
+		expect($status)->toBe(403)
 			->and($this->objects->existsObject('automations', 'refused-nightly'))->toBeFalse();
 	});
 });
