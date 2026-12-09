@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use TotalCMS\Support\PublicHttpClient;
+use TotalCMS\Support\RefusedUrlException;
 
 /**
  * A client whose DNS answers come from $dns and whose transport replays
@@ -124,6 +125,44 @@ describe('PublicHttpClient', function (): void {
 		$client->get('https://dual.test/');
 
 		expect($calls[0][3])->toBe('93.184.215.14');
+	});
+
+	test('assertPublic passes a URL a request would be sent to, without sending one', function (): void {
+		$client = publicClient(['example.com' => ['93.184.215.14']], [], $calls);
+
+		$client->assertPublic('https://example.com/hook');
+
+		expect($calls)->toBe([]);
+	});
+
+	test('assertPublic refuses what a request would refuse', function (string $url, string $why): void {
+		$client = publicClient(['evil.test' => ['10.0.0.5'], 'split.test' => ['93.184.215.14', '127.0.0.1']], []);
+
+		expect(fn () => $client->assertPublic($url))->toThrow(RefusedUrlException::class, $why);
+	})->with([
+		'a private host'     => ['https://evil.test/hook', 'non-public'],
+		'one private record' => ['https://split.test/hook', 'non-public'],
+		'a private address'  => ['https://192.168.1.20/hook', 'non-public'],
+		'no address'         => ['https://nowhere.test/hook', 'does not resolve'],
+		'another scheme'     => ['ftp://example.com/hook', 'Only http and https'],
+		'credentials'        => ['https://user:pass@example.com/hook', 'credentials'],
+	]);
+
+	test('sends to a private host the caller allows by name, and to no other', function (): void {
+		$client = publicClient(
+			['n8n.internal' => ['10.0.0.5'], 'db.internal' => ['10.0.0.6']],
+			['http://n8n.internal:5678/hook' => ['status' => 200]],
+			$calls,
+		);
+
+		$client->assertPublic('http://n8n.internal:5678/hook', ['n8n.internal']);
+		$response = $client->post('http://n8n.internal:5678/hook', '{}', ['allow_hosts' => ['n8n.internal']]);
+
+		expect($response->statusCode)->toBe(200)
+			->and($calls)->toBe([['http://n8n.internal:5678/hook', 'n8n.internal', 5678, '10.0.0.5']]);
+		expect(fn () => $client->post('https://db.internal/hook', '{}', ['allow_hosts' => ['n8n.internal']]))->toThrow(RefusedUrlException::class, 'non-public');
+		expect(fn () => $client->assertPublic('https://db.internal/hook', ['n8n.internal']))->toThrow(RefusedUrlException::class, 'non-public');
+		expect(fn () => $client->assertPublic('https://gone.internal/hook', ['gone.internal']))->toThrow(RefusedUrlException::class, 'does not resolve');
 	});
 
 	test('isPublicIp', function (string $ip, bool $public): void {

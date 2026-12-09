@@ -640,6 +640,15 @@ $settings['xmlrpc'] = [
 	'ratePerIp' => 60,
 ];
 
+// Event webhooks (POST /api/webhooks). A webhook may only call a host with a
+// public address, so that nobody can point one at this server's own network.
+// `allowHosts` names the exceptions: hosts on that network the operator
+// trusts, such as a self-hosted workflow tool ('n8n.lan', '192.168.1.20').
+// A host named here may also be called over http. Empty by default.
+$settings['webhooks'] = [
+	'allowHosts' => [],
+];
+
 // Collection queries (cms.collection.query(), the REST query endpoint, MCP
 // query_collection, the admin table) are answered by the collection's SQLite
 // table: the filter, the sort and the page run there, and only the page's

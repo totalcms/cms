@@ -19,10 +19,10 @@ use TotalCMS\Factory\LoggerFactory;
  * fired. Queued, not sent: a save never waits on somebody else's
  * server, and never fails because a webhook could not be queued.
  *
- * A webhook marked instant is the exception its owner chose: it is sent
- * here, during the save, with a short time limit, so it does not depend on
- * the job queue running. One that fails or runs out of time is queued like
- * the rest.
+ * A webhook marked instant is the exception: it is sent here, during the
+ * save, with a short time limit, so it does not depend on the job queue
+ * running. One that fails or runs out of time is queued like the rest.
+ * WebhookSubscriber decides which webhooks are instant.
  *
  * The body is fixed here, at event time, so a deleted object and the
  * `previous` of an update still reach the receiver. Objects go out as the

@@ -30,7 +30,8 @@ use TotalCMS\Support\PublicHttpClient;
  * dropped.
  *
  * It goes through PublicHttpClient because the URL is one somebody else
- * typed: it must never reach this server's own network.
+ * typed: it must never reach this server's own network, but for the hosts
+ * the operator named in {@see AllowedWebhookHosts}.
  */
 readonly class WebhookDeliveryJob
 {
@@ -41,6 +42,7 @@ readonly class WebhookDeliveryJob
 		private ApiKeyRepository $apiKeys,
 		private PublicHttpClient $http,
 		private ApiKeyPermissionChecker $permissions,
+		private AllowedWebhookHosts $allowedHosts,
 	) {
 	}
 
@@ -81,8 +83,9 @@ readonly class WebhookDeliveryJob
 
 		$body   = json_encode($event, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 		$status = $this->http->post($webhook->url, $body, [
-			'timeout' => $timeout,
-			'headers' => [
+			'timeout'     => $timeout,
+			'allow_hosts' => $this->allowedHosts->list(),
+			'headers'     => [
 				'Content-Type'         => 'application/json',
 				'X-TotalCMS-Event'     => (string)($event['event'] ?? ''),
 				'X-TotalCMS-Delivery'  => (string)($event['deliveryId'] ?? ''),

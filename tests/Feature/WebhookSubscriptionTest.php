@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Tests\Fakes\OfflineHttpClient;
 use Tests\Fakes\RecordingHttpClient;
 use TotalCMS\Domain\ApiKey\Repository\ApiKeyRepository;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyCreator;
@@ -20,6 +21,7 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\WebhookSubscription\Data\WebhookSubscriptionData;
 use TotalCMS\Domain\WebhookSubscription\Repository\WebhookSubscriptionRepository;
+use TotalCMS\Domain\WebhookSubscription\Service\AllowedWebhookHosts;
 use TotalCMS\Domain\WebhookSubscription\Service\WebhookDeliveryJob;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpResponse;
@@ -49,6 +51,11 @@ beforeEach(function (): void {
 	$container->get(CollectionSaver::class)->saveCollection(['id' => 'news', 'name' => 'News', 'schema' => 'blog']);
 	$container->get(JobRepository::class)->clearQueue();
 
+	// Every host resolves to a public address, and no receiver answers: a
+	// webhook can be registered, and one sent during the save fails and goes
+	// to the queue, which is where most of these tests look for it.
+	$container->set(PublicHttpClient::class, stubPublicHttp(new OfflineHttpClient()));
+
 	$this->key = $container->get(ApiKeyCreator::class)
 		->createApiKey('hooks', ['methods' => ['GET', 'POST', 'DELETE'], 'paths' => ['/webhooks', '/collections/blog']]);
 	$this->headers = ['X-API-Key' => $this->key->key];
@@ -65,13 +72,17 @@ function queuedWebhookJobs(object $container): array
 	));
 }
 
-function webhookJob(object $container, RecordingHttpClient $http): WebhookDeliveryJob
+/**
+ * @param array<string,list<string>> $dns
+ */
+function webhookJob(object $container, RecordingHttpClient $http, array $dns = []): WebhookDeliveryJob
 {
 	return new WebhookDeliveryJob(
 		$container->get(WebhookSubscriptionRepository::class),
 		$container->get(ApiKeyRepository::class),
-		stubPublicHttp($http),
+		stubPublicHttp($http, $dns),
 		$container->get(ApiKeyPermissionChecker::class),
+		$container->get(AllowedWebhookHosts::class),
 	);
 }
 
@@ -194,18 +205,13 @@ it('throws on a failed delivery so the queue retries, and switches the webhook o
 	expect($http->requests)->toBe([]);
 });
 
-it('refuses to send to an address inside this server\'s network', function (): void {
+it('refuses to send to an address inside this server\'s network, though the host was public when it was registered', function (): void {
 	$container = $this->app->getContainer();
 	postJson('/api/webhooks', ['url' => 'https://internal.example.com/in', 'events' => ['object.created'], 'collections' => ['blog']], $this->headers);
 	$container->get(ObjectSaver::class)->saveObject('blog', ['id' => 'hello', 'title' => 'Hello']);
 
 	$http = new RecordingHttpClient(new HttpResponse(200, 'ok'));
-	$job  = new WebhookDeliveryJob(
-		$container->get(WebhookSubscriptionRepository::class),
-		$container->get(ApiKeyRepository::class),
-		stubPublicHttp($http, ['internal.example.com' => ['10.0.0.5']]),
-		$container->get(ApiKeyPermissionChecker::class),
-	);
+	$job  = webhookJob($container, $http, ['internal.example.com' => ['10.0.0.5']]);
 
 	expect(fn () => $job->run(queuedWebhookJobs($container)[0]))->toThrow(RuntimeException::class);
 	expect($http->requests)->toBe([]);
@@ -278,10 +284,70 @@ it('sends an instant webhook during the save, and queues it only when that fails
 	expect(json_decode($jobs[0]->payload, true)['body']['id'])->toBe('second');
 });
 
-it('is not instant unless asked', function (): void {
-	$webhook = json_decode((string)postJson('/api/webhooks', ['url' => 'https://hooks.example.com/in', 'events' => ['object.created'], 'collections' => ['blog']], $this->headers)->getBody(), true)['data'];
+it('is instant for an API key unless the key asks for the queue, and queued for an admin unless asked', function (): void {
+	$body    = ['url' => 'https://hooks.example.com/in', 'events' => ['object.created'], 'collections' => ['blog']];
+	$instant = static fn ($response): bool => json_decode((string)$response->getBody(), true)['data']['instant'];
 
-	expect($webhook['instant'])->toBeFalse();
+	// A key is a program, nearly always a workflow tool that answers at once and expects the event at once.
+	expect($instant(postJson('/api/webhooks', $body, $this->headers)))->toBeTrue();
+	expect($instant(postJson('/api/webhooks', [...$body, 'instant' => false], $this->headers)))->toBeFalse();
+
+	signInAs($this->app, 'admin', 'auth');
+	expect($instant(postJson('/api/webhooks', $body)))->toBeFalse();
+	expect($instant(postJson('/api/webhooks', [...$body, 'instant' => true])))->toBeTrue();
+});
+
+it('refuses a URL that cannot be reached from the public internet, when it is registered', function (string $url): void {
+	$container = $this->app->getContainer();
+	$container->set(PublicHttpClient::class, stubPublicHttp(new OfflineHttpClient(), [
+		'n8n.internal'      => ['10.0.0.5'],
+		'localhost'         => ['127.0.0.1'],
+		'split.example.com' => ['93.184.216.34', '192.168.1.20'],
+		'typo.example.com'  => [],
+	]));
+
+	$response = postJson('/api/webhooks', ['url' => $url, 'events' => ['object.created'], 'collections' => ['blog']], $this->headers);
+
+	expect($response->getStatusCode())->toBe(400);
+	expect(json_decode((string)$response->getBody(), true)['error']['message'])->toContain('public internet');
+	expect($container->get(WebhookSubscriptionRepository::class)->getAll())->toBe([]);
+})->with([
+	'a private host'          => ['https://n8n.internal/webhook/abc'],
+	'localhost'               => ['https://localhost:5678/webhook/abc'],
+	'a private address'       => ['https://192.168.1.20/webhook/abc'],
+	'the loopback address'    => ['https://[::1]/webhook/abc'],
+	'one private record'      => ['https://split.example.com/webhook/abc'],
+	'a host with no address'  => ['https://typo.example.com/webhook/abc'],
+]);
+
+it('registers and sends to a private host the operator named in webhooks.allowHosts, over http too', function (): void {
+	$container        = $this->app->getContainer();
+	$config           = $container->get(Config::class);
+	$config->webhooks = ['allowHosts' => [' N8N.internal ', '192.168.1.20']];
+	$dns              = ['n8n.internal' => ['10.0.0.5'], 'other.internal' => ['10.0.0.6']];
+	$container->set(PublicHttpClient::class, stubPublicHttp(new OfflineHttpClient(), $dns));
+	$body = ['events' => ['object.created'], 'collections' => ['blog'], 'instant' => false];
+
+	expect(postJson('/api/webhooks', [...$body, 'url' => 'http://n8n.internal:5678/webhook/abc'], $this->headers)->getStatusCode())->toBe(201);
+	expect(postJson('/api/webhooks', [...$body, 'url' => 'https://192.168.1.20/webhook/abc'], $this->headers)->getStatusCode())->toBe(201);
+	// A host that is not named gets no pass: not for its address, and not for http.
+	expect(postJson('/api/webhooks', [...$body, 'url' => 'https://other.internal/webhook/abc'], $this->headers)->getStatusCode())->toBe(400);
+	expect(postJson('/api/webhooks', [...$body, 'url' => 'http://hooks.example.com/in'], $this->headers)->getStatusCode())->toBe(400);
+
+	$container->get(ObjectSaver::class)->saveObject('blog', ['id' => 'hello', 'title' => 'Hello']);
+	$http = new RecordingHttpClient(new HttpResponse(200, 'ok'), new HttpResponse(200, 'ok'));
+	foreach (queuedWebhookJobs($container) as $job) {
+		webhookJob($container, $http, $dns)->run($job);
+	}
+
+	expect(array_column($http->requests, 'url'))->toEqualCanonicalizing(['http://n8n.internal:5678/webhook/abc', 'https://192.168.1.20/webhook/abc']);
+
+	// Taken off the list, the host is refused again when an event is sent.
+	$config->webhooks = ['allowHosts' => []];
+	$container->get(ObjectSaver::class)->saveObject('blog', ['id' => 'again', 'title' => 'Again']);
+	$late = array_values(array_filter(queuedWebhookJobs($container), static fn (JobData $job): bool => json_decode($job->payload, true)['body']['id'] === 'again'));
+	expect($late)->toHaveCount(2);
+	expect(fn () => webhookJob($container, new RecordingHttpClient(new HttpResponse(200, 'ok')), $dns)->run($late[0]))->toThrow(RuntimeException::class);
 });
 
 it('sends a store event and an import as their payload, under data', function (): void {

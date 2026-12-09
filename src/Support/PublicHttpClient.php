@@ -15,6 +15,10 @@ namespace TotalCMS\Support;
  * http and https only, no credentials in the URL, a short timeout, and the
  * body is read up to `max_bytes`; the rest is dropped, not an error.
  *
+ * {@see post()} and {@see assertPublic()} take a list of hosts the caller
+ * allows by name although their addresses are private: the site operator's
+ * own exceptions, never something the person who typed the URL supplies.
+ *
  * Automations get it as `$ctx->publicHttp`.
  */
 final readonly class PublicHttpClient
@@ -78,8 +82,9 @@ final readonly class PublicHttpClient
 	 * {@see get()}. A redirect is not followed: the answer comes back as it
 	 * is, so a 3xx is the caller's to treat as a failure.
 	 *
-	 * @param array{timeout?: int, max_bytes?: int, user_agent?: string, headers?: array<string,string>} $options
-	 *   Defaults: 10 second timeout, 64 KB of the answer kept
+	 * @param array{timeout?: int, max_bytes?: int, user_agent?: string, headers?: array<string,string>, allow_hosts?: list<string>} $options
+	 *   Defaults: 10 second timeout, 64 KB of the answer kept. `allow_hosts`: lower-case host names that
+	 *   may have a private address
 	 *
 	 * @throws RefusedUrlException when the URL or its address is refused
 	 * @throws \RuntimeException   when the request fails
@@ -87,7 +92,7 @@ final readonly class PublicHttpClient
 	public function post(string $url, string $body, array $options = []): HttpResponse
 	{
 		[$host, $port] = $this->target($url);
-		$reply         = ($this->transport)($url, $host, $port, $this->publicAddress($host), [
+		$reply         = ($this->transport)($url, $host, $port, $this->publicAddress($host, $options['allow_hosts'] ?? []), [
 			'timeout'    => (int)($options['timeout'] ?? 10),
 			'max_bytes'  => (int)($options['max_bytes'] ?? 65_536),
 			'user_agent' => (string)($options['user_agent'] ?? self::USER_AGENT),
@@ -97,6 +102,21 @@ final readonly class PublicHttpClient
 		]);
 
 		return new HttpResponse($reply['status'], $reply['body']);
+	}
+
+	/**
+	 * The checks {@see get()} and {@see post()} make before they connect,
+	 * without connecting: for refusing a URL when it is saved, not only when
+	 * it is used. A host can change its address afterwards, so the request
+	 * still checks again.
+	 *
+	 * @param list<string> $allowHosts lower-case host names that may have a private address
+	 *
+	 * @throws RefusedUrlException when a request to the URL would be refused
+	 */
+	public function assertPublic(string $url, array $allowHosts = []): void
+	{
+		$this->publicAddress($this->target($url)[0], $allowHosts);
 	}
 
 	/**
@@ -134,15 +154,18 @@ final readonly class PublicHttpClient
 	/**
 	 * Every address the host has must be public: one private record is
 	 * enough to refuse, so a name cannot split its answers. Returns the one
-	 * to connect to, IPv4 first.
+	 * to connect to, IPv4 first. A host in `$allowHosts` is the caller's own
+	 * exception: it must still resolve, and its address is not checked.
+	 *
+	 * @param list<string> $allowHosts
 	 */
-	private function publicAddress(string $host): string
+	private function publicAddress(string $host, array $allowHosts = []): string
 	{
 		$ips = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : ($this->resolver)($host);
 		if ($ips === []) {
 			throw new RefusedUrlException('The host does not resolve: ' . $host);
 		}
-		foreach ($ips as $ip) {
+		foreach (in_array($host, $allowHosts, true) ? [] : $ips as $ip) {
 			if (!self::isPublicIp($ip)) {
 				throw new RefusedUrlException('The host resolves to a non-public address: ' . $host);
 			}

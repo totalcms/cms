@@ -82,6 +82,8 @@ class Config
 	public array $automations = [];
 	/** @var array<string,mixed> */
 	public array $xmlrpc = [];
+	/** @var array<string,mixed> Event webhooks (`allowHosts`) — see AllowedWebhookHosts. */
+	public array $webhooks = [];
 	/** @var array<string,mixed> Collection queries (`sql`) — see CollectionTables. */
 	public array $query = [];
 	/** @var array<string,mixed> Demo mode (`enable`) — see demoEnabled(). */
@@ -184,6 +186,7 @@ class Config
 		$this->search             = is_array($this->rawSettings['search'] ?? null) ? $this->rawSettings['search'] : [];
 		$this->automations        = is_array($this->rawSettings['automations'] ?? null) ? $this->rawSettings['automations'] : [];
 		$this->xmlrpc             = is_array($this->rawSettings['xmlrpc'] ?? null) ? $this->rawSettings['xmlrpc'] : [];
+		$this->webhooks           = is_array($this->rawSettings['webhooks'] ?? null) ? $this->rawSettings['webhooks'] : [];
 		$this->query              = is_array($this->rawSettings['query'] ?? null) ? $this->rawSettings['query'] : [];
 		$this->demo               = is_array($this->rawSettings['demo'] ?? null) ? $this->rawSettings['demo'] : [];
 		$this->rateLimits         = is_array($this->rawSettings['rateLimits'] ?? null) ? $this->rawSettings['rateLimits'] : [];

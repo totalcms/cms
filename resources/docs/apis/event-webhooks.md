@@ -1,6 +1,6 @@
 ---
 title: Event Webhooks
-description: "Register a URL at POST /api/webhooks and Total CMS sends it a signed JSON POST when an object changes, an import finishes, or the store takes an order, renews a subscription or runs low on stock. Pro edition."
+description: "Register a URL at POST /api/webhooks and Total CMS sends it a signed JSON POST when an object changes, an import finishes, or the store takes an order, renews a subscription or runs low on stock. Pro edition, Total CMS 3.7.0 or later."
 related:
   - apis/api-keys
   - apis/rest-api
@@ -15,7 +15,7 @@ An event webhook is a URL that Total CMS calls when something happens on your si
 
 Use it to start a workflow in a tool such as Activepieces, Zapier or n8n the moment content changes, instead of asking the API again and again for what is new.
 
-Event webhooks need the **Pro edition**.
+Event webhooks need the **Pro edition** and Total CMS 3.7.0 or later. An integration that is built on them needs the same.
 
 > This page is about calls that Total CMS **sends**. To have another service call an automation on your site, see [Automation Webhooks](docs/automations/webhooks).
 
@@ -23,8 +23,8 @@ Event webhooks need the **Pro edition**.
 
 - An [API key](docs/apis/api-keys) that allows the **Webhooks** endpoint, with the methods `POST`, `GET` and `DELETE`.
 - The same key must be able to read (`GET`) every collection the webhook reports on. A webhook sends whole objects, so a key cannot register one for a collection it cannot read. See [Events](#events) for the collection each event comes from.
-- A receiving URL that starts with `https://` and can be reached from the public internet.
-- A running [job queue](docs/operations/cron-urls). Deliveries are queued when the event fires and sent the next time the queue runs, so a save never waits on your receiver. An [instant webhook](#instant-webhooks) is sent during the save instead.
+- A receiving URL that starts with `https://` and can be reached from the public internet. Total CMS looks the host up when you register the webhook, and refuses one that has a private address or none. For a tool that runs on your own network, see [Hosts on your own network](#hosts-on-your-own-network).
+- A running [job queue](docs/operations/cron-urls). A webhook that a key registers is [instant](#instant-webhooks): it is sent during the save. The job queue sends an event again when that fails, and it sends every event of a webhook that is not instant.
 
 A site owner does not need a key: **Utilities** → **Webhooks** in the admin lists every webhook and has a **New Webhook** form.
 
@@ -40,7 +40,7 @@ POST /api/webhooks
 | `name` | No | A label to recognize the webhook by in the admin list. Up to 100 characters |
 | `events` | Yes | One or more of the [events](#events) below |
 | `collections` | No | A list of collection IDs. Leave it out to receive the events wherever they come from |
-| `instant` | No | `true` to send during the save instead of through the job queue. Default `false`. See [Instant webhooks](#instant-webhooks) |
+| `instant` | No | `false` to send through the job queue instead of during the save. Default `true`. See [Instant webhooks](#instant-webhooks) |
 
 ```bash
 curl -X POST https://yoursite.com/api/webhooks \
@@ -62,7 +62,7 @@ The answer has status `201`:
     "created": "2026-12-08T19:24:21Z",
     "enabled": true,
     "failures": 0,
-    "instant": false,
+    "instant": true,
     "secret": "9b1c…64 hex characters"
   }
 }
@@ -72,7 +72,7 @@ Save the `secret`. The API shows it only this once, and you need it to [check th
 
 | Status | Meaning |
 |---|---|
-| `400` | The URL is not `https://`, an event is not one of those listed below, a collection does not exist, or the site already has 100 webhooks |
+| `400` | The URL is not `https://`, its host has no public address, an event is not one of those listed below, a collection does not exist, or the site already has 100 webhooks |
 | `401` | The key does not allow `POST` on Webhooks |
 | `403` | The key cannot read one of the collections, or the site is not on the Pro edition |
 
@@ -196,16 +196,40 @@ An event can arrive more than once, and two events can arrive out of order. Use 
 
 ## Instant webhooks
 
-A webhook is sent through the job queue unless you register it with `"instant": true`, or turn on **Send instantly** in the admin form.
+A webhook registered through the API is instant. Total CMS sends it during the save itself, so the event arrives at once. That is what a workflow tool expects, most of all while you set up a trigger and wait for a test event. It also does not wait for the job queue to run.
 
-An instant webhook is sent during the save itself. It arrives at once, and it does not need the job queue to be running.
-
-The cost is that the save waits for your URL to answer, for up to 2 seconds per instant webhook. Use it only for a URL that answers quickly, such as a workflow tool that accepts the call and does the work afterwards.
+The cost is that the save waits for your URL to answer, for up to 2 seconds per instant webhook. A workflow tool accepts the call and does the work afterwards, so the wait is short.
 
 If your URL fails or does not answer within 2 seconds, the event goes to the job queue and is sent again from there. No event is lost.
+
+For a URL that is slow to answer, register the webhook with `"instant": false`. Its events are queued when they fire and sent the next time the job queue runs, so a save never waits on your receiver.
+
+A webhook added in the admin form is the other way around: it is sent through the job queue unless you turn on **Send instantly**.
+
+## Hosts on your own network
+
+A webhook may only call a host that has a public address. This stops anybody who can register a webhook from pointing it at a service inside your server's network.
+
+A workflow tool that you host yourself, such as n8n on the same server or the same local network, has a private address. To let webhooks call it, name its host in `webhooks.allowHosts` in your [configuration file](docs/operations/configuration):
+
+```php
+<?php
+
+return [
+	'webhooks' => [
+		'allowHosts' => ['n8n.lan', '192.168.1.20'],
+	],
+];
+```
+
+- Write the host only, with no `http://` and no port. A name and an IP address are different hosts, so list the one the tool puts in its webhook URL.
+- A host on the list may also be called over `http://`, because a host on a private network often has no certificate.
+- The list is empty by default. Add only a host that you run yourself.
+
+Without this setting, give the tool a public `https://` address, for example with a tunnel or a reverse proxy.
 
 ## What does not send an event
 
 - **Imports, per object.** An import of many objects sends no event per object. It sends one `import.completed` when it finishes.
-- **Addresses inside your own network.** A URL that points at `localhost` or a private address is refused when the delivery is sent.
+- **Addresses inside your own network.** A URL whose host is `localhost`, has a private address or does not resolve is refused with status `400` when you register it. The address is checked again each time an event is sent, because a host can change its address. To send to a workflow tool that runs on your own network, see [Hosts on your own network](#hosts-on-your-own-network).
 - **The store's own records, as objects.** Carts and orders that Total CMS Commerce writes for itself send no `object.*` event. Ask for the `order.*`, `subscription.*` and `stock.*` events instead.
