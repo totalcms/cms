@@ -475,9 +475,30 @@ if [ -f "CHANGELOG.md" ]; then
     fi
 fi
 
+# Upload dist zip to S3, then register the version.
+#
+# The zip goes up first. A registered version is an update every site is
+# offered, so it must never be registered while its zip is not in the bucket:
+# the license manager refuses such a registration (422), and the old license
+# server would accept it and offer an update no site can download.
+S3_BUCKET="s3://totalcms-archive"
+ZIP_UPLOADED=0
+print_info "Uploading dist zip to S3..."
+if aws s3 cp "${DIST_ZIP}" "${S3_BUCKET}/releases/totalcms-${NEW_VERSION}.zip"; then
+    ZIP_UPLOADED=1
+    print_success "Dist zip uploaded to ${S3_BUCKET}/releases/totalcms-${NEW_VERSION}.zip"
+else
+    print_warning "Failed to upload dist zip to S3"
+fi
+
 # Register version with license API
 TOTALCMS_RELEASE_KEY="${TOTALCMS_RELEASE_KEY:-}"
-if [ -n "$TOTALCMS_RELEASE_KEY" ]; then
+REGISTRATION_FAILED=0
+REGISTRATION_SKIPPED=0
+if [ "$ZIP_UPLOADED" != 1 ]; then
+    REGISTRATION_FAILED=1
+    print_warning "Version not registered: the zip is not in the bucket."
+elif [ -n "$TOTALCMS_RELEASE_KEY" ]; then
     print_info "Registering version with license API..."
     RELEASE_DATE=$(date +%Y-%m-%d)
 
@@ -498,30 +519,30 @@ EOF
         -H "X-API-Key: ${TOTALCMS_RELEASE_KEY}" \
         -H "Content-Type: application/json" \
         -A "TotalCMS-Release/1.0" \
-        -d "$JSON_BODY")
+        -d "$JSON_BODY" || true)
 
     HTTP_CODE=$(echo "$REGISTER_RESPONSE" | tail -1)
     RESPONSE_BODY=$(echo "$REGISTER_RESPONSE" | sed '$d')
     if [ "$HTTP_CODE" = "200" ]; then
         print_success "Version registered with license API"
     else
+        REGISTRATION_FAILED=1
         print_warning "Failed to register version with license API (HTTP $HTTP_CODE)"
         print_warning "Response: $RESPONSE_BODY"
     fi
 else
+    REGISTRATION_SKIPPED=1
     print_warning "TOTALCMS_RELEASE_KEY not set — skipping version registration"
     print_info "Set TOTALCMS_RELEASE_KEY environment variable to auto-register releases"
 fi
 
-# Upload dist zip to S3
-S3_BUCKET="s3://totalcms-archive"
-print_info "Uploading dist zip to S3..."
-if aws s3 cp "${DIST_ZIP}" "${S3_BUCKET}/releases/totalcms-${NEW_VERSION}.zip"; then
-    print_success "Dist zip uploaded to ${S3_BUCKET}/releases/totalcms-${NEW_VERSION}.zip"
-	rm -f "${DIST_ZIP}"
-	print_success "Dist zip uploaded and cleaned up"
+# The local zip is kept when the upload or the registration failed, so either
+# can be done again by hand without rebuilding the release.
+if [ "$ZIP_UPLOADED" = 1 ] && [ "$REGISTRATION_FAILED" != 1 ]; then
+    rm -f "${DIST_ZIP}"
+    print_success "Local dist zip cleaned up"
 else
-    print_warning "Failed to upload dist zip to S3"
+    print_warning "Local dist zip kept: ${DIST_ZIP}"
 fi
 
 # Project skeleton constraint check
@@ -606,7 +627,13 @@ echo "  ✓ Documentation synced to docs site"
 echo "  ✓ Source maps uploaded to Sentry"
 echo "  ✓ Sentry release notified"
 echo "  ✓ Distribution zip created: $DIST_ZIP"
-echo "  ✓ Version registered with license API"
+if [ "$REGISTRATION_FAILED" = 1 ]; then
+    echo "  ✗ Version NOT registered with license API (see the warnings above)"
+elif [ "$REGISTRATION_SKIPPED" = 1 ]; then
+    echo "  - Version not registered with license API (TOTALCMS_RELEASE_KEY not set)"
+else
+    echo "  ✓ Version registered with license API"
+fi
 echo
 
 # ---------------------------------------------------------------
