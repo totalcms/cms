@@ -2,7 +2,9 @@
 
 All notable changes to Total CMS will be documented in this file.
 
-## [3.6.13] - 2026-12-15
+## [3.6.14] - 2026-12-15
+
+This release includes 3.6.13, which was published through Composer only and reports its version as 3.6.12.
 
 ### Changed
 
