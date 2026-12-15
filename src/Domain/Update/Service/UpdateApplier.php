@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Update\Service;
 
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Cache\CacheManager;
+use TotalCMS\Domain\Update\Exception\UnsupportedPhpVersion;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
@@ -83,6 +84,10 @@ class UpdateApplier
 			// wrapping directory, if any, is unwrapped).
 			$source = $this->extract($zipPath, $extractDir);
 
+			// Before anything on the site changes: a release this PHP cannot
+			// run is refused while the old version is still whole.
+			$this->assertPhpCanRun($source, $version);
+
 			$this->maintenanceMode->enable();
 			$this->logger->info('Maintenance mode enabled');
 
@@ -105,6 +110,12 @@ class UpdateApplier
 
 			$this->settleBackup($backupDir, $version, $keepBackup);
 			$this->logger->info("Update to {$version} complete");
+		} catch (UnsupportedPhpVersion $e) {
+			// Nothing was touched, so there is nothing to undo and nothing to
+			// add to the message: it already says what to do.
+			$this->logger->warning("Update refused: {$e->getMessage()}");
+
+			throw $e;
 		} catch (\Throwable $e) {
 			$this->maintenanceMode->disable();
 			$this->logger->error("Update failed: {$e->getMessage()}");
@@ -225,6 +236,39 @@ class UpdateApplier
 		}
 
 		return $source;
+	}
+
+	/**
+	 * Refuse a release that needs a newer PHP than the one running this update.
+	 *
+	 * Installing it would not fail here. It would fail on the next request, in
+	 * the new release's own autoloader, which stops with "Composer detected
+	 * issues in your platform" before any of Total CMS loads. The admin is then
+	 * gone, and with it the Update Manager's way back.
+	 *
+	 * The release says what it needs in `vendor/composer/platform_check.php`,
+	 * the file that would have stopped it. Composer writes one line of it as
+	 * `PHP_VERSION_ID >= 80400`. A release without the file, or with one this
+	 * cannot read, installs as before: the check must never block an update
+	 * because Composer changed how it writes the file.
+	 *
+	 * It compares against the PHP that runs the update. From the dashboard
+	 * that is the web server's. `tcms update:apply` runs on the command line's
+	 * PHP, which on some servers is a different version.
+	 */
+	private function assertPhpCanRun(string $source, string $version): void
+	{
+		$file = $source . '/vendor/composer/platform_check.php';
+		$code = is_file($file) ? file_get_contents($file) : false;
+
+		if ($code === false || preg_match('/PHP_VERSION_ID\s*>=\s*(\d{5,6})\b/', $code, $match) !== 1) {
+			return;
+		}
+
+		$required = (int)$match[1];
+		if (PHP_VERSION_ID < $required) {
+			throw UnsupportedPhpVersion::for($version, $required);
+		}
 	}
 
 	/**

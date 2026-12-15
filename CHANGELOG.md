@@ -6,6 +6,7 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Changed
 
+- **The updater checks the PHP version before it installs a release.** A release that needs a newer PHP than the server runs is now refused with a message that names the version it needs, and nothing on the site changes. Before, the update was installed and the site stopped working until the previous version was restored. The check covers the dashboard's Update Manager and `tcms update:apply`; Composer installs were already protected by Composer. See [PHP version check](https://docs.totalcms.co/operations/updates#php-version-check)
 - **`tcms jobs:process` finishes sooner when there is nothing to do.** It looks at the queue first, and starts the extensions and the job runner only when a job is ready to run. On a server where many sites run it every minute, the idle runs now cost about half of what Total CMS added to them. Daily cleanup still happens on these runs. When the only jobs left are failed ones that used up their retries, or ones scheduled for later, the command now says "No jobs ready to run."
 
 ### Fixed

@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Update;
 use Monolog\Level;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
+use TotalCMS\Domain\Update\Exception\UnsupportedPhpVersion;
 use TotalCMS\Domain\Update\Service\MaintenanceMode;
 use TotalCMS\Domain\Update\Service\UpdateApplier;
 use TotalCMS\Factory\LoggerFactory;
@@ -175,6 +176,90 @@ final class UpdateApplierTest extends TestCase
 		$this->assertStringContainsString('old index', (string)file_get_contents($this->appRoot . '/public/index.php'));
 	}
 
+	// ── PHP version of the release ───────────────────────────────────────────
+
+	/**
+	 * A release built for a newer PHP must not be installed on an older one:
+	 * the first request after the swap dies in Composer's platform check, with
+	 * the admin gone and nothing left to roll back from in the browser. The
+	 * release says what it needs in `vendor/composer/platform_check.php`, so
+	 * the updater reads that before it touches the site.
+	 */
+	public function testRefusesAReleaseThatNeedsANewerPhp(): void
+	{
+		$this->seedInstall();
+		$zip = $this->makeZip('9.9.9', platformCheck: $this->platformCheck(990000));
+
+		$maintenance = $this->createMock(MaintenanceMode::class);
+		$maintenance->expects($this->never())->method('enable');
+
+		try {
+			$this->createApplier($this->appRoot, $maintenance)->apply($zip, '9.9.9');
+			$this->fail('a release for a newer PHP should not install');
+		} catch (UnsupportedPhpVersion $e) {
+			$this->assertSame(
+				'Total CMS 9.9.9 needs PHP 99.0 or newer. This server runs PHP ' . PHP_VERSION
+					. '. Nothing was changed. Switch the site to PHP 99.0 or newer, then update again.',
+				$e->getMessage(),
+			);
+		}
+
+		// The install is untouched, and nothing is left beside it.
+		$this->assertFileExists($this->appRoot . '/src/Old.php');
+		$this->assertFileDoesNotExist($this->appRoot . '/src/New.php');
+		$this->assertStringContainsString('old index', (string)file_get_contents($this->appRoot . '/public/index.php'));
+		$this->assertSame([], glob($this->appRoot . '.backup-*') ?: []);
+		$this->assertSame([], glob($this->appRoot . '.update-extract-*') ?: []);
+		$this->assertFileDoesNotExist($zip);
+	}
+
+	public function testNamesAPatchLevelWhenTheReleaseNeedsOne(): void
+	{
+		$this->seedInstall();
+		$zip = $this->makeZip('9.9.9', platformCheck: $this->platformCheck(990012));
+
+		$this->expectException(UnsupportedPhpVersion::class);
+		$this->expectExceptionMessage('needs PHP 99.0.12 or newer');
+
+		$this->createApplier($this->appRoot)->apply($zip, '9.9.9');
+	}
+
+	public function testReadsThePhpVersionInsideAWrapperDirectory(): void
+	{
+		$this->seedInstall();
+		$zip = $this->makeZip('9.9.9', wrapped: true, platformCheck: $this->platformCheck(990000));
+
+		$this->expectException(UnsupportedPhpVersion::class);
+
+		$this->createApplier($this->appRoot)->apply($zip, '9.9.9');
+	}
+
+	public function testInstallsAReleaseThisPhpCanRun(): void
+	{
+		$this->seedInstall();
+		$zip = $this->makeZip('9.9.9', platformCheck: $this->platformCheck(PHP_VERSION_ID));
+
+		$this->createApplier($this->appRoot)->apply($zip, '9.9.9');
+
+		$this->assertFileExists($this->appRoot . '/src/New.php');
+		$this->assertFileExists($this->appRoot . '/vendor/composer/platform_check.php');
+	}
+
+	/**
+	 * A release that does not say what it needs installs as before: the check
+	 * can only refuse what it can read, and must never block an update because
+	 * Composer changed how it writes the file.
+	 */
+	public function testInstallsAReleaseWhosePhpVersionCannotBeRead(): void
+	{
+		$this->seedInstall();
+		$zip = $this->makeZip('9.9.9', platformCheck: "<?php\n// nothing this updater understands\n");
+
+		$this->createApplier($this->appRoot)->apply($zip, '9.9.9');
+
+		$this->assertFileExists($this->appRoot . '/src/New.php');
+	}
+
 	// ── backup retention ─────────────────────────────────────────────────────
 
 	/**
@@ -302,7 +387,7 @@ final class UpdateApplierTest extends TestCase
 		$this->write($this->appRoot . '/logs/updates.log', "previous\n");
 	}
 
-	private function makeZip(string $version, bool $wrapped = false, bool $includeTcmsData = false): string
+	private function makeZip(string $version, bool $wrapped = false, bool $includeTcmsData = false, ?string $platformCheck = null): string
 	{
 		$zipPath = $this->tmpDir . "/update-{$version}.zip";
 		$prefix  = $wrapped ? "totalcms-{$version}/" : '';
@@ -320,9 +405,20 @@ final class UpdateApplierTest extends TestCase
 		if ($includeTcmsData) {
 			$zip->addFromString($prefix . 'tcms-data/blog/post-1.json', '{"title":"OVERWRITTEN"}');
 		}
+		if ($platformCheck !== null) {
+			$zip->addFromString($prefix . 'vendor/composer/platform_check.php', $platformCheck);
+		}
 		$zip->close();
 
 		return $zipPath;
+	}
+
+	/** Composer's `vendor/composer/platform_check.php`, as it writes it for a PHP floor. */
+	private function platformCheck(int $phpVersionId): string
+	{
+		return "<?php\n\n// platform_check.php @generated by Composer\n\n\$issues = array();\n\n"
+			. "if (!(PHP_VERSION_ID >= {$phpVersionId})) {\n"
+			. "    \$issues[] = 'Your Composer dependencies require a newer PHP version.';\n}\n";
 	}
 
 	private function write(string $path, string $contents): void

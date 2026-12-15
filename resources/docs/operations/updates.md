@@ -108,12 +108,13 @@ When an update is applied:
 
 1. The update zip is downloaded from the update server
 2. The zip is verified as a valid archive
-3. The site enters **maintenance mode** — visitors see a "Updating..." page
-4. The current application directory is backed up (e.g., `tcms.backup-3.2.2-20260410-143022/`)
-5. The new files are extracted into place
-6. All caches are cleared
-7. Maintenance mode is disabled
-8. The previous version is kept or discarded, and the update is logged to `tcms-data/.system/logs/totalcms.log` (channel `update`)
+3. The PHP version the new release needs is compared with the PHP running the update. A release that needs a newer PHP is refused here, and nothing on the site changes (since 3.6.13, see [PHP version check](#php-version-check))
+4. The site enters **maintenance mode** — visitors see a "Updating..." page
+5. The current application directory is backed up (e.g., `tcms.backup-3.2.2-20260410-143022/`)
+6. The new files are extracted into place
+7. All caches are cleared
+8. Maintenance mode is disabled
+9. The previous version is kept or discarded, and the update is logged to `tcms-data/.system/logs/totalcms.log` (channel `update`)
 
 The entire process typically takes a few seconds.
 
@@ -124,6 +125,18 @@ By default a successful update keeps one copy of the version it replaced, at `tc
 Untick **Keep a copy of the previous version** before updating — or pass `--no-backup` to `tcms update:apply` — if you would rather not spend the space.
 
 The copy is deliberately kept inside your data directory rather than beside the application. A directory sitting next to the application is inside the document root on most installs, and the previous release's PHP would be reachable over the web there. If your data directory is on a different filesystem — which the "above document root" option can mean — the copy cannot be moved there safely and is discarded instead; the update log says when that happens.
+
+### PHP version check
+
+Since 3.6.13 the updater reads which PHP version a release needs before it installs it. When the server's PHP is older, the update stops with a message such as:
+
+> Total CMS *{new version}* needs PHP *{version}* or newer. This server runs PHP *{your version}*. Nothing was changed. Switch the site to PHP *{version}* or newer, then update again.
+
+The site keeps running the version it had. Change the PHP version in your hosting control panel (or ask your host), then run the update again. The System Requirements page of each release says which PHP it needs.
+
+- **The check uses the PHP that runs the update.** From the dashboard that is the web server's PHP, which is the one that matters. `tcms update:apply` uses the command line's PHP, and on some servers that is a different version from the web server's. If you are not sure they match, update from the dashboard.
+- **Composer installs** are not affected: Composer makes the same check itself and will not install a release your PHP cannot run.
+- **Versions before 3.6.13** make no check. On an older version, update to 3.6.13 first, or confirm your PHP version before you update.
 
 ## Maintenance Mode
 
@@ -171,6 +184,8 @@ Updates are classified by severity:
 **"Already up to date"** — The update check is cached for 24 hours. Use `tcms update:check` to force a fresh check from the CLI.
 
 **Update download fails** — Verify the server can make outbound HTTPS connections to `license.totalcms.co`. Check firewall rules and DNS resolution.
+
+**"needs PHP … or newer"** — The new release does not run on this server's PHP, so the updater refused it and changed nothing. Switch the site to the PHP version the message names, then update again. See [PHP version check](#php-version-check).
 
 **Update fails mid-process** — The previous version is automatically backed up before the swap. Use `tcms update:rollback` or manually restore the backup directory.
 
