@@ -11,6 +11,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\JobQueue\Service\JobQueueDrainer;
 use TotalCMS\Domain\JobQueue\Service\JobQueueUpkeep;
+use TotalCMS\Domain\JobQueue\Service\JobRunner;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Support\ProcessLock;
 use TotalCMS\TotalCMS;
@@ -102,7 +103,7 @@ class JobsProcessCommand extends BaseCommand
 		// Initial queue status
 		$initialStatus = $jobRunner?->getQueueStatus() ?? $container->get(JobRepository::class)->queueByStatus();
 		$initialByType = $jobRunner?->getQueueByType() ?? $container->get(JobRepository::class)->queueByType();
-		$nothingToRun  = $jobRunner === null || $initialStatus['Total'] === 0;
+		$nothingToRun  = !$jobRunner instanceof JobRunner || $initialStatus['Total'] === 0;
 
 		if (!$isJson) {
 			$this->printSeparator($output);

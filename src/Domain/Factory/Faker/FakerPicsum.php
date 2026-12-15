@@ -81,7 +81,7 @@ class FakerPicsum extends Base
 			$queryParams['random'] = static::randomNumber(5, true);
 		}
 
-		if (!empty($queryParams)) {
+		if ($queryParams !== []) {
 			return '?' . http_build_query($queryParams);
 		}
 

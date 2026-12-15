@@ -42,7 +42,9 @@ All notable changes to Total CMS will be documented in this file.
 - **The `humanize` filter capitalizes a first letter such as é or ü.** `"élan-vital"|humanize` gave "élan vital"; it now gives "Élan vital". The alt text Stock Photos takes from Pixabay's tags is capitalized the same way
 - **Sentence case gets German ß right.** The `sentencecase` and `smart-sentencecase` text transforms turned "ß" at the start of a value into "SS"; it is now "Ss"
 
-## [3.6.13] - 2026-12-15
+## [3.6.14] - 2026-12-15
+
+This release includes 3.6.13, which was published through Composer only and reports its version as 3.6.12.
 
 ### Changed
 
