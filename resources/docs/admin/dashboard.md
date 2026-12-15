@@ -80,7 +80,7 @@ Below it are the most recently changed collections. Then, side by side, **Empty 
 
 For admins, the right-hand column shows the [Needs Attention](#alerts-and-needs-attention) card when it has anything in it, then:
 
-- **Development Mode** — a switch that turns off caching while you build.
+- **Development Mode** — a switch that turns off caching while you build. It affects this site only, except that switching it on clears PHP's OPcache once, which every site on the server shares.
 - **Automations** — each enabled automation, its trigger, and how its last run went.
 - **System Information** — the Total CMS version, PHP version, environment, memory limit and cache backends.
 

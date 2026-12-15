@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\CLI;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sentry\Event;
 use Sentry\SentrySdk;
@@ -11,9 +12,11 @@ use Sentry\State\Scope;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
+use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use TotalCMS\CLI\CliApplication;
+use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Middleware\Development\SentryMiddleware;
 
 final class CliApplicationTest extends TestCase
@@ -51,6 +54,38 @@ final class CliApplicationTest extends TestCase
 			$extensionCommands->setValue(null, []);
 			SentrySdk::getCurrentHub()->configureScope(static fn (Scope $scope) => $scope->clear());
 		}
+	}
+
+	/** @param list<string> $arguments */
+	#[DataProvider('commandLines')]
+	public function testOnlyAJobRunWithNothingReadyIsIdle(array $arguments, bool $hasWork, bool $idle): void
+	{
+		$jobs = $this->createStub(JobRepository::class);
+		$jobs->method('hasRunnableJobs')->willReturn($hasWork);
+
+		$this->assertSame($idle, CliApplication::isIdleJobsRun(new ArgvInput(['tcms', ...$arguments]), $jobs));
+	}
+
+	/** @return array<string,array{list<string>,bool,bool}> */
+	public static function commandLines(): array
+	{
+		return [
+			'nothing ready'               => [['jobs:process'], false, true],
+			'nothing ready, with options' => [['jobs:process', '--memory=1G', '--json'], false, true],
+			'a job is ready'              => [['jobs:process'], true, false],
+			'another command'             => [['automations:process'], false, false],
+			'help for the command'        => [['help', 'jobs:process'], false, false],
+			'no command'                  => [[], false, false],
+		];
+	}
+
+	public function testAQueueThatCannotBeReadIsNotIdle(): void
+	{
+		// The normal run reports the problem; skipping it would hide it.
+		$jobs = $this->createStub(JobRepository::class);
+		$jobs->method('hasRunnableJobs')->willThrowException(new \PDOException('database is locked'));
+
+		$this->assertFalse(CliApplication::isIdleJobsRun(new ArgvInput(['tcms', 'jobs:process']), $jobs));
 	}
 
 	private function commandSourceAfterStarting(string $name): ?string

@@ -77,4 +77,23 @@ final class CacheManagerClearDataOpcacheTest extends TestCase
 
 		$this->cacheManager->clearData('some:data:key');
 	}
+
+	/**
+	 * With opcache.file_cache_only=1 there is no shared memory, and PHP answers
+	 * opcache_reset() with false. That is not a failed clear: edited files are
+	 * still picked up.
+	 */
+	public function testAFileCacheOnlyOpcacheDoesNotFailTheClear(): void
+	{
+		$this->filesystemService->method('clear')->willReturn(true);
+		$this->filesystemService->method('getLocalDir')->willReturn(\tcmsTestTempDir('tcms-opcache-clear'));
+		$this->opcacheService->method('isFileCacheOnly')->willReturn(true);
+		$this->opcacheService->expects($this->never())->method('clear');
+
+		$results = $this->cacheManager->clearAllCaches();
+
+		$this->assertTrue($results['success']);
+		$this->assertFalse($results['opcache']['cleared']);
+		$this->assertStringContainsString('file cache only', $results['opcache']['reason']);
+	}
 }

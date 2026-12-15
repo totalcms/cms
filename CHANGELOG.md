@@ -34,15 +34,29 @@ All notable changes to Total CMS will be documented in this file.
 - **An image saved as `.jpeg` shows again.** Its ImageWorks URL (`…/photo.jpeg`) returned 404 "Invalid format provided: jpeg" whenever it needed a render, so the admin and the site showed no image even though the upload had saved. `fm=jpeg` in a URL or a preset was refused the same way
 - **A form token sent as a list no longer writes a PHP warning to the error log.** It was refused before and still is.
 - **`tcms starter:export` no longer writes a PHP warning on a site without a cron token.**
-- **An offline license file is read again.** From 3.5.0 to 3.6.12 a site with an offline license file ignored it and asked the license server as if the file were not there, and the license log stayed empty. The file is checked first again, and license checks are logged.
 - **An offline license file that names no domain says so.** The dashboard read "license is for ''" and a PHP warning went to the error log. Such a file was refused before and still is.
 - **`or=0` on a phone photo no longer ends the request on a server with only GD.** A JPEG taken with the camera turned, asked for with `or=0`, crashed PHP.
 - **A text watermark's shadow is the same strength on both image drivers.** Imagick drew it a little stronger than GD.
-- **An object with an empty `json` property saves.** Leaving an optional `json` field blank failed with "Schema Validation Failed" when the object was created through the API, the CLI or an import
 - **The schema editor shows the JSON icon for a property stored as JSON.** A property whose data type is `json` but whose field comes from an extension showed a question mark as its type icon
 - **A Livid video starts with sound on the first click in Safari.** `cms.render.video()` built the player after the click, and Safari kept it paused. The player now loads behind the poster when the pointer rests on it or the play button takes keyboard focus, and the click starts it. It also starts sooner in every browser. See [Video](https://docs.totalcms.co/fields/video)
 - **The `humanize` filter capitalizes a first letter such as é or ü.** `"élan-vital"|humanize` gave "élan vital"; it now gives "Élan vital". The alt text Stock Photos takes from Pixabay's tags is capitalized the same way
 - **Sentence case gets German ß right.** The `sentencecase` and `smart-sentencecase` text transforms turned "ß" at the start of a value into "SS"; it is now "Ss"
+
+## [3.6.13] - 2026-12-15
+
+### Changed
+
+- **The updater checks the PHP version before it installs a release.** A release that needs a newer PHP than the server runs is now refused with a message that names the version it needs, and nothing on the site changes. Before, the update was installed and the site stopped working until the previous version was restored. The check covers the dashboard's Update Manager and `tcms update:apply`; Composer installs were already protected by Composer. See [PHP version check](https://docs.totalcms.co/operations/updates#php-version-check)
+- **`tcms jobs:process` finishes sooner when there is nothing to do.** It looks at the queue first, and starts the extensions and the job runner only when a job is ready to run. On a server where many sites run it every minute, the idle runs now cost about half of what Total CMS added to them. Daily cleanup still happens on these runs. When the only jobs left are failed ones that used up their retries, or ones scheduled for later, the command now says "No jobs ready to run."
+
+### Fixed
+
+- **Dev Mode no longer slows down the other sites on a server.** While it was on, every request reset PHP's OPcache, which all sites under the same PHP-FPM service share. With an admin page open for live reload, OPcache was off for all of them nearly the whole time. Dev Mode now checks the files of its own requests for changes instead, and your edits still show on the next request.
+- **A server error no longer resets OPcache for every site.** Only the files the error came from are refreshed. After you fix a file, one more request may still show the error. The `X-OPcache-Cleared` response header is gone.
+- **`tcms cache:clear` no longer reports a failure when OPcache runs from files only.** With `opcache.file_cache_only=1` there is no shared memory to clear, so OPcache is now listed as not needed and the command succeeds.
+- **An offline license file is read again.** From 3.5.0 to 3.6.12 a site with an offline license file ignored it and asked the license server as if the file were not there, and the license log stayed empty. The file is checked first again, and license checks are logged. A file that is refused still falls back to the license server, and the dashboard says why.
+- **An object with an empty `json` property saves.** Leaving an optional `json` field blank failed with "Schema Validation Failed" when the object was created through the API, the CLI or an import.
+- **`cms.collection.property()` returns a list.** A value found on more than one object left a gap in the keys, so `json_encode` gave JavaScript an object instead of an array.
 
 ## [3.6.12] - 2026-11-25
 

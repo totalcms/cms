@@ -48,7 +48,7 @@ class LicenseValidator
 
 	/**
 	 * Every parameter is required on purpose. PHP-DI fills no optional
-	 * parameter, and from 3.5.0 to 3.6 the offline validator and the logger
+	 * parameter, and from 3.5.0 to 3.6.12 the offline validator and the logger
 	 * were optional: the container built this class without them, so an offline
 	 * license file was never read and the license log stayed empty.
 	 */

@@ -721,6 +721,14 @@ class CacheManager
 				continue;
 			}
 
+			// PHP answers opcache_reset() with false here, which is not a
+			// failure: there is no shared memory to empty, and an edited file
+			// is recompiled by its timestamp.
+			if ($service instanceof OPcacheService && $service->isFileCacheOnly()) {
+				$results[$name] = ['cleared' => false, 'reason' => 'not needed (file cache only)'];
+				continue;
+			}
+
 			try {
 				$cleared        = $service->clear();
 				$results[$name] = ['cleared' => $cleared, 'reason' => $cleared ? 'success' : 'failed'];

@@ -922,6 +922,8 @@ tcms jobs:process --json
 | `--memory, -m` | Memory limit (default: 512M) |
 | `-v` | Verbose output with per-job details |
 
+A run that finds nothing ready to run does the daily cleanup and stops, without starting the extensions or the job runner, so running it every minute costs little. It says "No jobs in queue.", or "No jobs ready to run." when the only jobs left are scheduled for later or have used up their retries.
+
 **Cron setup:**
 ```bash
 * * * * * php /path/to/resources/bin/tcms jobs:process

@@ -373,4 +373,48 @@ final class JobRepositoryQueueTest extends TestCase
 
 		$this->assertSame(0, $repo->deletePendingEmailBatch('bulk_1'));
 	}
+
+	// ── is there anything to run ─────────────────────────────────────────────
+
+	public function testNothingIsRunnableWithoutAQueueAndAskingDoesNotCreateOne(): void
+	{
+		$this->assertFalse($this->repository()->hasRunnableJobs(3));
+		$this->assertFileDoesNotExist($this->datadir . '/.system/jobqueue');
+	}
+
+	public function testAPendingJobIsRunnableOnceItIsDue(): void
+	{
+		$repository = $this->repository();
+		$repository->queueJob(JobData::TYPE_IMPORT, 'blog', '', gmdate('Y-m-d H:i:s', time() + 3600));
+		$this->assertFalse($repository->hasRunnableJobs(3), 'scheduled for an hour from now');
+
+		$repository->queueJob(JobData::TYPE_IMPORT, 'news', '', gmdate('Y-m-d H:i:s', time() - 60));
+		$this->assertTrue($repository->hasRunnableJobs(3), 'due a minute ago');
+	}
+
+	public function testAJobLeftInProgressIsRunnable(): void
+	{
+		// The processor died on it; the next run puts it back in the queue.
+		$repository = $this->repository();
+		$repository->queueJob(JobData::TYPE_IMPORT, 'blog');
+		$repository->fetchNextJob();
+
+		$this->assertTrue($repository->hasRunnableJobs(3));
+	}
+
+	public function testAFailedJobIsRunnableUntilItsAttemptsAreUsedUp(): void
+	{
+		// It stays listed for 15 days after that, and must not count as work
+		// for all of them.
+		$repository = $this->repository();
+		$job        = $repository->queueJob(JobData::TYPE_IMPORT, 'blog');
+
+		$job->attempts = 2;
+		$repository->markFailed($job, 'boom');
+		$this->assertTrue($repository->hasRunnableJobs(3));
+
+		$job->attempts = 3;
+		$repository->markFailed($job, 'boom');
+		$this->assertFalse($repository->hasRunnableJobs(3));
+	}
 }

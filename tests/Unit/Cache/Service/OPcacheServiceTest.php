@@ -287,4 +287,35 @@ final class OPcacheServiceTest extends TestCase
 		$this->assertFalse($this->opcacheService->delete('/path/with spaces/file.php'));
 		$this->assertFalse($this->opcacheService->delete('/path/with-special@chars.php'));
 	}
+
+	public function testCheckFilesThisRequestMakesPhpLookForEditsOnEveryInclude(): void
+	{
+		$before = [
+			'opcache.validate_timestamps' => ini_get('opcache.validate_timestamps'),
+			'opcache.revalidate_freq'     => ini_get('opcache.revalidate_freq'),
+		];
+		if (in_array(false, $before, true)) {
+			$this->markTestSkipped('OPcache is not loaded.');
+		}
+
+		try {
+			ini_set('opcache.validate_timestamps', '0');
+			ini_set('opcache.revalidate_freq', '60');
+
+			$this->opcacheService->checkFilesThisRequest();
+
+			$this->assertSame('1', ini_get('opcache.validate_timestamps'));
+			$this->assertSame('0', ini_get('opcache.revalidate_freq'));
+		} finally {
+			foreach ($before as $name => $value) {
+				ini_set($name, (string)$value);
+			}
+		}
+	}
+
+	public function testRefreshFileIgnoresAPathThatIsNotAFile(): void
+	{
+		// An exception raised in eval()'d code names a file like this one.
+		$this->assertFalse($this->opcacheService->refreshFile(__FILE__ . "(12) : eval()'d code"));
+	}
 }

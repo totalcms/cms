@@ -11,6 +11,7 @@ use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\JobQueue\Data\JobData;
 use TotalCMS\Domain\JobQueue\Repository\JobRepository;
+use TotalCMS\Domain\JobQueue\Service\JobQueueUpkeep;
 use TotalCMS\Domain\JobQueue\Service\JobRunner;
 use TotalCMS\Domain\Mailer\Job\BulkEmailJob;
 use TotalCMS\Domain\Mailer\Repository\BulkMailerRepository;
@@ -90,8 +91,12 @@ function jobRunnerFrom(array $m, array $smtp = []): JobRunner
 		$m['webhookJob'],
 		$config,
 		systemActors(),
-		$m['fileBackups'] ?? test()->createStub(FileBackupStore::class),
-		new FileLock($m['datadir'] ?? sys_get_temp_dir() . '/tcms-jobrunner-locks'),
+		new JobQueueUpkeep(
+			$m['jobRepository'],
+			$m['fileBackups'] ?? test()->createStub(FileBackupStore::class),
+			new FileLock($m['datadir'] ?? sys_get_temp_dir() . '/tcms-jobrunner-locks'),
+			$loggerFactory,
+		),
 		$loggerFactory,
 	);
 }
