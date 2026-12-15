@@ -222,7 +222,8 @@ final class MarkLayersManipulator extends BaseManipulator
 				: $this->line($fill, $line, [$r, $g, $b], $opacity);
 		}
 
-		if ($imagick instanceof \Imagick && $draw instanceof \ImagickDraw) {
+		// $draw was made above exactly when the image is Imagick's.
+		if ($imagick instanceof \Imagick) {
 			$imagick->drawImage($draw);
 		}
 
