@@ -15,8 +15,8 @@ use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Renderer\RawRenderer;
 
 /**
- * The OPcache reset in the default error handler exists so a fixed file
- * takes effect right after a fault. An HTTP exception is not a fault in the
+ * The OPcache refresh in the default error handler exists so a fixed file
+ * takes effect soon after a fault. An HTTP exception is not a fault in the
  * code — a routing 404 from a bot probing /wp-login.php must not flush the
  * compiled bytecode for the whole site on every hit.
  */
@@ -36,22 +36,34 @@ beforeEach(function (): void {
 	$this->request = (new ServerRequestFactory())->createServerRequest('GET', '/wp-login.php');
 });
 
-test('a routing 404 leaves OPcache alone and does not claim to have cleared it', function (): void {
+test('a routing 404 leaves OPcache alone', function (): void {
 	$this->opcache->expects($this->never())->method('clear');
+	$this->opcache->expects($this->never())->method('refreshFile');
 
 	$response = ($this->handler)($this->request, new HttpNotFoundException($this->request), false, false);
 
-	expect($response->getStatusCode())->toBe(404)
-		->and($response->hasHeader('X-OPcache-Cleared'))->toBeFalse();
+	expect($response->getStatusCode())->toBe(404);
 });
 
-test('a real fault still resets OPcache and says so', function (): void {
-	$this->opcache->expects($this->once())->method('clear')->willReturn(true);
+test('a real fault refreshes the files it came from, never the whole cache', function (): void {
+	// The cache is shared by every site on the server, so a site stuck on a
+	// fault must not empty it on every failing request.
+	$this->opcache->expects($this->never())->method('clear');
 
-	$response = ($this->handler)($this->request, new RuntimeException('a fault in the code'), false, false);
+	$refreshed = [];
+	$this->opcache->method('refreshFile')->willReturnCallback(function (string $file) use (&$refreshed): bool {
+		$refreshed[] = $file;
+
+		return true;
+	});
+
+	$cause = new ErrorException('the cause', 0, E_ERROR, '/site/extensions/acme/Broken.php', 3);
+	$fault = new ErrorException('a fault in the code', 0, E_ERROR, '/site/src/Caller.php', 9, $cause);
+
+	$response = ($this->handler)($this->request, $fault, false, false);
 
 	expect($response->getStatusCode())->toBe(500)
-		->and($response->getHeaderLine('X-OPcache-Cleared'))->toBe('true');
+		->and($refreshed)->toBe(['/site/src/Caller.php', '/site/extensions/acme/Broken.php']);
 });
 
 test('a write the storage layer refused is a 403, not a fault', function (): void {
@@ -59,8 +71,7 @@ test('a write the storage layer refused is a 403, not a fault', function (): voi
 
 	$response = ($this->handler)($this->request, new AccessDeniedException('You may not update object "a" in "b".'), false, false);
 
-	expect($response->getStatusCode())->toBe(403)
-		->and($response->hasHeader('X-OPcache-Cleared'))->toBeFalse();
+	expect($response->getStatusCode())->toBe(403);
 });
 
 test('a path Flysystem refuses is a 400 and leaves OPcache alone', function (Throwable $exception): void {
@@ -70,8 +81,7 @@ test('a path Flysystem refuses is a 400 and leaves OPcache alone', function (Thr
 
 	$response = ($this->handler)($this->request, $exception, false, false);
 
-	expect($response->getStatusCode())->toBe(400)
-		->and($response->hasHeader('X-OPcache-Cleared'))->toBeFalse();
+	expect($response->getStatusCode())->toBe(400);
 })->with([
 	'control characters' => fn () => CorruptedPathDetected::forPath("a\x0cb.json"),
 	'dot-dot'            => fn () => PathTraversalDetected::forPath('../etc/passwd'),

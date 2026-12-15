@@ -12,8 +12,10 @@ use TotalCMS\Domain\Cache\Service\DevModeManager;
 use TotalCMS\Domain\Cache\Service\OPcacheService;
 
 /**
- * Development mode middleware that flushes OPcache on each request when dev mode is active.
- * This ensures PHP code changes are immediately visible during development.
+ * While dev mode is active, has PHP check every file it includes for edits, so
+ * a code change shows on the next request. It must not reset OPcache: that is
+ * shared by every site on the server, and the live reload stream comes through
+ * here every half minute.
  */
 class DevModeMiddleware implements MiddlewareInterface
 {
@@ -34,9 +36,8 @@ class DevModeMiddleware implements MiddlewareInterface
 			self::$devModeChecked  = true;
 		}
 
-		// Flush OPcache if dev mode is active and OPcache is available
-		if (self::$isDevModeActive && $this->opcacheService->isAvailable()) {
-			$this->opcacheService->clear();
+		if (self::$isDevModeActive) {
+			$this->opcacheService->checkFilesThisRequest();
 		}
 
 		return $handler->handle($request);

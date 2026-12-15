@@ -72,6 +72,43 @@ class OPcacheService implements CacheInterface
 		return false;
 	}
 
+	/**
+	 * Make PHP look for edits to every file it includes from here on, in this
+	 * request only. Both settings may be changed at runtime.
+	 *
+	 * This is what Dev Mode needs, without opcache_reset(): the shared memory
+	 * belongs to every site under the same PHP-FPM master, and a reset also
+	 * keeps OPcache off for all of them until the requests using it are done.
+	 *
+	 * On a host with opcache.validate_timestamps=0 it works for files compiled
+	 * after that host's cache was last cleared, which enabling Dev Mode does.
+	 */
+	public function checkFilesThisRequest(): void
+	{
+		if (!function_exists('ini_set')) {
+			return;
+		}
+
+		@ini_set('opcache.validate_timestamps', '1');
+		@ini_set('opcache.revalidate_freq', '0');
+	}
+
+	/**
+	 * Drop one file's compiled code if the file has changed since, whatever
+	 * opcache.revalidate_freq says. With timestamps off PHP cannot tell, and
+	 * drops it. Not forced, because each dropped copy wastes shared memory
+	 * until the next restart, and a site stuck on a fault asks on every request.
+	 */
+	public function refreshFile(string $file): bool
+	{
+		return function_exists('opcache_invalidate') && @is_file($file) && @opcache_invalidate($file);
+	}
+
+	/**
+	 * Empties the cache of EVERY site under the same PHP-FPM master, not just
+	 * this one. Never call it per request: see checkFilesThisRequest() and
+	 * refreshFile().
+	 */
 	public function clear(): bool
 	{
 		if (!$this->isAvailable()) {

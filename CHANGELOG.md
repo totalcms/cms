@@ -2,6 +2,14 @@
 
 All notable changes to Total CMS will be documented in this file.
 
+## [3.6.13] - 2026-12-15
+
+### Fixed
+
+- **Dev Mode no longer slows down the other sites on a server.** While it was on, every request reset PHP's OPcache, which all sites under the same PHP-FPM service share. With an admin page open for live reload, OPcache was off for all of them nearly the whole time. Dev Mode now checks the files of its own requests for changes instead, and your edits still show on the next request.
+- **A server error no longer resets OPcache for every site.** Only the files the error came from are refreshed. After you fix a file, one more request may still show the error. The `X-OPcache-Cleared` response header is gone.
+- **`tcms cache:clear` no longer reports a failure when OPcache runs from files only.** With `opcache.file_cache_only=1` there is no shared memory to clear, so OPcache is now listed as not needed and the command succeeds.
+
 ## [3.6.12] - 2026-11-25
 
 ### Added

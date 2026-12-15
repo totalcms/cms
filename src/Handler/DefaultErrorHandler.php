@@ -75,15 +75,18 @@ readonly class DefaultErrorHandler
 	): ResponseInterface {
 		$statusCode = $this->getHttpStatusCode($exception);
 
-		// Reset OPcache after a fault in the code so that, once the file is
-		// fixed, the fix takes effect immediately. Only a 5xx is a fault: a
-		// routing 404 is the normal answer to a bot probing /wp-login.php, a
-		// 400 or 403 is the request's fault (a refused path, a refused write),
-		// and resetting the pool-wide bytecode cache on every such hit would
-		// recompile the whole site each time.
-		$opcacheCleared = $statusCode >= StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR
-			&& $this->opcacheService->isAvailable()
-			&& $this->opcacheService->clear();
+		// Refresh the files a fault came from so that, once they are fixed, the
+		// fix shows within one more request, however long the host waits
+		// between timestamp checks. Only those files: OPcache is shared by
+		// every site on the server, and a site stuck on a fault would empty it
+		// on every request. Only a 5xx is a fault: a routing 404 is the normal
+		// answer to a bot probing /wp-login.php, and a 400 or 403 is the
+		// request's fault (a refused path, a refused write).
+		if ($statusCode >= StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR) {
+			for ($fault = $exception; $fault instanceof \Throwable; $fault = $fault->getPrevious()) {
+				$this->opcacheService->refreshFile($fault->getFile());
+			}
+		}
 
 		// Log error (skip expected 404s: HEAD existence checks, and requests the
 		// PageRouterMiddleware may augment into a rendered builder page — every
@@ -136,13 +139,11 @@ readonly class DefaultErrorHandler
 		}
 
 		// Add no-cache headers for error responses to prevent browser/proxy caching
-		$response = $response
+		return $response
 			->withHeader('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0')
 			->withHeader('Pragma', 'no-cache')
 			->withHeader('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT')
 			->withStatus($statusCode);
-
-		return $opcacheCleared ? $response->withHeader('X-OPcache-Cleared', 'true') : $response;
 	}
 
 	/**
