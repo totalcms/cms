@@ -16,6 +16,7 @@ All notable changes to Total CMS will be documented in this file.
 - **`tcms cache:clear` no longer reports a failure when OPcache runs from files only.** With `opcache.file_cache_only=1` there is no shared memory to clear, so OPcache is now listed as not needed and the command succeeds.
 - **An offline license file is read again.** From 3.5.0 to 3.6.12 a site with an offline license file ignored it and asked the license server as if the file were not there, and the license log stayed empty. The file is checked first again, and license checks are logged. A file that is refused still falls back to the license server, and the dashboard says why.
 - **An object with an empty `json` property saves.** Leaving an optional `json` field blank failed with "Schema Validation Failed" when the object was created through the API, the CLI or an import.
+- **`cms.collection.property()` returns a list.** A value found on more than one object left a gap in the keys, so `json_encode` gave JavaScript an object instead of an array.
 
 ## [3.6.12] - 2026-11-25
 

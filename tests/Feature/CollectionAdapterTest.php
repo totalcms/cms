@@ -66,6 +66,11 @@ test('property() lists the unique, flattened values of an indexed property', fun
 		->and($this->collection->property('plain', 'tags'))->toEqualCanonicalizing(['a', 'b', 'c']);
 });
 
+test('property() returns a list: a value seen twice leaves no gap in the keys', function (): void {
+	// With a gap, json_encode writes an object where a template expects an array.
+	expect(array_is_list($this->collection->property('plain', 'tags')))->toBeTrue();
+});
+
 test('objectUrl() builds a query-string URL for a plain collection and a folder URL for a pretty one', function (): void {
 	expect($this->collection->objectUrl('plain', 'one'))->toBe('/plain.php?id=one')
 		->and($this->collection->objectUrl('pretty', 'one'))->toBe('/pretty/one')
