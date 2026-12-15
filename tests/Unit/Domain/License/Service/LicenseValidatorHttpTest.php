@@ -3,7 +3,6 @@
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Exception\LicenseException;
-use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
@@ -48,7 +47,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 		];
 
 		$httpClient = createMockHttpClient(new HttpResponse(200, (string)json_encode($apiResponse)));
-		$validator  = new LicenseValidator(
+		$validator  = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager(),
 			$httpClient,
@@ -76,7 +75,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 		];
 
 		$httpClient = createMockHttpClient(new HttpResponse(200, (string)json_encode($apiResponse)));
-		$validator  = new LicenseValidator(
+		$validator  = licenseValidatorWith(
 			createMockConfig('prod', 'newsite.com'),
 			createMockCacheManager(),
 			$httpClient,
@@ -107,7 +106,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 			)
 			->willReturn(new HttpResponse(200, (string)json_encode($apiResponse)));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager(),
 			$httpClient,
@@ -127,7 +126,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 			)
 			->willReturn(new HttpResponse(200, (string)json_encode(['valid' => true, 'trial' => false, 'domain' => 'test.com', 'edition' => 'pro', 'message' => '', 'validationToken' => null, 'updatesValid' => true, 'trialDaysRemaining' => null])));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig('prod'),
 			createMockCacheManager(),
 			$httpClient,
@@ -147,7 +146,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 			)
 			->willReturn(new HttpResponse(200, (string)json_encode(['valid' => true, 'trial' => false, 'domain' => 'test.com', 'edition' => 'pro', 'message' => '', 'validationToken' => null, 'updatesValid' => true, 'trialDaysRemaining' => null])));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig('dev'),
 			createMockCacheManager(),
 			$httpClient,
@@ -160,7 +159,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 		$errorResponse = ['error' => 'Invalid license key'];
 		$httpClient    = createMockHttpClient(new HttpResponse(400, (string)json_encode($errorResponse)));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager(),
 			$httpClient,
@@ -173,7 +172,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 		$errorResponse = ['error' => ['code' => 'EXPIRED', 'message' => 'License expired']];
 		$httpClient    = createMockHttpClient(new HttpResponse(200, (string)json_encode($errorResponse)));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager(),
 			$httpClient,
@@ -185,7 +184,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 	test('invalid JSON response throws LicenseException', function (): void {
 		$httpClient = createMockHttpClient(new HttpResponse(200, 'not valid json'));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager(),
 			$httpClient,
@@ -197,7 +196,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 	test('connection failure throws LicenseException', function (): void {
 		$httpClient = createMockHttpClientWithException(new RuntimeException('Connection timed out'));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager(),
 			$httpClient,
@@ -225,7 +224,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 		// First call returns null (stale check), second returns cached data (fallback)
 		$cache->method('getLicenseData')->willReturn($cachedLicense);
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			$cache,
 			$httpClient,
@@ -240,7 +239,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 		$httpClient = test()->createMock(HttpClientInterface::class);
 		$httpClient->expects(test()->never())->method('request');
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig('preview'),
 			createMockCacheManager(),
 			$httpClient,
@@ -267,7 +266,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 		$httpClient = test()->createMock(HttpClientInterface::class);
 		$httpClient->expects(test()->never())->method('request');
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager($freshCache),
 			$httpClient,
@@ -296,7 +295,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 		$httpClient->expects(test()->once())->method('request')
 			->willReturn(new HttpResponse(200, (string)json_encode($apiResponse)));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager($freshCache),
 			$httpClient,
@@ -310,7 +309,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 	test('HTTP 500 error throws LicenseException', function (): void {
 		$httpClient = createMockHttpClient(new HttpResponse(500, (string)json_encode(['message' => 'Internal server error'])));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager(),
 			$httpClient,
@@ -334,7 +333,7 @@ describe('LicenseValidator HTTP calls', function (): void {
 			)
 			->willReturn(new HttpResponse(200, (string)json_encode(['valid' => true, 'trial' => false, 'domain' => 'test.com', 'edition' => 'pro', 'message' => '', 'validationToken' => null, 'updatesValid' => true, 'trialDaysRemaining' => null])));
 
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(),
 			createMockCacheManager(),
 			$httpClient,
@@ -361,7 +360,7 @@ describe('LicenseValidator trial registration', function (): void {
 			)
 			->willReturn(new HttpResponse(200, (string)json_encode($apiResponse)));
 
-		$validator = new LicenseValidator(createMockConfig(), createMockCacheManager(), $httpClient);
+		$validator = licenseValidatorWith(createMockConfig(), createMockCacheManager(), $httpClient);
 		$result    = $validator->registerTrial('Joe', 'joe@example.com');
 		expect($result['status'])->toBe('verification_required');
 	});
@@ -371,7 +370,7 @@ describe('LicenseValidator trial registration', function (): void {
 		$httpClient  = test()->createMock(HttpClientInterface::class);
 		$httpClient->method('request')->willReturn(new HttpResponse(200, (string)json_encode($apiResponse)));
 
-		$validator = new LicenseValidator(createMockConfig(), createMockCacheManager(), $httpClient);
+		$validator = licenseValidatorWith(createMockConfig(), createMockCacheManager(), $httpClient);
 		$result    = $validator->verifyTrial('joe@example.com', '123456');
 		expect($result['status'])->toBe('trial_created');
 	});
@@ -381,7 +380,7 @@ describe('LicenseValidator trial registration', function (): void {
 		$httpClient->method('request')
 			->willReturn(new HttpResponse(400, (string)json_encode(['error' => 'Incorrect verification code.'])));
 
-		$validator = new LicenseValidator(createMockConfig(), createMockCacheManager(), $httpClient);
+		$validator = licenseValidatorWith(createMockConfig(), createMockCacheManager(), $httpClient);
 		expect(fn () => $validator->verifyTrial('joe@example.com', '000000'))
 			->toThrow(LicenseException::class, 'Incorrect verification code.');
 	});
@@ -395,7 +394,7 @@ describe('LicenseValidator trial registration', function (): void {
 		$cache->method('getLicenseData')->willReturn(null);
 		$cache->expects(test()->once())->method('clearLicenseData')->with(LicenseData::CACHE_KEY);
 
-		$validator = new LicenseValidator(createMockConfig(), $cache, $httpClient);
+		$validator = licenseValidatorWith(createMockConfig(), $cache, $httpClient);
 		$validator->verifyTrial('joe@example.com', '123456');
 	});
 
@@ -408,14 +407,14 @@ describe('LicenseValidator trial registration', function (): void {
 		$cache->method('getLicenseData')->willReturn(null);
 		$cache->expects(test()->never())->method('clearLicenseData');
 
-		$validator = new LicenseValidator(createMockConfig(), $cache, $httpClient);
+		$validator = licenseValidatorWith(createMockConfig(), $cache, $httpClient);
 		$validator->registerTrial('Joe', 'joe@example.com');
 	});
 });
 
 describe('LicenseValidator store URL', function (): void {
 	test('store URL points at the production license host for the current domain', function (): void {
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(domain: 'example.com'),
 			createMockCacheManager(),
 			createMockHttpClient(new HttpResponse(200, '{}')),
@@ -425,7 +424,7 @@ describe('LicenseValidator store URL', function (): void {
 	});
 
 	test('store URL is absolute so the license manager iframe resolves off-site', function (): void {
-		$validator = new LicenseValidator(
+		$validator = licenseValidatorWith(
 			createMockConfig(domain: 'client.co.uk'),
 			createMockCacheManager(),
 			createMockHttpClient(new HttpResponse(200, '{}')),

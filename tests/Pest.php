@@ -67,6 +67,8 @@ use TotalCMS\Domain\License\Data\Edition;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\License\Service\LicenseStatus;
+use TotalCMS\Domain\License\Service\LicenseValidator;
+use TotalCMS\Domain\License\Service\OfflineLicenseValidator;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectWriteGate;
@@ -1440,4 +1442,26 @@ function imageFilterRegistry(?Config $config = null): ImageFilterRegistry
 	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
 
 	return new ImageFilterRegistry($config, $loggerFactory);
+}
+
+/**
+ * The real LicenseValidator with the parts a test does not care about filled
+ * in: no offline license file and no log.
+ */
+function licenseValidatorWith(
+	Config $config,
+	CacheManager $cache,
+	HttpClientInterface $http,
+	?OfflineLicenseValidator $offline = null,
+): LicenseValidator {
+	if (!$offline instanceof OfflineLicenseValidator) {
+		$offline = test()->createStub(OfflineLicenseValidator::class);
+		$offline->method('validate')->willReturn(null);
+		$offline->method('hasOfflineLicense')->willReturn(false);
+	}
+
+	$loggerFactory = test()->createStub(LoggerFactory::class);
+	$loggerFactory->method('channelLogger')->willReturn(new NullLogger());
+
+	return new LicenseValidator($config, $cache, $http, $offline, $loggerFactory);
 }

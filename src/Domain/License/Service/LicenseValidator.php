@@ -5,7 +5,6 @@ namespace TotalCMS\Domain\License\Service;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Exception\LicenseException;
@@ -27,16 +26,20 @@ class LicenseValidator
 
 	private readonly LoggerInterface $logger;
 
+	/**
+	 * Every parameter is required on purpose. PHP-DI fills no optional
+	 * parameter, and from 3.5.0 to 3.6.12 the offline validator and the logger
+	 * were optional: the container built this class without them, so an offline
+	 * license file was never read and the license log stayed empty.
+	 */
 	public function __construct(
 		private readonly Config $config,
 		private readonly CacheManager $cacheManager,
 		private readonly HttpClientInterface $httpClient,
-		private readonly ?OfflineLicenseValidator $offlineValidator = null,
-		?LoggerFactory $loggerFactory = null,
+		private readonly OfflineLicenseValidator $offlineValidator,
+		LoggerFactory $loggerFactory,
 	) {
-		$this->logger = $loggerFactory instanceof LoggerFactory
-			? $loggerFactory->channelLogger(LogChannel::License)
-			: new NullLogger();
+		$this->logger = $loggerFactory->channelLogger(LogChannel::License);
 	}
 
 	/**
@@ -110,10 +113,6 @@ class LicenseValidator
 	 */
 	private function validateOfflineLicense(): ?LicenseData
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->validate();
 	}
 
@@ -122,7 +121,7 @@ class LicenseValidator
 	 */
 	public function hasOfflineLicense(): bool
 	{
-		return $this->offlineValidator instanceof OfflineLicenseValidator && $this->offlineValidator->hasOfflineLicense();
+		return $this->offlineValidator->hasOfflineLicense();
 	}
 
 	/**
@@ -131,10 +130,6 @@ class LicenseValidator
 	 */
 	public function getOfflineLicenseError(): ?string
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->getValidationError();
 	}
 
@@ -145,10 +140,6 @@ class LicenseValidator
 	 */
 	public function getOfflineLicenseDetails(): ?array
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->getDetails();
 	}
 
@@ -157,10 +148,6 @@ class LicenseValidator
 	 */
 	public function getOfflineLicenseFilename(): ?string
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->getExpectedFilename();
 	}
 
@@ -169,10 +156,6 @@ class LicenseValidator
 	 */
 	public function getOfflineLicenseDirectory(): ?string
 	{
-		if (!$this->offlineValidator instanceof OfflineLicenseValidator) {
-			return null;
-		}
-
 		return $this->offlineValidator->getExpectedDirectory();
 	}
 
