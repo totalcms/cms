@@ -6,10 +6,10 @@ namespace TotalCMS\Domain\Mcp\Service;
 
 use Mcp\Server\Event\ErrorEvent;
 use Psr\EventDispatcher\EventDispatcherInterface;
-use Sentry\State\Scope;
+use Sentry\State\IsolationScope;
 
 use function Sentry\captureException;
-use function Sentry\withScope;
+use function Sentry\withIsolationScope;
 
 /**
  * PSR-14 dispatcher handed to the MCP SDK so handler/SDK errors reach Sentry.
@@ -44,7 +44,7 @@ final class McpSentryErrorDispatcher implements EventDispatcherInterface
 			return $event;
 		}
 
-		withScope(static function (Scope $scope) use ($event, $throwable): void {
+		withIsolationScope(static function (IsolationScope $scope) use ($event, $throwable): void {
 			$scope->setTag('context', 'mcp');
 			$scope->setTag('mcp.method', $event->getRequest()::getMethod());
 			captureException($throwable);

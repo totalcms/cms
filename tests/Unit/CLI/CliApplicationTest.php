@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sentry\Event;
 use Sentry\SentrySdk;
-use Sentry\State\Scope;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
@@ -52,7 +51,7 @@ final class CliApplicationTest extends TestCase
 			$this->assertSame('core', $this->commandSourceAfterStarting('jobs:process'));
 		} finally {
 			$extensionCommands->setValue(null, []);
-			SentrySdk::getCurrentHub()->configureScope(static fn (Scope $scope) => $scope->clear());
+			SentrySdk::getIsolationScope()->clear();
 		}
 	}
 
@@ -95,10 +94,8 @@ final class CliApplicationTest extends TestCase
 			ConsoleEvents::COMMAND,
 		);
 
-		$tags = [];
-		SentrySdk::getCurrentHub()->configureScope(static function (Scope $scope) use (&$tags): void {
-			$tags = $scope->applyToEvent(Event::createEvent())?->getTags() ?? [];
-		});
+		$tags = SentrySdk::getGlobalScope()->merge(SentrySdk::getIsolationScope())
+			->applyToEvent(Event::createEvent())?->getTags() ?? [];
 
 		return $tags[SentryMiddleware::COMMAND_SOURCE_TAG] ?? null;
 	}

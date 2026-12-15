@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\CLI;
 
-use Sentry\State\Scope;
+use Sentry\State\IsolationScope;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command as ConsoleCommand;
 use Symfony\Component\Console\ConsoleEvents;
@@ -24,7 +24,7 @@ use TotalCMS\Support\Version;
 use TotalCMS\TotalCMS;
 
 use function Sentry\captureException;
-use function Sentry\configureScope;
+use function Sentry\configureIsolationScope;
 use function Sentry\flush;
 
 /**
@@ -335,7 +335,7 @@ class CliApplication
 
 	private static function tagCommand(?ConsoleCommand $command): void
 	{
-		configureScope(static function (Scope $scope) use ($command): void {
+		configureIsolationScope(static function (IsolationScope $scope) use ($command): void {
 			$scope->setTag('context', 'cli');
 
 			$name = $command?->getName();

@@ -11,29 +11,20 @@ use Mcp\Server\Session\SessionInterface;
 use PHPUnit\Framework\TestCase;
 use Sentry\ClientInterface;
 use Sentry\SentrySdk;
-use Sentry\State\Hub;
-use Sentry\State\HubInterface;
 use TotalCMS\Domain\Mcp\Service\McpSentryErrorDispatcher;
 
 final class McpSentryErrorDispatcherTest extends TestCase
 {
-	private HubInterface $previousHub;
-
-	protected function setUp(): void
-	{
-		$this->previousHub = SentrySdk::getCurrentHub();
-	}
-
 	protected function tearDown(): void
 	{
-		SentrySdk::setCurrentHub($this->previousHub);
+		SentrySdk::init();
 	}
 
-	/** Swap in a hub backed by a spy client and return that client. */
+	/** Make a spy the active client and return it. */
 	private function spyClient(): ClientInterface
 	{
 		$client = $this->createMock(ClientInterface::class);
-		SentrySdk::setCurrentHub(new Hub($client));
+		SentrySdk::init($client);
 
 		return $client;
 	}

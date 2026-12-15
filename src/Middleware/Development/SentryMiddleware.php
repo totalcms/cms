@@ -20,7 +20,7 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Sentry\Event;
 use Sentry\EventHint;
-use Sentry\State\Scope;
+use Sentry\State\IsolationScope;
 use Slim\Exception\HttpBadRequestException;
 use Slim\Exception\HttpForbiddenException;
 use Slim\Exception\HttpMethodNotAllowedException;
@@ -35,7 +35,7 @@ use TotalCMS\Support\PathResolver;
 use TotalCMS\Support\Version;
 
 use function Sentry\captureException;
-use function Sentry\configureScope;
+use function Sentry\configureIsolationScope;
 use function Sentry\init;
 
 class SentryMiddleware implements MiddlewareInterface
@@ -50,13 +50,24 @@ class SentryMiddleware implements MiddlewareInterface
 		'dsn'                  => 'p16xTYgwpMx9Z9UBsuOuqV7N7v9NgKpf_3RN7XSvTAiFs3OQXJcSlY5n4IGK-4dbKnAhOvY59eZujBuqmIJN7kAlximb86OwSyrMs9lzODhTfr6jMGXQp2Vs1fLlHRY',
 		'traces_sample_rate'   => 0,
 		'profiles_sample_rate' => 0,
-		// Privacy guarantees: no cookies, session data, client IPs, or auth
-		// user info (send_default_pii) and no request bodies — the SDK's
-		// default body size is 'medium', which would attach small POST
-		// payloads, i.e. CMS content. Only the exception, stack trace, and
-		// request URL/method reach the monitoring service.
-		'send_default_pii'      => false,
-		'max_request_body_size' => 'none',
+		// Privacy guarantees: no cookies, headers, client IPs, auth user info,
+		// request bodies or function arguments. Only the exception, the stack
+		// trace, and the request URL and method reach the monitoring service,
+		// with values such as `token` or `key` masked in the URL. Every category
+		// is named here because the SDK collects what is left out, and it ignores
+		// an option it does not know. SentryPrivacyTest reads a real report.
+		'data_collection'       => [
+			'user_info'             => false,
+			'cookies'               => ['mode' => 'off'],
+			'http_headers'          => ['mode' => 'off'],
+			'http_bodies'           => [],
+			'url_query_params'      => ['mode' => 'denyList'],
+			'stack_frame_variables' => false,
+			'database_query_data'   => false,
+			'queues'                => false,
+			'gen_ai'                => ['inputs' => false, 'outputs' => false],
+		],
+		'max_request_body_size' => 'never',
 		'ignore_exceptions'     => [
 			HttpNotFoundException::class,
 			HttpMethodNotAllowedException::class,
@@ -354,6 +365,30 @@ class SentryMiddleware implements MiddlewareInterface
 	/** @SuppressWarnings("PHPMD.BooleanArgumentFlag") */
 	public static function initSentry(bool $cli = false): void
 	{
+		try {
+			init(self::clientOptions($cli));
+
+			// Add build hash as a tag for tracking beta builds
+			configureIsolationScope(function (IsolationScope $scope): void {
+				$scope->setTag('build', Version::build());
+			});
+		} catch (\Throwable $exception) {
+			captureException($exception);
+
+			throw $exception;
+		}
+	}
+
+	/**
+	 * The options the Sentry client starts with. Separate from initSentry() so
+	 * a test can send a report through them and read what it holds.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
+	 */
+	public static function clientOptions(bool $cli = false): array
+	{
 		$options = self::DEFAULT_OPTIONS;
 
 		// Surface DI/container failures on the CLI; keep ignoring them on the web.
@@ -378,18 +413,7 @@ class SentryMiddleware implements MiddlewareInterface
 			$options['user_error_messages']
 		);
 
-		try {
-			init($options);
-
-			// Add build hash as a tag for tracking beta builds
-			configureScope(function (Scope $scope): void {
-				$scope->setTag('build', Version::build());
-			});
-		} catch (\Throwable $exception) {
-			captureException($exception);
-
-			throw $exception;
-		}
+		return $options;
 	}
 
 	/**

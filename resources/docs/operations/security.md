@@ -752,9 +752,9 @@ Reports when the WordPress-compatible XML-RPC endpoint is on (`xmlrpc.enable`). 
 
 Total CMS can report application errors to the developer so bugs get discovered and fixed quickly — often before you notice anything went wrong, and without you having to file a report. You choose during the setup wizard, and you can change your mind at any time in **Settings → General** ("Share Application Errors with Developer").
 
-**What a report contains:** the exception, its stack trace, the request URL and method, and the Total CMS version.
+**What a report contains:** the exception, its stack trace with a few lines of code around each step, the request URL and method, the server's name, and the versions of Total CMS, PHP, the operating system and the installed packages. In the URL, the value of a parameter whose name suggests a secret, such as `token` or `key`, is masked.
 
-**What is never sent:** the reporting client is explicitly configured to never attach request bodies, cookies, session data, IP addresses, or user information. Your content, credentials, and CMS data stay on your server.
+**What is never sent:** the reporting client is explicitly configured to never attach request bodies, cookies, request headers, session data, IP addresses, user information, or the arguments of the functions in the stack trace.
 
 **Air-gapped deployments:** installing an [offline license](docs/operations/licenses#offline-licensing) disables error monitoring automatically at the configuration layer — a network-isolated install never attempts an outbound call, regardless of the settings toggle.
 
