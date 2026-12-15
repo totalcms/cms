@@ -8,9 +8,12 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\JobQueue\Service\JobQueueDrainer;
+use TotalCMS\Domain\JobQueue\Service\JobQueueUpkeep;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
 use TotalCMS\Support\ProcessLock;
+use TotalCMS\TotalCMS;
 
 /**
  * Process the job queue.
@@ -29,6 +32,17 @@ class JobsProcessCommand extends BaseCommand
 	 * permanent error log.
 	 */
 	private const FAILED_JOB_RETENTION_DAYS = 15;
+
+	/**
+	 * @param bool $idle the queue had nothing ready to run, so the extensions
+	 *                   were not loaded: do the upkeep and run no jobs. One that
+	 *                   arrived since may need an extension, and waits for the
+	 *                   next run.
+	 */
+	public function __construct(TotalCMS $totalcms, private readonly bool $idle = false)
+	{
+		parent::__construct($totalcms);
+	}
 
 	protected function configure(): void
 	{
@@ -66,21 +80,27 @@ class JobsProcessCommand extends BaseCommand
 		$isJson  = $this->isJson($input);
 
 		$startTime = microtime(true);
-		$jobRunner = $this->totalcms->jobRunner();
+		$container = $this->totalcms->container();
+
+		// Building the runner loads every importer, exporter and mailer, so an
+		// idle run does without it.
+		$jobRunner = $this->idle ? null : $this->totalcms->jobRunner();
 
 		// Reset stuck jobs
-		$stuckCount = $jobRunner->resetStuckJobs();
+		$stuckCount = $jobRunner?->resetStuckJobs() ?? 0;
 
 		// Maintenance runs before the queue is inspected, and so before the
 		// empty-queue early returns below — a queue holding nothing but old
 		// failures is exactly the case that needs pruning, and it used to exit
 		// before ever reaching it. Reporting the status afterwards also means
 		// the counts describe what is actually left.
-		$maintenance = $jobRunner->maintenance(self::FAILED_JOB_RETENTION_DAYS);
+		$maintenance = $jobRunner?->maintenance(self::FAILED_JOB_RETENTION_DAYS)
+			?? $container->get(JobQueueUpkeep::class)->run(self::FAILED_JOB_RETENTION_DAYS);
 
 		// Initial queue status
-		$initialStatus = $jobRunner->getQueueStatus();
-		$initialByType = $jobRunner->getQueueByType();
+		$initialStatus = $jobRunner?->getQueueStatus() ?? $container->get(JobRepository::class)->queueByStatus();
+		$initialByType = $jobRunner?->getQueueByType() ?? $container->get(JobRepository::class)->queueByType();
+		$nothingToRun  = $jobRunner === null || $initialStatus['Total'] === 0;
 
 		if (!$isJson) {
 			$this->printSeparator($output);
@@ -121,9 +141,9 @@ class JobsProcessCommand extends BaseCommand
 				$this->printTableRow($output, $initialByType);
 			}
 
-			if ($initialStatus['Total'] === 0) {
+			if ($nothingToRun) {
 				$output->writeln('');
-				$output->writeln('No jobs in queue.');
+				$output->writeln($initialStatus['Total'] === 0 ? 'No jobs in queue.' : 'No jobs ready to run.');
 				$this->printSeparator($output);
 
 				return Command::SUCCESS;
@@ -131,7 +151,7 @@ class JobsProcessCommand extends BaseCommand
 		}
 
 		// Check for empty queue in JSON mode
-		if ($isJson && $initialStatus['Total'] === 0) {
+		if ($isJson && $nothingToRun) {
 			$output->writeln((string)json_encode([
 				'stuck_recovered'  => $stuckCount,
 				'processed'        => 0,
@@ -179,7 +199,7 @@ class JobsProcessCommand extends BaseCommand
 		$maxSeconds = $input->getOption('max-seconds');
 		$deadline   = is_numeric($maxSeconds) ? max(0, (int)$maxSeconds) : null;
 
-		$drain            = $this->totalcms->container()->get(JobQueueDrainer::class)->drain($deadline);
+		$drain            = $container->get(JobQueueDrainer::class)->drain($deadline);
 		$processed        = $drain->processed;
 		$succeeded        = $drain->succeeded;
 		$failed           = $drain->failed;

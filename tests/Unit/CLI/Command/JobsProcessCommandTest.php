@@ -6,7 +6,9 @@ use DI\Container;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use TotalCMS\CLI\Command\JobsProcessCommand;
+use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\JobQueue\Service\JobQueueDrainer;
+use TotalCMS\Domain\JobQueue\Service\JobQueueUpkeep;
 use TotalCMS\Domain\JobQueue\Service\JobRunner;
 use TotalCMS\TotalCMS;
 
@@ -33,6 +35,7 @@ function jobsCommandTester(
 	array $queue = ['Total' => 0],
 	array $overrides = [],
 	array $jobs = [],
+	bool $idle = false,
 ): CommandTester {
 	$remaining = $jobs;
 
@@ -64,15 +67,28 @@ function jobsCommandTester(
 		}
 	);
 
+	// What an idle run uses instead of the runner.
+	$upkeep = test()->createMock(JobQueueUpkeep::class);
+	$upkeep->method('run')->willReturn($overrides['maintenance'] ?? ['pruned' => 0, 'vacuumed' => false]);
+	$repository = test()->createMock(JobRepository::class);
+	$repository->method('queueByStatus')->willReturn($queue);
+	$repository->method('queueByType')->willReturn($overrides['byType'] ?? []);
+
 	$container = test()->createMock(Container::class);
-	$container->method('get')->willReturn(new JobQueueDrainer($runner));
+	$container->method('get')->willReturnMap([
+		[JobQueueDrainer::class, new JobQueueDrainer($runner)],
+		[JobQueueUpkeep::class, $upkeep],
+		[JobRepository::class, $repository],
+	]);
 
 	$totalcms         = test()->createMock(TotalCMS::class);
 	$totalcms->config = createTestConfig(['datadir' => $systemParent]);
-	$totalcms->method('jobRunner')->willReturn($runner);
+	// Building the runner loads every importer, exporter and mailer: over half
+	// of what an idle run used to cost.
+	$totalcms->expects($idle ? test()->never() : test()->any())->method('jobRunner')->willReturn($runner);
 	$totalcms->method('container')->willReturn($container);
 
-	return new CommandTester(new JobsProcessCommand($totalcms));
+	return new CommandTester(new JobsProcessCommand($totalcms, $idle));
 }
 
 beforeEach(function (): void {
@@ -131,6 +147,41 @@ describe('jobs:process with an empty queue', function (): void {
 		$tester->execute([]);
 
 		expect($tester->getDisplay())->toContain('Pruned 4 failed job(s)');
+	});
+});
+
+describe('jobs:process when nothing is ready to run', function (): void {
+	// CliApplication skips the extensions for such a run, so a job that arrives
+	// after it looked must wait: an extension may own its schema or listen for
+	// its events.
+	it('still runs maintenance, and leaves a job that just arrived for the next run', function (): void {
+		$tester = jobsCommandTester(
+			$this->datadir,
+			['Total' => 1, 'Pending' => 1],
+			['maintenance' => ['pruned' => 4, 'vacuumed' => false]],
+			jobs: [['type' => 'import', 'collection' => 'blog', 'success' => true]],
+			idle: true,
+		);
+
+		expect($tester->execute([]))->toBe(Command::SUCCESS);
+
+		expect($tester->getDisplay())
+			->toContain('Pruned 4 failed job(s)')
+			->toContain('No jobs ready to run.')
+			->not->toContain('Processing Summary');
+	});
+
+	it('reports nothing processed in json mode', function (): void {
+		$tester = jobsCommandTester(
+			$this->datadir,
+			['Total' => 1, 'Pending' => 1],
+			jobs: [['type' => 'import', 'collection' => 'blog', 'success' => true]],
+			idle: true,
+		);
+
+		$tester->execute(['--json' => true]);
+
+		expect(json_decode($tester->getDisplay(), true)['processed'])->toBe(0);
 	});
 });
 

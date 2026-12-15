@@ -10,10 +10,14 @@ use Symfony\Component\Console\Command\Command as ConsoleCommand;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleErrorEvent;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
+use TotalCMS\Domain\JobQueue\Repository\JobRepository;
+use TotalCMS\Domain\JobQueue\Service\JobRunner;
 use TotalCMS\Middleware\Development\SentryMiddleware;
 use TotalCMS\Support\PathResolver;
 use TotalCMS\Support\Version;
@@ -94,6 +98,16 @@ class CliApplication
 		// stderr — invisible in Sentry, which is wired solely into the web
 		// request lifecycle.
 		self::enableSentry($app, $totalcms);
+
+		// Cron starts jobs:process every minute, mostly to find nothing. Loading
+		// every extension is the largest part of starting up, and only a job
+		// needs them, so look at the queue first.
+		if (self::isIdleJobsRun(new ArgvInput(), $totalcms->container()->get(JobRepository::class))) {
+			$app->addCommand(new Command\JobsProcessCommand($totalcms, idle: true));
+			$app->run();
+
+			return;
+		}
 
 		// Info & cache
 		$app->addCommand(new Command\InfoCommand($totalcms));
@@ -236,6 +250,23 @@ class CliApplication
 		}
 
 		$app->run();
+	}
+
+	/**
+	 * Whether this is `jobs:process` with nothing ready to run. A queue that
+	 * cannot be read is not idle: the normal run reports what is wrong with it.
+	 */
+	public static function isIdleJobsRun(InputInterface $input, JobRepository $jobs): bool
+	{
+		if ($input->getFirstArgument() !== 'jobs:process') {
+			return false;
+		}
+
+		try {
+			return !$jobs->hasRunnableJobs(JobRunner::MAX_RETRY_ATTEMPTS);
+		} catch (\Throwable) {
+			return false;
+		}
 	}
 
 	/**

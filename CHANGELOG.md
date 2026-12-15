@@ -4,6 +4,10 @@ All notable changes to Total CMS will be documented in this file.
 
 ## [3.6.13] - 2026-12-15
 
+### Changed
+
+- **`tcms jobs:process` finishes sooner when there is nothing to do.** It looks at the queue first, and starts the extensions and the job runner only when a job is ready to run. On a server where many sites run it every minute, the idle runs now cost about half of what Total CMS added to them. Daily cleanup still happens on these runs. When the only jobs left are failed ones that used up their retries, or ones scheduled for later, the command now says "No jobs ready to run."
+
 ### Fixed
 
 - **Dev Mode no longer slows down the other sites on a server.** While it was on, every request reset PHP's OPcache, which all sites under the same PHP-FPM service share. With an admin page open for live reload, OPcache was off for all of them nearly the whole time. Dev Mode now checks the files of its own requests for changes instead, and your edits still show on the next request.

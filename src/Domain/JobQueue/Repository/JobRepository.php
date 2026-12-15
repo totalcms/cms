@@ -295,6 +295,34 @@ class JobRepository
 		return !empty($record);
 	}
 
+	/**
+	 * Whether `jobs:process` would find anything to run: a pending job that is
+	 * due, one a dead processor left in progress, or a failed one with attempts
+	 * left. A failed job that used them all up stays listed for days and is not
+	 * work. Asking must not create the database.
+	 */
+	public function hasRunnableJobs(int $maxAttempts): bool
+	{
+		if (!$this->dbExists()) {
+			return false;
+		}
+
+		$stmt = $this->getDb()->prepare(<<<SQL
+			SELECT 1 FROM jobqueue
+			WHERE status = :inProgress
+			OR (status = :pending AND (scheduledAt IS NULL OR scheduledAt <= CURRENT_TIMESTAMP))
+			OR (status = :failed AND attempts < :maxAttempts)
+			LIMIT 1
+		SQL);
+		$stmt->bindValue(':inProgress', JobData::STATUS_IN_PROGRESS);
+		$stmt->bindValue(':pending', JobData::STATUS_PENDING);
+		$stmt->bindValue(':failed', JobData::STATUS_FAILED);
+		$stmt->bindValue(':maxAttempts', $maxAttempts, \PDO::PARAM_INT);
+		$stmt->execute();
+
+		return $stmt->fetchColumn() !== false;
+	}
+
 	public function delete(JobData $job): bool
 	{
 		$stmt = $this->getDb()->prepare('DELETE FROM jobqueue WHERE id = :id');

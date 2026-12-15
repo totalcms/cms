@@ -5,7 +5,6 @@ namespace TotalCMS\Domain\JobQueue\Service;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Backup\Service\FileBackupStore;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
@@ -32,7 +31,7 @@ readonly class JobRunner
 	/**
 	 * Maximum number of retry attempts for failed jobs.
 	 */
-	private const MAX_RETRY_ATTEMPTS = 3;
+	public const MAX_RETRY_ATTEMPTS = 3;
 
 	public function __construct(
 		private JobRepository $jobRepository,
@@ -49,7 +48,7 @@ readonly class JobRunner
 		private IndexNowJob $indexNowJob,
 		private Config $config,
 		private ActorContext $actors,
-		private FileBackupStore $fileBackups,
+		private JobQueueUpkeep $upkeep,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory
@@ -537,19 +536,6 @@ readonly class JobRunner
 	 */
 	public function maintenance(int $daysOld = 30): array
 	{
-		$result = $this->jobRepository->maintenance($daysOld);
-
-		// The file history's age rule: kept files and trash past their age, for
-		// every object. It throttles itself to once a day and never throws.
-		$swept = $this->fileBackups->sweep();
-
-		$this->logger->info('Job queue maintenance completed', [
-			'pruned_jobs'       => $result['pruned'],
-			'days_old'          => $daysOld,
-			'vacuumed'          => $result['vacuumed'],
-			'kept_files_swept'  => $swept,
-		]);
-
-		return $result;
+		return $this->upkeep->run($daysOld);
 	}
 }
