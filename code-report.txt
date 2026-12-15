@@ -1,7 +1,7 @@
 
 File Counts:
-	php     : 1656
-	tests   : 1567
+	php     : 1658
+	tests   : 1546
 	js      : 149
 	scss    : 130
 	json    : 124
@@ -10,20 +10,20 @@ File Counts:
 	sh      : 15
 	md      : 187
 
-Total Files: 4015
+Total Files: 3996
 
 Code Line Counts:
-	php     : 137716
-	tests   : 219546
+	php     : 137832
+	tests   : 211728
 	js      : 19197
 	scss    : 17033
 	json    : 37303
 	twig    : 14315
 	html    : 4086
-	sh      : 1275
-	md      : 31249
+	sh      : 1294
+	md      : 31257
 
-Total Lines of Code: 481720
+Total Lines of Code: 474045
 
 Distribution Stats:
-	Dist Files:    10676
+	Dist Files:    10747
