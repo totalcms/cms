@@ -13,6 +13,7 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyCreator;
 use TotalCMS\Domain\OAuth\Data\OAuthClientData;
+use TotalCMS\Domain\OAuth\Data\OAuthClientKind;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
 use TotalCMS\Domain\OAuth\Repository\OAuthRevocationList;
 use TotalCMS\Domain\OAuth\Service\OAuthServerFactory;
@@ -109,7 +110,7 @@ readonly class OAuthBearerMiddleware implements MiddlewareInterface
 	 */
 	private function predates(string $jwt, OAuthClientData $client): bool
 	{
-		if (!$client->isMetadataDocument()) {
+		if ($client->kind() !== OAuthClientKind::Document) {
 			return false;
 		}
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\OAuth\Service;
 
+use TotalCMS\Domain\OAuth\Data\ClientMetadata;
 use TotalCMS\Domain\OAuth\Data\OAuthClientData;
 use TotalCMS\Domain\OAuth\Exception\ClientMetadataException;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
@@ -40,9 +41,6 @@ final readonly class ClientMetadataDocuments
 	/** Far above a real document (claude.ai's is 342 bytes); the draft suggests 5 KB. */
 	private const int MAX_BYTES = 16_384;
 
-	private const int MAX_URL_LENGTH  = 1024;
-	private const int MAX_NAME_LENGTH = 100;
-
 	/** Documents one user may have read per hour. */
 	private const int READS_PER_HOUR = 60;
 
@@ -52,7 +50,6 @@ final readonly class ClientMetadataDocuments
 		private PublicHttpClient $http,
 		private RateLimiter $limiter,
 		private OAuthActivityLogger $activityLogger,
-		private OAuthClientPruner $pruner,
 		private Config $config,
 	) {
 	}
@@ -60,26 +57,6 @@ final readonly class ClientMetadataDocuments
 	public function enabled(): bool
 	{
 		return (bool)($this->config->oauth['clientMetadataDocuments'] ?? true);
-	}
-
-	/**
-	 * Whether a client id is the URL of a document: https, with a path, and
-	 * without a fragment, credentials or dot segments.
-	 */
-	public static function isDocumentUrl(string $clientId): bool
-	{
-		if (!str_starts_with($clientId, 'https://') || strlen($clientId) > self::MAX_URL_LENGTH || preg_match('/[\x00-\x20\x7f"<>\\\\]/', $clientId) === 1) {
-			return false;
-		}
-
-		$parts = parse_url($clientId);
-		if (!is_array($parts) || ($parts['host'] ?? '') === '' || isset($parts['user']) || isset($parts['pass']) || str_contains($clientId, '#')) {
-			return false;
-		}
-
-		$path = $parts['path'] ?? '';
-
-		return $path !== '' && $path !== '/' && array_intersect(explode('/', rawurldecode($path)), ['.', '..']) === [];
 	}
 
 	/**
@@ -91,7 +68,7 @@ final readonly class ClientMetadataDocuments
 	 */
 	public function resolve(string $url, string $user): OAuthClientData
 	{
-		if (!self::isDocumentUrl($url)) {
+		if (!OAuthClientData::isDocumentUrl($url)) {
 			throw new ClientMetadataException('The client ID is not a valid metadata document URL.');
 		}
 
@@ -109,9 +86,6 @@ final readonly class ClientMetadataDocuments
 		$this->clients->save($client);
 		if (!$stored instanceof OAuthClientData) {
 			$this->activityLogger->clientCreated($client->id, $client->name, $client->isDynamic, $client->createdBy);
-			// Registration does this too, but clients that use a document no
-			// longer register. The new client is too young to be removed.
-			$this->pruner->maybeRunDaily();
 		}
 
 		return $client;
@@ -167,7 +141,7 @@ final readonly class ClientMetadataDocuments
 			throw $this->unacceptable($url, 'its client_id is not its own URL');
 		}
 
-		$name = $this->name($document['client_name'] ?? null);
+		$name = ClientMetadata::name($document['client_name'] ?? null);
 		if ($name === '') {
 			throw $this->unacceptable($url, 'it has no client_name');
 		}
@@ -176,12 +150,18 @@ final readonly class ClientMetadataDocuments
 			throw $this->unacceptable($url, 'it does not allow the token endpoint auth method "none"');
 		}
 
+		try {
+			$redirectUris = ClientMetadata::redirectUris($document['redirect_uris'] ?? null);
+		} catch (\InvalidArgumentException) {
+			throw $this->unacceptable($url, 'it lists no redirect_uris, or one that is not allowed');
+		}
+
 		return new OAuthClientData(
 			id: $url,
 			name: $name,
 			secretHash: '',
-			redirectUris: $this->redirectUris($document['redirect_uris'] ?? null, $url),
-			scopes: $this->scopes->allowedFor(is_string($document['scope'] ?? null) ? $document['scope'] : ''),
+			redirectUris: $redirectUris,
+			scopes: $this->scopes->allowedFor(ClientMetadata::scope($document['scope'] ?? null)),
 			isDynamic: true,
 			isConfidential: false,
 			createdAt: $createdAt,
@@ -200,37 +180,6 @@ final readonly class ClientMetadataDocuments
 	{
 		return ($document['token_endpoint_auth_method'] ?? 'none') === 'none'
 			|| in_array('none', (array)($document['token_endpoint_auth_methods_supported'] ?? []), true);
-	}
-
-	/** One printable line; the consent screen shows it as the app's name. */
-	private function name(mixed $name): string
-	{
-		if (!is_string($name)) {
-			return '';
-		}
-
-		return trim(mb_substr(trim((string)preg_replace('/\p{C}+/u', '', $name)), 0, self::MAX_NAME_LENGTH));
-	}
-
-	/**
-	 * @return list<string>
-	 */
-	private function redirectUris(mixed $uris, string $url): array
-	{
-		$valid = [];
-		foreach (is_array($uris) ? $uris : [] as $uri) {
-			try {
-				OAuthClientCreator::assertValidRedirectUri(is_string($uri) ? $uri : '');
-			} catch (\InvalidArgumentException) {
-				throw $this->unacceptable($url, 'it lists a redirect URI that is not allowed');
-			}
-			$valid[] = (string)$uri;
-		}
-		if ($valid === []) {
-			throw $this->unacceptable($url, 'it lists no redirect_uris');
-		}
-
-		return $valid;
 	}
 
 	/**

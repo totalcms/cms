@@ -38,15 +38,7 @@ final readonly class LeagueClientRepository implements ClientRepositoryInterface
 	public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
 	{
 		$client = $this->clients->find($clientIdentifier);
-		if (!$client instanceof OAuthClientData) {
-			return false;
-		}
 
-		// Public clients may omit the secret.
-		if ($clientSecret === null) {
-			return !$client->isConfidential;
-		}
-
-		return password_verify($clientSecret, $client->secretHash);
+		return $client instanceof OAuthClientData && $client->acceptsSecret($clientSecret);
 	}
 }

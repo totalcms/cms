@@ -50,7 +50,8 @@ final class OAuthDynamicRegistrarTest extends TestCase
 		$this->assertArrayHasKey('client_id', $result);
 		$this->assertArrayHasKey('client_secret', $result);
 		$this->assertArrayHasKey('client_secret_expires_at', $result);
-		$this->assertArrayHasKey('registration_access_token', $result);
+		// Nothing here takes one, so none is handed out.
+		$this->assertArrayNotHasKey('registration_access_token', $result);
 		$this->assertArrayHasKey('client_id_issued_at', $result);
 		$this->assertArrayHasKey('redirect_uris', $result);
 		$this->assertArrayHasKey('client_name', $result);
@@ -59,7 +60,6 @@ final class OAuthDynamicRegistrarTest extends TestCase
 		$this->assertIsString($result['client_id']);
 		$this->assertIsString($result['client_secret']);
 		$this->assertSame(0, $result['client_secret_expires_at']); // RFC 7591 §3.2.1: 0 = non-expiring
-		$this->assertIsString($result['registration_access_token']);
 		$this->assertIsInt($result['client_id_issued_at']);
 		$this->assertSame(['https://app.test/cb'], $result['redirect_uris']);
 		$this->assertSame('My MCP Client', $result['client_name']);
@@ -201,24 +201,13 @@ final class OAuthDynamicRegistrarTest extends TestCase
 		$this->assertTrue($loaded->isDynamic, 'isDynamic must be true for self-registered clients');
 	}
 
-	/**
-	 * Test 8: registration_access_token differs across calls — randomness check.
-	 */
-	public function testRegistrationAccessTokenDiffersAcrossCalls(): void
+	public function testNameIsCleanedLikeADocumentsName(): void
 	{
-		$result1 = $this->registrar->register([
-			'redirect_uris' => ['https://app.test/cb'],
-			'client_name'   => 'Client One',
-		]);
-		$result2 = $this->registrar->register([
-			'redirect_uris' => ['https://app.test/cb'],
-			'client_name'   => 'Client Two',
-		]);
+		$name = fn (mixed $given): string => $this->registrar->register(['redirect_uris' => ['https://app.test/cb'], 'client_name' => $given])['client_name'];
 
-		$this->assertNotSame(
-			$result1['registration_access_token'],
-			$result2['registration_access_token'],
-			'registration_access_token must be unique per registration',
-		);
+		$this->assertSame('Claude', $name("Cla\u{202E}ude\n"));
+		$this->assertSame(100, mb_strlen($name(str_repeat('a', 5000))));
+		$this->assertSame('Unnamed dynamic client', $name("\u{200B}"));
+		$this->assertSame('Unnamed dynamic client', $name(['a list']));
 	}
 }

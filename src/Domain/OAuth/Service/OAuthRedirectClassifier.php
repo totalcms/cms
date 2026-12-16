@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\OAuth\Service;
 
+use TotalCMS\Domain\OAuth\Data\ClientMetadata;
+
 /**
  * Describes where an authorization code will be sent, for the consent screen.
  *
@@ -34,8 +36,6 @@ final readonly class OAuthRedirectClassifier
 		'cursor.com',
 	];
 
-	private const array LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]'];
-
 	/**
 	 * @return array{host: string, kind: 'known'|'local'|'unknown'}
 	 */
@@ -52,7 +52,7 @@ final readonly class OAuthRedirectClassifier
 			return ['host' => $redirectUri, 'kind' => 'unknown'];
 		}
 
-		if (in_array($host, self::LOOPBACK_HOSTS, true)) {
+		if (in_array($host, ClientMetadata::LOOPBACK_HOSTS, true)) {
 			return ['host' => $host, 'kind' => 'local'];
 		}
 

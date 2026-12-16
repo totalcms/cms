@@ -8,7 +8,7 @@ use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
 use League\Uri\Uri;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\OAuth\Service\ClientMetadataDocuments;
+use TotalCMS\Domain\OAuth\Data\OAuthClientData;
 
 /**
  * The authorization-code grant, with `http://localhost` matched on any port
@@ -24,7 +24,7 @@ final class LoopbackAuthCodeGrant extends AuthCodeGrant
 	#[\Override]
 	protected function validateRedirectUri(string $redirectUri, ClientEntityInterface $client, ServerRequestInterface $request): void
 	{
-		if (ClientMetadataDocuments::isDocumentUrl($client->getIdentifier()) && $this->matchesLocalhost($redirectUri, (array)$client->getRedirectUri())) {
+		if (OAuthClientData::isDocumentUrl($client->getIdentifier()) && $this->matchesLocalhost($redirectUri, (array)$client->getRedirectUri())) {
 			return;
 		}
 

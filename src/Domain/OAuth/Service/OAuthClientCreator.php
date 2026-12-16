@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\OAuth\Service;
 
+use TotalCMS\Domain\OAuth\Data\ClientMetadata;
 use TotalCMS\Domain\OAuth\Data\OAuthClientData;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
 
@@ -34,7 +35,6 @@ final readonly class OAuthClientCreator
 		string $createdBy,
 		bool $isDynamic = false,
 		bool $isConfidential = true,
-		?string $iconPath = null,
 	): array {
 		foreach ($allowedScopes as $scope) {
 			if (!$this->scopes->has($scope)) {
@@ -43,7 +43,7 @@ final readonly class OAuthClientCreator
 		}
 
 		foreach ($redirectUris as $uri) {
-			self::assertValidRedirectUri($uri);
+			ClientMetadata::assertRedirectUri($uri);
 		}
 
 		$id     = $this->generateUuid();
@@ -60,7 +60,6 @@ final readonly class OAuthClientCreator
 			isConfidential: $isConfidential,
 			createdAt: gmdate('c'),
 			createdBy: $createdBy,
-			iconPath: $iconPath,
 		);
 		$this->clients->save($client);
 		$this->activityLogger->clientCreated($client->id, $client->name, $client->isDynamic, $createdBy);
@@ -80,29 +79,5 @@ final readonly class OAuthClientCreator
 	private function generateSecret(): string
 	{
 		return rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
-	}
-
-	/**
-	 * @throws \InvalidArgumentException
-	 */
-	public static function assertValidRedirectUri(string $uri): void
-	{
-		$parts = parse_url($uri);
-		if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
-			throw new \InvalidArgumentException("Invalid redirect URI: {$uri}");
-		}
-		$scheme = strtolower($parts['scheme']);
-		$host   = strtolower($parts['host']);
-		if ($scheme === 'https') {
-			return;
-		}
-		if ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
-			return;
-		}
-		// Custom schemes (claude://, etc.) allowed for native-app clients.
-		if (!in_array($scheme, ['http', 'https'], true)) {
-			return;
-		}
-		throw new \InvalidArgumentException("Redirect URI must be HTTPS (or http://localhost for dev): {$uri}");
 	}
 }

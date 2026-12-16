@@ -16,6 +16,7 @@ use TotalCMS\Domain\Collection\Data\OwnerScope;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 use TotalCMS\Domain\OAuth\Data\OAuthClientData;
+use TotalCMS\Domain\OAuth\Data\OAuthClientKind;
 use TotalCMS\Domain\OAuth\Data\OAuthGrantData;
 use TotalCMS\Domain\OAuth\Data\OAuthUserRef;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
@@ -96,20 +97,14 @@ final readonly class OAuthPageData implements UtilsPageData
 			// refresh windows) don't count, they only await oauth:gc.
 			$grantCount = count(array_filter(
 				$this->oauthGrantRepository->findByClientId($client->id),
-				static function (OAuthGrantData $grant) use ($now): bool {
-					try {
-						return new \DateTimeImmutable($grant->expiresAt, new \DateTimeZone('UTC')) > $now;
-					} catch (\Exception) {
-						return false;
-					}
-				},
+				static fn (OAuthGrantData $grant): bool => $grant->isActive($now),
 			));
 			$row = ['client' => $client, 'grantCount' => $grantCount];
 
-			if ($client->isDynamic) {
-				$dynamic[] = $row;
-			} else {
+			if ($client->kind() === OAuthClientKind::Admin) {
 				$static[] = $row;
+			} else {
+				$dynamic[] = $row;
 			}
 		}
 
@@ -142,20 +137,14 @@ final readonly class OAuthPageData implements UtilsPageData
 			$client     = $this->oauthClientRepository->find($grant->clientId);
 			$clientName = $client instanceof OAuthClientData ? $client->name : $grant->clientId;
 
-			$expiresAt       = null;
+			$expiresAt       = $grant->expiry();
 			$isExpired       = false;
 			$daysUntilExpiry = null;
 
-			if ($grant->expiresAt !== '') {
-				try {
-					$expiry          = new \DateTimeImmutable($grant->expiresAt, new \DateTimeZone('UTC'));
-					$expiresAt       = $expiry;
-					$isExpired       = $expiry < $now;
-					$diff            = $now->diff($expiry);
-					$daysUntilExpiry = $isExpired ? -(int)$diff->days : (int)$diff->days;
-				} catch (\Exception) {
-					// leave null
-				}
+			if ($expiresAt instanceof \DateTimeImmutable) {
+				$isExpired       = $expiresAt < $now;
+				$days            = (int)$now->diff($expiresAt)->days;
+				$daysUntilExpiry = $isExpired ? -$days : $days;
 			}
 
 			$rows[] = [

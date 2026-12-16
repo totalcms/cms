@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\OAuth\Service;
 
+use TotalCMS\Domain\OAuth\Data\ClientMetadata;
+
 /**
  * RFC 7591 dynamic client registration. Validates the inbound metadata
  * payload, then delegates to OAuthClientCreator with is_dynamic=true.
@@ -35,22 +37,16 @@ final readonly class OAuthDynamicRegistrar
 	/**
 	 * @param  array<string,mixed> $metadata
 	 *
-	 * @return array{client_id: string, client_secret: string, client_secret_expires_at: int, registration_access_token: string, client_id_issued_at: int, redirect_uris: list<string>, client_name: string, scope: string, token_endpoint_auth_method: string}
+	 * @return array{client_id: string, client_secret: string, client_secret_expires_at: int, client_id_issued_at: int, redirect_uris: list<string>, client_name: string, scope: string, token_endpoint_auth_method: string}
 	 */
 	public function register(array $metadata): array
 	{
-		$redirectUris = $metadata['redirect_uris'] ?? null;
-		if (!is_array($redirectUris) || $redirectUris === []) {
-			throw new \InvalidArgumentException('redirect_uris is required and must be non-empty');
-		}
-		$redirectUris = array_values(array_map(strval(...), $redirectUris));
-
-		$clientName = isset($metadata['client_name']) ? (string)$metadata['client_name'] : 'Unnamed dynamic client';
-
-		$scopes = $this->scopes->allowedFor(isset($metadata['scope']) ? (string)$metadata['scope'] : '');
+		$redirectUris = ClientMetadata::redirectUris($metadata['redirect_uris'] ?? null);
+		$clientName   = ClientMetadata::name($metadata['client_name'] ?? null);
+		$scopes       = $this->scopes->allowedFor(ClientMetadata::scope($metadata['scope'] ?? null));
 
 		$result = $this->creator->create(
-			name: $clientName,
+			name: $clientName !== '' ? $clientName : 'Unnamed dynamic client',
 			redirectUris: $redirectUris,
 			allowedScopes: $scopes,
 			createdBy: 'rfc7591-self-registered',
@@ -62,7 +58,6 @@ final readonly class OAuthDynamicRegistrar
 			'client_id'                  => $result['client']->id,
 			'client_secret'              => $result['secret'],
 			'client_secret_expires_at'   => 0, // RFC 7591 §3.2.1: 0 = non-expiring secret
-			'registration_access_token'  => $this->generateRegistrationAccessToken(),
 			'client_id_issued_at'        => time(),
 			'redirect_uris'              => $result['client']->redirectUris,
 			'client_name'                => $result['client']->name,
@@ -73,12 +68,5 @@ final readonly class OAuthDynamicRegistrar
 				? 'client_secret_basic'
 				: 'client_secret_post',
 		];
-	}
-
-	private function generateRegistrationAccessToken(): string
-	{
-		// RFC 7592 — issued for future client metadata update. v1 emits but
-		// the update endpoint isn't implemented; the token is opaque.
-		return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
 	}
 }

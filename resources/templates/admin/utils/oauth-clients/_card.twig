@@ -7,7 +7,7 @@
 		<div class="dash-card-actions">
 			{{ cms.admin.quickActionButton('', '/api/oauth-clients/' ~ client.key(), {
 				method: 'delete',
-				confirm: t(client.isMetadataDocument() ? 'oauth_clients.confirm_delete_document' : 'oauth_clients.confirm_delete'),
+				confirm: t(client.documentHost() ? 'oauth_clients.confirm_delete_document' : 'oauth_clients.confirm_delete'),
 				reload: true,
 				class: 'dash-card-action delete',
 			}) }}

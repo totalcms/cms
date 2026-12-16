@@ -71,7 +71,7 @@ describe('OAuthDynamicRegistration', function (): void {
 		expect($body)->toHaveKey('client_id');
 		expect($body)->toHaveKey('client_secret');
 		expect($body)->toHaveKey('client_secret_expires_at');
-		expect($body)->toHaveKey('registration_access_token');
+		expect($body)->not->toHaveKey('registration_access_token');
 		expect($body)->toHaveKey('client_id_issued_at');
 		expect($body)->toHaveKey('redirect_uris');
 		expect($body)->toHaveKey('client_name');

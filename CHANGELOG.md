@@ -30,12 +30,14 @@ All notable changes to Total CMS will be documented in this file.
 - **After a license check fails, Total CMS waits five minutes before it asks the license server again.** It used to ask on every request that needed the license, which slowed a site down while the server could not be reached. The last good result is used meanwhile, and opening the License Manager asks at once.
 - **The Extensions page is a list you can search.** Every extension is one row with its own icon, what it does, its links and its Enable or Disable button, so a site with many extensions fits on one screen. A search box finds an extension by its name or by what it does, and a filter shows only the enabled ones, the disabled ones, or those that need attention
 - **Error reports leave out more.** A report no longer includes request headers or the arguments of the functions in the stack trace, and values such as tokens are masked in the request URL. [Error Monitoring](docs/operations/security#error-monitoring) lists what a report contains. Error reporting now uses version 5 of the Sentry library.
+- **An app that registers itself gets a clean name.** Hidden characters are removed and a name is cut at 100 characters, as for an app that identifies itself with a document. The answer to a registration no longer includes a `registration_access_token`, which nothing accepted.
 - **A reused refresh token signs out the one connection it belonged to.** It used to sign out every connection the same user had made with that client.
 
 ### Fixed
 
 - **Security fixes for the OAuth screens and the admin utility pages.** Update as soon as you can.
 - **An image saved as `.jpeg` shows again.** Its ImageWorks URL (`…/photo.jpeg`) returned 404 "Invalid format provided: jpeg" whenever it needed a render, so the admin and the site showed no image even though the upload had saved. `fm=jpeg` in a URL or a preset was refused the same way
+- **An app on the same computer can register the address `http://[::1]`.** Only `localhost` and `127.0.0.1` were accepted.
 - **A form token sent as a list no longer writes a PHP warning to the error log.** It was refused before and still is.
 - **`tcms starter:export` no longer writes a PHP warning on a site without a cron token.**
 - **An offline license file that names no domain says so.** The dashboard read "license is for ''" and a PHP warning went to the error log. Such a file was refused before and still is.

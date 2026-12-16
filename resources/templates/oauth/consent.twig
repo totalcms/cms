@@ -9,9 +9,6 @@
 <main class="login-layout admin-layout oauth-consent">
 
 	<section class="oauth-consent__header">
-		{% if clientIcon %}
-			<img src="{{ clientIcon }}" alt="{{ clientName }}" class="oauth-consent__icon">
-		{% endif %}
 		<h1>{{ clientName }}</h1>
 		<p class="oauth-consent__subtitle">{{ t('oauth.consent.title') }}</p>
 		{% if documentHost %}
@@ -74,16 +71,6 @@
 .oauth-consent__header {
 	text-align: center;
 	margin-bottom: 1.5rem;
-}
-
-.oauth-consent__icon {
-	width: 64px;
-	height: 64px;
-	object-fit: contain;
-	border-radius: var(--totalform-radius);
-	margin-bottom: 0.75rem;
-	display: block;
-	margin-inline: auto;
 }
 
 .oauth-consent__header h1 {

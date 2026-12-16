@@ -77,16 +77,6 @@ final class OAuthGrantRepository extends JsonListRepository
 	{
 		$now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 
-		return $this->removeWhere(static function (array $entry) use ($now): bool {
-			$expiresAt = $entry['expires_at'] ?? null;
-			if (!is_string($expiresAt) || $expiresAt === '') {
-				return false;
-			}
-			try {
-				return new \DateTimeImmutable($expiresAt, new \DateTimeZone('UTC')) > $now;
-			} catch (\Exception) {
-				return false;
-			}
-		});
+		return $this->removeWhere(static fn (array $entry): bool => OAuthGrantData::fromArray($entry)->isActive($now));
 	}
 }

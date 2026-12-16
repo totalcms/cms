@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\OAuth\Service;
 
 use TotalCMS\Domain\OAuth\Data\OAuthClientData;
+use TotalCMS\Domain\OAuth\Data\OAuthClientKind;
+use TotalCMS\Domain\OAuth\Data\OAuthGrantData;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
 use TotalCMS\Domain\OAuth\Repository\OAuthGrantRepository;
 use TotalCMS\Domain\OAuth\Repository\OAuthStateStore;
@@ -88,7 +90,7 @@ final readonly class OAuthClientPruner
 
 		$removed = [];
 		foreach ($this->clients->all() as $client) {
-			if (!$client->isDynamic) {
+			if ($client->kind() === OAuthClientKind::Admin) {
 				continue;
 			}
 			// A metadata document client keeps its first created_at; reading the
@@ -96,7 +98,7 @@ final readonly class OAuthClientPruner
 			if (!$this->isBefore($client->refreshedAt !== '' ? $client->refreshedAt : $client->createdAt, $cutoff)) {
 				continue;
 			}
-			if ($this->hasActiveGrant($client->id, $now)) {
+			if (array_any($this->grants->findByClientId($client->id), static fn (OAuthGrantData $grant): bool => $grant->isActive($now))) {
 				continue;
 			}
 
@@ -107,18 +109,6 @@ final readonly class OAuthClientPruner
 		}
 
 		return $removed;
-	}
-
-	private function hasActiveGrant(string $clientId, \DateTimeImmutable $now): bool
-	{
-		foreach ($this->grants->findByClientId($clientId) as $grant) {
-			$expiry = $this->parse($grant->expiresAt);
-			if ($expiry instanceof \DateTimeImmutable && $expiry > $now) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	private function isBefore(string $timestamp, \DateTimeImmutable $cutoff): bool

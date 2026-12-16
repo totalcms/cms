@@ -154,6 +154,22 @@ it('connects claude.ai without a registration', function (): void {
 		->and(cimdRefresh($this->app, CLAUDE_WEB, $tokens['refresh_token'])->getStatusCode())->toBe(200);
 });
 
+it('sweeps dead registrations once an app with a document connects', function (): void {
+	$clients = $this->app->getContainer()->get(OAuthClientRepository::class);
+	$clients->save(new OAuthClientData(
+		id: 'dead-registration', name: 'Dead', secretHash: 'x', redirectUris: ['https://app.example/cb'], scopes: ['cms:read'],
+		isDynamic: true, isConfidential: true, createdAt: '2026-01-01T00:00:00+00:00', createdBy: 'rfc7591-self-registered',
+	));
+
+	// The sweep runs once a day; an earlier test may have had today's.
+	@unlink($this->app->getContainer()->get(Config::class)->datadir . '/.system/.oauth-gc');
+
+	cimdConnect($this->app, CLAUDE_WEB, 'https://claude.ai/api/mcp/auth_callback');
+
+	expect($clients->find('dead-registration'))->toBeNull()
+		->and($clients->find(CLAUDE_WEB))->not->toBeNull();
+});
+
 it('connects Claude Code on any localhost port', function (string $redirectUri): void {
 	expect(cimdConnect($this->app, CLAUDE_CODE, $redirectUri))->toHaveKey('access_token');
 })->with(['http://localhost:54321/callback', 'http://127.0.0.1:54321/callback']);

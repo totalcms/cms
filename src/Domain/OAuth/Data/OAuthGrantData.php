@@ -38,6 +38,27 @@ readonly class OAuthGrantData
 		return $this->connectionId !== '' ? $this->connectionId : $this->id;
 	}
 
+	/** When the refresh token lapses, or null when that is missing or unreadable. */
+	public function expiry(): ?\DateTimeImmutable
+	{
+		if ($this->expiresAt === '') {
+			return null;
+		}
+		try {
+			return new \DateTimeImmutable($this->expiresAt, new \DateTimeZone('UTC'));
+		} catch (\Exception) {
+			return null;
+		}
+	}
+
+	/** Whether the app can still use this grant. One with no readable expiry is dead. */
+	public function isActive(\DateTimeImmutable $now): bool
+	{
+		$expiry = $this->expiry();
+
+		return $expiry instanceof \DateTimeImmutable && $expiry > $now;
+	}
+
 	/**
 	 * @param array<string,mixed> $data
 	 */
@@ -50,7 +71,7 @@ readonly class OAuthGrantData
 			scopes: array_values(array_map(strval(...), (array)$data['scopes'])),
 			refreshTokenHash: (string)$data['refresh_token_hash'],
 			issuedAt: (string)$data['issued_at'],
-			expiresAt: (string)$data['expires_at'],
+			expiresAt: (string)($data['expires_at'] ?? ''),
 			connectionId: (string)($data['connection_id'] ?? ''),
 		);
 	}

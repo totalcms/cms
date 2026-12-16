@@ -14,6 +14,7 @@ use Slim\Routing\RouteContext;
 use TotalCMS\Domain\Auth\Service\UserValidationService;
 use TotalCMS\Domain\OAuth\Adapter\LeagueScopeRepository;
 use TotalCMS\Domain\OAuth\Data\OAuthClientData;
+use TotalCMS\Domain\OAuth\Data\OAuthClientKind;
 use TotalCMS\Domain\OAuth\Data\OAuthUserRef;
 use TotalCMS\Domain\OAuth\Exception\ClientMetadataException;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
@@ -50,7 +51,7 @@ readonly class OAuthAuthorizeAction
 	{
 		$requested = $request->getQueryParams()['client_id'] ?? '';
 		$requested = is_string($requested) ? $requested : '';
-		if (ClientMetadataDocuments::isDocumentUrl($requested)) {
+		if (OAuthClientData::isDocumentUrl($requested)) {
 			// Sign-in comes before the document is read, so a stranger can
 			// neither make this server fetch a URL nor store a client.
 			$user = $this->signedInUser($requested);
@@ -101,10 +102,9 @@ readonly class OAuthAuthorizeAction
 
 		return $this->twig->template($response, 'oauth/consent.twig', [
 			'clientName'     => $client instanceof OAuthClientData ? $client->name : $authRequest->getClient()->getIdentifier(),
-			'clientIcon'     => $client?->iconPath,
-			'selfRegistered' => $client instanceof OAuthClientData && $client->isDynamic,
+			'selfRegistered' => $client instanceof OAuthClientData && $client->kind() !== OAuthClientKind::Admin,
 			'documentHost'   => $client?->documentHost() ?? '',
-			'documentKind'   => $client instanceof OAuthClientData && $client->isMetadataDocument() ? $this->redirectClassifier->classify($client->id)['kind'] : '',
+			'documentKind'   => $client?->kind() === OAuthClientKind::Document ? $this->redirectClassifier->classify($client->id)['kind'] : '',
 			'redirectHost'   => $redirect['host'],
 			'redirectKind'   => $redirect['kind'],
 			'scopes'         => $scopeRows,

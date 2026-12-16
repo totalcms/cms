@@ -5,13 +5,11 @@ declare(strict_types=1);
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\OAuth\Data\OAuthClientData;
+use TotalCMS\Domain\OAuth\Data\OAuthClientKind;
 use TotalCMS\Domain\OAuth\Exception\ClientMetadataException;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
-use TotalCMS\Domain\OAuth\Repository\OAuthGrantRepository;
-use TotalCMS\Domain\OAuth\Repository\OAuthStateStore;
 use TotalCMS\Domain\OAuth\Service\ClientMetadataDocuments;
 use TotalCMS\Domain\OAuth\Service\OAuthActivityLogger;
-use TotalCMS\Domain\OAuth\Service\OAuthClientPruner;
 use TotalCMS\Domain\OAuth\Service\OAuthScopeRegistry;
 use TotalCMS\Domain\Security\RateLimit\RateLimiter;
 use TotalCMS\Support\Config;
@@ -70,12 +68,6 @@ beforeEach(function (): void {
 		),
 		new RateLimiter($cache),
 		new OAuthActivityLogger(new NullLogger()),
-		new OAuthClientPruner(
-			$this->clients,
-			new OAuthGrantRepository(...jsonStoreArgs($this->dir . '/grants.json')),
-			new OAuthStateStore($this->dir . '/state'),
-			$this->dir . '/.oauth-gc',
-		),
 		$config,
 	);
 });
@@ -86,7 +78,7 @@ afterEach(function (): void {
 
 describe('which client ids are documents', function (): void {
 	it('takes an https URL with a path', function (string $id): void {
-		expect(ClientMetadataDocuments::isDocumentUrl($id))->toBeTrue();
+		expect(OAuthClientData::isDocumentUrl($id))->toBeTrue();
 	})->with([
 		CLAUDE_DOCUMENT,
 		'https://vscode.dev/oauth/client-metadata.json',
@@ -94,7 +86,7 @@ describe('which client ids are documents', function (): void {
 	]);
 
 	it('takes nothing else', function (string $id): void {
-		expect(ClientMetadataDocuments::isDocumentUrl($id))->toBeFalse();
+		expect(OAuthClientData::isDocumentUrl($id))->toBeFalse();
 	})->with([
 		'a registered id' => 'f9920001-aaaa-4bbb-8ccc-000000000000',
 		'empty'           => '',
@@ -118,7 +110,7 @@ it('stores the client a document describes', function (): void {
 		->and($client->redirectUris)->toBe(['https://claude.ai/api/mcp/auth_callback'])
 		->and($client->isConfidential)->toBeFalse()
 		->and($client->isDynamic)->toBeTrue()
-		->and($client->isMetadataDocument())->toBeTrue()
+		->and($client->kind())->toBe(OAuthClientKind::Document)
 		->and($client->scopes)->toContain('cms:read', 'mcp:tools')
 		->and($this->clients->find(CLAUDE_DOCUMENT)?->name)->toBe('Claude')
 		->and($this->requests)->toBe([CLAUDE_DOCUMENT]);
@@ -145,17 +137,6 @@ it('accepts the documents ChatGPT and VS Code publish', function (array $documen
 		'token_endpoint_auth_method' => 'none',
 	]],
 ]);
-
-it('sweeps dead clients when it stores a new one', function (): void {
-	$this->clients->save(new OAuthClientData(
-		id: 'dead-registration', name: 'Dead', secretHash: 'x', redirectUris: ['https://app.example/cb'], scopes: ['cms:read'],
-		isDynamic: true, isConfidential: true, createdAt: '2026-01-01T00:00:00+00:00', createdBy: 'rfc7591-self-registered',
-	));
-
-	$this->documents->resolve(CLAUDE_DOCUMENT, 'auth:joe');
-
-	expect(array_map(static fn (OAuthClientData $client): string => $client->id, $this->clients->all()))->toBe([CLAUDE_DOCUMENT]);
-});
 
 it('reads a fresh document once, and a stale one again', function (): void {
 	$first = $this->documents->resolve(CLAUDE_DOCUMENT, 'auth:joe');

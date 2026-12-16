@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\OAuth\Data;
 
-use TotalCMS\Domain\OAuth\Service\ClientMetadataDocuments;
-
 /**
  * Value object describing an OAuth client (a third-party app that may
  * request tokens). Created either by an admin via the OAuth admin UI
@@ -19,6 +17,8 @@ use TotalCMS\Domain\OAuth\Service\ClientMetadataDocuments;
  */
 readonly class OAuthClientData
 {
+	private const int MAX_URL_LENGTH = 1024;
+
 	/**
 	 * @param list<string> $redirectUris
 	 * @param list<string> $scopes
@@ -36,26 +36,55 @@ readonly class OAuthClientData
 		public bool $isConfidential,
 		public string $createdAt,
 		public string $createdBy,
-		public ?string $iconPath = null,
 		public string $refreshedAt = '',
 	) {
 	}
 
-	public function isMetadataDocument(): bool
+	/**
+	 * Whether a client id is the URL of a document: https, with a path, and
+	 * without a fragment, credentials or dot segments.
+	 */
+	public static function isDocumentUrl(string $clientId): bool
 	{
-		return ClientMetadataDocuments::isDocumentUrl($this->id);
+		if (!str_starts_with($clientId, 'https://') || strlen($clientId) > self::MAX_URL_LENGTH || preg_match('/[\x00-\x20\x7f"<>\\\\]/', $clientId) === 1) {
+			return false;
+		}
+
+		$parts = parse_url($clientId);
+		if (!is_array($parts) || ($parts['host'] ?? '') === '' || isset($parts['user']) || isset($parts['pass']) || str_contains($clientId, '#')) {
+			return false;
+		}
+
+		$path = $parts['path'] ?? '';
+
+		return $path !== '' && $path !== '/' && array_intersect(explode('/', rawurldecode($path)), ['.', '..']) === [];
+	}
+
+	public function kind(): OAuthClientKind
+	{
+		return match (true) {
+			self::isDocumentUrl($this->id) => OAuthClientKind::Document,
+			$this->isDynamic               => OAuthClientKind::Registered,
+			default                        => OAuthClientKind::Admin,
+		};
+	}
+
+	/** Whether this secret authenticates the client. One that has none is not asked for it. */
+	public function acceptsSecret(?string $secret): bool
+	{
+		return !$this->isConfidential || password_verify((string)$secret, $this->secretHash);
 	}
 
 	/** The site whose document names this client, or '' for a registered one. */
 	public function documentHost(): string
 	{
-		return $this->isMetadataDocument() ? (string)parse_url($this->id, PHP_URL_HOST) : '';
+		return $this->kind() === OAuthClientKind::Document ? (string)parse_url($this->id, PHP_URL_HOST) : '';
 	}
 
 	/** The id as one URL path segment, for the admin's delete route. */
 	public function key(): string
 	{
-		return $this->isMetadataDocument() ? hash('sha256', $this->id) : $this->id;
+		return $this->kind() === OAuthClientKind::Document ? hash('sha256', $this->id) : $this->id;
 	}
 
 	/**
@@ -73,7 +102,6 @@ readonly class OAuthClientData
 			isConfidential: (bool)$data['is_confidential'],
 			createdAt: (string)$data['created_at'],
 			createdBy: (string)$data['created_by'],
-			iconPath: isset($data['icon_path']) ? (string)$data['icon_path'] : null,
 			refreshedAt: (string)($data['refreshed_at'] ?? ''),
 		);
 	}
@@ -93,7 +121,6 @@ readonly class OAuthClientData
 			'is_confidential' => $this->isConfidential,
 			'created_at'      => $this->createdAt,
 			'created_by'      => $this->createdBy,
-			'icon_path'       => $this->iconPath,
 		] + ($this->refreshedAt === '' ? [] : ['refreshed_at' => $this->refreshedAt]);
 	}
 }

@@ -42,7 +42,6 @@ final class OAuthClientDataTest extends TestCase
 			'is_confidential' => false,
 			'created_at'      => '2026-05-24T10:00:00Z',
 			'created_by'      => 'admin',
-			'icon_path'       => null,
 		];
 
 		$client = OAuthClientData::fromArray($payload);
