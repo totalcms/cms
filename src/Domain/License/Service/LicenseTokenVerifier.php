@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\License\Service;
 
-use Closure;
 use Firebase\JWT\BeforeValidException;
 use Firebase\JWT\ExpiredException;
 use Firebase\JWT\JWT;
@@ -29,10 +28,10 @@ final readonly class LicenseTokenVerifier
 	/** How far this server's clock and the license manager's may differ, in seconds. */
 	private const int CLOCK_SKEW = 300;
 
-	/** @param (Closure(): int)|null $now the current Unix time; tests pass one, a site uses time() */
+	/** @param (\Closure(): int)|null $now the current Unix time; tests pass one, a site uses time() */
 	public function __construct(
 		private LicenseKeyring $keys,
-		private ?Closure $now = null,
+		private ?\Closure $now = null,
 	) {
 	}
 
@@ -44,7 +43,7 @@ final readonly class LicenseTokenVerifier
 	 */
 	public function verify(string $jwt, string $expectedDomain, array $kinds = ['license', 'trial']): LicenseTokenClaims
 	{
-		$now    = $this->now instanceof Closure ? ($this->now)() : time();
+		$now    = $this->now instanceof \Closure ? ($this->now)() : time();
 		$claims = $this->decode($jwt, $this->publicKeyFor($jwt), $now);
 
 		if (($claims['iss'] ?? null) !== self::ISSUER) {

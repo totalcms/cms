@@ -228,7 +228,6 @@ describe('OfflineLicenseValidator::getValidationError', function (): void {
 	});
 });
 
-
 // ─── Past the signature ──────────────────────────────────────────────────────
 // The validator takes the key to verify with as its last constructor argument
 // (the site never passes one, and so uses its own). With a key pair made here,
@@ -445,7 +444,7 @@ describe('OfflineLicenseValidator::getDetails on a license it can verify', funct
 
 	it('fills in what a sparse license leaves out', function (): void {
 		$details = trustingOfflineValidator(offlineSignedToken([
-			'domain' => null, 'edition' => null, 'licenseKey' => null, 'type' => null,
+			'domain'            => null, 'edition' => null, 'licenseKey' => null, 'type' => null,
 			'updatesValidUntil' => null, 'issuedAt' => null,
 		]))->getDetails();
 

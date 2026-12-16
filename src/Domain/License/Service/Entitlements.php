@@ -47,7 +47,8 @@ final readonly class Entitlements
 		if (str_starts_with($productId, self::OWN_VENDOR) && $this->status->isRunningTrial()) {
 			return true;
 		}
-		return array_any($this->sources, fn (\TotalCMS\Domain\License\Service\EntitlementSource $source): bool => $source->has($productId));
+
+		return array_any($this->sources, fn (EntitlementSource $source): bool => $source->has($productId));
 	}
 
 	/** The last day updates to the product are included, when the license says. */

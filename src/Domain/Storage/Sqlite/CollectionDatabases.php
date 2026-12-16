@@ -245,7 +245,7 @@ final class CollectionDatabases
 			}
 			$registry->open   = [];
 			$registry->marked = [];
-			$live[]         = $reference;
+			$live[]           = $reference;
 		}
 
 		self::$registries = $live;

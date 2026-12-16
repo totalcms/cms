@@ -3,11 +3,15 @@
 declare(strict_types=1);
 
 use DI\Definition\Source\ReflectionBasedAutowiring;
+use Psr\Log\AbstractLogger;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Exception\LicenseException;
+use TotalCMS\Domain\License\Service\LicenseTokenVerifier;
 use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Domain\License\Service\OfflineLicenseValidator;
+use TotalCMS\Domain\Storage\StorageAdapterInterface;
+use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
@@ -181,7 +185,7 @@ describe('LicenseValidator with an answer signed by the license manager', functi
 	});
 
 	it('says in the license log that an answer was refused, when a stored one covers for it', function (): void {
-		$logger = new class () extends Psr\Log\AbstractLogger {
+		$logger = new class extends AbstractLogger {
 			/** @var list<string> */
 			public array $lines = [];
 
@@ -190,7 +194,7 @@ describe('LicenseValidator with an answer signed by the license manager', functi
 				$this->lines[] = $level . ': ' . $message . ' ' . json_encode($context);
 			}
 		};
-		$loggerFactory = test()->createStub(TotalCMS\Factory\LoggerFactory::class);
+		$loggerFactory = test()->createStub(LoggerFactory::class);
 		$loggerFactory->method('channelLogger')->willReturn($logger);
 		$offline = test()->createStub(OfflineLicenseValidator::class);
 		$offline->method('validate')->willReturn(null);
@@ -201,7 +205,7 @@ describe('LicenseValidator with an answer signed by the license manager', functi
 			signedTestServer(signedTestApiAnswer(signedLicenseToken(signWith: 'forger'))),
 			$offline,
 			$loggerFactory,
-			new TotalCMS\Domain\License\Service\LicenseTokenVerifier(licenseTestKeyring()),
+			new LicenseTokenVerifier(licenseTestKeyring()),
 		);
 
 		expect($validator->validateLicense()->message)->toBe('from the cache');
@@ -392,7 +396,7 @@ describe('LicenseValidator in the container', function (): void {
 	// and refused, which is all this needs: before the fix it was not found.
 	it('finds an offline license file through the validator the container builds', function (): void {
 		$container = bootstrap()->getContainer();
-		$storage   = $container->get(TotalCMS\Domain\Storage\StorageAdapterInterface::class);
+		$storage   = $container->get(StorageAdapterInterface::class);
 		$path      = '.system/' . $container->get(Config::class)->domain . '-offline-license.key';
 		$storage->write($path, 'not-a-license');
 

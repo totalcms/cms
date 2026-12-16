@@ -16,7 +16,7 @@ use TotalCMS\Support\Config;
  */
 class TranslationService
 {
-	private const int MAX_LOCALE_LENGTH = 35;
+	private const int MAX_LOCALE_LENGTH    = 35;
 	private const string LOCALE_PATTERN    = '/^[A-Za-z]{2,3}([_-][A-Za-z0-9]{2,8})*$/';
 
 	private readonly Translator $translator;

@@ -134,9 +134,9 @@ final readonly class RowQuery
 	 * The WHERE clause (without the keyword, empty when there is no
 	 * condition) and the values it binds.
 	 *
-	 * @return array{0:string,1:list<string|int|float|null>}
-	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold or may not filter on, or an unknown operator
+	 *
+	 * @return array{0:string,1:list<string|int|float|null>}
 	 */
 	public function whereSql(TableLayout $layout, bool $indexBooleans = true): array
 	{

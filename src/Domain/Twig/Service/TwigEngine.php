@@ -22,6 +22,7 @@ use TotalCMS\Domain\Twig\Markdown\ParsedownMarkdown;
 use TotalCMS\Support\Config;
 use Twig\Cache\FilesystemCache;
 use Twig\Environment as TwigEnvironment;
+use Twig\Error\Error;
 use Twig\Extension\CoreExtension;
 use Twig\Extension\DebugExtension;
 use Twig\Extension\StringLoaderExtension;
@@ -251,7 +252,7 @@ readonly class TwigEngine
 	 * any syntax error. With $content, that is compiled under $name in place
 	 * of what the loader has, as renderWithOverride() does.
 	 *
-	 * @throws \Twig\Error\Error
+	 * @throws Error
 	 */
 	public function compileTemplate(string $name, ?string $content = null): void
 	{

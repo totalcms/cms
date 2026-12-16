@@ -17,7 +17,7 @@ final readonly class SigV4Signer
 	public const string UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD';
 
 	private const string ALGORITHM   = 'AWS4-HMAC-SHA256';
-	private const int MAX_EXPIRES = 604800;
+	private const int MAX_EXPIRES    = 604800;
 
 	public function __construct(
 		private string $accessKey,

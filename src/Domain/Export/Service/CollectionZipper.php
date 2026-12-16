@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Export\Service;
 
-use TotalCMS\Infrastructure\Filesystem\PathUtils;
-use TotalCMS\Support\Config;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
+use TotalCMS\Infrastructure\Filesystem\PathUtils;
+use TotalCMS\Support\Config;
 
 /**
  * Service for creating zip files of collection data including all files and folders.

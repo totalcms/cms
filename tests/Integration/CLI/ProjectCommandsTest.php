@@ -75,9 +75,9 @@ describe('skill:install', function (): void {
 	it('--check names the files a newer release changed', function (): void {
 		// An install made from an older release: its stamp records other hashes.
 		$this->tester->execute([]);
-		$stamp                      = $this->target . '/' . SkillInstaller::MANIFEST;
-		$manifest                   = json_decode((string)file_get_contents($stamp), true);
-		$manifest['hash']           = 'older';
+		$stamp                         = $this->target . '/' . SkillInstaller::MANIFEST;
+		$manifest                      = json_decode((string)file_get_contents($stamp), true);
+		$manifest['hash']              = 'older';
 		$manifest['files']['SKILL.md'] = 'older';
 		file_put_contents($stamp, json_encode($manifest));
 
@@ -200,12 +200,12 @@ describe('starter:export', function (): void {
 	beforeEach(function (): void {
 		$this->key = str_repeat('k', 64);
 		$files     = [
-			'builder/pages/index.twig'       => '<h1>Home</h1>',
-			'tcms-data/.system/site.key'     => $this->key,
+			'builder/pages/index.twig'        => '<h1>Home</h1>',
+			'tcms-data/.system/site.key'      => $this->key,
 			'tcms-data/.system/settings.json' => json_encode(['siteName' => 'Juniper', 'smtp' => ['host' => 'smtp.example.com', 'password' => 'smtp-password-123456']]),
-			'tcms-data/blog/.meta.json'      => json_encode(['id' => 'blog', 'schema' => 'blog', 'count' => 1, 'totalObjects' => 1]),
-			'tcms-data/blog/.index.json'     => json_encode(['objects' => [['id' => 'hello']]]),
-			'tcms-data/blog/hello.json'      => json_encode(['id' => 'hello', 'title' => 'Hello']),
+			'tcms-data/blog/.meta.json'       => json_encode(['id' => 'blog', 'schema' => 'blog', 'count' => 1, 'totalObjects' => 1]),
+			'tcms-data/blog/.index.json'      => json_encode(['objects' => [['id' => 'hello']]]),
+			'tcms-data/blog/hello.json'       => json_encode(['id' => 'hello', 'title' => 'Hello']),
 		];
 		foreach ($files as $path => $content) {
 			if (!is_dir(dirname($this->project . '/' . $path))) {

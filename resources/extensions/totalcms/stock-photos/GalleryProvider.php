@@ -19,7 +19,7 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
  */
 final readonly class GalleryProvider implements PhotoProvider
 {
-	public const int PER_PAGE   = 30;
+	public const int PER_PAGE      = 30;
 	public const string COLLECTION = 'gallery';
 	public const string PROPERTY   = 'gallery';
 

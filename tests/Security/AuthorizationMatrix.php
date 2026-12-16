@@ -12,8 +12,8 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Security\Encryption\SiteKey;
 use TotalCMS\Domain\Session\SessionKeys;
-use TotalCMS\Support\Config;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
+use TotalCMS\Support\Config;
 
 /**
  * Shared harness for the AuthorizationMatrix*Test files: every route against

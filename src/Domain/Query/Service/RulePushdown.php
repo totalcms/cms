@@ -201,11 +201,11 @@ final readonly class RulePushdown
 		return match ($operator) {
 			'past'        => Condition::time($property, '<', time()),
 			'future'      => Condition::time($property, '>', time()),
-			'pastToday'   => Condition::time($property, '<', (int)strtotime('tomorrow')),
-			'futureToday' => Condition::time($property, '>=', (int)strtotime('today')),
+			'pastToday'   => Condition::time($property, '<', strtotime('tomorrow')),
+			'futureToday' => Condition::time($property, '>=', strtotime('today')),
 			'today'       => Condition::all(
-				Condition::time($property, '>=', (int)strtotime('today')),
-				Condition::time($property, '<', (int)strtotime('tomorrow')),
+				Condition::time($property, '>=', strtotime('today')),
+				Condition::time($property, '<', strtotime('tomorrow')),
 			),
 			'after'  => self::boundary($property, '>', $value),
 			'before' => self::boundary($property, '<', $value),

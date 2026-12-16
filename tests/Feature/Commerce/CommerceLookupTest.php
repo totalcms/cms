@@ -14,6 +14,7 @@ use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Exception\UniqueValueException;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 
@@ -126,6 +127,6 @@ it('rejects a duplicate of a unique value that is only in an object file, with n
 
 	// The same object saving its own value again is not a duplicate.
 	$saver->saveObject('uniquelookups', ['id' => 'other', 'sku' => 'B-2']);
-	$this->c->get(TotalCMS\Domain\Object\Service\ObjectUpdater::class)->updateObject('uniquelookups', 'other', ['id' => 'other', 'sku' => 'B-2']);
+	$this->c->get(ObjectUpdater::class)->updateObject('uniquelookups', 'other', ['id' => 'other', 'sku' => 'B-2']);
 	expect($this->c->get(IndexRepository::class)->database('uniquelookups')->ids())->toBe(['old', 'other']);
 });

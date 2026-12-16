@@ -250,6 +250,7 @@ class HTMLSanitizer
 		}
 
 		$normalized = strtolower(self::stripControls($decoded));
+
 		return array_all(self::DANGEROUS_VALUES, fn (string $needle): bool => !str_contains($normalized, $needle));
 	}
 

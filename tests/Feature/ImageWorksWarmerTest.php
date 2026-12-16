@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\ImageWorks\Data\WarmVariants;
 use TotalCMS\Domain\ImageWorks\Service\ImageWorksWarmer;
+use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;

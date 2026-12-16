@@ -30,8 +30,8 @@ final readonly class BotProtection
 	// browser or password manager never fills it for a person.
 	public const string HONEYPOT_FIELD  = 'extra_reference_code';
 	public const string TIMESTAMP_FIELD = 'form_ts';
-	public const int MIN_SECONDS     = 3;
-	public const int MAX_AGE_SECONDS = 86400;
+	public const int MIN_SECONDS        = 3;
+	public const int MAX_AGE_SECONDS    = 86400;
 
 	public const string REASON_HONEYPOT      = 'honeypot';
 	public const string REASON_MISSING       = 'missing';

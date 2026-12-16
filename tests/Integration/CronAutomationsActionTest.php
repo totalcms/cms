@@ -9,7 +9,6 @@ use TotalCMS\Domain\Automation\Service\AutomationQueue;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Storage\FileLock;
-use TotalCMS\Support\Config;
 use TotalCMS\Support\ProcessLock;
 
 // The cron URL runs the same AutomationTicker as `tcms automations:process`,

@@ -133,7 +133,7 @@ readonly class LicenseData
 			&& ($allowedVersion === null || version_compare($runningVersion, $allowedVersion, '<='));
 
 		$trial      = ($data['trial'] ?? false) === true;
-		$trialEnds  = $trial && $text('trialExpiresAt') !== null ? strtotime((string)$text('trialExpiresAt')) : false;
+		$trialEnds  = $trial && $text('trialExpiresAt') !== null ? strtotime($text('trialExpiresAt')) : false;
 		$trialEnded = $trialEnds !== false && $trialEnds <= $now;
 
 		return new self(

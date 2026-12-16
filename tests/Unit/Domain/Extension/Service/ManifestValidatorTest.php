@@ -252,14 +252,14 @@ describe('ManifestValidator', function (): void {
 
 		expect($reasons)->toBe($compatible ? [] : ["Requires Total CMS {$requirement} (current: {$current})"]);
 	})->with([
-		'the last release is too old'            => ['3.6.12', '>=3.7.0-beta.1', false],
-		'the named beta'                         => ['3.7.0-beta.1', '>=3.7.0-beta.1', true],
-		'a later beta'                           => ['3.7.0-beta.2', '>=3.7.0-beta.1', true],
-		'a release candidate after the beta'     => ['3.7.0-rc.1', '>=3.7.0-beta.1', true],
-		'the release'                            => ['3.7.0', '>=3.7.0-beta.1', true],
+		'the last release is too old'              => ['3.6.12', '>=3.7.0-beta.1', false],
+		'the named beta'                           => ['3.7.0-beta.1', '>=3.7.0-beta.1', true],
+		'a later beta'                             => ['3.7.0-beta.2', '>=3.7.0-beta.1', true],
+		'a release candidate after the beta'       => ['3.7.0-rc.1', '>=3.7.0-beta.1', true],
+		'the release'                              => ['3.7.0', '>=3.7.0-beta.1', true],
 		'a beta is older than a release candidate' => ['3.7.0-beta.1', '>=3.7.0-rc.1', false],
-		'a prerelease is older than its release' => ['3.7.0-rc.1', '>=3.7.0', false],
-		'below a prerelease'                     => ['3.7.0-beta.1', '<3.7.0-rc.1', true],
+		'a prerelease is older than its release'   => ['3.7.0-rc.1', '>=3.7.0', false],
+		'below a prerelease'                       => ['3.7.0-beta.1', '<3.7.0-rc.1', true],
 	]);
 
 	test('a requirement it cannot read is no requirement, and never an error', function (string $requirement): void {

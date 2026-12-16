@@ -18,7 +18,7 @@ use TotalCMS\Support\Config;
  */
 class PersistentLoginService
 {
-	public const PERSISTENT_COOKIE_NAME = 'tcms_persistent_token';
+	public const PERSISTENT_COOKIE_NAME     = 'tcms_persistent_token';
 	private const int GRACE_PERIOD_SECONDS  = 60;
 
 	private readonly string $tokenDir;
@@ -411,6 +411,7 @@ class PersistentLoginService
 	private function isValidTokenData(array $tokenData): bool
 	{
 		$requiredKeys = ['user_id', 'collection', 'token_hash', 'created_at', 'expires_at'];
+
 		return array_all($requiredKeys, fn (string $key): bool => isset($tokenData[$key]));
 	}
 

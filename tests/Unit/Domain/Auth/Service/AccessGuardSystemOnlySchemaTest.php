@@ -67,8 +67,8 @@ function systemOnlyTestApiKey(): Actor
 }
 
 dataset('everyone but the system', [
-	'an admin'                                => [static fn (): Actor => new Actor(ActorKind::Admin, 'ann', 'auth')],
-	'a member'                                => [static fn (): Actor => new Actor(ActorKind::Member, 'sam', 'auth')],
+	'an admin'                                 => [static fn (): Actor => new Actor(ActorKind::Admin, 'ann', 'auth')],
+	'a member'                                 => [static fn (): Actor => new Actor(ActorKind::Member, 'sam', 'auth')],
 	'an API key that may write the collection' => [static fn (): Actor => systemOnlyTestApiKey()],
 ]);
 

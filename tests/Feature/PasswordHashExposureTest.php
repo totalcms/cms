@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Slim\App;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexReader;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\getJson;

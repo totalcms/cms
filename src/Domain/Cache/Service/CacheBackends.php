@@ -100,7 +100,7 @@ final readonly class CacheBackends
 	 */
 	public function storeFirst(array $backends, string $key, mixed $value, int $ttl): bool
 	{
-		return array_any($backends, fn (\TotalCMS\Domain\Cache\Service\CacheInterface $backend): bool => $backend->set($key, $value, $ttl));
+		return array_any($backends, fn (CacheInterface $backend): bool => $backend->set($key, $value, $ttl));
 	}
 
 	/**

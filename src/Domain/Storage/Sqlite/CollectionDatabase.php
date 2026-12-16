@@ -358,9 +358,9 @@ final class CollectionDatabase
 	 * When this throws, nothing was swapped and the rows already added are
 	 * kept: calling it again finishes the same rebuild.
 	 *
-	 * @return int the number of rows in the table
-	 *
 	 * @throws \RuntimeException when another rebuild has taken over
+	 *
+	 * @return int the number of rows in the table
 	 */
 	public function finishRebuild(): int
 	{

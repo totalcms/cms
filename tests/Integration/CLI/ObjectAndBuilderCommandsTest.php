@@ -11,6 +11,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Template\Repository\TemplateSnapshotRepository;
 use TotalCMS\Domain\Template\Service\TemplateSaver;
+use TotalCMS\Domain\Template\Service\TemplateSnapshotService;
 
 // object:patch, builder:routes and builder:history against a real site: what
 // each command writes to disk, and what it tells the person who ran it.
@@ -186,7 +187,7 @@ describe('builder:history', function (): void {
 
 		$exit = $this->tester->execute(['path' => 'pages/home', '--restore' => '1700000000']);
 
-		$snapshots = $this->c->get(TotalCMS\Domain\Template\Service\TemplateSnapshotService::class);
+		$snapshots = $this->c->get(TemplateSnapshotService::class);
 		$versions  = $snapshots->listVersions('home', 'pages');
 		expect($exit)->toBe(0)
 			->and($this->tester->getDisplay())->toContain('Restored to version')

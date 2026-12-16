@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Action\Admin\OAuth;
 
 use Odan\Session\PhpSession;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;

@@ -57,7 +57,8 @@ final class UserAuthority
 			if ($this->isAdmin) {
 				return true;
 			}
-			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsCollection($op, $collection));
+
+			return array_any($this->groups, fn (AccessGroupData $group): bool => $group->allowsCollection($op, $collection));
 		});
 	}
 
@@ -67,7 +68,8 @@ final class UserAuthority
 			if ($this->isAdmin) {
 				return true;
 			}
-			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsCollectionMeta($op, $collection));
+
+			return array_any($this->groups, fn (AccessGroupData $group): bool => $group->allowsCollectionMeta($op, $collection));
 		});
 	}
 
@@ -77,7 +79,8 @@ final class UserAuthority
 			if ($this->isAdmin) {
 				return true;
 			}
-			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsSchema($op, $schema));
+
+			return array_any($this->groups, fn (AccessGroupData $group): bool => $group->allowsSchema($op, $schema));
 		});
 	}
 
@@ -91,7 +94,8 @@ final class UserAuthority
 			if (in_array($util, self::SUPER_ADMIN_ONLY_UTILS, true)) {
 				return false;
 			}
-			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsUtil($util));
+
+			return array_any($this->groups, fn (AccessGroupData $group): bool => $group->allowsUtil($util));
 		});
 	}
 
@@ -166,7 +170,8 @@ final class UserAuthority
 			if ($this->isAdmin) {
 				return true;
 			}
-			return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => ($group->permissions['builder'] ?? ($group->permissions['templates'] ?? false)) === true);
+
+			return array_any($this->groups, fn (AccessGroupData $group): bool => ($group->permissions['builder'] ?? ($group->permissions['templates'] ?? false)) === true);
 		});
 	}
 
@@ -243,7 +248,7 @@ final class UserAuthority
 			}
 
 			if (!$this->isAdmin) {
-				$granted = array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => $group->allowsInlineEdit());
+				$granted = array_any($this->groups, fn (AccessGroupData $group): bool => $group->allowsInlineEdit());
 				if (!$granted) {
 					return false;
 				}
@@ -292,7 +297,8 @@ final class UserAuthority
 		if ($this->isAdmin) {
 			return true;
 		}
-		return array_any($this->groups, fn (\TotalCMS\Domain\AccessGroup\Data\AccessGroupData $group): bool => ($group->permissions[$permissionKey] ?? false) === true);
+
+		return array_any($this->groups, fn (AccessGroupData $group): bool => ($group->permissions[$permissionKey] ?? false) === true);
 	}
 
 	/**

@@ -16,9 +16,9 @@ class ApiKeysBroadCheck implements SecurityCheck
 {
 	private const string ID            = 'api-keys-broad';
 	private const string DOCS          = 'operations/security#api-keys-broad';
-	private const array WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
-	private const int STALE_DAYS    = 180;
-	private const int UNUSED_DAYS   = 30;
+	private const array WRITE_METHODS  = ['POST', 'PUT', 'PATCH', 'DELETE'];
+	private const int STALE_DAYS       = 180;
+	private const int UNUSED_DAYS      = 30;
 
 	public function __construct(private readonly ApiKeyFetcher $keys)
 	{

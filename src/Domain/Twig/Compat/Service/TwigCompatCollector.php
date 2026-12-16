@@ -35,7 +35,7 @@ final class TwigCompatCollector
 	private array $levels = [];
 
 	/** @var callable|null the handler that was in place when the outermost capture began */
-	private $previous = null;
+	private $previous;
 
 	private bool $recordOutermost = true;
 

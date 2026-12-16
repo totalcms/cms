@@ -3,7 +3,6 @@
 namespace Tests\Unit\Domain\Index\Service;
 
 use Illuminate\Support\Collection;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Index\Data\IndexData;

@@ -64,7 +64,7 @@ final class IcoEncoder
 			$size = unpack('Nw/Nh', substr($png, 16, 8));
 
 			$entries .= pack('CCCCvvVV', $dimension($size['w']), $dimension($size['h']), 0, 0, 1, 32, strlen($png), $offset);
-			$offset  += strlen($png);
+			$offset += strlen($png);
 		}
 
 		return pack('vvv', 0, 1, count($pngs)) . $entries . implode('', $pngs);

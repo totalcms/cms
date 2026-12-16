@@ -6,7 +6,6 @@ use TotalCMS\Domain\Collection\Utilities\CollectionSorter;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
 use TotalCMS\Domain\Storage\Sqlite\Condition;
-use TotalCMS\Domain\Storage\Sqlite\Connection;
 use TotalCMS\Domain\Storage\Sqlite\InconsistentOrderException;
 use TotalCMS\Domain\Storage\Sqlite\OrderProbe;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
@@ -68,7 +67,7 @@ describe('a PHP row test on a page', function (): void {
 	it('runs once for each row, not once for the page and again for the count', function (): void {
 		$calls  = 0;
 		$result = $this->db->find(RowQuery::all()->matching(['note'], function (array $record) use (&$calls): bool {
-			++$calls;
+			$calls++;
 
 			return str_starts_with((string)$record['note'], 'a');
 		})->limit(2, 1));
@@ -119,7 +118,7 @@ describe('a total that is already known', function (): void {
 		$calls = 0;
 
 		$result = $db->find(RowQuery::all()->matching(['note'], function () use (&$calls): bool {
-			++$calls;
+			$calls++;
 
 			return true;
 		})->limit(5, total: 200));
@@ -149,13 +148,13 @@ describe('the first sort', function (): void {
 		// And a page of it, which is where the index is walked.
 		expect(($this->ids)($db, RowQuery::all()->orderBy($column, $desc, emptyLast: true)->limit(3, 2)))->toBe(array_slice($php, 2, 3));
 	})->with([
-		'dates, none empty'      => ['date', ['2026-01-02T00:00:00+00:00', '2025-01-02T00:00:00+00:00', '2027-01-02T00:00:00+00:00', '2026-01-02T00:00:00+00:00', '2024-06-01T00:00:00+00:00', '2026-03-01T00:00:00+00:00']],
-		'dates, some blank'      => ['date', ['2026-01-02T00:00:00+00:00', '', '2027-01-02T00:00:00+00:00', '', '2024-06-01T00:00:00+00:00', '2026-03-01T00:00:00+00:00']],
-		'dates, some missing'    => ['date', ['2026-01-02T00:00:00+00:00', null, '2027-01-02T00:00:00+00:00', null, '2024-06-01T00:00:00+00:00', '2026-03-01T00:00:00+00:00']],
+		'dates, none empty'        => ['date', ['2026-01-02T00:00:00+00:00', '2025-01-02T00:00:00+00:00', '2027-01-02T00:00:00+00:00', '2026-01-02T00:00:00+00:00', '2024-06-01T00:00:00+00:00', '2026-03-01T00:00:00+00:00']],
+		'dates, some blank'        => ['date', ['2026-01-02T00:00:00+00:00', '', '2027-01-02T00:00:00+00:00', '', '2024-06-01T00:00:00+00:00', '2026-03-01T00:00:00+00:00']],
+		'dates, some missing'      => ['date', ['2026-01-02T00:00:00+00:00', null, '2027-01-02T00:00:00+00:00', null, '2024-06-01T00:00:00+00:00', '2026-03-01T00:00:00+00:00']],
 		'dates, blank and missing' => ['date', [null, '2026-01-02T00:00:00+00:00', '', '2027-01-02T00:00:00+00:00', null, '', '2024-06-01T00:00:00+00:00']],
-		'prices, none empty'     => ['price', [5.0, 1.5, 99.0, 5.0, 0.0, 12.0]],
-		'prices, some missing'   => ['price', [5.0, null, 99.0, 5.0, null, 0.0]],
-		'booleans, some missing' => ['draft', [true, null, false, true, null, false]],
+		'prices, none empty'       => ['price', [5.0, 1.5, 99.0, 5.0, 0.0, 12.0]],
+		'prices, some missing'     => ['price', [5.0, null, 99.0, 5.0, null, 0.0]],
+		'booleans, some missing'   => ['draft', [true, null, false, true, null, false]],
 	])->with(['ascending' => false, 'descending' => true]);
 
 	it('gives the order PHP gives for text, with and without numbers in it', function (array $titles, bool $desc): void {
@@ -271,7 +270,7 @@ it('reads the page by walking the index of the first sort', function (): void {
 	$query = RowQuery::all()
 		->where('draft', false)
 		->matching(['title'], function () use (&$calls): bool {
-			++$calls;
+			$calls++;
 
 			return true;
 		})

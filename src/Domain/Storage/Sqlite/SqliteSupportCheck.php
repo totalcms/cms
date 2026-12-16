@@ -65,7 +65,6 @@ final readonly class SqliteSupportCheck
 		$pdo = $this->open($path);
 		$pdo->exec('CREATE TABLE probe ("id" TEXT PRIMARY KEY NOT NULL, "value" TEXT)');
 		$pdo->prepare('INSERT INTO probe ("id", "value") VALUES (?, ?)')->execute(['check', $token]);
-		$pdo = null;
 
 		// A second connection: what was written must be there for the next
 		// request, not only for the one that wrote it.

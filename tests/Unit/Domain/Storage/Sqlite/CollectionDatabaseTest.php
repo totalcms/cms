@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
+use TotalCMS\Domain\Storage\Sqlite\Connection;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
 
@@ -200,7 +202,7 @@ it('throws CorruptedStorageFileException for a file that is not a database', fun
 it('hands out one database per collection, and closes them all on reset', function (): void {
 	recursiveDelete(cmsDataDir());
 	$container = bootstrap()->getContainer();
-	$container->get(TotalCMS\Domain\Collection\Service\CollectionSaver::class)->saveCollection(['id' => 'things', 'schema' => 'blog']);
+	$container->get(CollectionSaver::class)->saveCollection(['id' => 'things', 'schema' => 'blog']);
 	$databases = $container->get(CollectionDatabases::class);
 
 	$first = $databases->for('things');
@@ -224,7 +226,7 @@ it('hands out one database per collection, and closes them all on reset', functi
 it('opens a collection with the layout of its schema as it is now', function (): void {
 	recursiveDelete(cmsDataDir());
 	$container = bootstrap()->getContainer();
-	$saver     = $container->get(TotalCMS\Domain\Collection\Service\CollectionSaver::class);
+	$saver     = $container->get(CollectionSaver::class);
 	$saver->saveCollection(['id' => 'things', 'schema' => 'blog']);
 	$databases = $container->get(CollectionDatabases::class);
 	$layouts   = $container->get(TableLayoutFactory::class);
@@ -239,5 +241,5 @@ it('opens a collection with the layout of its schema as it is now', function ():
 });
 
 it('names the missing extension when PHP has no pdo_sqlite', function (): void {
-	TotalCMS\Domain\Storage\Sqlite\Connection::requireDriver(false);
+	Connection::requireDriver(false);
 })->throws(RuntimeException::class, 'pdo_sqlite');

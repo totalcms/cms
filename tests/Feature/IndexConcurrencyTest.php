@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Event\Data\CoreEvent;
@@ -12,6 +11,7 @@ use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Storage\FileLock;
 
 /*
  * A save writes its row under the collection's index lock, and reads nothing

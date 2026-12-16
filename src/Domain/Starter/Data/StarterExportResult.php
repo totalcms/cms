@@ -17,7 +17,7 @@ final class StarterExportResult
 	public array $emptiedCollections = [];
 
 	/**
-	 * @var list<string> SQLite collections, exported empty whatever the options: their objects are in a database, which does not go in a starter.
+	 * @var list<string> SQLite collections, exported empty whatever the options: their objects are in a database, which does not go in a starter
 	 */
 	public array $emptiedSqliteCollections = [];
 
@@ -55,18 +55,18 @@ final class StarterExportResult
 	public function toArray(): array
 	{
 		return [
-			'destination'        => $this->destination,
-			'passed'             => $this->passed(),
-			'files'              => $this->files,
-			'bytes'              => $this->bytes,
-			'emptiedCollections' => $this->emptiedCollections,
+			'destination'              => $this->destination,
+			'passed'                   => $this->passed(),
+			'files'                    => $this->files,
+			'bytes'                    => $this->bytes,
+			'emptiedCollections'       => $this->emptiedCollections,
 			'emptiedSqliteCollections' => $this->emptiedSqliteCollections,
-			'scrubbedSettings'   => $this->scrubbedSettings,
-			'configKeys'         => $this->configKeys,
-			'secretHits'         => $this->secretHits,
-			'largestFiles'       => $this->largestFiles,
-			'creditedImages'     => $this->creditedImages,
-			'uncreditedImages'   => $this->uncreditedImages,
+			'scrubbedSettings'         => $this->scrubbedSettings,
+			'configKeys'               => $this->configKeys,
+			'secretHits'               => $this->secretHits,
+			'largestFiles'             => $this->largestFiles,
+			'creditedImages'           => $this->creditedImages,
+			'uncreditedImages'         => $this->uncreditedImages,
 		];
 	}
 }

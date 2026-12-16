@@ -36,8 +36,8 @@ use TotalCMS\Support\HttpClientInterface;
  */
 readonly class McpConnectionChecker
 {
-	private const array TIMEOUT         = ['timeout' => 6, 'connect_timeout' => 3];
-	private const array AI_AGENTS       = ['Claude-User', 'ChatGPT-User'];
+	private const array TIMEOUT          = ['timeout' => 6, 'connect_timeout' => 3];
+	private const array AI_AGENTS        = ['Claude-User', 'ChatGPT-User'];
 	private const string INVALID_BEARER  = 'tcms-connection-check-invalid-token';
 	private const string STATE_FILE      = 'mcp-check.json';
 

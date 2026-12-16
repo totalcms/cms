@@ -1,28 +1,28 @@
 <?php
 
-use Firebase\JWT\JWT;
-use Pest\Factories\Attribute as PestAttribute;
-use Pest\Factories\TestCaseFactory;
-use Pest\Support\Backtrace;
-use Pest\TestSuite;
-use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use DI\Container;
+use Firebase\JWT\JWT;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\AnimationFactoryInterface;
-use Intervention\Image\Interfaces\ImageManagerInterface;
 use Intervention\Image\Interfaces\ImageInterface;
+use Intervention\Image\Interfaces\ImageManagerInterface;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
-use Psr\Container\ContainerInterface;
 use Mcp\Schema\RequestMeta;
 use Mcp\Schema\Wire\McpHeader;
 use Monolog\Level;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Odan\Session\PhpSession;
+use Pest\Factories\Attribute as PestAttribute;
+use Pest\Factories\TestCaseFactory;
+use Pest\Support\Backtrace;
+use Pest\TestSuite;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -37,6 +37,7 @@ use Tests\Fakes\OfflineHttpClient;
 use Tests\Fakes\OpenCommerceGate;
 use Tests\Fakes\StubLicenseValidator;
 use TotalCMS\Action\Admin\MediaToolAccess;
+use TotalCMS\CLI\Command\BaseCommand;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\AccessGroup\Repository\AccessGroupRepository;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
@@ -132,8 +133,8 @@ use TotalCMS\Domain\Seo\Data\SeoContext;
 use TotalCMS\Domain\Seo\Data\SeoFields;
 use TotalCMS\Domain\Seo\Data\SeoSettings;
 use TotalCMS\Domain\Session\SessionKeys;
-use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Domain\Storage\AtomicJsonStore;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Translation\TranslationService;
@@ -144,12 +145,12 @@ use TotalCMS\Domain\Twig\Adapter\DataTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\EditionTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\MediaTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\RenderTwigAdapter;
+use TotalCMS\Domain\Twig\Compat\Service\TwigCompatAlert;
 use TotalCMS\Domain\Twig\Service\BuilderAssetRenderer;
 use TotalCMS\Domain\Twig\Service\BuilderNavigation;
 use TotalCMS\Domain\Twig\Service\BuilderTemplateRenderer;
 use TotalCMS\Domain\Twig\Service\CloneDialogRenderer;
 use TotalCMS\Domain\Twig\Service\CollectionTableAccess;
-use TotalCMS\Domain\Twig\Compat\Service\TwigCompatAlert;
 use TotalCMS\Domain\Twig\Service\DashboardRenderer;
 use TotalCMS\Domain\Twig\Service\DepotBrowserRenderer;
 use TotalCMS\Domain\Twig\Service\GalleryRenderer;
@@ -172,9 +173,9 @@ use TotalCMS\Support\HttpResponse;
 use TotalCMS\Support\PathResolver;
 use TotalCMS\Support\PublicHttpClient;
 use TotalCMS\Support\RemoteFileDownloader;
-use TotalCMS\Support\Version;
 // Aliased: a plain `TotalCMS` import would capture every unqualified
 // TotalCMS\… name in this file (TotalCMS\Slim\Pest\withHeader() among them).
+use TotalCMS\Support\Version;
 use TotalCMS\TotalCMS as TotalCMSFacade;
 
 $_SERVER['APP_ENV'] = 'test';
@@ -1571,8 +1572,8 @@ function skipUnlessFilterDriver(string $driver): void
  */
 function filterTestImage(string $driver, int $width, int $height, array $rgba): ImageInterface
 {
-	$image  = blankTestImage($driver, $width, $height);
-	$pixels = is_array($rgba[0]) ? $rgba : array_fill(0, $width * $height, $rgba);
+	$image   = blankTestImage($driver, $width, $height);
+	$pixels  = is_array($rgba[0]) ? $rgba : array_fill(0, $width * $height, $rgba);
 	$native  = $image->core()->native();
 
 	if ($native instanceof GdImage) {
@@ -2365,7 +2366,7 @@ function jpegWithOrientation(int $orientation): string
 	$jpeg = (string)ob_get_clean();
 
 	// One IFD with the one tag: Orientation (0x0112), a SHORT.
-	$tiff = "MM\x00\x2A\x00\x00\x00\x08" . "\x00\x01" . "\x01\x12\x00\x03\x00\x00\x00\x01" . pack('n', $orientation) . "\x00\x00" . "\x00\x00\x00\x00";
+	$tiff = "MM\x00\x2A\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01" . pack('n', $orientation) . "\x00\x00\x00\x00\x00\x00";
 	$exif = "Exif\x00\x00" . $tiff;
 
 	return "\xFF\xD8\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2);
@@ -2395,7 +2396,6 @@ function pretendVipsWrites(?array $writes): void
 	(new ReflectionProperty(VipsSupport::class, 'usable'))->setValue(null, $writes !== null);
 	(new ReflectionProperty(VipsSupport::class, 'writes'))->setValue(null, array_fill_keys($writes ?? [], true) + ['jxl' => false]);
 }
-
 
 /**
  * Point PathResolver::projectRoot() at $dir, for code that reads or writes the
@@ -2440,7 +2440,7 @@ function &savedProjectRoot(): array
  * data folder, but a setting changed on $app's Config does not reach the
  * command. Change it on $app->getContainer()->get(TotalCMS::class)->container().
  *
- * @param class-string<\TotalCMS\CLI\Command\BaseCommand> $class
+ * @param class-string<BaseCommand> $class
  */
 function siteCommandTester(object $app, string $class): CommandTester
 {

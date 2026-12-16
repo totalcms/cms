@@ -88,9 +88,9 @@ readonly class PropertyFactory
 	 * column's kind from this class. Building a property to ask its class
 	 * would read the sub-schema of every card and deck.
 	 *
-	 * @return class-string a PropertyData class
-	 *
 	 * @throws \UnexpectedValueException
+	 *
+	 * @return class-string a PropertyData class
 	 */
 	public function propertyClass(PropertyDefinition $definition, string $propertyName = ''): string
 	{

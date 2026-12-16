@@ -130,6 +130,7 @@ final readonly class StockInventoryApplier implements InventoryApplier
 				return true;
 			}
 		}
+
 		return array_any($requests, fn (array $line): bool => is_numeric($line['amount'] ?? null) && (int)$line['amount'] === $event->amount->amount());
 	}
 }

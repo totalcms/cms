@@ -65,8 +65,8 @@ class CacheManager
 	 * would turn 0 into 24 hours.
 	 */
 	private const int TTL_QUERY_VERSION      = 2592000;
-	public const TTL_SESSION_DATA        = 1440;         // 24 minutes - session timeout buffer (unchanged)
-	public const TTL_PASSWORD_RESET      = 1800;        // 30 minutes - password reset tokens (unchanged)
+	public const TTL_SESSION_DATA            = 1440;         // 24 minutes - session timeout buffer (unchanged)
+	public const TTL_PASSWORD_RESET          = 1800;        // 30 minutes - password reset tokens (unchanged)
 	/** Namespace for cached content that mirrors tcms-data. Follows `cache.domainScoped`. */
 	private readonly string $contentPrefix;
 

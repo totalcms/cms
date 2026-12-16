@@ -77,9 +77,9 @@ beforeEach(function (): void {
 		// A sqlite collection: its objects are in its database, which never
 		// travels, so it is exported empty whatever the options say.
 		'tcms-data/orders/.meta.json'                    => json_encode(['id' => 'orders', 'schema' => 'commerce-order', 'format' => 'sqlite', 'count' => 9, 'totalObjects' => 4]),
-		'tcms-data/orders/.collection.db'            => 'SQLite format 3',
+		'tcms-data/orders/.collection.db'                => 'SQLite format 3',
 		'tcms-data/orders/o1/invoice/invoice.pdf'        => 'pdf',
-		'tcms-data/menu/.cake.json.tmp.ab12cd34'        => '{}',
+		'tcms-data/menu/.cake.json.tmp.ab12cd34'         => '{}',
 	];
 
 	foreach ($files as $path => $content) {

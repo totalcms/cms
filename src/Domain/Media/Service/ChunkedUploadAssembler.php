@@ -17,7 +17,7 @@ use TotalCMS\Support\Config;
 readonly class ChunkedUploadAssembler
 {
 	private const string PREFIX      = 'upload-';
-	private const int STALE_AFTER = 86400;
+	private const int STALE_AFTER    = 86400;
 
 	private const array UPLOAD_ERRORS = [
 		UPLOAD_ERR_INI_SIZE   => 'File exceeds upload_max_filesize in php.ini',

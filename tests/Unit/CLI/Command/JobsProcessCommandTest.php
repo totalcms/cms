@@ -5,12 +5,12 @@ declare(strict_types=1);
 use DI\Container;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\CLI\Command\JobsProcessCommand;
 use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\JobQueue\Service\JobQueueDrainer;
 use TotalCMS\Domain\JobQueue\Service\JobQueueUpkeep;
 use TotalCMS\Domain\JobQueue\Service\JobRunner;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\TotalCMS;
 
 use function Tests\Unit\CLI\Command\createTestConfig;

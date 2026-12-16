@@ -17,7 +17,7 @@ final readonly class TextWatermarkStyle
 	/** Font size the mark is drawn at; Glide scales the result to fit. */
 	public const int DEFAULT_SIZE = 500;
 	/** Wrapped text: lines allowed before the font size steps down. */
-	public const int DEFAULT_LINES = 3;
+	public const int DEFAULT_LINES   = 3;
 	public const array ALIGNMENTS    = ['left', 'center', 'right'];
 
 	/** Marks across the longer side of the image in tiled mode. */

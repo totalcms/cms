@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Media\Service\ImagickSupport;
-use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\ImageWorks\Exception\InvalidImageParamException;
 use TotalCMS\Domain\ImageWorks\Service\ImageParamValidator;
+use TotalCMS\Domain\Media\Service\ImagickSupport;
+use TotalCMS\Domain\Media\Service\VipsSupport;
 
 // The gate in front of every public ImageWorks route. The rejected payloads
 // are the ones a sqlmap scan sent to totalcms.co on Nov 1–2, 2026: each was a

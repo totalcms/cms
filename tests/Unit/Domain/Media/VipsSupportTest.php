@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Intervention\Image\Drivers\Vips\Driver;
 use TotalCMS\Domain\Media\Service\VipsSupport;
 
 /*
@@ -55,7 +56,7 @@ it('names the language before it asks libvips anything', function (): void {
 
 	// Whether libvips is here or not, the process is safe to load it in. The
 	// probe stops before this only where the extension or the driver is missing.
-	if (extension_loaded('ffi') && class_exists(Intervention\Image\Drivers\Vips\Driver::class)) {
+	if (extension_loaded('ffi') && class_exists(Driver::class)) {
 		expect(getenv('LANG'))->toBe('C');
 	} else {
 		expect(VipsSupport::isUsable())->toBeFalse();

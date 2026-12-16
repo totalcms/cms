@@ -137,7 +137,7 @@ it('stops asking the predicate once it has thrown', function (): void {
 
 	try {
 		$this->db->find(RowQuery::all()->matching(['title'], function () use (&$calls): bool {
-			++$calls;
+			$calls++;
 
 			throw new RuntimeException('bad rule');
 		}));

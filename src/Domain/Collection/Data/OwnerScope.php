@@ -40,6 +40,7 @@ final readonly class OwnerScope
 		if (!is_array($stored)) {
 			return false;
 		}
+
 		return array_any($stored, fn ($entry): bool => is_scalar($entry) && (string)$entry === $this->value);
 	}
 

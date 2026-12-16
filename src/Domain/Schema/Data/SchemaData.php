@@ -22,7 +22,7 @@ class SchemaData
 	 * version is never read back after an update.
 	 */
 	private const string FLATTENED_CACHE_VERSION = 'v3';
-	public const RESERVED_NAMES           = [
+	public const RESERVED_NAMES                  = [
 		'collection',
 		'jumpstart',
 		'new', // not allowed for /admin url routes

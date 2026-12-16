@@ -22,7 +22,6 @@ declare(strict_types=1);
  * templates, test helpers, Composer, a source file the map has never seen.
  * The rules are the PATH_RULES table below, first match wins.
  */
-
 $root = dirname(__DIR__);
 
 /** Paths no PHP test reads: tool configs, docs outside resources/, built assets. */

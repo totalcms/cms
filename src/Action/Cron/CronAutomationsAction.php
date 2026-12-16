@@ -23,7 +23,6 @@ use TotalCMS\Support\ProcessLock;
  */
 final readonly class CronAutomationsAction
 {
-
 	public function __construct(
 		private JsonRenderer $renderer,
 		private AutomationTicker $ticker,

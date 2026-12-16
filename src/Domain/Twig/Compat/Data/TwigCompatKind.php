@@ -42,12 +42,12 @@ enum TwigCompatKind: string
 			str_contains($message, 'argument of macro')                               => self::MacroMissingArg,
 			str_contains($message, 'macro names will be case-sensitive')              => self::MacroCase,
 			str_contains($message, 'parentheses when calling'),
-			str_contains($message, 'parentheses when testing a macro')                => self::MacroParens,
-			str_contains($message, 'outside the root of a template')                  => self::TagRoot,
-			str_contains($message, '"spaceless" is deprecated')                       => self::Spaceless,
-			str_contains($message, 'The "sandbox" tag is deprecated')                 => self::SandboxTag,
+			str_contains($message, 'parentheses when testing a macro')                       => self::MacroParens,
+			str_contains($message, 'outside the root of a template')                         => self::TagRoot,
+			str_contains($message, '"spaceless" is deprecated')                              => self::Spaceless,
+			str_contains($message, 'The "sandbox" tag is deprecated')                        => self::SandboxTag,
 			(bool)preg_match('/^Since \S+ [\d.]+: Twig (Filter|Function|Test) "/', $message) => self::Deprecated,
-			default                                                                   => self::Other,
+			default                                                                          => self::Other,
 		};
 	}
 }

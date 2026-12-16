@@ -135,7 +135,7 @@ final readonly class OrderProbe
 		$missing = fn (): bool => $this->exists($name . ' IS NULL');
 		$blank   = fn (): bool => $isText && $this->exists($name . " = ''");
 
-		return $desc ? !($missing() && $blank()) : !$missing() && !$blank();
+		return $desc ? !$missing() || !$blank() : !$missing() && !$blank();
 	}
 
 	private function exists(string $test): bool

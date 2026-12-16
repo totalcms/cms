@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Domain\Settings\Services;
 
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Settings\Repository\SettingsRepository;

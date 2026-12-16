@@ -29,7 +29,7 @@ final readonly class AutomationWebhookMiddleware implements MiddlewareInterface
 	public const string ATTRIBUTE = 'automationWebhook';
 
 	private const string RATE_PREFIX = 'auto_rl_';
-	private const int WINDOW      = 60;
+	private const int WINDOW         = 60;
 
 	public function __construct(
 		private AutomationResolver $resolver,

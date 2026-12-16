@@ -3,6 +3,7 @@
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\License\Data\LicenseData;
+use TotalCMS\Domain\License\Data\LicenseStatusData;
 use TotalCMS\Domain\License\Service\LicenseStatus;
 use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Factory\LoggerFactory;
@@ -254,7 +255,7 @@ function statusLicense(array $overrides = []): LicenseData
 	], $overrides));
 }
 
-function sidebarFor(LicenseData $license): TotalCMS\Domain\License\Data\LicenseStatusData
+function sidebarFor(LicenseData $license): LicenseStatusData
 {
 	return sidebarStatusWith(function ($validator) use ($license): void {
 		$validator->method('validateLicense')->willReturn($license);
@@ -406,10 +407,10 @@ describe('LicenseStatus and the offline license', function (): void {
 
 		expect($status->isOffline())->toBe($offline);
 	})->with([
-		'no file'                => [['valid' => true], false, false],
-		'file that validates'    => [['valid' => true], true, true],
+		'no file'                 => [['valid' => true], false, false],
+		'file that validates'     => [['valid' => true], true, true],
 		'file for another domain' => [['valid' => false], true, false],
-		'file with no details'   => [null, true, false],
+		'file with no details'    => [null, true, false],
 	]);
 
 	test('hands the validator\'s answers through for the license manager page', function (): void {

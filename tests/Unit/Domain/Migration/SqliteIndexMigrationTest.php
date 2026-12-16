@@ -6,8 +6,10 @@ use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
+use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
+use TotalCMS\Domain\Migration\Contract\MigrationInterface;
 use TotalCMS\Domain\Migration\Migration\SqliteIndexMigration;
 use TotalCMS\Domain\Migration\Service\MigrationRunner;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
@@ -70,7 +72,7 @@ it('leaves the old file until the table is built, and the build removes it', fun
 	expect(file_exists($this->oldIndex))->toBeTrue();
 	expect($this->container->get(IndexRepository::class)->isBuilt('oldthings'))->toBeFalse();
 
-	$this->container->get(TotalCMS\Domain\Index\Service\IndexBuilder::class)->buildIndex('oldthings');
+	$this->container->get(IndexBuilder::class)->buildIndex('oldthings');
 
 	expect(file_exists($this->oldIndex))->toBeFalse();
 	expect($this->container->get(IndexRepository::class)->isBuilt('oldthings'))->toBeTrue();
@@ -105,7 +107,7 @@ it('has nothing left to queue once the tables are built', function (): void {
 
 it('is one of the migrations an update runs', function (): void {
 	$ids = array_map(
-		static fn (TotalCMS\Domain\Migration\Contract\MigrationInterface $migration): string => $migration->id(),
+		static fn (MigrationInterface $migration): string => $migration->id(),
 		(new ReflectionProperty(MigrationRunner::class, 'migrations'))->getValue($this->container->get(MigrationRunner::class)),
 	);
 

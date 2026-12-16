@@ -15,7 +15,7 @@ use TotalCMS\Renderer\JsonRenderer;
 readonly class SendPushoverAction
 {
 	private const string CACHE_PREFIX = 'pushover_rl_';
-	private const int WINDOW       = 60; // 1-minute sliding window
+	private const int WINDOW          = 60; // 1-minute sliding window
 
 	private LoggerInterface $logger;
 

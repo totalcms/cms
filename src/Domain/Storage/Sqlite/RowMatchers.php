@@ -73,9 +73,9 @@ final class RowMatchers
 	 * @param list<array{columns:list<string>,predicate:\Closure}> $matchers
 	 * @param \Closure(string, list<int>): T                       $work
 	 *
-	 * @return T
-	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold, or a password
+	 *
+	 * @return T
 	 */
 	public function during(TableLayout $layout, array $matchers, \Closure $work): mixed
 	{

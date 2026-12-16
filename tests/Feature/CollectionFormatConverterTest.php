@@ -2,11 +2,22 @@
 
 declare(strict_types=1);
 
+use Psr\Log\NullLogger;
+use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionFormatConverter;
+use TotalCMS\Domain\Collection\Service\CollectionFormatGuard;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
+use TotalCMS\Domain\Index\Data\IndexData;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
+use TotalCMS\Domain\Index\Service\IndexBuilder;
+use TotalCMS\Domain\Object\Repository\ObjectFiles;
+use TotalCMS\Domain\Object\Repository\ObjectRepository;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Schema\Service\SchemaFetcher;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
+use TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck;
 
 beforeEach(function (): void {
 	recursiveDelete(cmsDataDir());
@@ -81,7 +92,7 @@ it('resumes an interrupted conversion by re-running, converting only what is lef
 describe('to and from sqlite', function (): void {
 	beforeEach(function (): void {
 		$c             = $this->app->getContainer();
-		$this->index   = $c->get(TotalCMS\Domain\Index\Repository\IndexRepository::class);
+		$this->index   = $c->get(IndexRepository::class);
 		$this->format  = fn (): string => $c->get(CollectionFetcher::class)->fetchCollection('posts')->format;
 		$this->objects = fn (): array => array_map(fn (string $id): array => $this->fetcher->fetchObject('posts', $id)->toArray(), ['one', 'three', 'two']);
 	});
@@ -125,19 +136,19 @@ describe('to and from sqlite', function (): void {
 		// row that differs and a table that cannot be written: a converter
 		// whose builder leaves both.
 		$c       = $this->app->getContainer();
-		$builder = new class($c->get(TotalCMS\Domain\Index\Service\IndexBuilder::class), $this->index) extends TotalCMS\Domain\Index\Service\IndexBuilder {
+		$builder = new class($c->get(IndexBuilder::class), $this->index) extends IndexBuilder {
 			/** @phpstan-ignore constructor.missingParentCall */
-			public function __construct(private readonly TotalCMS\Domain\Index\Service\IndexBuilder $real, private readonly TotalCMS\Domain\Index\Repository\IndexRepository $index)
+			public function __construct(private readonly IndexBuilder $real, private readonly IndexRepository $index)
 			{
 			}
 
-			public function buildIndex(string $collection): TotalCMS\Domain\Index\Data\IndexData
+			public function buildIndex(string $collection): IndexData
 			{
 				$built = $this->real->buildIndex($collection);
 				$row   = $this->index->database($collection)->get('two');
 				$this->index->database($collection)->upsert(['title' => 'Not what the file says'] + $row);
 				// And the row cannot be put right: the table takes no writes.
-				TotalCMS\Domain\Storage\Sqlite\CollectionDatabases::resetAll();
+				CollectionDatabases::resetAll();
 				chmod(indexPath($collection), 0444);
 				array_map(unlink(...), glob(indexPath($collection) . '-*') ?: []);
 
@@ -146,13 +157,13 @@ describe('to and from sqlite', function (): void {
 		};
 		$converter = new CollectionFormatConverter(
 			$c->get(CollectionFetcher::class),
-			$c->get(TotalCMS\Domain\Collection\Repository\CollectionRepository::class),
-			$c->get(TotalCMS\Domain\Object\Repository\ObjectRepository::class),
+			$c->get(CollectionRepository::class),
+			$c->get(ObjectRepository::class),
 			$this->index,
 			$builder,
-			$c->get(TotalCMS\Domain\Collection\Service\CollectionFormatGuard::class),
-			$c->get(TotalCMS\Domain\Object\Repository\ObjectFiles::class),
-			new Psr\Log\NullLogger(),
+			$c->get(CollectionFormatGuard::class),
+			$c->get(ObjectFiles::class),
+			new NullLogger(),
 		);
 
 		$report = $converter->convert('posts', 'sqlite');
@@ -211,13 +222,13 @@ describe('to and from sqlite', function (): void {
 		$c         = $this->app->getContainer();
 		$converter = new CollectionFormatConverter(
 			$c->get(CollectionFetcher::class),
-			$c->get(TotalCMS\Domain\Collection\Repository\CollectionRepository::class),
-			$c->get(TotalCMS\Domain\Object\Repository\ObjectRepository::class),
+			$c->get(CollectionRepository::class),
+			$c->get(ObjectRepository::class),
 			$this->index,
-			$c->get(TotalCMS\Domain\Index\Service\IndexBuilder::class),
-			new TotalCMS\Domain\Collection\Service\CollectionFormatGuard(new TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck('/nonexistent/folder'), $this->index, $c->get(TotalCMS\Domain\Schema\Service\SchemaFetcher::class)),
-			$c->get(TotalCMS\Domain\Object\Repository\ObjectFiles::class),
-			new Psr\Log\NullLogger(),
+			$c->get(IndexBuilder::class),
+			new CollectionFormatGuard(new SqliteSupportCheck('/nonexistent/folder'), $this->index, $c->get(SchemaFetcher::class)),
+			$c->get(ObjectFiles::class),
+			new NullLogger(),
 		);
 
 		expect(fn () => $converter->convert('posts', 'sqlite'))->toThrow(DomainException::class, 'could not');
@@ -243,6 +254,6 @@ describe('to and from sqlite', function (): void {
 
 		expect(($this->files)('json'))->toBe([]);
 		expect($this->index->database('posts')->ids())->toBe(['four', 'one', 'three', 'two']);
-		expect($c->get(TotalCMS\Domain\Collection\Repository\CollectionRepository::class)->fetchCollection('posts')->totalObjects)->toBe(4);
+		expect($c->get(CollectionRepository::class)->fetchCollection('posts')->totalObjects)->toBe(4);
 	});
 });

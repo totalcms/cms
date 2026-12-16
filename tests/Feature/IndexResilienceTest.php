@@ -13,7 +13,9 @@ use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
+use TotalCMS\Domain\Object\Exception\UniqueValueException;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Object\Service\ObjectRemover;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
@@ -110,7 +112,7 @@ describe('a row that cannot be written', function (): void {
 		expect($this->reader->fetchIndex('hardies')->objects->all())->toBe([['id' => 'a', 'name' => 'Renamed']]);
 
 		withReadOnlyIndex('hardies', function (): void {
-			$this->c->get(TotalCMS\Domain\Object\Service\ObjectRemover::class)->deleteObject('hardies', 'a');
+			$this->c->get(ObjectRemover::class)->deleteObject('hardies', 'a');
 		});
 		expect($this->reader->fetchIndex('hardies')->objects->all())->toBe([]);
 	});
@@ -145,7 +147,7 @@ describe('a damaged table', function (): void {
 		$this->saver->saveObject('hardies', ['id' => 'new', 'name' => 'New', 'email' => 'new@example.com']);
 
 		expect(fn () => $this->saver->saveObject('hardies', ['id' => 'dup', 'name' => 'Dup', 'email' => 'o7@example.com']))
-			->toThrow(TotalCMS\Domain\Object\Exception\UniqueValueException::class);
+			->toThrow(UniqueValueException::class);
 		expect($this->reader->fetchIndex('hardies')->objects)->toHaveCount(302);
 	});
 
@@ -225,8 +227,8 @@ describe('a schema change', function (): void {
 describe('a schema from an older version whose properties differ only by case', function (): void {
 	beforeEach(function (): void {
 		// 3.6 let this be saved. Written to disk as it would be there.
-		$schema = ($this->schema)(['Name' => ['type' => 'string', 'field' => 'text']], ['id', 'name', 'Name']);
-		$schema = ['$schema' => 'https://json-schema.org/draft/2020-12/schema', '$id' => 'https://www.totalcms.co/schemas/custom/cased.json', 'required' => ['id']] + ['id' => 'cased'] + $schema;
+		$schema       = ($this->schema)(['Name' => ['type' => 'string', 'field' => 'text']], ['id', 'name', 'Name']);
+		$schema       = ['$schema' => 'https://json-schema.org/draft/2020-12/schema', '$id' => 'https://www.totalcms.co/schemas/custom/cased.json', 'required' => ['id']] + ['id' => 'cased'] + $schema;
 		$schema['id'] = 'cased';
 		file_put_contents(schemaPath('cased'), (string)json_encode($schema));
 		$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'caseds', 'name' => 'Cased', 'schema' => 'cased']);

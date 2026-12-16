@@ -83,9 +83,9 @@ final readonly class RowFinder
 	 * The sorts of the query (by position) whose text, asked for in PHP's
 	 * order, is in that order by its bytes alone.
 	 *
-	 * @return list<int>
-	 *
 	 * @throws InconsistentOrderException when PHP has no consistent order for a sort's text: the caller sorts in PHP
+	 *
+	 * @return list<int>
 	 */
 	private function sortsByBytes(RowQuery $query): array
 	{

@@ -20,8 +20,8 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
-use TotalCMS\Support\Config;
 use TotalCMS\Factory\LoggerFactory;
+use TotalCMS\Support\Config;
 
 /*
  * A sqlite collection's database is the only copy of its objects. Nothing

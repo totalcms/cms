@@ -27,7 +27,7 @@ describe('FaviconAction', function (): void {
 	// create PHPUnit mocks.
 	beforeEach(function () use ($factory): void {
 		$this->rendered = [];
-		$this->action = function (bool $hasIcon, ?string $pngBytes = null, ?string $svgBytes = null) use ($factory): FaviconAction {
+		$this->action   = function (bool $hasIcon, ?string $pngBytes = null, ?string $svgBytes = null) use ($factory): FaviconAction {
 			// The touch icon is the Icon standing in, so the route must add the
 			// theme color as the background, exactly as the head's link does.
 			$settings = SeoSettings::fromArray($hasIcon ? ['icon32' => '/imageworks/x.png', 'touchIconProperty' => 'icon', 'themeColor' => '#090e1b', 'iconSvgUrl' => $svgBytes !== null ? '/favicon.svg' : ''] : [], 'example.com');

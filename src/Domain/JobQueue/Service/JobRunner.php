@@ -2,8 +2,6 @@
 
 namespace TotalCMS\Domain\JobQueue\Service;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
@@ -154,7 +152,7 @@ readonly class JobRunner
 		}
 
 		try {
-			return new DateTimeImmutable($job->createdAt, new DateTimeZone('UTC'))->getTimestamp();
+			return new \DateTimeImmutable($job->createdAt, new \DateTimeZone('UTC'))->getTimestamp();
 		} catch (\Exception) {
 			return null;
 		}

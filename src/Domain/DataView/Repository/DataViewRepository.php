@@ -12,7 +12,7 @@ class DataViewRepository extends StorageRepository
 {
 	private const string BASE_PATH     = '.system/dataviews';
 	private const string CACHE_PREFIX  = 'dataview:';
-	private const int CACHE_TTL     = 14400;
+	private const int CACHE_TTL        = 14400;
 
 	public function __construct(
 		StorageAdapterInterface $filesystem,

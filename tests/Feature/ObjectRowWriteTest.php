@@ -12,7 +12,6 @@ use TotalCMS\Domain\Object\Service\ObjectRemover;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
-use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 
 use function TotalCMS\Slim\Pest\deleteJson;
 use function TotalCMS\Slim\Pest\getJson;

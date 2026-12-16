@@ -17,7 +17,7 @@ use TotalCMS\Domain\ImageWorks\Exception\InvalidFilterException;
 final readonly class FilterRecipe implements ImageFilter
 {
 	public const array GROUPS         = ['look', 'duotone', 'effect'];
-	public const int MAX_STEPS      = 12;
+	public const int MAX_STEPS        = 12;
 	public const array BLEND_MODES    = ['normal', 'multiply', 'screen', 'overlay', 'soft-light'];
 	public const array LEAK_POSITIONS = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'top', 'bottom', 'left', 'right'];
 
@@ -90,7 +90,7 @@ final readonly class FilterRecipe implements ImageFilter
 	/** True when any step is one of $ops. */
 	public function hasStep(string ...$ops): bool
 	{
-		return array_any($this->steps, fn (\TotalCMS\Domain\ImageWorks\Filter\FilterStep $step): bool => in_array($step->op, $ops, true));
+		return array_any($this->steps, fn (FilterStep $step): bool => in_array($step->op, $ops, true));
 	}
 
 	/**

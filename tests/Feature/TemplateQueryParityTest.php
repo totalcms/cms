@@ -102,14 +102,14 @@ beforeEach(function (): void {
 
 			public function fetchIndex(string $collection): IndexData
 			{
-				++$this->calls['fetchIndex'];
+				$this->calls['fetchIndex']++;
 
 				return parent::fetchIndex($collection);
 			}
 
 			public function find(string $collection, RowQuery $query): RowResult
 			{
-				++$this->calls['find'];
+				$this->calls['find']++;
 				// What the query says it already knows of the total.
 				$this->calls['totals'] = [...$this->calls['totals'], $query->total];
 

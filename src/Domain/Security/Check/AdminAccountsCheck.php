@@ -17,7 +17,7 @@ class AdminAccountsCheck implements SecurityCheck
 {
 	private const string ID        = 'admin-accounts';
 	private const string DOCS      = 'operations/security#admin-accounts';
-	private const int MAX_ADMIN = 5;
+	private const int MAX_ADMIN    = 5;
 
 	public function __construct(
 		private readonly Config $config,

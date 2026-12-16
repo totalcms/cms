@@ -92,7 +92,6 @@ test('a record id cannot name a lock outside the locks folder', function (string
 	expect(fn () => $this->lock->withRecordLock($collection, $id, fn () => null))->toThrow(InvalidArgumentException::class);
 })->with([['posts', '../../escape'], ['../posts', 'a'], ['posts', ''], ['', 'a'], ['posts', 'a/b']]);
 
-
 describe('the daily sweep of lock files nobody holds', function (): void {
 	it('removes free lock files and keeps one that is held', function (): void {
 		$this->lock->withRecordLock('orders', 'done-1', fn () => null);

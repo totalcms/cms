@@ -32,6 +32,7 @@ final readonly class ToolsOnlyClients
 		}
 
 		$name = strtolower($clientName);
+
 		return array_any(self::NEEDLES, fn (string $needle): bool => str_contains($name, $needle));
 	}
 }

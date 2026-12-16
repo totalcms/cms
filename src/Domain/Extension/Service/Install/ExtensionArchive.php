@@ -27,7 +27,7 @@ final readonly class ExtensionArchive
 
 	/** Sanity caps — a real extension is nowhere near either. */
 	public const int MAX_ENTRIES            = 20_000;
-	public const MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
+	public const MAX_UNCOMPRESSED_BYTES     = 200 * 1024 * 1024;
 
 	public function __construct(
 		private ManifestValidator $validator,

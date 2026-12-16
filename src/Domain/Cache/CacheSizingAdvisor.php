@@ -7,10 +7,10 @@ use TotalCMS\Domain\Cache\Service\MemcachedService;
 use TotalCMS\Domain\Cache\Service\RedisService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
+use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
 use TotalCMS\Support\Config;
-use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 
 /**
  * Cache sizing advisor that analyzes CMS data sizes and provides
@@ -19,7 +19,7 @@ use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 readonly class CacheSizingAdvisor
 {
 	private const string CACHE_KEY = 'cache_sizing_analysis';
-	private const int CACHE_TTL = 3600; // 1 hour
+	private const int CACHE_TTL    = 3600; // 1 hour
 
 	/** Serialization overhead multiplier (PHP serialize adds ~50% overhead) */
 	private const float SERIALIZATION_OVERHEAD = 1.5;

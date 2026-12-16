@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Admin\TotalFormFactory;
+use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Twig\Adapter\SchemaTwigAdapter;
 
 use function TotalCMS\Slim\Pest\postJson;
 
@@ -135,7 +139,7 @@ it('still puts id in an index list that names other properties', function (): vo
 });
 
 it('starts a new schema in the admin with an empty index list', function (): void {
-	$html = $this->container->get(TotalCMS\Domain\Admin\TotalFormFactory::class)->schema();
+	$html = $this->container->get(TotalFormFactory::class)->schema();
 
 	expect($html)->toContain('Listing Properties');
 	expect($html)->toContain('Leave it empty to return every property');
@@ -179,8 +183,8 @@ describe('a schema with no index list, where code asks whether a property is lis
 	});
 
 	it('tells an AI agent that every property can be queried', function (): void {
-		$collection = $this->container->get(TotalCMS\Domain\Collection\Service\CollectionFetcher::class)->fetchCollection('tablethings');
-		$described  = $this->container->get(TotalCMS\Domain\Mcp\Service\McpSchemaResolver::class)->describeProperties($collection);
+		$collection = $this->container->get(CollectionFetcher::class)->fetchCollection('tablethings');
+		$described  = $this->container->get(McpSchemaResolver::class)->describeProperties($collection);
 
 		expect(array_column($described, 'indexed', 'name'))->toMatchArray(['name' => true, 'email' => true, 'tags' => true]);
 	});
@@ -192,7 +196,7 @@ describe('a schema with no index list, where code asks whether a property is lis
 	});
 
 	it('gives templates the listed properties, for a table built from the schema', function (): void {
-		$schema = $this->container->get(TotalCMS\Domain\Twig\Adapter\SchemaTwigAdapter::class)->get('tablething');
+		$schema = $this->container->get(SchemaTwigAdapter::class)->get('tablething');
 
 		expect($schema['index'])->toBe([]);
 		expect($schema['listed'])->toBe(['id', 'name', 'email', 'tags', 'owner']);

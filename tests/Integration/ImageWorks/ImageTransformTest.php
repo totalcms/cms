@@ -305,10 +305,10 @@ describe('ImageWorks rotation', function (): void {
 		expect([$out['width'], $out['height']])->toBe($size)
 			->and(imageTransformRedQuarter($out['file']))->toBe($red);
 	})->with([
-		'upright'                         => [1, [300, 200], 'top-left'],
-		'upside down'                     => [3, [300, 200], 'bottom-right'],
+		'upright'                          => [1, [300, 200], 'top-left'],
+		'upside down'                      => [3, [300, 200], 'bottom-right'],
 		'camera turned, quarter clockwise' => [6, [200, 300], 'top-right'],
-		'camera turned the other way'     => [8, [200, 300], 'bottom-left'],
+		'camera turned the other way'      => [8, [200, 300], 'bottom-left'],
 	]);
 
 	it('keeps that orientation in another format and in a crop', function () use ($source): void {
@@ -458,4 +458,3 @@ describe('ImageWorks with libvips', function (): void {
 			->and($a)->not->toBe($b);
 	});
 });
-

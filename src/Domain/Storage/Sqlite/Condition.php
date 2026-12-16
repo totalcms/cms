@@ -112,9 +112,9 @@ final readonly class Condition
 	 *                            it all the same, and then sorts what it found, where walking the index of the
 	 *                            sort would have read one page of rows
 	 *
-	 * @return array{string, list<string|int|float|null>} the SQL and the values it binds
-	 *
 	 * @throws \InvalidArgumentException for a column the layout does not hold or may not filter on, or an unknown operator
+	 *
+	 * @return array{string, list<string|int|float|null>} the SQL and the values it binds
 	 */
 	public function toSql(TableLayout $layout, bool $indexBooleans = true): array
 	{

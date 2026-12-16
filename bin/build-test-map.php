@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use SebastianBergmann\CodeCoverage\Data\ProcessedCodeCoverageData;
 
 /**
  * Turn a coverage run into the test map that `bin/runtests.sh --affected` reads.
@@ -17,7 +18,6 @@ declare(strict_types=1);
  * runs the coverage and then this. The map goes to build/test-map.json, which
  * is not in git: it describes this checkout.
  */
-
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
 
@@ -27,7 +27,7 @@ if (!is_file((string)$coverageFile)) {
 	exit(1);
 }
 
-/** @var array{basePath: string, codeCoverage: \SebastianBergmann\CodeCoverage\Data\ProcessedCodeCoverageData} $coverage */
+/** @var array{basePath: string, codeCoverage: ProcessedCodeCoverageData} $coverage */
 $coverage = include $coverageFile;
 $data     = $coverage['codeCoverage'];
 $basePath = rtrim($coverage['basePath'], '/');

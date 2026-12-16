@@ -22,6 +22,7 @@ final class CidrMatcher
 		if ($binaryIp === false) {
 			return false;
 		}
+
 		return array_any($cidrs, fn (string $cidr): bool => $this->matchesCidr($binaryIp, $cidr));
 	}
 

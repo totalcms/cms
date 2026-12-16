@@ -95,14 +95,14 @@ beforeEach(function (): void {
 
 			public function fetchIndex(string $collection): IndexData
 			{
-				++$this->calls['fetchIndex'];
+				$this->calls['fetchIndex']++;
 
 				return parent::fetchIndex($collection);
 			}
 
 			public function find(string $collection, RowQuery $query): RowResult
 			{
-				++$this->calls['find'];
+				$this->calls['find']++;
 				// What the query says it already knows of the total.
 				$this->calls['totals'] = [...$this->calls['totals'], $query->total];
 				// How many PHP row tests the query carries.
@@ -328,7 +328,7 @@ it('applies a read scope the same way when the draft flag is not a listed boolea
 	expect($total)->toBe(match (true) {
 		$scope === null                              => 6,
 		!$scope->published && !$scope->drafts
-			&& $scope->owner === null                => 0,
+			&& $scope->owner === null                   => 0,
 		default                                      => $total,
 	});
 })->with(['flagtext', 'flaghidden', 'noflag'])->with([

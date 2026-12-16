@@ -190,7 +190,6 @@ final readonly class TableSync
 		$connection->run('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [$key, $value]);
 	}
 
-
 	public function clearMeta(Connection $connection, string $key): void
 	{
 		$connection->run('DELETE FROM meta WHERE key = ?', [$key]);

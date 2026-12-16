@@ -132,9 +132,9 @@ final readonly class TableLayout
 	 *
 	 * @param array<string,mixed> $object
 	 *
-	 * @return array<string,string|int|float|null> column => SQL value, id included
-	 *
 	 * @throws \InvalidArgumentException for an object with no id
+	 *
+	 * @return array<string,string|int|float|null> column => SQL value, id included
 	 */
 	public function toRow(array $object): array
 	{
@@ -250,9 +250,9 @@ final readonly class TableLayout
 
 			$kind = $this->kind($column);
 			match ($kind) {
-				ColumnKind::Text   => $text[]   = $column,
-				ColumnKind::Bool   => $bool[]   = $column,
-				ColumnKind::Number => $number[] = $column,
+				ColumnKind::Text   => $text[]         = $column,
+				ColumnKind::Bool   => $bool[]         = $column,
+				ColumnKind::Number => $number[]       = $column,
 				default            => $other[$column] = $kind,
 			};
 		}

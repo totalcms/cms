@@ -42,6 +42,7 @@ readonly class ObjectSearcher
 			if ($matchOR) {
 				return array_any($terms, fn ($term): bool => self::itemMatchesTerm($item, $term));
 			}
+
 			return array_all($terms, fn ($term): bool => self::itemMatchesTerm($item, $term));
 		}));
 	}

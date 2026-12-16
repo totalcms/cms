@@ -13,10 +13,10 @@ use TotalCMS\Domain\Media\Service\ChunkedUploadAssembler;
 use TotalCMS\Domain\Media\Service\PropertyFileStore;
 use TotalCMS\Domain\Media\Service\PublicUploadPolicy;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
 use TotalCMS\Middleware\Security\PublicUploadGuardMiddleware;
 use TotalCMS\Renderer\JsonRenderer;
-use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Support\QuietCall;
 use TotalCMS\Transformer\ObjectMetaTransformer;
 

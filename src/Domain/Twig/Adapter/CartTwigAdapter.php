@@ -364,7 +364,7 @@ final readonly class CartTwigAdapter
 	/** Whether anything in the cart has to be sent somewhere. */
 	private function ships(CartView $view): bool
 	{
-		return array_any($view->lines, fn (\TotalCMS\Domain\Commerce\Cart\CartLineView $line): bool => $this->catalog->product($line->productId)?->requiresShipping === true);
+		return array_any($view->lines, fn (CartLineView $line): bool => $this->catalog->product($line->productId)?->requiresShipping === true);
 	}
 
 	/**

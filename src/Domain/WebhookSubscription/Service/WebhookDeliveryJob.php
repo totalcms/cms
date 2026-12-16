@@ -77,7 +77,7 @@ readonly class WebhookDeliveryJob
 
 			return;
 		}
-		if ($key instanceof ApiKeyData && !$this->permissions->allows($key, 'GET', 'collections/' . (string)($event['collection'] ?? ''))) {
+		if ($key instanceof ApiKeyData && !$this->permissions->allows($key, 'GET', 'collections/' . ($event['collection'] ?? ''))) {
 			return;
 		}
 

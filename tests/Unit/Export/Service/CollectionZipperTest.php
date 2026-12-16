@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Export\Service;
 
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Export\Service\CollectionZipper;
-use TotalCMS\Support\Config;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
+use TotalCMS\Support\Config;
 
 final class CollectionZipperTest extends TestCase
 {

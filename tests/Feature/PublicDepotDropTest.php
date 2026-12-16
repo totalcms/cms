@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
 use Slim\Psr7\UploadedFile;
-use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Action\Property\File\FileSaveAction;
 use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\Domain\Cache\CacheManager;
@@ -20,6 +19,7 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Security\BotProtection;
 use TotalCMS\Domain\Security\BotSubmissionGate;
+use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\delete;

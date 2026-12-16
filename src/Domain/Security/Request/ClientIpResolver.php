@@ -98,6 +98,7 @@ readonly class ClientIpResolver
 		if ($this->shouldTrustHeaders($this->peerAddress($request))) {
 			return false;
 		}
+
 		return array_any(self::FORWARD_HEADERS, fn (string $header): bool => $request->hasHeader($header));
 	}
 

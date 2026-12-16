@@ -20,7 +20,6 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\PathResolver;
 use TotalCMS\TotalCMS;
 
-use function TotalCMS\Slim\Pest\get;
 use function TotalCMS\Slim\Pest\post;
 
 /**
@@ -114,7 +113,7 @@ describe('renders', function (): void {
 
 	it('count a repeat instead of adding it again', function (): void {
 		$engine = $this->tcms->get(TwigEngine::class);
-		$twig   = "{% macro m(a) %}{% endmacro %}{{ _self.m(1, 2) }}";
+		$twig   = '{% macro m(a) %}{% endmacro %}{{ _self.m(1, 2) }}';
 		$engine->renderString($twig);
 		$engine->renderString($twig);
 

@@ -69,7 +69,7 @@ class TwigCheckCommand extends BaseCommand
 
 		$templates = count(array_unique(array_map(static fn (TwigCompatIssue $issue): string => $issue->template, $issues)));
 		$output->writeln('');
-		$output->writeln("<error>" . count($issues) . " issue(s) in {$templates} template(s).</error> See https://docs.totalcms.co/twig/twig-4/");
+		$output->writeln('<error>' . count($issues) . " issue(s) in {$templates} template(s).</error> See https://docs.totalcms.co/twig/twig-4/");
 
 		return Command::FAILURE;
 	}

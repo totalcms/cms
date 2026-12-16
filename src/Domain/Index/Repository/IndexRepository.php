@@ -152,7 +152,7 @@ class IndexRepository extends StorageRepository
 		$indexData = $this->readListing($collection);
 
 		// Cache the index objects array for 30 minutes (indexes change when objects are added/removed)
-		if ($indexData !== null) {
+		if ($indexData instanceof IndexData) {
 			if ($indexData->objects->isEmpty()) {
 				// Clear cache if index is empty to prevent serving stale data
 				$this->cacheManager->clearComputedData($cacheKey);
