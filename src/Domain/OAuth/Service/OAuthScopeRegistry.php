@@ -58,6 +58,23 @@ final class OAuthScopeRegistry
 	}
 
 	/**
+	 * The scopes a client that describes itself may ask for: the ones it names
+	 * that exist here, or all of them when it names none. An empty set would
+	 * strip every future token to nothing, and each request's own scopes, the
+	 * consent screen and the user's authority still decide what a token carries.
+	 *
+	 * @param string $requested space-separated, as in RFC 7591
+	 *
+	 * @return list<string>
+	 */
+	public function allowedFor(string $requested): array
+	{
+		$known = array_values(array_filter(explode(' ', $requested), $this->has(...)));
+
+		return $known !== [] ? $known : array_keys($this->scopes());
+	}
+
+	/**
 	 * Expand a list of scope identifiers to include all implied scopes
 	 * (transitive closure). cms:admin → [cms:admin, cms:read, cms:write].
 	 *

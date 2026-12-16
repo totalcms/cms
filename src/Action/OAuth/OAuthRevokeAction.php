@@ -47,7 +47,8 @@ readonly class OAuthRevokeAction
 		}
 
 		$client = $this->clients->find((string)($body['client_id'] ?? ''));
-		if (!$client instanceof OAuthClientData || !password_verify((string)($body['client_secret'] ?? ''), $client->secretHash)) {
+		// A public client has no secret (RFC 7009 §2.1): the token must still be its own.
+		if (!$client instanceof OAuthClientData || ($client->isConfidential && !password_verify((string)($body['client_secret'] ?? ''), $client->secretHash))) {
 			return $this->renderer->json($response, [
 				'error'             => 'invalid_client',
 				'error_description' => 'client authentication failed',

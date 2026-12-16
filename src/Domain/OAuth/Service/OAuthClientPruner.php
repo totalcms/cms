@@ -10,10 +10,10 @@ use TotalCMS\Domain\OAuth\Repository\OAuthGrantRepository;
 use TotalCMS\Domain\OAuth\Repository\OAuthStateStore;
 
 /**
- * Removes stale RFC 7591 self-registered clients. MCP clients (claude.ai,
- * Claude Desktop, Cursor) re-register on every connector add, so failed or
- * abandoned connection attempts each leave behind a client record that will
- * never be used again.
+ * Removes stale self-registered clients, including those from a metadata
+ * document. MCP clients (claude.ai, Claude Desktop, Cursor) re-register on
+ * every connector add, so failed or abandoned connection attempts each leave
+ * behind a client record that will never be used again.
  *
  * A dynamic client is stale when it has no active grant — every completed
  * connection produces a grant at consent, and an expired grant means the
@@ -91,7 +91,9 @@ final readonly class OAuthClientPruner
 			if (!$client->isDynamic) {
 				continue;
 			}
-			if (!$this->isBefore($client->createdAt, $cutoff)) {
+			// A metadata document client keeps its first created_at; reading the
+			// document again means someone is on the consent screen now.
+			if (!$this->isBefore($client->refreshedAt !== '' ? $client->refreshedAt : $client->createdAt, $cutoff)) {
 				continue;
 			}
 			if ($this->hasActiveGrant($client->id, $now)) {

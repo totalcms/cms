@@ -1,7 +1,7 @@
 {
 	"$schema"     : "https://json-schema.org/draft/2020-12/schema",
 	"title"       : "OAuth Server Settings",
-	"description" : "Configure the OAuth 2.1 authorization server. Used by AI clients (Claude, Cursor) via dynamic registration and by third-party integrations (ActivePieces, Zapier) via admin-created static clients. Run <code>tcms oauth:setup</code> once to generate the RSA signing key pair before enabling.",
+	"description" : "Configure the OAuth 2.1 authorization server. Used by AI clients (Claude, Cursor) via metadata documents or dynamic registration, and by third-party integrations (ActivePieces, Zapier) via admin-created static clients. Run <code>tcms oauth:setup</code> once to generate the RSA signing key pair before enabling.",
 	"type"        : "object",
 	"properties"  : {
 		"enabled": {
@@ -23,11 +23,18 @@
 				"sortOptions"     : false
 			}
 		},
+		"clientMetadataDocuments": {
+			"type"    : "boolean",
+			"field"   : "toggle",
+			"label"   : "Allow Client ID Metadata Documents",
+			"help"    : "Lets an AI client identify itself with the URL of a JSON document it hosts, instead of registering. Claude, ChatGPT and VS Code prefer this: each app is listed once, and the consent screen names the site behind it. The document is read only when a signed-in user connects the app. Turn off if this server blocks outgoing requests: clients then register through Dynamic Registration. Connections already made keep working.",
+			"default" : true
+		},
 		"dynamicRegistration": {
 			"type"    : "boolean",
 			"field"   : "toggle",
 			"label"   : "Allow Dynamic Registration",
-			"help"    : "Enable RFC 7591 self-registration at <code>POST /oauth/register</code>. On by default — MCP clients (Claude, ChatGPT, Cursor) need it to connect without manual setup. Self-registration alone never grants data access: a registered client still needs an admin to approve its consent screen, which marks the client as self-registered and shows where approval sends you. Registrations are rate-limited and unused ones are pruned after a day. Turn off to require an admin-created static client for every integration.",
+			"help"    : "Enable RFC 7591 self-registration at <code>POST /oauth/register</code>. On by default — MCP clients that do not use a Client ID Metadata Document need it to connect without manual setup. Self-registration alone never grants data access: a registered client still needs an admin to approve its consent screen, which marks the client as self-registered and shows where approval sends you. Registrations are rate-limited and unused ones are pruned after a day. Turn off to require an admin-created static client for every integration.",
 			"default" : true
 		},
 		"accessTokenTtl": {

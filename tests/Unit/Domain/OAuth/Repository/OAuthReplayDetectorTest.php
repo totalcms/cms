@@ -30,12 +30,19 @@ final class OAuthReplayDetectorTest extends TestCase
 	public function testRecordRotatedThenGetRotatedIdentityReturnsIdentity(): void
 	{
 		$hash = hash('sha256', 'some-token-id');
-		$this->detector->recordRotated($hash, 'client-abc', 'admin@example.test');
+		$this->detector->recordRotated($hash, 'client-abc', 'admin@example.test', 'grant-1');
 
 		$this->assertSame(
-			['client_id' => 'client-abc', 'user_id' => 'admin@example.test'],
+			['client_id' => 'client-abc', 'user_id' => 'admin@example.test', 'connection_id' => 'grant-1'],
 			$this->detector->getRotatedIdentity($hash),
 		);
+	}
+
+	public function testRecordFromBeforeConnectionsHasNone(): void
+	{
+		(new OAuthStateStore($this->dir))->put('replay', 'old-hash', ['client_id' => 'client-abc', 'user_id' => 'admin'], 60);
+
+		$this->assertSame('', $this->detector->getRotatedIdentity('old-hash')['connection_id'] ?? null);
 	}
 
 	public function testGetRotatedIdentityReturnsNullForUnseenHash(): void

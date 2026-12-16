@@ -6,7 +6,7 @@ related:
   - apis/api-keys
   - apis/rest-api
   - mcp/server
-updated: 2026-05-25
+updated: 2026-12-15
 ---
 
 # OAuth Server
@@ -25,7 +25,7 @@ Both authenticate requests to T3's REST API and MCP endpoint. Choose based on th
 |---|---|
 | Your own server-side scripts, cron jobs, CI pipelines | **API key** — simpler, no consent flow |
 | Third-party app that needs access to your site | **OAuth** — scoped, revocable, audited |
-| AI client (Claude Desktop, Cursor) connecting to your site | **OAuth** — self-registers automatically (dynamic registration is on by default) |
+| AI client (Claude Desktop, Cursor) connecting to your site | **OAuth** — connects without setup: the client identifies itself with a [metadata document](#client-id-metadata-documents), or registers itself |
 | ActivePieces, Zapier, n8n workflows | **OAuth** — pre-register a static client in the admin |
 
 The two methods coexist. The same REST and MCP endpoints accept either an `X-API-Key` header or a Bearer token — you don't have to pick one globally.
@@ -119,7 +119,7 @@ Zapier's test step triggers the consent flow. Approve it from a T3 admin session
 
 ## Connecting Claude Desktop or Cursor
 
-AI clients that follow the MCP spec auto-discover everything through **Allow Dynamic Registration**, which is on by default.
+AI clients that follow the MCP spec find everything they need from your site URL. No client has to be created first.
 
 In Claude Desktop, add a remote MCP server and paste your site URL:
 
@@ -133,11 +133,11 @@ In Claude Desktop, add a remote MCP server and paste your site URL:
 }
 ```
 
-With dynamic registration on (the default — see [Dynamic registration toggle](#dynamic-registration-toggle)), Claude Desktop fetches `/.well-known/oauth-authorization-server`, self-registers as a client via RFC 7591, and opens the consent screen in your browser. You log in as a T3 admin, review the requested scopes, and approve. Claude Desktop saves the tokens and reconnects automatically on expiry.
+Claude Desktop fetches `/.well-known/oauth-authorization-server` and opens the consent screen in your browser. It identifies itself with a [Client ID Metadata Document](#client-id-metadata-documents); a client that has none registers itself first (see [Dynamic registration toggle](#dynamic-registration-toggle)). You log in as a T3 admin, review the requested scopes, and approve. Claude Desktop saves the tokens and reconnects automatically on expiry.
 
 Cursor and other conformant MCP clients follow the same pattern. No manual client setup, no secret to paste.
 
-If you turn dynamic registration off, you must create a static client in the admin first and configure the MCP client with those credentials manually — the self-registration step gets a 403.
+If you turn both settings off, you must create a static client in the admin first and configure the MCP client with those credentials manually — the self-registration step gets a 403.
 
 ---
 
@@ -198,11 +198,32 @@ Navigate to **Admin → Utilities → OAuth Grants** (`/admin/utils/oauth-grants
 
 ### Delete a client
 
-In **Admin → Utilities → OAuth Clients**, click **Delete** on any client. This cascades — all active grants for that client are revoked, its refresh tokens stop working, and its access tokens are refused from the next request on rather than when they expire. The connected app cannot reconnect without a new client setup.
+In **Admin → Utilities → OAuth Clients**, click **Delete** on any client. This cascades — all active grants for that client are revoked, its refresh tokens stop working, and its access tokens are refused from the next request on rather than when they expire. The connected app cannot reconnect without a new client setup. An app that identifies itself with a [metadata document](#client-id-metadata-documents) is shared by everyone who uses it, and can be connected again.
 
 ### Self-revocation
 
 Connected apps can revoke their own tokens at `POST /oauth/revoke`. This is the RFC-standard way for a user to "disconnect my account" in a third-party app without needing T3 admin access.
+
+---
+
+## Client ID Metadata Documents
+
+**Admin → Settings → OAuth Server → Allow Client ID Metadata Documents** (default: on) lets an app identify itself with a URL instead of registering. The app's client ID is the address of a small JSON document it hosts, such as `https://claude.ai/oauth/mcp-oauth-client-metadata`, which gives the app's name and the addresses it may send users back to. This is the method the MCP specification prefers (it is also called CIMD). Claude, ChatGPT and VS Code use it when a server offers it, and other clients fall back to dynamic registration.
+
+What it changes for you:
+
+- **Each app is listed once** under **Utilities → OAuth Applications**, however many people connect it. With dynamic registration, every connection adds another client.
+- **The consent screen says who vouches for the app**: "Identified by claude.ai". Only that site can publish the document, so the name is harder to fake than one an app gives itself. If the site isn't a known AI client, the screen shows a warning.
+- **Deleting the app disconnects everyone who uses it.** To disconnect one person, revoke their grant under **Utilities → OAuth Grants**. A deleted app can be connected again: to stop that, turn the setting off.
+
+How T3 reads a document:
+
+- Only when a signed-in user connects the app, at most 60 times an hour per user, and only from a public address. It reads the document again when the stored copy is more than five minutes old.
+- The document must be at the exact `https` URL used as the client ID. Redirects are not followed.
+- It must contain a matching `client_id`, a `client_name` and `redirect_uris`, and allow the token endpoint auth method `none`. Signed client assertions (`private_key_jwt`) are not supported.
+- For `http://localhost`, `127.0.0.1` and `[::1]` addresses any port is accepted, because a desktop app gets a different port each time.
+
+Your server must be able to make outgoing `https` requests. If a firewall blocks them, connecting fails with a message that the site could not read the app's details. Turn the setting off and clients use dynamic registration instead. Connections already made keep working either way.
 
 ---
 
@@ -213,7 +234,7 @@ Connected apps can revoke their own tokens at `POST /oauth/revoke`. This is the 
 | State | Effect |
 |---|---|
 | **On** (default) | AI clients (Claude, ChatGPT, Cursor) auto-register and connect without manual setup |
-| **Off** | `/oauth/register` returns 403. Every integration requires a manually-created static client |
+| **Off** | `/oauth/register` returns 403. An integration without a [metadata document](#client-id-metadata-documents) requires a manually-created static client |
 
 `/oauth/register` is an unauthenticated endpoint that writes persistent server state, but self-registration alone never grants data access — a registered client still can't get a token until a logged-in admin approves its consent screen. Three safeguards keep the open endpoint in check:
 
@@ -301,7 +322,7 @@ The command is safe to run at any time:
 
 - **Grants** are removed only after their refresh token has passed its configured lifetime (`oauth.refreshTokenTtl`) — active grants are untouched.
 - **OAuth state** — authorization codes waiting to be exchanged, revoked access-token ids, and the hashes of rotated refresh tokens kept to catch a replay — is removed only once it has expired.
-- **Clients** are removed only when they are self-registered (RFC 7591), at least 24 hours old, and hold no active grant. Every completed connection creates a grant at the consent screen, so a grantless dynamic client is a dead registration by definition; the 24-hour floor protects registrations whose user is still mid-consent. Manually configured clients are never touched.
+- **Clients** are removed only when they registered themselves or came from a metadata document, are at least 24 hours old, and hold no active grant. Every completed connection creates a grant at the consent screen, so a grantless dynamic client is a dead registration by definition; the 24-hour floor protects registrations whose user is still mid-consent. Manually configured clients are never touched.
 
 The same client cleanup is available in the admin: the **Remove stale clients** button on the OAuth Applications page (Utilities → OAuth Applications) prunes the self-registered list on demand.
 
@@ -331,6 +352,7 @@ Every OAuth lifecycle event is appended to `tcms-data/.system/logs/mcp.log` unde
 |---|---|---|
 | `client.created` | INFO | A new static client is saved in the admin |
 | `client.dynamic_registered` | INFO | Dynamic registration via `POST /oauth/register` |
+| `client.metadata_rejected` | **WARNING** | A [metadata document](#client-id-metadata-documents) could not be read or used. `reason` says why |
 | `client.deleted` | INFO | A client is deleted from the admin (cascades to all grants) |
 | `consent.granted` | INFO | A user approves the consent screen |
 | `consent.denied` | INFO | A user clicks Deny on the consent screen |
@@ -387,7 +409,8 @@ Settings live in **Admin → Settings → OAuth Server**.
 |---|---|---|
 | `oauth.enabled` | `true` | Master switch. Off = every OAuth endpoint and discovery document returns 404 — see [Running public-only MCP](#running-public-only-mcp) |
 | `oauth.loginCollection` | `''` | The auth collection whose members authorize clients. `''` = the default user collection — see [Login collection](#login-collection) |
-| `oauth.dynamicRegistration` | `true` | RFC 7591 self-registration at `/oauth/register`. `false` = static clients only |
+| `oauth.clientMetadataDocuments` | `true` | Accept [Client ID Metadata Documents](#client-id-metadata-documents) |
+| `oauth.dynamicRegistration` | `true` | RFC 7591 self-registration at `/oauth/register`. `false` = clients that have no metadata document need a static client |
 | `oauth.accessTokenTtl` | `PT1H` | PHP DateInterval — access token lifetime |
 | `oauth.refreshTokenTtl` | `P30D` | PHP DateInterval — refresh token lifetime |
 | `oauth.authCodeTtl` | `PT10M` | PHP DateInterval — authorization code lifetime (should stay short) |

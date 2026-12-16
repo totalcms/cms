@@ -9,7 +9,7 @@ related:
   - extensions/extension-points
   - operations/security
 audience: intermediate
-updated: 2026-08-27
+updated: 2026-12-15
 ---
 
 # MCP Server
@@ -138,7 +138,7 @@ API keys and OAuth both authenticate `/mcp` requests, but they serve different t
 - **Pro edition** — the OAuth server is a Pro feature (trials count). The MCP endpoint itself is not gated; only this authenticated persona is.
 - **Keys generated.** Run `tcms oauth:setup` once if you haven't already.
 - **OAuth server enabled.** Toggle on in **Admin → Settings → OAuth Server**.
-- **Read the full OAuth setup guide** at [OAuth Server](docs/apis/oauth) before continuing — it covers key generation, client creation, scope definitions, and dynamic registration.
+- **Read the full OAuth setup guide** at [OAuth Server](docs/apis/oauth) before continuing — it covers key generation, client creation, scope definitions, metadata documents, and dynamic registration.
 
 ### Required scopes for MCP
 
@@ -156,7 +156,7 @@ A typical "read-only AI browser" connection requests `cms:read mcp:tools mcp:res
 
 ### Configuring a static client for Claude Desktop
 
-Dynamic registration is on by default, which gives the zero-touch Claude flow. If it has been turned off (**Admin → Settings → OAuth Server → Allow Dynamic Registration**), the discovery document doesn't advertise `registration_endpoint`, and clients either report the server as incompatible (Claude Code) or ask for a manual Client ID and secret (claude.ai connectors). If you'd rather keep it off — or want a named client you can track and revoke independently — create a static client instead:
+Clients connect without setup by default: Claude, ChatGPT and VS Code identify themselves with a [Client ID Metadata Document](docs/apis/oauth#client-id-metadata-documents), and others register themselves. If both **Allow Client ID Metadata Documents** and **Allow Dynamic Registration** have been turned off under **Admin → Settings → OAuth Server**, the discovery document offers neither, and clients either report the server as incompatible (Claude Code) or ask for a manual Client ID and secret (claude.ai connectors). If you'd rather keep them off — or want a named client you can track and revoke independently — create a static client instead:
 
 1. **Admin → Utilities → OAuth Clients → Create Client.**
 2. Name it something traceable: "Claude Desktop – Joe", "Cursor – Content Team".
@@ -205,8 +205,9 @@ Every one of these has bitten a real setup. Match the symptom, apply the fix:
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Claude Code: "Incompatible auth server: does not support dynamic client registration" | Dynamic registration is turned off | Enable **Allow Dynamic Registration**, or create a static client and connect with its Client ID |
-| claude.ai connector asks for a manual Client ID and secret | Same — DCR not advertised in discovery | Same as above |
+| Claude Code: "Incompatible auth server: does not support dynamic client registration" | Metadata documents and dynamic registration are both turned off | Enable **Allow Client ID Metadata Documents** or **Allow Dynamic Registration**, or create a static client and connect with its Client ID |
+| claude.ai connector asks for a manual Client ID and secret | Same — neither is advertised in discovery | Same as above |
+| The consent page says the site could not read the app's details | The server blocks outgoing `https` requests. The OAuth activity log has the reason under `client.metadata_rejected` | Allow outgoing requests, or turn off **Allow Client ID Metadata Documents** so the client registers instead |
 | claude.ai: "Couldn't register with … sign-in service" | Dynamic registration is off, or its rate limit is exhausted (a `security.rate_limit` entry for `/oauth/register` in the OAuth activity log). Every connect attempt registers again from Anthropic's servers | Wait out the hour or raise **Dynamic Registration Rate Limit** — or create a static client and paste its Client ID and secret into the connector's advanced settings |
 | OAuth errors about keys / empty `jwks.json` | Signing keys never generated | Run `tcms oauth:setup` once |
 | Works in a browser, but connectors/`curl` get 403 | A firewall (7G/8G, security plugin) filters non-browser user agents | Exempt `/mcp`, `/oauth/*`, `/.well-known/*` from UA rules |

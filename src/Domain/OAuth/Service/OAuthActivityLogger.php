@@ -174,6 +174,16 @@ final readonly class OAuthActivityLogger
 		]);
 	}
 
+	/** A client ID metadata document that could not be read or used, with the reason. */
+	public function clientMetadataRejected(string $clientId, string $reason): void
+	{
+		$this->logger->warning('OAuth client metadata document rejected', [
+			'type'      => 'client.metadata_rejected',
+			'client_id' => $clientId,
+			'reason'    => $reason,
+		]);
+	}
+
 	public function rateLimitHit(string $endpoint, string $remoteAddr): void
 	{
 		$this->logger->warning('OAuth rate limit hit', [

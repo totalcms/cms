@@ -69,6 +69,17 @@ final class OAuthDynamicRegistrarTest extends TestCase
 	/**
 	 * Test 2: Missing redirect_uris throws InvalidArgumentException.
 	 */
+	public function testAnswerSaysHowToSendTheSecret(): void
+	{
+		// Discovery also lists `none`, which a registered client may not use.
+		$method = fn (array $metadata): string => $this->registrar->register(['redirect_uris' => ['https://app.example/cb'], ...$metadata])['token_endpoint_auth_method'];
+
+		$this->assertSame('client_secret_basic', $method([]));
+		$this->assertSame('client_secret_basic', $method(['token_endpoint_auth_method' => 'client_secret_basic']));
+		$this->assertSame('client_secret_post', $method(['token_endpoint_auth_method' => 'client_secret_post']));
+		$this->assertSame('client_secret_post', $method(['token_endpoint_auth_method' => 'none']));
+	}
+
 	public function testMissingRedirectUrisThrows(): void
 	{
 		$this->expectException(\InvalidArgumentException::class);

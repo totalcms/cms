@@ -14,6 +14,7 @@ use TotalCMS\Domain\OAuth\Adapter\LeagueAuthCodeRepository;
 use TotalCMS\Domain\OAuth\Adapter\LeagueClientRepository;
 use TotalCMS\Domain\OAuth\Adapter\LeagueRefreshTokenRepository;
 use TotalCMS\Domain\OAuth\Adapter\LeagueScopeRepository;
+use TotalCMS\Domain\OAuth\Adapter\LoopbackAuthCodeGrant;
 use TotalCMS\Support\Config;
 
 /**
@@ -60,7 +61,7 @@ class OAuthServerFactory
 			$server->setDefaultScope($defaultScope);
 		}
 
-		$authCodeGrant = new AuthCodeGrant(
+		$authCodeGrant = new LoopbackAuthCodeGrant(
 			$this->authCodes,
 			$this->refreshTokens,
 			new \DateInterval((string)$this->config->oauth['authCodeTtl']),

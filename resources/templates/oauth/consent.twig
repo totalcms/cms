@@ -3,6 +3,9 @@
 {% block title %}{{ t('oauth.consent.title') }} - {{ cms.config('siteName') }}{% endblock %}
 
 {% block content %}
+{# The Twig environment runs with autoescape off, and this page prints text a stranger chose.
+   t() is marked safe, so what goes into it is escaped by hand. #}
+{% autoescape 'html' %}
 <main class="login-layout admin-layout oauth-consent">
 
 	<section class="oauth-consent__header">
@@ -11,25 +14,29 @@
 		{% endif %}
 		<h1>{{ clientName }}</h1>
 		<p class="oauth-consent__subtitle">{{ t('oauth.consent.title') }}</p>
-		{% if selfRegistered %}
+		{% if documentHost %}
+			<p class="oauth-consent__badge">{{ t('oauth.consent.identified_by', {host: documentHost|e}) }}</p>
+		{% elseif selfRegistered %}
 			<p class="oauth-consent__badge">{{ t('oauth.consent.self_registered') }}</p>
 		{% endif %}
 	</section>
 
-	{% if selfRegistered and redirectKind == 'unknown' %}
-		<p class="oauth-consent__warning" role="alert">{{ t('oauth.consent.unknown_host_warning', {host: redirectHost}) }}</p>
+	{% if documentKind == 'unknown' %}
+		<p class="oauth-consent__warning" role="alert">{{ t('oauth.consent.unknown_document_warning', {host: documentHost|e}) }}</p>
+	{% elseif selfRegistered and redirectKind == 'unknown' %}
+		<p class="oauth-consent__warning" role="alert">{{ t('oauth.consent.unknown_host_warning', {host: redirectHost|e}) }}</p>
 	{% endif %}
 
 	<p class="oauth-consent__redirect">
 		{% if redirectKind == 'local' %}
-			{{ t('oauth.consent.redirect_local', {host: redirectHost}) }}
+			{{ t('oauth.consent.redirect_local', {host: redirectHost|e}) }}
 		{% else %}
-			{{ t('oauth.consent.redirect_to', {host: redirectHost}) }}
+			{{ t('oauth.consent.redirect_to', {host: redirectHost|e}) }}
 		{% endif %}
 	</p>
 
 	<p class="oauth-consent__signed-in">
-		{{ t('oauth.consent.signed_in_as', {user: userName|default(userId)}) }}
+		{{ t('oauth.consent.signed_in_as', {user: userName|default(userId)|e}) }}
 	</p>
 
 	<section class="oauth-consent__scopes">
@@ -175,4 +182,5 @@
 	justify-content: center;
 }
 </style>
+{% endautoescape %}
 {% endblock %}

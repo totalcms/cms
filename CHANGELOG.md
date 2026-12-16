@@ -14,6 +14,7 @@ All notable changes to Total CMS will be documented in this file.
 - **`tcms s3:prune` and `tcms s3:stats`.** Find and remove files in the bucket that no object uses, and list download counts. A nightly automation runs the cleanup on live sites
 - **Podcast feeds use counted S3 links** for episodes whose audio is an `s3file`, and fill an empty Duration with the length measured at upload. See [Hosting audio in a bucket](https://docs.totalcms.co/extensions/podcast#hosting-audio-in-a-bucket)
 - **Get ready for Twig 4.** Total CMS 3.8 moves to Twig 4, which removes features Twig 3 still accepts: the `spaceless` filter, macros called with extra or missing arguments or in the wrong case, `extends` or `macro` inside another tag, and some operator orders without parentheses. Total CMS now finds these in your templates. The dashboard tells admins when a template needs a fix, the new **Twig 4 readiness** report in **Utilities → Twig Debugger** lists each problem with how to fix it, and the builder editor and the Twig Playground warn as you edit. Templates are checked after each update and when you save them, and pages report what they run into as they render. `tcms twig:check` does the same from the command line. See [Preparing for Twig 4](docs/twig/twig-4).
+- **AI clients can connect without registering.** Claude, ChatGPT and VS Code can now identify themselves with the address of a document they host (a Client ID Metadata Document), the method the MCP specification prefers. Each app is listed once under Utilities → OAuth Applications instead of once per connection, and the consent screen names the site that vouches for it. Clients without such a document register as before. Turn it off under Settings → OAuth Server if your server blocks outgoing requests. See [Client ID Metadata Documents](docs/apis/oauth#client-id-metadata-documents)
 
 ### Changed
 
@@ -29,6 +30,7 @@ All notable changes to Total CMS will be documented in this file.
 - **After a license check fails, Total CMS waits five minutes before it asks the license server again.** It used to ask on every request that needed the license, which slowed a site down while the server could not be reached. The last good result is used meanwhile, and opening the License Manager asks at once.
 - **The Extensions page is a list you can search.** Every extension is one row with its own icon, what it does, its links and its Enable or Disable button, so a site with many extensions fits on one screen. A search box finds an extension by its name or by what it does, and a filter shows only the enabled ones, the disabled ones, or those that need attention
 - **Error reports leave out more.** A report no longer includes request headers or the arguments of the functions in the stack trace, and values such as tokens are masked in the request URL. [Error Monitoring](docs/operations/security#error-monitoring) lists what a report contains. Error reporting now uses version 5 of the Sentry library.
+- **A reused refresh token signs out the one connection it belonged to.** It used to sign out every connection the same user had made with that client.
 
 ### Fixed
 

@@ -25,6 +25,12 @@ final class OAuthClientRepository extends JsonListRepository
 		return $entry === null ? null : OAuthClientData::fromArray($entry);
 	}
 
+	/** The client with this {@see OAuthClientData::key()}. */
+	public function findByKey(string $key): ?OAuthClientData
+	{
+		return array_find($this->all(), static fn (OAuthClientData $client): bool => $client->key() === $key);
+	}
+
 	/** @return list<OAuthClientData> */
 	public function all(): array
 	{

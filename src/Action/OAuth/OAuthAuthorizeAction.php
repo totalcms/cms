@@ -15,7 +15,9 @@ use TotalCMS\Domain\Auth\Service\UserValidationService;
 use TotalCMS\Domain\OAuth\Adapter\LeagueScopeRepository;
 use TotalCMS\Domain\OAuth\Data\OAuthClientData;
 use TotalCMS\Domain\OAuth\Data\OAuthUserRef;
+use TotalCMS\Domain\OAuth\Exception\ClientMetadataException;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
+use TotalCMS\Domain\OAuth\Service\ClientMetadataDocuments;
 use TotalCMS\Domain\OAuth\Service\OAuthLoginCollection;
 use TotalCMS\Domain\OAuth\Service\OAuthRedirectClassifier;
 use TotalCMS\Domain\OAuth\Service\OAuthScopeRegistry;
@@ -25,6 +27,10 @@ use TotalCMS\Renderer\TwigRenderer;
 
 readonly class OAuthAuthorizeAction
 {
+	/**
+	 * @SuppressWarnings("PHPMD.ExcessiveParameterList") one collaborator per
+	 * step of the consent screen; none of them belong together
+	 */
 	public function __construct(
 		private AuthorizationServer $authServer,
 		private PhpSession $session,
@@ -36,34 +42,42 @@ readonly class OAuthAuthorizeAction
 		private UserValidationService $userValidation,
 		private OAuthRedirectClassifier $redirectClassifier,
 		private OAuthLoginCollection $loginCollection,
+		private ClientMetadataDocuments $documents,
 	) {
 	}
 
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
+		$requested = $request->getQueryParams()['client_id'] ?? '';
+		$requested = is_string($requested) ? $requested : '';
+		if (ClientMetadataDocuments::isDocumentUrl($requested)) {
+			// Sign-in comes before the document is read, so a stranger can
+			// neither make this server fetch a URL nor store a client.
+			$user = $this->signedInUser($requested);
+			if ($user === null) {
+				return $this->toLogin($request, $response);
+			}
+			if (!$this->documents->enabled()) {
+				return $this->error($response, 400, 'invalid_client', 'This site does not accept Client ID Metadata Documents.');
+			}
+
+			try {
+				$this->documents->resolve($requested, $this->session->get(SessionKeys::AUTH_COLLECTION) . ':' . $user);
+			} catch (ClientMetadataException $e) {
+				return $this->error($response, 400, 'invalid_client', $e->getMessage());
+			}
+		}
+
 		try {
 			$authRequest = $this->authServer->validateAuthorizationRequest($request);
 			$this->scopeRepository->normalizeRequested($authRequest);
 		} catch (OAuthServerException $e) {
 			// Do NOT redirect on validation errors — the redirect_uri may be attacker-controlled.
-			return $this->twig->template(
-				$response->withStatus($e->getHttpStatusCode()),
-				'oauth/error.twig',
-				[
-					'errorType'        => $e->getErrorType(),
-					'errorDescription' => $e->getMessage(),
-				],
-			);
+			return $this->error($response, $e->getHttpStatusCode(), $e->getErrorType(), $e->getMessage());
 		}
 
-		$userId = $this->session->get(SessionKeys::AUTH_USER);
-		// A session from an auth collection that may not authorize (see
-		// OAuthLoginCollection) is treated as logged out.
-		if ($userId === null || !$this->loginCollection->accepts(
-			(string)($this->session->get(SessionKeys::AUTH_COLLECTION) ?: ''),
-			(string)$userId,
-			$authRequest->getClient()->getIdentifier(),
-		)) {
+		$userId = $this->signedInUser($authRequest->getClient()->getIdentifier());
+		if ($userId === null) {
 			return $this->toLogin($request, $response);
 		}
 
@@ -73,7 +87,7 @@ readonly class OAuthAuthorizeAction
 
 		$client = $this->clients->find($authRequest->getClient()->getIdentifier());
 
-		$scopeRows = $this->consentScopes($authRequest, (string)$userId);
+		$scopeRows = $this->consentScopes($authRequest, $userId);
 
 		// Where approval sends the code. league leaves getRedirectUri() null
 		// when the request omitted redirect_uri and the client's registered
@@ -89,13 +103,42 @@ readonly class OAuthAuthorizeAction
 			'clientName'     => $client instanceof OAuthClientData ? $client->name : $authRequest->getClient()->getIdentifier(),
 			'clientIcon'     => $client?->iconPath,
 			'selfRegistered' => $client instanceof OAuthClientData && $client->isDynamic,
+			'documentHost'   => $client?->documentHost() ?? '',
+			'documentKind'   => $client instanceof OAuthClientData && $client->isMetadataDocument() ? $this->redirectClassifier->classify($client->id)['kind'] : '',
 			'redirectHost'   => $redirect['host'],
 			'redirectKind'   => $redirect['kind'],
 			'scopes'         => $scopeRows,
-			'userId'         => (string)$userId,
-			'userName'       => $this->displayName((string)$userId),
+			'userId'         => $userId,
+			'userName'       => $this->displayName($userId),
 			'csrfField'      => $this->csrf->getTokenField(),
 			'state'          => $authRequest->getState(),
+		]);
+	}
+
+	/**
+	 * The user who may authorize this client, or null when the caller has to
+	 * sign in. A session from an auth collection that may not authorize (see
+	 * OAuthLoginCollection) is treated as logged out.
+	 */
+	private function signedInUser(string $clientId): ?string
+	{
+		$userId = $this->session->get(SessionKeys::AUTH_USER);
+		if ($userId === null || !$this->loginCollection->accepts(
+			(string)($this->session->get(SessionKeys::AUTH_COLLECTION) ?: ''),
+			(string)$userId,
+			$clientId,
+		)) {
+			return null;
+		}
+
+		return (string)$userId;
+	}
+
+	private function error(ResponseInterface $response, int $status, string $type, string $description): ResponseInterface
+	{
+		return $this->twig->template($response->withStatus($status), 'oauth/error.twig', [
+			'errorType'        => $type,
+			'errorDescription' => $description,
 		]);
 	}
 

@@ -19,12 +19,18 @@ use TotalCMS\Domain\OAuth\Service\OAuthActivityLogger;
  * token identifier. Access tokens are stateless JWTs; the grant record carries
  * the client ID, user ID, scopes, and expiry for later introspection.
  */
-final readonly class LeagueRefreshTokenRepository implements RefreshTokenRepositoryInterface
+final class LeagueRefreshTokenRepository implements RefreshTokenRepositoryInterface
 {
+	/**
+	 * The grant a refresh just replaced. league revokes the old token and then
+	 * stores the new one in the same request, without naming the old one again.
+	 */
+	private ?OAuthGrantData $replaced = null;
+
 	public function __construct(
-		private OAuthGrantRepository $grants,
-		private OAuthReplayDetector $replayDetector,
-		private OAuthActivityLogger $activityLogger,
+		private readonly OAuthGrantRepository $grants,
+		private readonly OAuthReplayDetector $replayDetector,
+		private readonly OAuthActivityLogger $activityLogger,
 	) {
 	}
 
@@ -48,16 +54,22 @@ final readonly class LeagueRefreshTokenRepository implements RefreshTokenReposit
 			$accessToken->getScopes(),
 		);
 
-		$now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+		$now      = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+		$clientId = $accessToken->getClient()->getIdentifier();
+		$userId   = $userIdentifier ?? '';
+		$replaced = $this->replaced;
+
+		$this->replaced = null;
 
 		$grant = new OAuthGrantData(
 			id: $this->generateId(),
-			clientId: $accessToken->getClient()->getIdentifier(),
-			userId: $userIdentifier ?? '',
+			clientId: $clientId,
+			userId: $userId,
 			scopes: $scopes,
 			refreshTokenHash: hash('sha256', $refreshTokenEntity->getIdentifier()),
 			issuedAt: $now->format(DATE_ATOM),
 			expiresAt: $refreshTokenEntity->getExpiryDateTime()->format(DATE_ATOM),
+			connectionId: $replaced instanceof OAuthGrantData && $replaced->clientId === $clientId && $replaced->userId === $userId ? $replaced->connection() : '',
 		);
 
 		$this->grants->save($grant);
@@ -69,8 +81,9 @@ final readonly class LeagueRefreshTokenRepository implements RefreshTokenReposit
 		$hash  = hash('sha256', $tokenId);
 		$grant = $this->grants->findByRefreshTokenHash($hash);
 		if ($grant instanceof OAuthGrantData) {
-			$this->replayDetector->recordRotated($hash, $grant->clientId, $grant->userId);
+			$this->replayDetector->recordRotated($hash, $grant->clientId, $grant->userId, $grant->connection());
 			$this->grants->delete($grant->id);
+			$this->replaced = $grant;
 		}
 	}
 
@@ -86,14 +99,16 @@ final readonly class LeagueRefreshTokenRepository implements RefreshTokenReposit
 		// No live grant — check if this hash was previously rotated out.
 		$rotated = $this->replayDetector->getRotatedIdentity($hash);
 		if ($rotated !== null) {
-			// REPLAY DETECTED. Revoke all grants for this client+user.
+			// REPLAY DETECTED. Revoke the connection the token belonged to, or
+			// every grant of this client+user when the record names none.
 			$clientId = $rotated['client_id'];
 			$userId   = $rotated['user_id'];
+			$only     = $rotated['connection_id'];
 
 			$grantsForClient = $this->grants->findByClientId($clientId);
 			$revokedGrantId  = null;
 			foreach ($grantsForClient as $g) {
-				if ($g->userId === $userId) {
+				if ($g->userId === $userId && ($only === '' || $g->connection() === $only)) {
 					$this->grants->delete($g->id);
 					$revokedGrantId ??= $g->id;
 				}

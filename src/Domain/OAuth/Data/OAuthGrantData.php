@@ -23,7 +23,19 @@ readonly class OAuthGrantData
 		public string $refreshTokenHash,
 		public string $issuedAt,
 		public string $expiresAt,
+		public string $connectionId = '',
 	) {
+	}
+
+	/**
+	 * What ties a connection's grants together: each refresh replaces the
+	 * grant, and the new one carries the first one's id. A client ID can be
+	 * shared by everyone who uses an app, so client and user alone do not
+	 * tell one person's laptop from their phone.
+	 */
+	public function connection(): string
+	{
+		return $this->connectionId !== '' ? $this->connectionId : $this->id;
 	}
 
 	/**
@@ -39,6 +51,7 @@ readonly class OAuthGrantData
 			refreshTokenHash: (string)$data['refresh_token_hash'],
 			issuedAt: (string)$data['issued_at'],
 			expiresAt: (string)$data['expires_at'],
+			connectionId: (string)($data['connection_id'] ?? ''),
 		);
 	}
 
@@ -55,6 +68,6 @@ readonly class OAuthGrantData
 			'refresh_token_hash' => $this->refreshTokenHash,
 			'issued_at'          => $this->issuedAt,
 			'expires_at'         => $this->expiresAt,
-		];
+		] + ($this->connectionId === '' ? [] : ['connection_id' => $this->connectionId]);
 	}
 }

@@ -92,11 +92,31 @@ readonly class OAuthBearerMiddleware implements MiddlewareInterface
 		// working, but an access token is a self-contained JWT and would
 		// otherwise stay good until it expires (an hour by default).
 		$clientId = (string)$validated->getAttribute('oauth_client_id', '');
-		if (!$this->clients->find($clientId) instanceof OAuthClientData) {
+		$client   = $this->clients->find($clientId);
+		if (!$client instanceof OAuthClientData || $this->predates(substr($auth, 7), $client)) {
 			return $this->invalidToken('client removed', 'The OAuth client this token was issued to no longer exists.');
 		}
 
 		return $handler->handle($validated);
+	}
+
+	/**
+	 * A client with a metadata document comes back under the same id after it
+	 * was deleted, once someone connects it again. Tokens from before that
+	 * must stay dead, so one issued before the client was stored is refused.
+	 *
+	 * @param string $jwt already validated, so its payload can be trusted
+	 */
+	private function predates(string $jwt, OAuthClientData $client): bool
+	{
+		if (!$client->isMetadataDocument()) {
+			return false;
+		}
+
+		$payload = json_decode((string)base64_decode(strtr(explode('.', trim($jwt))[1] ?? '', '-_', '+/'), true), true);
+		$issued  = is_array($payload) && is_numeric($payload['iat'] ?? null) ? (float)$payload['iat'] : 0.0;
+
+		return $issued < (float)strtotime($client->createdAt);
 	}
 
 	private function invalidToken(string $reason, string $description): ResponseInterface

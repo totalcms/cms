@@ -95,6 +95,21 @@ final class OAuthClientDeleteActionTest extends TestCase
 		return new Response();
 	}
 
+	public function testDeletesADocumentClientByItsKey(): void
+	{
+		// Its id is a URL, which does not fit in a route segment.
+		$client = $this->makeClient('https://claude.ai/oauth/client.json');
+		$this->clients->save($client);
+		$this->grants->save($this->makeGrant('g1', $client->id));
+
+		$result = ($this->action)($this->request, $this->makeSlimResponse(), ['id' => $client->key()]);
+
+		$this->assertMatchesRegularExpression('/^[0-9a-f]+$/', $client->key());
+		$this->assertSame(200, $result->getStatusCode());
+		$this->assertNull($this->clients->find($client->id));
+		$this->assertSame([], $this->grants->findByClientId($client->id));
+	}
+
 	public function testDeletesClientSuccessfullyAndReturns200(): void
 	{
 		$client = $this->makeClient('client-1');

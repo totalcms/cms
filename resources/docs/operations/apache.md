@@ -117,7 +117,7 @@ The rules above only route requests *inside* `/rw_common/plugins/stacks/tcms/`. 
 | `/.well-known/jwks.json` | JWK Set for access-token verification (RFC 7517) |
 | `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` | OAuth authorization, token exchange, dynamic client registration, revocation |
 
-Without these wired up, MCP can still work with API-key auth (`X-API-Key` header), but Claude/Cursor's "connect to my CMS" flows — which depend on OAuth dynamic registration — will fail. Pick one of the two options below.
+Without these wired up, MCP can still work with API-key auth (`X-API-Key` header), but Claude/Cursor's "connect to my CMS" flows — which depend on OAuth discovery — will fail. Pick one of the two options below.
 
 #### Option 1 — Targeted rewrites (recommended default)
 

@@ -30,21 +30,22 @@ final readonly class OAuthReplayDetector
 	 * normal refresh-token-grant cycle. A later attempt to use this hash
 	 * is a replay.
 	 */
-	public function recordRotated(string $hash, string $clientId, string $userId): void
+	public function recordRotated(string $hash, string $clientId, string $userId, string $connectionId = ''): void
 	{
 		$this->state->put(
 			self::BUCKET,
 			$hash,
-			['client_id' => $clientId, 'user_id' => $userId],
+			['client_id' => $clientId, 'user_id' => $userId, 'connection_id' => $connectionId],
 			$this->refreshTokenTtlSeconds,
 		);
 	}
 
 	/**
-	 * Returns the client+user identity for a hash that was previously rotated
-	 * out (replay detected), or null if this hash was never seen.
+	 * Returns the client, user and connection of a hash that was previously
+	 * rotated out (replay detected), or null if this hash was never seen. A
+	 * hash rotated out before 3.7 has no connection: ''.
 	 *
-	 * @return array{client_id: string, user_id: string}|null
+	 * @return array{client_id: string, user_id: string, connection_id: string}|null
 	 */
 	public function getRotatedIdentity(string $hash): ?array
 	{
@@ -54,8 +55,9 @@ final readonly class OAuthReplayDetector
 		}
 
 		return [
-			'client_id' => (string)$data['client_id'],
-			'user_id'   => (string)$data['user_id'],
+			'client_id'     => (string)$data['client_id'],
+			'user_id'       => (string)$data['user_id'],
+			'connection_id' => (string)($data['connection_id'] ?? ''),
 		];
 	}
 }

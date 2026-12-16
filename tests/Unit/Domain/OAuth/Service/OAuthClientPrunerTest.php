@@ -121,6 +121,29 @@ final class OAuthClientPrunerTest extends TestCase
 		$this->assertNotNull($this->clients->find('mid-handshake'));
 	}
 
+	public function testDocumentClientIsKeptWhileItsDocumentWasJustRead(): void
+	{
+		// First connected weeks ago, and someone is on the consent screen now.
+		foreach (['live' => gmdate('c', time() - 300), 'idle' => $this->daysAgo(3)] as $name => $refreshedAt) {
+			$this->clients->save(new OAuthClientData(
+				id: 'https://app.example/' . $name . '.json',
+				name: $name,
+				secretHash: '',
+				redirectUris: ['https://app.example/cb'],
+				scopes: ['mcp:tools'],
+				isDynamic: true,
+				isConfidential: false,
+				createdAt: $this->daysAgo(60),
+				createdBy: 'client-id-metadata-document',
+				refreshedAt: $refreshedAt,
+			));
+		}
+
+		$removed = $this->pruner->pruneStaleDynamicClients();
+
+		$this->assertSame(['idle'], array_map(static fn (OAuthClientData $client): string => $client->name, $removed));
+	}
+
 	public function testStaticClientIsNeverPruned(): void
 	{
 		$this->makeClient('hand-registered', false, $this->daysAgo(365));

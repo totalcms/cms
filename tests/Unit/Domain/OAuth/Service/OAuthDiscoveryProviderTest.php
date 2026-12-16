@@ -63,6 +63,23 @@ final class OAuthDiscoveryProviderTest extends TestCase
 		}
 	}
 
+	public function testOffersMetadataDocumentsTogetherWithNoSecret(): void
+	{
+		// Claude uses a document only when it finds both.
+		$meta = $this->makeProvider($this->makeConfig())->metadata();
+
+		$this->assertTrue($meta['client_id_metadata_document_supported']);
+		$this->assertContains('none', $meta['token_endpoint_auth_methods_supported']);
+	}
+
+	public function testOffersNeitherWhenMetadataDocumentsAreOff(): void
+	{
+		$meta = $this->makeProvider($this->makeConfig(oauth: ['clientMetadataDocuments' => false]))->metadata();
+
+		$this->assertArrayNotHasKey('client_id_metadata_document_supported', $meta);
+		$this->assertNotContains('none', $meta['token_endpoint_auth_methods_supported']);
+	}
+
 	// -------------------------------------------------------------------------
 	// Issuer + endpoint URL construction
 	// -------------------------------------------------------------------------

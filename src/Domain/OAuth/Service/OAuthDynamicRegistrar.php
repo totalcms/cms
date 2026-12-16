@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\OAuth\Service;
 
-use TotalCMS\Domain\OAuth\Data\OAuthScopeData;
-
 /**
  * RFC 7591 dynamic client registration. Validates the inbound metadata
  * payload, then delegates to OAuthClientCreator with is_dynamic=true.
@@ -37,7 +35,7 @@ final readonly class OAuthDynamicRegistrar
 	/**
 	 * @param  array<string,mixed> $metadata
 	 *
-	 * @return array{client_id: string, client_secret: string, client_secret_expires_at: int, registration_access_token: string, client_id_issued_at: int, redirect_uris: list<string>, client_name: string, scope: string}
+	 * @return array{client_id: string, client_secret: string, client_secret_expires_at: int, registration_access_token: string, client_id_issued_at: int, redirect_uris: list<string>, client_name: string, scope: string, token_endpoint_auth_method: string}
 	 */
 	public function register(array $metadata): array
 	{
@@ -49,15 +47,7 @@ final readonly class OAuthDynamicRegistrar
 
 		$clientName = isset($metadata['client_name']) ? (string)$metadata['client_name'] : 'Unnamed dynamic client';
 
-		$scope  = isset($metadata['scope']) ? (string)$metadata['scope'] : '';
-		$scopes = $scope !== '' ? array_values(array_filter(explode(' ', $scope))) : [];
-		$scopes = array_values(array_filter($scopes, $this->scopes->has(...)));
-		if ($scopes === []) {
-			$scopes = array_map(
-				static fn (OAuthScopeData $s): string => $s->identifier,
-				$this->scopes->all(),
-			);
-		}
+		$scopes = $this->scopes->allowedFor(isset($metadata['scope']) ? (string)$metadata['scope'] : '');
 
 		$result = $this->creator->create(
 			name: $clientName,
@@ -69,14 +59,19 @@ final readonly class OAuthDynamicRegistrar
 		);
 
 		return [
-			'client_id'                 => $result['client']->id,
-			'client_secret'             => $result['secret'],
-			'client_secret_expires_at'  => 0, // RFC 7591 §3.2.1: 0 = non-expiring secret
-			'registration_access_token' => $this->generateRegistrationAccessToken(),
-			'client_id_issued_at'       => time(),
-			'redirect_uris'             => $result['client']->redirectUris,
-			'client_name'               => $result['client']->name,
-			'scope'                     => implode(' ', $result['client']->scopes),
+			'client_id'                  => $result['client']->id,
+			'client_secret'              => $result['secret'],
+			'client_secret_expires_at'   => 0, // RFC 7591 §3.2.1: 0 = non-expiring secret
+			'registration_access_token'  => $this->generateRegistrationAccessToken(),
+			'client_id_issued_at'        => time(),
+			'redirect_uris'              => $result['client']->redirectUris,
+			'client_name'                => $result['client']->name,
+			'scope'                      => implode(' ', $result['client']->scopes),
+			// Said out loud because the metadata also offers `none`, for clients
+			// with a metadata document: a registered one must send its secret.
+			'token_endpoint_auth_method' => ($metadata['token_endpoint_auth_method'] ?? 'client_secret_basic') === 'client_secret_basic'
+				? 'client_secret_basic'
+				: 'client_secret_post',
 		];
 	}
 

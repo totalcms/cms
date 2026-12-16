@@ -52,6 +52,14 @@ final readonly class OAuthDiscoveryProvider
 			'token_endpoint_auth_methods_supported' => ['client_secret_basic', 'client_secret_post'],
 		];
 
+		// Clients take both lines together: with them Claude and ChatGPT name
+		// themselves by URL and stop registering. Such a client has no secret,
+		// so `none` must be on the list.
+		if ((bool)($this->config->oauth['clientMetadataDocuments'] ?? true)) {
+			$meta['client_id_metadata_document_supported']   = true;
+			$meta['token_endpoint_auth_methods_supported'][] = 'none';
+		}
+
 		if ($dynamic) {
 			$meta['registration_endpoint'] = $issuer . '/oauth/register';
 		}

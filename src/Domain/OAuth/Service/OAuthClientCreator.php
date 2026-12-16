@@ -43,7 +43,7 @@ final readonly class OAuthClientCreator
 		}
 
 		foreach ($redirectUris as $uri) {
-			$this->assertValidRedirectUri($uri);
+			self::assertValidRedirectUri($uri);
 		}
 
 		$id     = $this->generateUuid();
@@ -82,7 +82,10 @@ final readonly class OAuthClientCreator
 		return rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
 	}
 
-	private function assertValidRedirectUri(string $uri): void
+	/**
+	 * @throws \InvalidArgumentException
+	 */
+	public static function assertValidRedirectUri(string $uri): void
 	{
 		$parts = parse_url($uri);
 		if ($parts === false || !isset($parts['scheme'], $parts['host'])) {

@@ -812,6 +812,7 @@ $settings['oauth'] = [
 	'accessTokenTtl'           => 'PT1H',   // 1 hour
 	'refreshTokenTtl'          => 'P30D',   // 30 days
 	'authCodeTtl'              => 'PT10M',  // 10 minutes
+	'clientMetadataDocuments'  => true,     // CIMD — a client names itself with the URL of a JSON document, which this server reads when a signed-in user connects it. Claude, ChatGPT and VS Code use it instead of registering
 	'dynamicRegistration'      => true,     // RFC 7591 self-registration — MCP clients (Claude, ChatGPT, Cursor) need it to connect without manual setup; the consent screen shows where the code goes
 	'dynamicRegistrationLimit' => 60,  // /oauth/register requests per IP per hour; hosted AI clients share backend IPs and re-register per connect attempt. 0 = no limit
 	// The auth collection whose members sign in to connect an AI client. '' = the

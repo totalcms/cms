@@ -127,7 +127,7 @@ them back. Files over `backups.maxFileSizeMB` (100) are never kept.
 - `mcp:status` — MCP server status: enabled, edition, tool counts per persona
 - `mcp:test <tool> --params='{"collection":"blog"}' [--persona=public]` — invoke an MCP tool locally and print the result
 - `oauth:setup` — generate the OAuth signing key pair (once per site)
-- `oauth:gc` — prune expired grants, stale self-registered clients and expired OAuth state (codes, revocations)
+- `oauth:gc` — prune expired grants, stale clients that registered themselves or came from a metadata document, and expired OAuth state (codes, revocations)
 
 ### Maintenance
 - `repair:index <collection>` — rebuild the collection's table (`.collection.db`, its index) + count from objects on disk (`--all` for every collection); `--check` only reports unreadable files, index/file drift and a wrong count, changes nothing, exits 1 on a problem. Without `--check` it also replaces a damaged table of a JSON/markdown collection. For a sqlite collection it leaves a sound table alone (there are no files to rebuild from; a table that needs it is rebuilt from its own rows) and never deletes the database

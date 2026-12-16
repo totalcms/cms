@@ -34,19 +34,22 @@ readonly class OAuthClientDeleteAction
 		ResponseInterface $response,
 		array $args,
 	): ResponseInterface {
-		$id = trim((string)($args['id'] ?? ''));
+		$key = trim((string)($args['id'] ?? ''));
 
-		if ($id === '') {
+		if ($key === '') {
 			return $this->jsonRenderer->json($response->withStatus(400), [
 				'error' => ['message' => 'Client ID is required'],
 			]);
 		}
 
-		if (!$this->clients->find($id) instanceof OAuthClientData) {
+		$client = $this->clients->findByKey($key);
+		if (!$client instanceof OAuthClientData) {
 			return $this->jsonRenderer->json($response->withStatus(404), [
 				'error' => ['message' => 'OAuth client not found'],
 			]);
 		}
+
+		$id = $client->id;
 
 		// Cascade: revoke all grants for this client, then delete the client.
 		$this->grants->deleteByClientId($id);
