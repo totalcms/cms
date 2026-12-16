@@ -193,6 +193,52 @@ test('oauth-grants lists a seeded grant joined to its client name', function ():
 	expect((string)get('/admin/utils/oauth-clients')->getBody())->toContain('Pages Test App');
 });
 
+test('the OAuth pages print a self-registered app\'s own text as text', function (): void {
+	// Anyone may register an app, and it names itself.
+	$markup = '<img src=x onerror=alert(1)>';
+	$c      = $this->app->getContainer();
+	$c->get(OAuthClientRepository::class)->save(new OAuthClientData(
+		id: 'pages-markup-client',
+		name: $markup,
+		secretHash: '$2y$12$hash',
+		redirectUris: ['https://example.com/cb?' . $markup],
+		scopes: ['cms:read'],
+		isDynamic: true,
+		isConfidential: true,
+		createdAt: '2026-01-01T00:00:00Z',
+		createdBy: 'test',
+	));
+	$c->get(OAuthGrantRepository::class)->save(new OAuthGrantData(
+		id: 'pages-markup-grant',
+		clientId: 'pages-markup-client',
+		userId: 'admin',
+		scopes: ['cms:read'],
+		refreshTokenHash: 'hash-pages-markup',
+		issuedAt: '2026-01-01T00:00:00Z',
+		expiresAt: '2027-01-01T00:00:00Z',
+	));
+
+	foreach (['/admin/utils/oauth-clients', '/admin/utils/oauth-grants'] as $page) {
+		expect((string)get($page)->getBody())
+			->not->toContain('<img src=x')
+			->toContain('&lt;img src=x');
+	}
+});
+
+test('the log and activity pages print values from the URL as text', function (string $page, string $key): void {
+	$value = '"><img src=x onerror=alert(1)>';
+	$_GET  = [$key => $value]; // the log page reads Twig's getData, which is $_GET
+
+	expect((string)get($page . '?' . $key . '=' . rawurlencode($value))->getBody())
+		->not->toContain('<img src=x')
+		->toContain('&lt;img src=x');
+})->with([
+	'log file'      => ['/admin/utils/logs', 'logfile'],
+	'activity user' => ['/admin/utils/activity', 'user'],
+])->after(function (): void {
+	$_GET = [];
+});
+
 test('sync lists an existing collection for settings sync', function (): void {
 	$this->app->getContainer()->get(CollectionFetcher::class)->fetchOrCreateReserved('blog');
 	expect((string)get('/admin/utils/sync')->getBody())->toContain('"blog"');

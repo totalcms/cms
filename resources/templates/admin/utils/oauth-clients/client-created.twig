@@ -14,12 +14,12 @@
 		<div class="dash-card-details">
 			<div class="dash-card-detail" style="grid-template-columns:160px 1fr;">
 				<strong>{{ t('oauth_clients.name_label') }}</strong>
-				<span>{{ client.name }}</span>
+				<span>{{ client.name|e }}</span>
 			</div>
 
 			<div class="dash-card-detail" style="grid-template-columns:160px 1fr;">
 				<strong>{{ t('oauth_clients.client_id_label') }}</strong>
-				<code id="client-id-value" style="word-break:break-all;">{{ client.id }}</code>
+				<code id="client-id-value" style="word-break:break-all;">{{ client.id|e }}</code>
 			</div>
 
 			<div class="dash-card-detail" style="grid-template-columns:160px 1fr;">
@@ -38,7 +38,7 @@
 				<strong>{{ t('oauth_clients.scopes_label') }}</strong>
 				<div class="dash-badge-group">
 					{% for scope in client.scopes %}
-						<span class="dash-badge accent">{{ scope }}</span>
+						<span class="dash-badge accent">{{ scope|e }}</span>
 					{% endfor %}
 				</div>
 			</div>
@@ -47,7 +47,7 @@
 				<strong>{{ t('oauth_clients.redirect_uris_label') }}</strong>
 				<div style="display:flex; flex-direction:column; gap:0.35rem;">
 					{% for uri in client.redirectUris %}
-						<code style="font-size:0.85em; word-break:break-all;">{{ uri }}</code>
+						<code style="font-size:0.85em; word-break:break-all;">{{ uri|e }}</code>
 					{% endfor %}
 				</div>
 			</div>

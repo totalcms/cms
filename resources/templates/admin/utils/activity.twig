@@ -1,3 +1,5 @@
+{# Autoescape is off by default; this page prints filters from the URL and text callers chose. #}
+{% autoescape 'html' %}
 <h1>Activity Log</h1>
 
 <section class="dash-content-section activity-log">
@@ -143,3 +145,4 @@
 	{% endif %}
 
 </section>
+{% endautoescape %}

@@ -3,6 +3,8 @@
 {% block title %}{{ t('oauth.error.title') }} - {{ cms.config('siteName') }}{% endblock %}
 
 {% block content %}
+{# The Twig environment runs with autoescape off, and these pages print text a stranger chose. #}
+{% autoescape 'html' %}
 <main class="login-layout admin-layout oauth-error">
 
 	<section class="oauth-error__header">
@@ -64,4 +66,5 @@
 	justify-content: center;
 }
 </style>
+{% endautoescape %}
 {% endblock %}

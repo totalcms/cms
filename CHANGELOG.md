@@ -34,6 +34,7 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Fixed
 
+- **Security fixes for the OAuth screens and the admin utility pages.** Update as soon as you can.
 - **An image saved as `.jpeg` shows again.** Its ImageWorks URL (`…/photo.jpeg`) returned 404 "Invalid format provided: jpeg" whenever it needed a render, so the admin and the site showed no image even though the upload had saved. `fm=jpeg` in a URL or a preset was refused the same way
 - **A form token sent as a list no longer writes a PHP warning to the error log.** It was refused before and still is.
 - **`tcms starter:export` no longer writes a PHP warning on a site without a cron token.**

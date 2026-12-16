@@ -22,10 +22,10 @@
 			<div style="display: flex; gap: 0.5rem; align-items: center;">
 				<select name="logfile" id="logfile">
 					{% for log,path in logfiles %}
-						<option value="{{ log }}" {% if activelog == log %}selected{% endif %}>{{ log }}</option>
+						<option value="{{ log|e }}" {% if activelog == log %}selected{% endif %}>{{ log|e }}</option>
 					{% endfor %}
 				</select>
-				<a id="log-download" href="utils/logs/download?logfile={{ activelog }}" class="btn btn-small" title="{{ t('btn.download') }}">{{ t('btn.download') }}</a>
+				<a id="log-download" href="utils/logs/download?logfile={{ activelog|e }}" class="btn btn-small" title="{{ t('btn.download') }}">{{ t('btn.download') }}</a>
 			</div>
 		</div>
 	</form>
@@ -54,7 +54,7 @@
 				{% if error is not empty %}
 				<tr>
 					<td data-sort="{{ value.count }}">{{ value.count }}</td>
-					<td>{{ error }}</td>
+					<td>{{ error|e }}</td>
 				</tr>
 				{% endif %}
 				{% endfor %}

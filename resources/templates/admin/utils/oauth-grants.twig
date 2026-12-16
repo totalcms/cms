@@ -15,7 +15,7 @@
 				{% set grant = row.grant %}
 				<article class="dash-card">
 					<header>
-						<h3>{{ row.clientName }}</h3>
+						<h3>{{ row.clientName|e }}</h3>
 						<div class="dash-card-actions">
 							{{ cms.admin.quickActionButton('', '/api/oauth-grants/' ~ grant.id, {
 								method: 'delete',
@@ -29,14 +29,14 @@
 					<div class="dash-card-details">
 						<div class="dash-card-detail" style="grid-template-columns:140px 1fr;">
 							<strong>{{ t('oauth_grants.user_label') }}</strong>
-							<span>{{ grant.userId }}</span>
+							<span>{{ grant.userId|e }}</span>
 						</div>
 
 						<div class="dash-card-detail" style="grid-template-columns:140px 1fr;">
 							<strong>{{ t('oauth_grants.scopes_label') }}<span class="oauth-reach-hint">{{ t('oauth_grants.scopes_consented_hint') }}</span></strong>
 							<div class="dash-badge-group">
 								{% for scope in grant.scopes %}
-									<span class="dash-badge accent">{{ scope }}</span>
+									<span class="dash-badge accent">{{ scope|e }}</span>
 								{% endfor %}
 							</div>
 						</div>
