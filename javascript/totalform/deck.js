@@ -157,7 +157,7 @@ export default class DeckField extends TotalField {
         const dialog = itemElement.querySelector("dialog");
         if (!dialog) return;
 
-        const selector = 'input:not([type="hidden"]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled]), select:not([disabled])';
+        const selector = 'input:not([type="hidden"]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled]), select:not([disabled]):not([data-locale-picker])';
         const firstInput = dialog.querySelector(selector);
         firstInput?.focus();
     }

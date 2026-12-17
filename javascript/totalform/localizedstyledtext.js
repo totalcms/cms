@@ -36,7 +36,9 @@ export default class LocalizedStyledTextField extends LocalizedTextField {
 		});
 
 		this.bindUploadReadyWatchers();
-		this.storedValue = JSON.stringify(this.getValue());
+		const values = this.getValue();
+		this.storedValue = JSON.stringify(values);
+		this.updateLocaleStatus(values);
 	}
 
 	bindUploadReadyWatchers() {

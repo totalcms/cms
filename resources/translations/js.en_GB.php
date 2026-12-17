@@ -42,6 +42,11 @@ return [
 	'depot.upload_expired'           => 'This form has expired. Reload the page and try again.',
 	'depot.remove_file'              => 'Remove',
 
+	// ── Localized Fields ────────────────────────────────────────────────────
+	'localized.language'           => 'Language',
+	'localized.empty'              => '{language} (empty)',
+	'localized.count'              => '{filled} of {total} languages have text',
+
 	// ── Markdown Field ──────────────────────────────────────────────────────
 	'markdown.visual_title'        => 'Switch to the visual editor?',
 	'markdown.visual_lossy'        => 'This content uses {syntax}, which the visual editor cannot keep. Editing in visual mode will remove it.',

@@ -42,6 +42,11 @@ return [
 	'depot.upload_expired'           => 'Dit formulier is verlopen. Laad de pagina opnieuw en probeer het nogmaals.',
 	'depot.remove_file'              => 'Verwijderen',
 
+	// ── Localized Fields ────────────────────────────────────────────────────
+	'localized.language'           => 'Taal',
+	'localized.empty'              => '{language} (leeg)',
+	'localized.count'              => '{filled} van {total} talen hebben tekst',
+
 	// ── Markdown Field ──────────────────────────────────────────────────────
 	'markdown.visual_title'        => 'Overschakelen naar de visuele editor?',
 	'markdown.visual_lossy'        => 'Deze inhoud gebruikt {syntax}, wat de visuele editor niet kan behouden. Bewerken in de visuele modus verwijdert het.',

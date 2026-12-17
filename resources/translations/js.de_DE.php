@@ -42,6 +42,11 @@ return [
 	'depot.upload_expired'           => 'Dieses Formular ist abgelaufen. Laden Sie die Seite neu und versuchen Sie es erneut.',
 	'depot.remove_file'              => 'Entfernen',
 
+	// ── Localized Fields ────────────────────────────────────────────────────
+	'localized.language'           => 'Sprache',
+	'localized.empty'              => '{language} (leer)',
+	'localized.count'              => '{filled} von {total} Sprachen haben Text',
+
 	// ── Markdown Field ──────────────────────────────────────────────────────
 	'markdown.visual_title'        => 'In den visuellen Editor wechseln?',
 	'markdown.visual_lossy'        => 'Dieser Inhalt verwendet {syntax}. Der visuelle Editor kann das nicht erhalten; beim Bearbeiten im visuellen Modus geht es verloren.',

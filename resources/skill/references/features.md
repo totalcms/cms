@@ -45,7 +45,7 @@
 | Grids of objects (`{% cmsgrid %}`) | `twig/cmsgrid-tag.md` | `{% cmsgrid objects from 'blog' with 'blog compact' %}` renders a styled grid from a collection's objects with built-in layouts; reach for it before hand-writing card markup. |
 | "Built with Total CMS" badges | `twig/badges.md` | `cms.badge.pill()` / `.stacked()` / `.text()`, or a designer's `.profile(handle)` / `.earned(handle)` for their own site (`rel="me"` by default, `me: false` drops it) and `.builtBy(handle)` / `.builtByText(handle)` (`byName: true` credits the name; `builtByText` also takes `theme: 'mono'` with a hex `color`) to credit them on a client's site (never `rel="me"`); images come from totalcms.co so they stay current. |
 | Barcodes and QR codes | `twig/barcodes.md`, `twig/qrcodes.md` | Edition-gated. |
-| Localization | `twig/locale.md`, `twig/localization.md` | Localized field types are Pro; full i18n routing is planned, not shipped. `"propertyOptions": "countries"` fills a select with ISO codes (`fields/property-options.md`); `\|country_name` shows a stored code as its name. |
+| Localization | `twig/locale.md`, `twig/localization.md` | Localized field types are Pro; their language switcher is tabs or a dropdown, automatic by width or forced with `i18n.picker` (`fields/localized-text.md`). Full i18n routing is planned, not shipped. `"propertyOptions": "countries"` fills a select with ISO codes (`fields/property-options.md`); `\|country_name` shows a stored code as its name. |
 
 ## Site Builder
 

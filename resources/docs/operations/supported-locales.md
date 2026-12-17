@@ -11,13 +11,13 @@ related:
 Total CMS ships a curated registry of locale codes used by:
 
 - **Default locale** (Settings → Internationalization → Default Locale) — drives PHP `intl`, CakePHP I18n, and Faker for date / number / currency formatting, the admin UI translation language, and (Pro) the default tab on localized content fields. This single setting is the source of truth for `$config->locale` — there is no separate formatting-locale override.
-- **Available content locales** (Settings → Internationalization → Available Content Locales) — Pro edition. List of codes that show up as tabs in `localizedtext`, `localizedtextarea`, and `localizedstyledtext` fields.
+- **Available content locales** (Settings → Internationalization → Available Content Locales) — Pro edition. List of codes that show up as tabs, or in a dropdown, in `localizedtext`, `localizedtextarea`, and `localizedstyledtext` fields.
 
 All codes use the **mixed-case POSIX format** (lowercase language, uppercase region, underscore separator: `en_US`, `pt_BR`, `zh_CN`). Bare language codes (`de`, `fr`, `pt`) are also valid and stand for "any region speaking that language" — useful when a site doesn't care about regional variants.
 
 ## Label conventions
 
-The **native name** column is what operators see on locale-picker tabs and in the admin form. Two patterns:
+The **native name** column is what operators see on the language tabs and in the language dropdown of the admin form. Two patterns:
 
 - **Single-variant languages** (Czech, Japanese, Italian, Polish, etc.) get just the language name — `Čeština`, `日本語`, `Italiano`. The country is redundant when only one variant exists.
 - **Multi-variant languages** (English, German, French, Spanish, Portuguese, Arabic, Chinese) get the language name plus the ISO 3166 alpha-2 country code in parens — `English (US)`, `Português (BR)`, `Deutsch (AT)`. Keeps the localized-field tab strip compact while still distinguishing variants.

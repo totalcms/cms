@@ -9,8 +9,10 @@ use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
 /**
  * Admin form field for the `localizedtext` property type.
  *
- * Renders a tab strip with one tab per configured locale; clicking a tab
- * shows the matching `<input type="text">`. The `defaultLocale` tab is active
+ * Renders a tab strip with one tab per configured locale, and a dropdown that
+ * offers the same locales; the JS field class shows whichever fits the width
+ * (see `TotalForm::getLocalePicker()`). Picking a locale shows the matching
+ * `<input type="text">`. The `defaultLocale` tab is active
  * on first render. RTL locales get `dir="rtl"` on both the tab label and the
  * input so caret/text alignment render correctly.
  *
@@ -63,13 +65,15 @@ class LocalizedtextField extends FormField
 			'name' => $this->name,
 		]);
 
-		$tabs  = '';
-		$panes = '';
+		$tabs    = '';
+		$options = '';
+		$panes   = '';
 
 		foreach ($locales as $locale) {
 			$code     = $locale['code'] ?? '';
 			$isActive = $code === $activeCode;
 			$tabs .= $this->buildTab($locale, $isActive);
+			$options .= $this->buildOption($locale, $isActive);
 			$panes .= $this->buildPane($locale, $values[$code] ?? '', $isActive);
 		}
 
@@ -77,12 +81,13 @@ class LocalizedtextField extends FormField
 
 		// Header row: the field label sits on the left, the locale tabs on the
 		// right. They share a line on wide screens and wrap to stacked rows
-		// (label over tabs) when they don't fit. The base-class field label is
-		// suppressed via createFieldLabel() so it isn't rendered twice.
+		// (label over tabs) when they don't fit. When the tabs alone need more
+		// than one line, the dropdown takes their place. The base-class field
+		// label is suppressed via createFieldLabel() so it isn't rendered twice.
 		$header = HTMLUtils::element(
 			'div',
-			$this->buildHeaderLabel($activeCode) . $tabsRow,
-			['class' => 'localized-header']
+			$this->buildHeaderLabel($activeCode) . $tabsRow . $this->buildDropdown($options),
+			['class' => 'localized-header', 'data-picker-mode' => $this->form->getLocalePicker()]
 		);
 
 		return HTMLUtils::element('div', $nameCarrier . $header . $panes, ['class' => 'localized-stack']);
@@ -160,6 +165,41 @@ class LocalizedtextField extends FormField
 		];
 
 		return HTMLUtils::element('button', $label, $attributes);
+	}
+
+	/**
+	 * Build the dropdown that stands in for the tabs. The select has no `name`,
+	 * so it never reaches the form data, and `data-locale-picker` keeps the
+	 * "focus the first input" code from landing on it. The JS field class fills
+	 * in the count and names the control.
+	 */
+	protected function buildDropdown(string $options): string
+	{
+		$select = HTMLUtils::element('select', $options, [
+			'class'              => 'locale-select',
+			'data-locale-picker' => '',
+			// Firefox restores a select on reload, which would then name a
+			// different language than the pane on screen.
+			'autocomplete'       => 'off',
+		]);
+
+		return HTMLUtils::element('div', HTMLUtils::element('span', '', ['class' => 'locale-count']) . $select, ['class' => 'locale-dropdown']);
+	}
+
+	/**
+	 * Build a single dropdown option.
+	 *
+	 * @param array<string,string> $locale
+	 */
+	protected function buildOption(array $locale, bool $isActive): string
+	{
+		$code       = $locale['code'] ?? '';
+		$attributes = ['value' => $code, 'dir' => $locale['dir'] ?? 'ltr'];
+		if ($isActive) {
+			$attributes['selected'] = 'selected';
+		}
+
+		return HTMLUtils::element('option', $locale['label'] ?? $code, $attributes);
 	}
 
 	/**

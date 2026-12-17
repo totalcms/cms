@@ -1456,6 +1456,15 @@ class TotalForm implements \Stringable
 	}
 
 	/**
+	 * How localized fields offer their languages: 'tabs', 'select' (a dropdown),
+	 * or 'auto' — tabs while they fit on one line, the dropdown when they don't.
+	 */
+	public function getLocalePicker(): string
+	{
+		return $this->optionSources()->getLocalePicker();
+	}
+
+	/**
 	 * The three-letter code of the currency the store sells in — what a
 	 * price field set to `currency: "store"` shows.
 	 */

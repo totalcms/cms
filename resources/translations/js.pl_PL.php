@@ -42,6 +42,11 @@ return [
 	'depot.upload_expired'           => 'Ten formularz wygasł. Odśwież stronę i spróbuj ponownie.',
 	'depot.remove_file'              => 'Usuń',
 
+	// ── Localized Fields ────────────────────────────────────────────────────
+	'localized.language'           => 'Język',
+	'localized.empty'              => '{language} (puste)',
+	'localized.count'              => 'Języki z tekstem: {filled} z {total}',
+
 	// ── Markdown Field ──────────────────────────────────────────────────────
 	'markdown.visual_title'        => 'Przełączyć na edytor wizualny?',
 	'markdown.visual_lossy'        => 'Ta treść używa: {syntax}. Edytor wizualny nie może tego zachować; edycja w trybie wizualnym to usunie.',

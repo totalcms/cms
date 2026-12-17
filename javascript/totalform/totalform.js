@@ -622,7 +622,9 @@ export default class TotalForm {
 		// [tabindex="-1"] and .bot-field skip the bot-protection honeypot: an
 		// off-screen 1px box that still has a rect, so the geometry pass below
 		// would otherwise pick it when an image or deck field comes first.
-		const selector   = 'input:not([type="hidden"]):not([readonly]):not([disabled]):not([data-proxy]):not([tabindex="-1"]), textarea:not([readonly]):not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"])';
+		// [data-locale-picker] is a localized field's language dropdown, which
+		// sits above the text it switches.
+		const selector   = 'input:not([type="hidden"]):not([readonly]):not([disabled]):not([data-proxy]):not([tabindex="-1"]), textarea:not([readonly]):not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]):not([data-locale-picker])';
 		const candidates = Array.from(this.form.querySelectorAll(selector));
 		// Skip inputs nested in <dialog> elements — those belong to image/file/deck-item edit modals
 		const eligible = candidates.filter(input => !input.closest('dialog') && !input.closest('.bot-field'));

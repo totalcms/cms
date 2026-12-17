@@ -89,6 +89,23 @@ describe('Config i18n normalization', function (): void {
 		expect($config->i18n['available'][0]['code'])->toBe('de');
 	});
 
+	test('the language picker is automatic unless the setting names tabs or the dropdown', function (mixed $stored, string $expected) use ($baseline): void {
+		$bucket = ['default' => 'de', 'available' => []];
+		if ($stored !== null) {
+			$bucket['picker'] = $stored;
+		}
+
+		expect((new Config(array_merge($baseline, ['i18n' => $bucket])))->i18n['picker'])->toBe($expected);
+	})->with([
+		'not set'      => [null, 'auto'],
+		'saved empty'  => ['', 'auto'],
+		'automatic'    => ['auto', 'auto'],
+		'tabs'         => ['tabs', 'tabs'],
+		'dropdown'     => ['select', 'select'],
+		'not a choice' => ['carousel', 'auto'],
+		'not a string' => [['tabs'], 'auto'],
+	]);
+
 	test('empty config produces empty i18n bucket', function () use ($baseline): void {
 		$config = new Config($baseline);
 

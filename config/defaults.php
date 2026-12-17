@@ -72,6 +72,10 @@ $settings['trustProxyHeaders'] = 'auto';
 //               Order matters: the Twig helper uses it for region fall-down
 //               (e.g., a request for bare `en` returns the first matching `en_*`).
 //
+// `picker`    — Pro only. How localized fields offer their languages: 'tabs',
+//               'select' (a dropdown), or 'auto' — tabs while they fit on one
+//               line, the dropdown when they don't.
+//
 // Codes use mixed-case POSIX format (en_US, pt_BR) to match PHP intl, CakePHP I18n,
 // Faker, and T3's existing admin translation file naming.
 //
@@ -83,6 +87,7 @@ $settings['trustProxyHeaders'] = 'auto';
 $settings['i18n'] = [
 	'default'   => 'en_US',
 	'available' => [],
+	'picker'    => 'auto',
 ];
 
 // Auto-detect the site domain. Prefer the request Host header, but when the app

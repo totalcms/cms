@@ -1,0 +1,2 @@
+import{a as s}from"./chunk-ANM34ZT6.js";import{a as i}from"./chunk-N5O52Q2M.js";function _(p){let n=new WeakMap;function o(t){if(t===null||typeof t!="object")return t;let c=n.get(t);if(c!==void 0)return c;if(Array.isArray(t)){let r=new Array(t.length);return n.set(t,r),t.forEach((f,y)=>{r[y]=o(f)}),r}let e={};n.set(t,e);for(let r of Object.keys(t))r==="__proto__"||r==="constructor"||r==="prototype"||(e[r]=o(t[r]));return e}return i(o,"sanitize"),s(o,"sanitize"),o(p)}i(_,"stripPrototypeKeys");s(_,"stripPrototypeKeys");export{_ as a};
+//# sourceMappingURL=chunk-WF3MZ7DH.js.map

@@ -41,6 +41,30 @@ describe('LocalizedtextField rendering', function (): void {
 		expect($html)->toContain('aria-selected="true"');
 	});
 
+	test('offers the same locales in a dropdown that is not part of the form data', function (): void {
+		$html = (new LocalizedtextField($this->form, 'title'))->build();
+
+		preg_match('/<select[^>]*>.*?<\/select>/s', $html, $select);
+
+		expect($select)->not->toBeEmpty();
+		expect($select[0])
+			->toContain('value="en_US"')
+			->toContain('value="de"')
+			->toContain('value="ar"')
+			->toMatch('/<option[^>]*value="en_US"[^>]*selected/')
+			->toMatch('/<option[^>]*value="ar"[^>]*dir="rtl"/')
+			// A named select would be read as the field's input by generic code.
+			->not->toContain('name=');
+		// The carrier stays the first input: TotalField reads the name off it.
+		expect(strpos($html, 'name="title"'))->toBeLessThan(strpos($html, '<select'));
+	});
+
+	test('hands the site\'s tabs-or-dropdown setting to the script', function (string $mode): void {
+		$this->form->method('getLocalePicker')->willReturn($mode);
+
+		expect((new LocalizedtextField($this->form, 'title'))->build())->toContain('data-picker-mode="' . $mode . '"');
+	})->with(['auto', 'tabs', 'select']);
+
 	test('renders hidden name-carrier so the property name reaches form serialization', function (): void {
 		// Regression guard: without this input, every localized field
 		// serializes under an empty key in the form payload (see the bug

@@ -448,6 +448,12 @@ final readonly class FormOptionSources
 		return $this->services->config->i18n['default'];
 	}
 
+	/** How localized fields offer their languages: 'auto', 'tabs' or 'select'. */
+	public function getLocalePicker(): string
+	{
+		return $this->services->config->i18n['picker'] ?? 'auto';
+	}
+
 	/** The currency the store sells in, as Settings → Commerce has it. */
 	public function storeCurrency(): string
 	{

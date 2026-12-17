@@ -24,6 +24,20 @@ All three store a JSON dict keyed by locale code instead of a single string. The
 
 Configure the site's locales in **Settings → Internationalization** before adding any localized fields. Set a **Default Locale** and add each code you plan to localize content into (e.g. `en_US`, `de`, `ar`) under **Available Content Locales**. The order you list them in matters — see the helper fallback rules below.
 
+### Tabs or a dropdown
+
+Each localized field has a language switcher at the end of its label row. **Language Switcher** in **Settings → Internationalization** sets what it looks like:
+
+| Choice | What editors see |
+|--------|------------------|
+| **Automatic** (default) | Tabs while they fit on one line, and a dropdown when they do not. A site with many languages gets the dropdown on every screen; a site with a few may get it on a phone only. |
+| **Tabs** | Always tabs. They wrap onto more lines when there is no room. |
+| **Dropdown** | Always the dropdown. |
+
+The dropdown marks each language that has no text yet as *(empty)*, and the number beside it shows how many are filled in: `4/19` is four of nineteen.
+
+The form remembers the language you last switched to, in your browser, and opens the next object in that language. A translator picks their language once. A field with `localeSync` set to `false` always opens in the default locale.
+
 If no available locales are configured, the field types refuse to render with a clear error message in the admin form.
 
 > **Power user note:** locales can also be configured in code — see [Advanced: Configuring Locales in Code](#advanced-configuring-locales-in-code) at the bottom of this page.
@@ -36,7 +50,7 @@ Pick **Localization Fields → Localized Text**, **Localized Textarea**, or **Lo
 
 | Setting      | Type    | Default | Description |
 |--------------|---------|---------|-------------|
-| `localeSync` | boolean | `true`  | When the user clicks a locale tab on one localized field, every other localized field on the page switches to the same locale. Set to `false` to opt this field out of synchronization (its tab clicks won't broadcast, and it won't follow other fields). |
+| `localeSync` | boolean | `true`  | When the user switches the language of one localized field, every other localized field on the page switches to the same locale. Set to `false` to opt this field out of synchronization (it won't switch other fields, follow them, or open in the remembered language). |
 
 Example:
 
@@ -162,6 +176,7 @@ return [
             ['code' => 'de',    'label' => 'Deutsch',      'dir' => 'ltr'],
             ['code' => 'ar',    'label' => 'العربية',     'dir' => 'rtl'],
         ],
+        'picker'    => 'auto', // or 'tabs', or 'select' for the dropdown
     ],
 ];
 ```
@@ -169,11 +184,11 @@ return [
 Each entry in `available` has:
 
 - **`code`** — mixed-case POSIX locale code (`en_US`, `pt_BR`, `zh_Hans`). Bare language codes (`de`, `fr`) are valid too. This is the same format PHP's `intl` extension, CakePHP I18n, and Total CMS's admin translations already use.
-- **`label`** — human-readable name shown on the locale tab in the admin form.
+- **`label`** — human-readable name shown on the locale tab or in the dropdown.
 - **`dir`** — `ltr` or `rtl`. Required. Sets the `dir` attribute on each input so right-to-left locales render correctly.
 
 The **order of the `available` array matters** — when a template calls `cms.locale.text(value, 'en')` and the dict has `en_US` and `en_GB`, the helper returns the first matching entry in the order you list them here.
 
-`i18n.default` is the field-level fallback used by `__toString()` and the helper's last fallback step. It also drives which tab is active when the admin form first renders.
+`i18n.default` is the field-level fallback used by `__toString()` and the helper's last fallback step. It is also the language a form opens in until the editor switches to another one.
 
 **Precedence:** `config/tcms.php` is loaded as a default *before* `settings.json`. Whatever the operator saves through Settings → Internationalization overwrites the matching keys at runtime, so tcms.php is effectively an install-time seed — not a permanent override. If you want code to be the source of truth, just don't touch the i18n section in the admin Settings UI on that install.

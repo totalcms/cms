@@ -1,0 +1,4 @@
+Bundled license information:
+
+swagger-ui-dist/swagger-ui.css:
+  /*! tailwindcss v4.3.4 | MIT License | https://tailwindcss.com */

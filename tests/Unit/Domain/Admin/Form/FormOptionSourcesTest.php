@@ -300,6 +300,7 @@ describe('static and config-backed lists', function (): void {
 
 		expect($sources->getDefaultLocale())->toBe('de')
 			->and($sources->getLocales())->toBe(['de', 'en_US'])
+			->and($sources->getLocalePicker())->toBe('auto')
 			->and(array_column($sources->localeList(), 'value'))->toContain('en_US')
 			->and(array_column($sources->eventsList(), 'value'))->toContain('object.created');
 	});

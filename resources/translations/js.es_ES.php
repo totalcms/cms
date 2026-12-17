@@ -42,6 +42,11 @@ return [
 	'depot.upload_expired'           => 'Este formulario ha caducado. Recargue la página e inténtelo de nuevo.',
 	'depot.remove_file'              => 'Quitar',
 
+	// ── Localized Fields ────────────────────────────────────────────────────
+	'localized.language'           => 'Idioma',
+	'localized.empty'              => '{language} (vacío)',
+	'localized.count'              => '{filled} de {total} idiomas tienen texto',
+
 	// ── Markdown Field ──────────────────────────────────────────────────────
 	'markdown.visual_title'        => '¿Cambiar al editor visual?',
 	'markdown.visual_lossy'        => 'Este contenido usa {syntax}, que el editor visual no puede conservar. Al editar en modo visual se eliminará.',

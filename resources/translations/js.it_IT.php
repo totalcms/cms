@@ -42,6 +42,11 @@ return [
 	'depot.upload_expired'           => 'Questo modulo è scaduto. Ricarica la pagina e riprova.',
 	'depot.remove_file'              => 'Rimuovi',
 
+	// ── Localized Fields ────────────────────────────────────────────────────
+	'localized.language'           => 'Lingua',
+	'localized.empty'              => '{language} (vuoto)',
+	'localized.count'              => '{filled} lingue su {total} hanno un testo',
+
 	// ── Markdown Field ──────────────────────────────────────────────────────
 	'markdown.visual_title'        => "Passare all'editor visuale?",
 	'markdown.visual_lossy'        => "Questo contenuto usa {syntax}, che l'editor visuale non può conservare. La modifica in modalità visuale lo rimuoverà.",

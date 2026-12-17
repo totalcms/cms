@@ -29,9 +29,9 @@ class Config
 	/**
 	 * Internationalization config bucket.
 	 *
-	 * @var array{default: string, available: array<int,array<string,string>>}
+	 * @var array{default: string, available: array<int,array<string,string>>, picker?: string}
 	 */
-	public array $i18n                = ['default' => '', 'available' => []];
+	public array $i18n                = ['default' => '', 'available' => [], 'picker' => 'auto'];
 	public string $timezone           = '';
 	public string $notfound           = '';
 	public int $maxDownloadSize       = 2048;
@@ -501,7 +501,7 @@ class Config
 	 *
 	 * @param array<string,mixed> $settings
 	 *
-	 * @return array{default: string, available: array<int,array<string,string>>}
+	 * @return array{default: string, available: array<int,array<string,string>>, picker: string}
 	 */
 	private function normalizeI18nSettings(array $settings): array
 	{
@@ -517,6 +517,7 @@ class Config
 			return [
 				'default'   => $default,
 				'available' => LocaleRegistry::normalize($bucket['available'] ?? []),
+				'picker'    => in_array($bucket['picker'] ?? null, ['tabs', 'select'], true) ? $bucket['picker'] : 'auto',
 			];
 		}
 
@@ -524,6 +525,7 @@ class Config
 		return [
 			'default'   => (string)($settings['defaultLocale'] ?? ''),
 			'available' => LocaleRegistry::normalize($settings['locales'] ?? []),
+			'picker'    => 'auto',
 		];
 	}
 }

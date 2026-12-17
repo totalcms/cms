@@ -179,6 +179,13 @@ describe('TotalForm.focusFirstInput', () => {
 		<div class="form-group"><input type="text" name="extra_reference_code" tabindex="-1" autocomplete="off"></div>
 	</div>`;
 
+	// A localized field's language dropdown sits above its input, in the label row.
+	test('skips the language dropdown of a localized field', () => {
+		const form = formWithHtml(`<div class="form-field localizedtext-field"><select data-locale-picker><option>Deutsch</option></select><input id="de"></div>`);
+		form.focusFirstInput();
+		expect(document.activeElement.id).toBe('de');
+	});
+
 	test('skips the bot-protection honeypot even when it is placed first', () => {
 		const form = formWithHtml(proxyField('image', 'photo') + honeypot + textField('title'));
 		place('extra_reference_code', -10000, -10000, 1);
