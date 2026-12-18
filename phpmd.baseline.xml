@@ -213,9 +213,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="src/Support/Config.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/Support/Config.php" method="__construct"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Support/Config.php" method="__construct"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Support/CurlHttpClient.php" method="request"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/Support/CurlHttpClient.php" method="request"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Support/CurlHttpClient.php" method="request"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Support/GuzzleHttpClient.php" method="request"/>
   <violation rule="PHPMD\Rule\ExcessivePublicCount" file="src/TotalCMS.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="src/TotalCMS.php"/>

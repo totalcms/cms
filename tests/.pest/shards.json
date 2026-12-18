@@ -1416,7 +1416,6 @@
         "Tests\\Unit\\Support\\ConfigLoggerPathTest": 0.0028,
         "Tests\\Unit\\Support\\ConfigSessionPathTest": 0.0433,
         "Tests\\Unit\\Support\\ContainerFactoryTest": 0.0019,
-        "Tests\\Unit\\Support\\CurlHttpClientTest": 0.6627,
         "Tests\\Unit\\Support\\GlobalsRequestCreatorTest": 0.0023,
         "Tests\\Unit\\Support\\GuzzleHttpClientTest": 0.004,
         "Tests\\Unit\\Support\\HttpResponseTest": 0.0029,

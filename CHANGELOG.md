@@ -38,6 +38,10 @@ All notable changes to Total CMS will be documented in this file.
 - **An app that registers itself gets a clean name.** Hidden characters are removed and a name is cut at 100 characters, as for an app that identifies itself with a document. The answer to a registration no longer includes a `registration_access_token`, which nothing accepted.
 - **A reused refresh token signs out the one connection it belonged to.** It used to sign out every connection the same user had made with that client.
 
+### Removed
+
+- **`TotalCMS\Support\CurlHttpClient`.** Total CMS itself sends every request through `GuzzleHttpClient` and did not use this class. An extension that constructs it should take `HttpClientInterface` from the container, or construct `GuzzleHttpClient`: the `request()` call and its options are the same.
+
 ### Fixed
 
 - **Refresh Analysis in the Cache Sizing Advisor reads the data again.** It showed the same figures for up to an hour.

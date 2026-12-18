@@ -291,7 +291,6 @@ return [
 	'TotalCMS\\Renderer\\RedirectRenderer',
 	'TotalCMS\\Renderer\\XmlRenderer',
 	'TotalCMS\\Support\\Config',
-	'TotalCMS\\Support\\CurlHttpClient',
 	'TotalCMS\\Support\\Version',
 	'TotalCMS\\Support\\VersionData',
 	'TotalCMS\\TotalCMS',
