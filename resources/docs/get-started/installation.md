@@ -201,7 +201,9 @@ You can change this choice at any time in **Settings → General** ("Share Appli
 
 ### 7. Server config
 
-The wizard renders the exact rewrite-rule snippets you need for your server. For Composer installs, the Apache rules ship in `.htaccess` automatically — the wizard tells you everything's already in place. For other servers (Nginx, Caddy), copy the snippet into your server config and reload.
+The wizard renders the exact rewrite-rule snippets you need for your server. For Composer installs, the Apache rules ship in `.htaccess` automatically — the wizard tells you everything's already in place. On any other Apache or LiteSpeed install, click **Install these rules**: Total CMS tests the rules, then adds them to the `.htaccess` file in your document root, creating the file when there is none. The button takes you into the admin, to Utilities → Rewrite Rules, which shows the result. For other servers (Nginx, Caddy), copy the snippet into your server config and reload.
+
+You can come back to this later: **Utilities → Rewrite Rules** has the same rules and the same button. See [Apache & .htaccess](docs/operations/apache#install-the-rules-from-the-admin).
 
 ![Setup Wizard — Server config](docs/get-started/images/wizard-server-config.jpg)
 

@@ -439,7 +439,7 @@ body {
 			&.cache-manager, &.cache-sizing, &.image-cache { --collection-icon : var(--icon-clean-o) }
 			&.project-setup { --collection-icon : var(--icon-flag) }
 			&.macro-builder { --collection-icon : var(--icon-build) }
-			&.pretty-url-builder { --collection-icon : var(--icon-link) }
+			&.rewrite-rules { --collection-icon : var(--icon-link) }
 			&.server-checker { --collection-icon : var(--icon-health) }
 			&.twig-debugger { --collection-icon : var(--icon-twig-playground) }
 			&.playground-snippet { --collection-icon : var(--icon-macro) }

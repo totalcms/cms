@@ -76,8 +76,9 @@ describe('ServerConfigAdvisor with public/ as the docroot', function (): void {
 
 	it('routes to /index.php', function (): void {
 		expect($this->advisor->apacheRewrite())
-			->toContain('RewriteRule ^(.*)$ index.php [QSA,L]')
+			->toContain('RewriteRule ^ /index.php [QSA,L]')
 			->not->toContain('tcms-data');
+		expect($this->advisor->layout())->toBe('docroot');
 		expect($this->advisor->nginxConfig())
 			->toContain('try_files $uri $uri/ /index.php?$query_string;')
 			->not->toContain('deny all');
@@ -105,8 +106,28 @@ describe('ServerConfigAdvisor with the project in a folder under the docroot', f
 		$rules = $this->advisor->apacheRewrite();
 
 		expect($rules)->toContain('RewriteRule ^rw_common/plugins/stacks/tcms/tcms-data/ - [F,L]')
-			->toContain('RewriteRule ^(.*)$ rw_common/plugins/stacks/tcms/public/index.php [QSA,L]');
+			->toContain('RewriteRule ^ /rw_common/plugins/stacks/tcms/public/index.php [QSA,L]');
 		expect(strpos($rules, '[F,L]'))->toBeLessThan((int)strpos($rules, '[QSA,L]'));
+	});
+
+	// A relative target is answered with a 404 on hosts that cannot map it
+	// back to a URL (IONOS), and a bare RewriteEngine line is an error on
+	// every page of a server without mod_rewrite.
+	it('writes an absolute target inside IfModule', function (): void {
+		$lines = explode("\n", $this->advisor->apacheRewrite());
+
+		expect($lines[0])->toBe('<IfModule mod_rewrite.c>')
+			->and(end($lines))->toBe('</IfModule>')
+			->and($this->advisor->apacheRules()['route'])->toBe([
+				'RewriteCond %{REQUEST_FILENAME} !-f',
+				'RewriteCond %{REQUEST_FILENAME} !-d',
+				'RewriteRule ^ /rw_common/plugins/stacks/tcms/public/index.php [QSA,L]',
+			]);
+	});
+
+	it('knows the document root and that the install is inside it', function (): void {
+		expect($this->advisor->documentRoot())->toBe(realpath($this->docroot))
+			->and($this->advisor->layout())->toBe('subfolder');
 	});
 
 	it('blocks tcms-data in the nginx block too', function (): void {
@@ -123,7 +144,8 @@ describe('ServerConfigAdvisor when the paths cannot be related', function (): vo
 		unset($_SERVER['DOCUMENT_ROOT']);
 
 		expect($this->advisor->publicUrlPrefix())->toBe('')
-			->and($this->advisor->tcmsDataUrlPath())->toBe('');
+			->and($this->advisor->tcmsDataUrlPath())->toBe('')
+			->and($this->advisor->layout())->toBe('unknown');
 	});
 
 	it('gives no prefix when the document root does not exist', function (): void {
@@ -131,7 +153,8 @@ describe('ServerConfigAdvisor when the paths cannot be related', function (): vo
 		$_SERVER['DOCUMENT_ROOT'] = $this->docroot . '/missing';
 
 		expect($this->advisor->publicUrlPrefix())->toBe('')
-			->and($this->advisor->tcmsDataUrlPath())->toBe('');
+			->and($this->advisor->tcmsDataUrlPath())->toBe('')
+			->and($this->advisor->layout())->toBe('unknown');
 	});
 
 	it('gives no prefix when the project is outside the document root', function (): void {
@@ -141,7 +164,8 @@ describe('ServerConfigAdvisor when the paths cannot be related', function (): vo
 		$_SERVER['DOCUMENT_ROOT'] = $this->docroot . '/www';
 
 		expect($this->advisor->publicUrlPrefix())->toBe('')
-			->and($this->advisor->tcmsDataReachable())->toBeFalse();
+			->and($this->advisor->tcmsDataReachable())->toBeFalse()
+			->and($this->advisor->layout())->toBe('unknown');
 	});
 
 	it('uses the real folder when public/ is a link to one with another name', function (): void {

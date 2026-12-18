@@ -12,6 +12,12 @@ use TotalCMS\Support\PathResolver;
  * detected web server family, URL prefix to the public/ directory,
  * and ready-to-paste rewrite rules so requests for routes that don't
  * exist on disk (like /sitemap) are routed through Total CMS.
+ *
+ * Every public method is one read-only fact about where the install sits on
+ * the server; the wizard, Utilities → Rewrite Rules and the Server Checker
+ * each read a few of them.
+ *
+ * @SuppressWarnings("PHPMD.TooManyPublicMethods")
  */
 class ServerConfigAdvisor
 {
@@ -167,30 +173,83 @@ class ServerConfigAdvisor
 	}
 
 	/**
+	 * The site's document root as a real path, or null when the server does
+	 * not name one that exists.
+	 *
+	 * @SuppressWarnings("PHPMD.Superglobals")
+	 */
+	public function documentRoot(): ?string
+	{
+		$docRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
+		$real    = $docRoot === '' ? false : realpath($docRoot);
+
+		return $real === false ? null : rtrim($real, DIRECTORY_SEPARATOR);
+	}
+
+	/**
+	 * Where public/ is from the document root: 'docroot' when it is the
+	 * document root, 'subfolder' when it is inside it, 'unknown' when it is
+	 * neither or there is no document root to compare with.
+	 */
+	public function layout(): string
+	{
+		$docRoot = $this->documentRoot();
+		$public  = realpath(PathResolver::projectRoot() . '/public');
+		if ($docRoot === null || $public === false) {
+			return 'unknown';
+		}
+
+		return match (true) {
+			$public === $docRoot                                      => 'docroot',
+			str_starts_with($public, $docRoot . DIRECTORY_SEPARATOR) => 'subfolder',
+			default                                                   => 'unknown',
+		};
+	}
+
+	/**
+	 * The Apache rules for the document root's .htaccess, in two parts.
+	 *
+	 * The targets are absolute URL paths. Some hosts (IONOS, with its
+	 * symlinked document roots) cannot map a relative target back to a URL,
+	 * and answer such a rule with a 404.
+	 *
+	 * @return array{deny: list<string>, route: list<string>} `deny` refuses tcms-data (empty when it
+	 *                                                        cannot be reached by URL); `route` sends
+	 *                                                        what is not a file or a folder to Total CMS
+	 */
+	public function apacheRules(): array
+	{
+		$dataUrl = $this->tcmsDataUrlPath();
+
+		return [
+			'deny'  => $dataUrl === '' ? [] : ['RewriteRule ^' . ltrim($dataUrl, '/') . ' - [F,L]'],
+			'route' => [
+				'RewriteCond %{REQUEST_FILENAME} !-f',
+				'RewriteCond %{REQUEST_FILENAME} !-d',
+				'RewriteRule ^ ' . $this->publicUrlPrefix() . '/index.php [QSA,L]',
+			],
+		];
+	}
+
+	/**
 	 * Apache .htaccess rules. Place in the document root .htaccess.
+	 *
+	 * Inside `<IfModule>`: on a server without mod_rewrite the rules are
+	 * skipped, where a bare `RewriteEngine` line would be an error on every
+	 * page of the site.
 	 */
 	public function apacheRewrite(): string
 	{
-		$publicPrefix = $this->publicUrlPrefix();
-		$indexUrl     = $publicPrefix . '/index.php';
-		$dataUrl      = $this->tcmsDataUrlPath();
+		$rules = $this->apacheRules();
+		$lines = ['<IfModule mod_rewrite.c>', 'RewriteEngine On', ''];
 
-		$lines = ['RewriteEngine On', ''];
-
-		if ($dataUrl !== '') {
-			$pattern = ltrim($dataUrl, '/');
-			$lines[] = '# Block direct access to tcms-data';
-			$lines[] = 'RewriteRule ^' . $pattern . ' - [F,L]';
+		if ($rules['deny'] !== []) {
+			array_push($lines, '# Block direct access to tcms-data', ...$rules['deny']);
 			$lines[] = '';
 		}
 
-		$lines[] = '# Pass through real files and directories';
-		$lines[] = 'RewriteCond %{REQUEST_FILENAME} -f [OR]';
-		$lines[] = 'RewriteCond %{REQUEST_FILENAME} -d';
-		$lines[] = 'RewriteRule ^ - [L]';
-		$lines[] = '';
-		$lines[] = '# Route everything else through Total CMS';
-		$lines[] = 'RewriteRule ^(.*)$ ' . ltrim($indexUrl, '/') . ' [QSA,L]';
+		array_push($lines, '# Send every request that is not a file or a folder to Total CMS', ...$rules['route']);
+		$lines[] = '</IfModule>';
 
 		return implode("\n", $lines);
 	}

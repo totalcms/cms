@@ -6,6 +6,7 @@ namespace TotalCMS\Action\Setup;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\RewriteRules\Service\RewriteRulesInstaller;
 use TotalCMS\Domain\Setup\Service\ServerConfigAdvisor;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\Renderer\TwigRenderer;
@@ -19,6 +20,7 @@ readonly class ServerConfigAction
 		private TwigRenderer $twigRenderer,
 		private ServerConfigAdvisor $advisor,
 		private SetupStateManager $setupState,
+		private RewriteRulesInstaller $rewriteRules,
 	) {
 	}
 
@@ -39,6 +41,8 @@ readonly class ServerConfigAction
 			'hasApacheConfig'  => $this->advisor->hasApacheHtaccess(),
 			'nginxConfig'      => $this->advisor->nginxConfig(),
 			'cronCommand'      => $this->advisor->cronCommand(),
+			// The status only: the result of an install belongs to the admin page the button leads to.
+			'rewriteRules'     => ['status' => $this->rewriteRules->status()],
 		]);
 	}
 }

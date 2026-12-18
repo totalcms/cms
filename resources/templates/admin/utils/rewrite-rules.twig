@@ -1,0 +1,305 @@
+{% set rr       = rewriteRules %}
+{% set status   = rr.status %}
+{% set canWrite = status.canInstall and cms.auth.isSuperAdmin() %}
+{% set saveUrl  = 'utils/rewrite-rules/save' %}
+
+<h1>{{ t('rewrite_rules.title') }}</h1>
+
+<section class="dash-content-section rewrite-rules-util">
+
+	<p>{{ t('rewrite_rules.desc') }}</p>
+
+	{% include 'admin/utils/rewrite-rules-notice.twig' with {notice: rr.notice, action: saveUrl, canWrite: canWrite} only %}
+
+	{# ── Site rules ─────────────────────────────────────────────── #}
+
+	<div class="rewrite-block">
+	<h2>
+		{{ t('rewrite_rules.site_title') }}
+		{% if status.server == 'nginx' %}
+			<span class="dash-badge sm muted">Nginx</span>
+		{% elseif status.site == 'installed' %}
+			<span class="dash-badge sm success">{{ t('rewrite_rules.state_installed') }}</span>
+		{% elseif status.site == 'outdated' %}
+			<span class="dash-badge sm warning">{{ t('rewrite_rules.state_outdated') }}</span>
+		{% elseif status.site == 'manual' %}
+			<span class="dash-badge sm success">{{ t('rewrite_rules.state_manual') }}</span>
+		{% else %}
+			<span class="dash-badge sm warning">{{ t('rewrite_rules.state_missing') }}</span>
+		{% endif %}
+	</h2>
+
+	<p>{{ t('rewrite_rules.site_desc') }}</p>
+
+	{% if status.server != 'nginx' %}
+		{% if status.file %}
+			<p class="rewrite-file">
+				{{ t('rewrite_rules.file_label') }} <code>{{ status.file|e }}</code>
+				{% if not status.exists %}<em>{{ t('rewrite_rules.file_new') }}</em>{% endif %}
+			</p>
+		{% endif %}
+
+		{% if status.site == 'manual' %}
+			<p>{{ t('rewrite_rules.site_manual') }}</p>
+		{% elseif status.site == 'outdated' %}
+			<p>{{ t('rewrite_rules.site_outdated') }}</p>
+		{% endif %}
+
+		{% if status.blockedBy and status.site != 'manual' %}
+			<div class="warning-box"><p>{{ t('rewrite_rules.blocked', {'{target}': status.blockedBy|e}) }}</p></div>
+		{% endif %}
+	{% endif %}
+
+	{% if status.site != 'manual' %}
+		{% if canWrite %}
+			<form method="post" action="{{ saveUrl }}" class="rewrite-actions">
+				{{ csrf_field() }}
+				{% if status.site == 'installed' %}
+					<input type="hidden" name="do" value="remove-site">
+					<button type="submit" class="dash-button transparent">{{ t('rewrite_rules.remove_btn') }}</button>
+				{% else %}
+					<input type="hidden" name="do" value="install-site">
+					<button type="submit" class="dash-button">{{ status.site == 'outdated' ? t('rewrite_rules.update_btn') : t('rewrite_rules.install_btn') }}</button>
+					<span class="help">{{ t('rewrite_rules.install_help') }}</span>
+				{% endif %}
+			</form>
+		{% elseif status.reason %}
+			<p class="help">{{ t('rewrite_rules.reason_' ~ status.reason) }}</p>
+		{% else %}
+			<p class="help">{{ t('rewrite_rules.super_admin_only') }}</p>
+		{% endif %}
+	{% endif %}
+
+	{% set snippets = status.server == 'nginx' ? ['nginx', 'apache'] : ['apache', 'nginx'] %}
+	{% for kind in snippets %}
+		<details class="rewrite-details" {{ loop.first ? 'open' }}>
+			<summary>{{ kind == 'apache' ? 'Apache / LiteSpeed' : 'Nginx' }}</summary>
+			<p class="help">{{ kind == 'apache' ? t('rewrite_rules.apache_help') : t('rewrite_rules.nginx_help') }}</p>
+			<pre class="rewrite-snippet"><code id="rewrite-site-{{ kind }}">{{ (kind == 'apache' ? rr.apache : rr.nginx)|e }}</code></pre>
+			<button type="button" class="cms-clip-button dash-button transparent" data-clip="#rewrite-site-{{ kind }}">{{ t('btn.copy_snippet') }}</button>
+		</details>
+	{% endfor %}
+	</div>
+
+	{# ── Pretty URLs ────────────────────────────────────────────── #}
+
+	<div class="rewrite-block">
+	<h2>{{ t('rewrite_rules.pretty_title') }}</h2>
+
+	<p>{{ t('pretty_url.desc') }}</p>
+
+	{% if status.prettyUrls %}
+		<table class="admin-table rewrite-pretty-installed">
+			<thead>
+				<tr><th>{{ t('label.collection') }}</th><th>{{ t('rewrite_rules.pretty_page') }}</th><th></th></tr>
+			</thead>
+			{% for id, path in status.prettyUrls %}
+			<tr>
+				<td>{{ id|e }}</td>
+				<td><code>{{ path|e }}</code></td>
+				<td>
+					{% if canWrite %}
+						<form method="post" action="{{ saveUrl }}">
+							{{ csrf_field() }}
+							<input type="hidden" name="do" value="remove-pretty">
+							<input type="hidden" name="collection" value="{{ id|e }}">
+							<button type="submit" class="dash-button transparent">{{ t('rewrite_rules.remove_btn') }}</button>
+						</form>
+					{% endif %}
+				</td>
+			</tr>
+			{% endfor %}
+		</table>
+	{% endif %}
+	</div>
+
+	<form id="pretty-url-builder"
+		class="totalform"
+		action="{{ cms.dashboard }}/utils/rewrite-rules"
+		method="POST"
+		data-disabled>
+		{{ csrf_field() }}
+		<div>
+			<label for="collection">{{ t('label.collection') }}</label>
+			<select name="collection" id="collection">
+				<option value="">{{ t('pretty_url.select_collection') }}</option>
+				{% for collection in sortByKey(cms.collection.list(), "id") %}
+					<option value="{{ collection.id|e }}"
+						data-url="{{ collection.url|e }}"
+						{% if postData.collection == collection.id %}selected{% endif %}>
+						{{ collection.name|e }}
+					</option>
+				{% endfor %}
+			</select>
+			<label for="path" style="margin-top:1rem">{{ t('pretty_url.path_label') }}</label>
+			<input type="text" name="path" id="path" value="{{ postData.path|e }}" placeholder="{{ t('pretty_url.path_ph') }}"/>
+		</div>
+		<button class="cms-button" type="submit">{{ t('pretty_url.generate_btn') }}</button>
+	</form>
+
+	<script>
+	document.getElementById('collection')?.addEventListener('change', function() {
+		const option = this.options[this.selectedIndex];
+		const url    = option?.dataset.url || '';
+		const input  = document.getElementById('path');
+		if (input) {
+			input.value = url;
+		}
+	});
+	</script>
+
+	{% if postData.collection %}
+		{% set builderPage = cms.admin.builderRouteForCollection(postData.collection) %}
+		{% if builderPage %}
+			<div class="warning-box">
+				<div>
+					<strong>Site Builder handles this collection's URLs.</strong>
+					The builder page "{{ builderPage.title|e }}" has route <code>{{ builderPage.route|e }}</code> which matches this collection's URL pattern.
+					No rewrite rules are needed when using Site Builder.
+				</div>
+			</div>
+		{% endif %}
+	{% endif %}
+
+	{% if postData.path and postData.collection %}
+		{% set collectionData = cms.collection.get(postData.collection) %}
+
+		{% if not collectionData %}
+			<p class="error">{{ t('rewrite_rules.result_invalid') }}</p>
+		{% elseif str_ends_with(postData.path, 'php') %}
+			<div class="doc-content pretty-url-results">
+
+				<h2>{{ t('pretty_url.rules_title', {'{collection}': collectionData.name|e}) }}</h2>
+
+				{% set prettyUrl = cms.collection.prettyUrl(postData.path) %}
+				<section>
+				<h3>{{ t('pretty_url.save_path', {'{collection}': collectionData.name|e}) }}</h3>
+				<p>Save <code>{{ prettyUrl|e }}</code> as the URL for {{ collectionData.name|e }} and enable pretty URLs.</p>
+				{% if collectionData.url == prettyUrl and collectionData.prettyUrl %}
+					<p class="cms-success" style="padding: 0.4rem 0.75rem;">Already saved</p>
+				{% else %}
+					<form class="simple-form totalform"
+						data-route="/collections/{{ postData.collection|e }}"
+						data-method="PATCH"
+						data-api="{{ cms.api }}"
+						data-ajax="true"
+						data-refresh="false">
+						<input type="hidden" name="url" value="{{ prettyUrl|e }}" />
+						<input type="checkbox" name="prettyUrl" checked hidden />
+						<div class="form-inline-fields">
+							<button type="submit" class="dash-button">Save to Collection</button>
+						</div>
+						{% if collectionData.url is not empty and collectionData.url != prettyUrl %}
+							<p style="font-size: 0.85rem; color: oklch(var(--totalform-warning));">Current URL: <code>{{ collectionData.url|e }}</code> — this will be overwritten</p>
+						{% endif %}
+					</form>
+				{% endif %}
+				</section>
+
+				<section>
+				<h3>{{ t('pretty_url.apache_title') }}</h3>
+				<p>{{ t('pretty_url.apache_desc') }}</p>
+				<pre><code>{{ cms.admin.apacheRule(postData.path, collectionData.name)|e }}</code></pre>
+				{% if canWrite %}
+					{% if status.prettyUrls[postData.collection] is defined and status.prettyUrls[postData.collection] == postData.path %}
+						<p class="cms-success" style="padding: 0.4rem 0.75rem;">{{ t('rewrite_rules.pretty_added') }}</p>
+					{% else %}
+						<form method="post" action="{{ saveUrl }}" class="rewrite-actions">
+							{{ csrf_field() }}
+							<input type="hidden" name="do" value="add-pretty">
+							<input type="hidden" name="collection" value="{{ postData.collection|e }}">
+							<input type="hidden" name="path" value="{{ postData.path|e }}">
+							<button type="submit" class="dash-button">{{ t('rewrite_rules.pretty_add_btn') }}</button>
+							<span class="help">{{ t('rewrite_rules.pretty_add_help') }}</span>
+						</form>
+						{% if status.blockedBy %}
+							<p class="help">{{ t('rewrite_rules.blocked', {'{target}': status.blockedBy|e}) }}</p>
+						{% endif %}
+					{% endif %}
+				{% endif %}
+				</section>
+
+				<section>
+				<h3>{{ t('pretty_url.nginx_title') }}</h3>
+				<p>{{ t('pretty_url.nginx_desc') }}</p>
+				<pre><code>{{ cms.admin.nginxRule(postData.path, collectionData.name)|e }}</code></pre>
+				</section>
+
+			</div>
+		{% else %}
+			<p class="error">{{ t('pretty_url.invalid_path') }} <strong>{{ postData.path|e }}</strong></p>
+		{% endif %}
+
+	{% endif %}
+
+</section>
+
+<style>
+/* One topic: its heading, text and buttons sit closer than the page's sections do. */
+.rewrite-block {
+	display : grid;
+	gap     : 0.9rem;
+}
+
+.rewrite-rules-util .rewrite-block > h2,
+.rewrite-rules-util .rewrite-block > p,
+.rewrite-rules-util .rewrite-block > form {
+	margin : 0;
+}
+
+.rewrite-block + .rewrite-block {
+	margin-block-start : 1.5rem;
+}
+
+.rewrite-rules-util h2 .dash-badge {
+	margin-inline-start: 0.5rem;
+	vertical-align    : middle;
+}
+
+.rewrite-file code {
+	word-break: break-all;
+}
+
+.rewrite-actions {
+	display    : flex;
+	flex-wrap  : wrap;
+	align-items: center;
+	gap        : 0.75rem;
+}
+
+.rewrite-notice form {
+	margin-top: 0.75rem;
+}
+
+.rewrite-details {
+	margin-block: 0.75rem;
+}
+
+.rewrite-details summary {
+	cursor     : pointer;
+	font-weight: 600;
+}
+
+.rewrite-snippet {
+	max-width    : 100%;
+	overflow-x   : auto;
+	padding      : 1rem;
+	border       : 1px solid oklch(var(--totalform-border-color));
+	border-radius: var(--totalform-radius);
+	background   : oklch(var(--totalform-nearwhite));
+	font-size    : 0.85em;
+}
+
+.rewrite-snippet code {
+	display    : block;
+	white-space: pre;
+}
+
+.rewrite-snippet + .cms-clip-button {
+	margin-top: 0.5rem;
+}
+
+.rewrite-pretty-installed form {
+	margin: 0;
+}
+</style>

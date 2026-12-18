@@ -267,7 +267,7 @@ class CollectionData
 	/**
 	 * Base path for pretty object URLs. A collection URL pointing at the page
 	 * file (`/blog/post.php`) would otherwise produce PATH_INFO-style links
-	 * (`/blog/post.php/my-slug`) that the Pretty URL builder's rewrite rules
+	 * (`/blog/post.php/my-slug`) that the rewrite rules from Utilities → Rewrite Rules
 	 * never match — the rules anchor at the folder and only use the `.php`
 	 * path as the rewrite target. Pretty links anchor at the folder too.
 	 * Query-string URLs keep the filename; only pretty generation strips it.

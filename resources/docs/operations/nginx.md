@@ -9,7 +9,7 @@ related:
 
 # Nginx Configuration
 
-Nginx does not read `.htaccess` files, so the rewrite rules that ship inside `public/.htaccess` and `tcms-data/.htaccess` have to be expressed in your server block instead. This page covers the equivalents — front-controller routing for `public/index.php`, an explicit deny rule for `tcms-data/`, and PHP-FPM hand-off.
+Nginx does not read `.htaccess` files, so the rewrite rules that ship inside `public/.htaccess` and `tcms-data/.htaccess` have to be expressed in your server block instead. **Utilities → Rewrite Rules** shows the rules for your install, ready to copy; it cannot install them, because only the server's own configuration holds them. This page covers the equivalents — front-controller routing for `public/index.php`, an explicit deny rule for `tcms-data/`, and PHP-FPM hand-off.
 
 If you missed the snippets on the [Setup Wizard's Server Configuration step](#the-setup-wizard-snippet), the configuration below is the same content the wizard generates.
 

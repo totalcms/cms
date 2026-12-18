@@ -19,6 +19,8 @@ All notable changes to Total CMS will be documented in this file.
 - **Forms open in the language you last worked in.** Switch a localized field to Polish and the next object opens in Polish too. The choice is kept in your browser.
 - **The Cache Sizing Advisor covers OPcache.** It shows how full PHP's code cache is (memory, cached files, shared strings), how often it has emptied itself since PHP started, how much of it this site uses next to the other sites on the same PHP service, and the `php.ini` lines to change. Made for servers that run many sites, where the PHP defaults run out. See [OPcache Settings](https://docs.totalcms.co/operations/server-sizing#opcache-settings)
 - **Your own pages for the whole login journey.** An auth collection can name the pages of your site that replace the built-in login, forgot password and reset password pages (Collection settings → Login Pages). Every link, email and protected page then leads members to your design. Two new form tags, `cms.form.forgotPasswordForm()` and `cms.form.resetPasswordForm()`, build the pages. This works for the default auth collection too, where opening `/admin/login` still shows the built-in page, so a broken page of your own never locks you out. See [Using Your Own Login Pages](docs/auth/auth#using-your-own-login-pages).
+- **Install the rewrite rules with one click.** The new **Utilities → Rewrite Rules** page shows whether your site's `.htaccess` file has the rules Total CMS needs, and installs them: it creates the file, or adds to the end of the one you have. It tests the rules on your server first, keeps a copy of the file, changes only its own block between `# BEGIN Total CMS` and `# END Total CMS`, and puts the file back if the site stops answering. The last step of the Setup Wizard has the same button, and the Server Checker shows the status. Made for Stacks sites, where no `.htaccess` is published. Only a super admin can change the file; Nginx sites get the rules to copy. See [Install the Rules from the Admin](docs/operations/apache#install-the-rules-from-the-admin)
+- **Add pretty URL rules to `.htaccess` from the admin.** The rules the Pretty URL Builder made can now be added with a button, and each collection's rules are listed with a Remove button.
 
 ### Changed
 
@@ -38,6 +40,8 @@ All notable changes to Total CMS will be documented in this file.
 - **An app that registers itself gets a clean name.** Hidden characters are removed and a name is cut at 100 characters, as for an app that identifies itself with a document. The answer to a registration no longer includes a `registration_access_token`, which nothing accepted.
 - **A reused refresh token signs out the one connection it belonged to.** It used to sign out every connection the same user had made with that client.
 - **A schema that has lost a parent refuses saves.** When a schema named in `inheritFrom` was missing or unreadable, its fields dropped out of the schema, and the next save of an object removed their stored values, even a change to one unrelated field. The save is now refused with an error that names the missing parent, and nothing is changed; so is converting the collection's storage format. Reading is unchanged. Saves work again as soon as the parent is back, for example when its extension is switched on again. If a schema of yours names a parent that no longer exists, take it out of `inheritFrom`: `tcms schema:lint` lists them.
+- **The Pretty URL Builder is now part of Utilities → Rewrite Rules.** Its address changed from `/admin/utils/pretty-url-builder` to `/admin/utils/rewrite-rules`. An access group that listed the `pretty-url` utility needs `rewrite-rules` instead; the old name no longer grants the page.
+- **The Setup Wizard's Apache rules use a full path.** The rule that sends requests to Total CMS now names `index.php` from the top of the site (`/rw_common/plugins/stacks/tcms/public/index.php`) and sits inside `<IfModule mod_rewrite.c>`. Some hosts answered the relative form with a 404. Rules you already copied keep working.
 
 ### Removed
 
@@ -45,6 +49,7 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Fixed
 
+- **The Nginx pretty URL rule had two slashes in its target.** The generated rule sent `/blog/my-post` to `//blog/post.php`; it now names `/blog/post.php`.
 - **Refresh Analysis in the Cache Sizing Advisor reads the data again.** It showed the same figures for up to an hour.
 - **The APCu example in the Cache Sizing Advisor no longer turns APCu off for the command line.** The job queue needs it on.
 - **Security fixes for the OAuth screens and the admin utility pages.** Update as soon as you can.

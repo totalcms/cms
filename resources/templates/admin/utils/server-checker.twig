@@ -74,6 +74,26 @@
 		</tr>
 		{% endif %}
 		{% endfor %}
+		{% if rewriteRules and cms.auth.canAccessUtil('rewrite-rules', 'read') %}
+		{% set rewrite = rewriteRules.status %}
+		<tr>
+			<td>{{ t('rewrite_rules.title') }}</td>
+			<td>
+				{% if rewrite.server == 'nginx' %}
+					<span class="dash-badge sm muted">Nginx</span> {{ t('rewrite_rules.checker_nginx') }}
+				{% elseif rewrite.site == 'installed' %}
+					<span class="dash-badge sm success">{{ t('rewrite_rules.state_installed') }}</span>
+				{% elseif rewrite.site == 'manual' %}
+					<span class="dash-badge sm success">{{ t('rewrite_rules.state_manual') }}</span>
+				{% elseif rewrite.site == 'outdated' %}
+					<span class="dash-badge sm warning">{{ t('rewrite_rules.state_outdated') }}</span> {{ t('rewrite_rules.site_outdated') }}
+				{% else %}
+					<span class="dash-badge sm warning">{{ t('rewrite_rules.state_missing') }}</span> {{ t('rewrite_rules.checker_missing') }}
+				{% endif %}
+				<a href="utils/rewrite-rules">{{ t('rewrite_rules.checker_link') }}</a>
+			</td>
+		</tr>
+		{% endif %}
 	</table>
 
 	<h2>{{ t('server.permissions_check') }}</h2>

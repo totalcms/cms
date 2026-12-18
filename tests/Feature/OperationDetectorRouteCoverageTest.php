@@ -78,6 +78,8 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'admin-update-backup-delete',
 		'admin-utils-access-groups',
 		'admin-utils-api-keys',
+		// Writes the site's .htaccess: super admins only (AdminOnlyMiddleware).
+		'admin-utils-rewrite-rules-save',
 		'admin-utils-webhooks',
 		'all-collection-image-cache-delete',
 		'api-docs',

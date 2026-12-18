@@ -140,7 +140,6 @@ readonly class AccessGroupData
 			'image-cache'         => 'cache',
 			'license-manager'     => 'license',
 			'logs'                => 'log-analyzer',
-			'pretty-url-builder'  => 'pretty-url',
 			'import-alloy'        => 'import',
 			'import-rss'          => 'import',
 			'import-totalcms-one' => 'import',

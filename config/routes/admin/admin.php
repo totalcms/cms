@@ -34,6 +34,7 @@ use TotalCMS\Action\Admin\ExtensionToggleAction;
 use TotalCMS\Action\Admin\Impersonate\ImpersonateStartAction;
 use TotalCMS\Action\Admin\Impersonate\ImpersonateStopAction;
 use TotalCMS\Action\Admin\LogDownloadAction;
+use TotalCMS\Action\Admin\RewriteRulesSaveAction;
 use TotalCMS\Action\Admin\Seo\OverlayPreviewAction;
 use TotalCMS\Action\Admin\Seo\OverlayPreviewOptionsAction;
 use TotalCMS\Action\Admin\ShareCardsChunkAction;
@@ -170,6 +171,9 @@ return function (App $app): void {
 
 		// Utilities → Backups: restore an object from a snapshot. A plain form POST, answered with a redirect.
 		$group->post('/utils/{page:backups}/restore', BackupRestoreAction::class)->setName('admin-utils-backups-restore')->add(UtilsAccessMiddleware::class);
+
+		// Writes the site's .htaccess: super admins only, whoever has the page's grant.
+		$group->post('/utils/{page:rewrite-rules}/save', RewriteRulesSaveAction::class)->setName('admin-utils-rewrite-rules-save')->add(AdminOnlyMiddleware::class);
 
 		$group->get('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils')->add(UtilsAccessMiddleware::class);
 		$group->post('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils-post')->add(UtilsAccessMiddleware::class);

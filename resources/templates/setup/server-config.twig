@@ -29,13 +29,38 @@
 
 		<div class="server-panels">
 			<div id="tab-apache" class="server-panel{{ detected == 'apache' or detected == 'unknown' ? ' is-active' : '' }}">
-				{% if hasApacheConfig %}
+				{# Showing this step completes setup and closes the wizard, so the
+				   button posts to the admin, where the operator is signed in. #}
+				{% set rewrite = rewriteRules.status %}
+
+				{% if rewrite.site == 'installed' %}
+					<p class="panel-help success-note">&check; {{ t('rewrite_rules.wizard_installed') }} <code>{{ rewrite.file|e }}</code></p>
+				{% elseif rewrite.site == 'manual' %}
 					<p class="panel-help success-note">{{ t('wizard.server_apache_existing')|raw }}</p>
 				{% else %}
 					<p class="panel-help">{{ t('wizard.server_apache_help')|raw }}</p>
 				{% endif %}
-				<pre class="config-snippet"><code id="snippet-apache">{{ apacheConfig }}</code></pre>
+				<pre class="config-snippet"><code id="snippet-apache">{{ apacheConfig|e }}</code></pre>
 				<button type="button" class="cms-clip-button dash-button transparent" data-clip="#snippet-apache">{{ t('btn.copy_snippet') }}</button>
+
+				{% if rewrite.site in ['missing', 'outdated'] and rewrite.canInstall and cms.auth.isSuperAdmin() %}
+					<form method="post" action="{{ cms.dashboard }}/utils/rewrite-rules/save" class="install-rules">
+						{{ csrf_field() }}
+						<input type="hidden" name="do" value="install-site">
+						<button type="submit" class="dash-button">{{ t('rewrite_rules.wizard_install_btn') }}</button>
+						<p class="muted-note">
+							{{ t('rewrite_rules.install_help') }}
+							{{ t('rewrite_rules.file_label') }} <code>{{ rewrite.file|e }}</code>
+							{% if not rewrite.exists %}<em>{{ t('rewrite_rules.file_new') }}</em>{% endif %}
+						</p>
+						{% if rewrite.blockedBy %}
+							<p class="muted-note">{{ t('rewrite_rules.blocked', {'{target}': rewrite.blockedBy|e}) }}</p>
+						{% endif %}
+						<p class="muted-note">{{ t('rewrite_rules.wizard_install_note') }}</p>
+					</form>
+				{% elseif rewrite.site in ['missing', 'outdated'] and rewrite.canInstall %}
+					<p class="muted-note">{{ t('rewrite_rules.wizard_later') }}</p>
+				{% endif %}
 			</div>
 
 			<div id="tab-nginx" class="server-panel{{ detected == 'nginx' ? ' is-active' : '' }}">
@@ -156,6 +181,10 @@
 	font-size: 0.85em;
 	color: oklch(var(--totalform-darkgray));
 	margin-top: 0.75rem;
+}
+
+.install-rules {
+	margin-top: 1.25rem;
 }
 
 .setup-continue {

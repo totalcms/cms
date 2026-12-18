@@ -1,6 +1,6 @@
 ---
 title: "Apache & .htaccess Configuration"
-description: "Apache and LiteSpeed rewrite rules for Total CMS: the shipped .htaccess files and common changes like HTTPS redirects, caching, and compression."
+description: "Apache and LiteSpeed rewrite rules for Total CMS: install them from Utilities → Rewrite Rules, the shipped .htaccess files, and common changes like HTTPS redirects, caching, and compression."
 related:
   - operations/nginx
   - operations/security
@@ -11,7 +11,30 @@ related:
 
 Total CMS routes every request that does not match a real file or directory through its front controller (`public/index.php`). On Apache, that routing is expressed as `mod_rewrite` rules in `.htaccess` files. LiteSpeed reads `.htaccess` the same way Apache does — this page applies to both.
 
-If you missed the rewrite snippets on the [Setup Wizard's Server Configuration step](#the-setup-wizard-snippet), the rules below are the same content the wizard generates. The fastest way to view the exact snippet for *your* install — including the right URL prefix for sub-directory layouts — is to revisit the wizard, but for a fresh standalone install the standard rules in this guide will do.
+You rarely have to write these rules by hand. **Utilities → Rewrite Rules** shows the exact rules for *your* install, with the right paths for a sub-directory layout, and installs them for you. The last step of the Setup Wizard has the same Install button. The rest of this page explains what the rules do and how to change them.
+
+## Install the Rules from the Admin
+
+Open **Utilities → Rewrite Rules**. The page has two parts.
+
+**Site rules** are the rules every install needs: they send each request that is not a real file or folder to Total CMS, and they block the `tcms-data` folder when it is inside your document root. The page shows the `.htaccess` file they belong in and whether they are there. Click **Install rules** to add them. Total CMS creates the file when it does not exist and adds to the end of it when it does.
+
+**Pretty URLs** builds the rules that turn `/blog/my-post` into `/blog/post.php?id=my-post` for a collection whose pages are PHP files (a Stacks site, for example). Pick the collection, enter the page, click **Generate Rules**, then **Add to .htaccess**. The rules you added are listed on the page, each with a Remove button.
+
+What Total CMS does to keep your site safe:
+
+- **It tests first.** Before the first write it makes a small folder in your document root, puts a test rule in it and requests it. When the server answers the rule with an error, or ignores `.htaccess` rewrite rules, nothing is written and the page tells you what to ask your host for.
+- **It keeps a copy.** The first time it changes a file that already exists, it saves the file beside it as `.htaccess.tcms-backup-<date>-<time>`.
+- **It changes only its own block.** Everything it writes sits between `# BEGIN Total CMS` and `# END Total CMS`. Your own rules outside those lines are never touched. A change you make between the two lines is replaced the next time the rules are saved, so put your own rules outside the block.
+- **It checks afterwards.** After the write it requests a plain file of your site again. When the site no longer answers, it puts the old file back.
+
+Some servers cannot reach their own address, or sit behind a login, and then the test gets no clear answer. The page says so and offers **Install without the test**. Use it when you know rewrite rules already work on the server.
+
+The page warns you when a rule earlier in the file already sends every request somewhere else (a WordPress block, for example): rules after such a rule are never reached. Move that rule below the Total CMS block or remove it.
+
+Only a super admin can change the file. A user whose access group includes the **Rewrite Rules** utility can read the page and copy the rules. On Nginx there is no button, because Nginx does not read `.htaccess` files: the page shows the rules to copy into the [server configuration](docs/operations/nginx). On a Composer install whose document root is `public/`, the rules ship in `public/.htaccess` and the page reports them as in place.
+
+**Utilities → Server Checker** shows the same status in one line.
 
 ## What Ships in the Box
 
@@ -34,7 +57,9 @@ The Setup Wizard's **Server Configuration** step inspects your environment and g
 - The right URL prefix when `public/` lives below your docroot.
 - An explicit deny rule for `tcms-data/` when it sits inside your docroot.
 
-If you skipped the wizard or want to revisit it, the path is `/setup/server-config` on a fresh install. After installation, the same rules are documented below.
+On Apache and LiteSpeed the step has an **Install these rules** button under the snippet. It does what [Utilities → Rewrite Rules](#install-the-rules-from-the-admin) does and takes you to that page in the admin, which shows the result. Copy the cron command first; you can also find it later under Utilities → Job Queue.
+
+The wizard closes when setup is complete. After that, find the same rules and the same button in **Utilities → Rewrite Rules**.
 
 ## Standalone Install — `public/` as the Docroot
 
@@ -86,7 +111,7 @@ RewriteRule ^(.*)$ public/$1 [L]
 
 ## Stacks Plugin Install
 
-When Total CMS is installed as a Stacks plugin at `/rw_common/plugins/stacks/tcms/`, the document root sits well above `public/`. Add the following to your docroot `.htaccess` to bridge the gap:
+When Total CMS is installed as a Stacks plugin at `/rw_common/plugins/stacks/tcms/`, the document root sits well above `public/`. Stacks does not publish an `.htaccess` file, so the rules have to be added on the server. The quick way is **Install rules** in [Utilities → Rewrite Rules](#install-the-rules-from-the-admin), which writes the catch-all rules described under Option 2 below, with the paths of your install. To write them by hand instead, add the following to your docroot `.htaccess` to bridge the gap:
 
 ```apacheconf
 RewriteEngine On

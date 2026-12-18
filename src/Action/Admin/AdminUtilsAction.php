@@ -57,6 +57,7 @@ readonly class AdminUtilsAction
 		'securityReport'         => null,
 		'shareCards'             => null,
 		'backups'                => null,
+		'rewriteRules'           => null,
 	];
 
 	public function __construct(

@@ -91,7 +91,7 @@ $pages = [
 	'import-alloy', 'import-rss', 'import-totalcms-one', 'import-wordpress',
 	'jobqueue', 'jumpstart', 'license-manager', 'logs', 'macro-builder',
 	'oauth-clients', 'oauth-grants', 'object-visualizer', 'orphan-scanner',
-	'permission-matrix', 'pretty-url-builder', 'project-setup', 'server-checker',
+	'permission-matrix', 'project-setup', 'rewrite-rules', 'server-checker',
 	'sync', 'twig-debugger', 'update', 'webhooks',
 ];
 

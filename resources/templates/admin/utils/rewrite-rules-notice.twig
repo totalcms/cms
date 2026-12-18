@@ -1,0 +1,33 @@
+{#
+	What the last Install, Update or Remove on Utilities → Rewrite Rules did.
+
+	notice   : the result (RewriteRulesForm::notice()), or null
+	action   : where the "without the test" form posts
+	canWrite : whether this user may write the file
+#}
+{% if notice %}
+	{% if notice.ok %}
+		<div class="info-box rewrite-notice">
+			<p>
+				<strong>{{ t('rewrite_rules.result_' ~ notice.code)|e }}</strong>
+				{% if notice.backup %}{{ t('rewrite_rules.backup_made', {'{file}': notice.backup|e}) }}{% endif %}
+			</p>
+		</div>
+	{% else %}
+		<div class="warning-box rewrite-notice">
+			<div>
+				<p>{{ t('rewrite_rules.result_' ~ notice.code)|e }}</p>
+				{% if notice.code == 'test_unknown' and canWrite %}
+					<form method="post" action="{{ action|e }}">
+						{{ csrf_field() }}
+						<input type="hidden" name="do" value="{{ notice.do|e }}">
+						<input type="hidden" name="collection" value="{{ notice.collection|e }}">
+						<input type="hidden" name="path" value="{{ notice.path|e }}">
+						<input type="hidden" name="skip_test" value="1">
+						<button type="submit" class="dash-button">{{ t('rewrite_rules.install_untested') }}</button>
+					</form>
+				{% endif %}
+			</div>
+		</div>
+	{% endif %}
+{% endif %}

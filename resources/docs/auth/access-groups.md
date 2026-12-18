@@ -192,6 +192,8 @@ Controls which extensions' **nav items, dashboard widgets, and admin pages** thi
 
 Some utilities also gate the API routes behind their page: `cache` for clearing caches and dev mode, `import` for the site importers, and `jobqueue` or `import` for clearing the job queue.
 
+`rewrite-rules` lets a user open Utilities → Rewrite Rules and copy the rules. Installing them changes the site's `.htaccess` file, which only a super admin can do. (Before 3.7 this utility was the Pretty URL Builder, named `pretty-url`; a group that listed it needs `rewrite-rules` instead.)
+
 ### Boolean Permissions
 
 Simple `true`/`false` for features without granular control:

@@ -19,6 +19,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\License\Service\LicenseStatus;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
+use TotalCMS\Domain\RewriteRules\Service\PrettyUrlRule;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Service\BuilderTemplateRenderer;
 use TotalCMS\Domain\Twig\Service\CollectionTableAccess;
@@ -557,21 +558,16 @@ readonly class AdminTwigAdapter
 
 	public function apacheRule(string $url, string $collection = 'Collection'): string
 	{
-		$path  = strval(parse_url($url, PHP_URL_PATH));
-		$start = $this->startPathForUrl($url);
-
-		return <<<HTACCESS
-# Total CMS Pretty URL Rewrites for $collection
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^$start([\w-]+)/?$ $path?id=$1 [L,QSA]
-HTACCESS;
+		return implode("\n", [
+			"# Total CMS Pretty URL Rewrites for {$collection}",
+			'RewriteEngine On',
+			...PrettyUrlRule::apacheLines($url),
+		]);
 	}
 
 	public function nginxRule(string $url, string $collection = 'Collection'): string
 	{
-		$path  = strval(parse_url($url, PHP_URL_PATH));
+		$path  = ltrim(strval(parse_url($url, PHP_URL_PATH)), '/');
 		$start = $this->startPathForUrl($url);
 
 		return <<<NGINX
@@ -582,17 +578,7 @@ NGINX;
 
 	private function startPathForUrl(string $url): string
 	{
-		$path  = strval(parse_url($url, PHP_URL_PATH));
-		$start = $path;
-
-		if (str_ends_with($path, 'php')) {
-			$start = dirname($path) . '/';
-		}
-		if (!str_ends_with($start, '/')) {
-			$start .= '/';
-		}
-
-		return ltrim($start, '/');
+		return PrettyUrlRule::startPath($url);
 	}
 
 	/**

@@ -175,6 +175,8 @@ final class TotalCMSTwigAdapterBasicTest extends TestCase
 		expect($result)->toContain('rewrite');
 		expect($result)->toContain('/blog/post.php');
 		expect($result)->toContain('blog');
+		// One slash before the page: the target was written as //blog/post.php.
+		expect($result)->toContain('rewrite ^/blog/([\w-]+)/?$ /blog/post.php?id=$1 last;');
 	}
 
 	public function testLoginUrlGeneration(): void

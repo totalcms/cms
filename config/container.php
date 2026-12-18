@@ -37,6 +37,7 @@ use TotalCMS\Action\Admin\Utils\OAuthPageData;
 use TotalCMS\Action\Admin\Utils\ServerCheckerPageData;
 use TotalCMS\Action\Admin\Utils\ShareCardsPageData;
 use TotalCMS\Action\Admin\Utils\SyncPageData;
+use TotalCMS\Action\Admin\Utils\RewriteRulesPageData;
 use TotalCMS\Action\Admin\Utils\TwigDebuggerPageData;
 use TotalCMS\Action\Admin\Utils\UpdatePageData;
 use TotalCMS\Action\Admin\Utils\UtilsPageDataResolver;
@@ -239,6 +240,9 @@ use TotalCMS\Domain\Property\Service\PropertyDataProcessor;
 use TotalCMS\Domain\Property\Service\PropertyDataProcessorInterface;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;
 use TotalCMS\Domain\Query\Service\TemplateQuery;
+use TotalCMS\Domain\RewriteRules\Service\RewriteProbe;
+use TotalCMS\Domain\RewriteRules\Service\RewriteRuleBuilder;
+use TotalCMS\Domain\RewriteRules\Service\RewriteRulesInstaller;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaLister;
 use TotalCMS\Domain\Schema\Service\SchemaValidator;
@@ -264,6 +268,7 @@ use TotalCMS\Domain\Seo\Service\SeoContextFactory;
 use TotalCMS\Domain\Seo\Service\SocialImageBuilder;
 use TotalCMS\Domain\Session\Service\SessionBootstrap;
 use TotalCMS\Domain\Settings\Services\SettingsSaver;
+use TotalCMS\Domain\Setup\Service\ServerConfigAdvisor;
 use TotalCMS\Domain\Skill\Listener\ExtensionSkillListener;
 use TotalCMS\Domain\Skill\Service\ExtensionSkillSync;
 use TotalCMS\Domain\Skill\Service\SkillInstaller;
@@ -506,6 +511,14 @@ return [
 	// Checks the real data folder, so it needs the datadir.
 	SqliteSupportCheck::class => fn (ContainerInterface $container): SqliteSupportCheck => new SqliteSupportCheck(
 		(string)$container->get(Config::class)->datadir,
+	),
+
+	// Explicit for the logger: a change to the site's .htaccess is worth a line in the log.
+	RewriteRulesInstaller::class => fn (ContainerInterface $container): RewriteRulesInstaller => new RewriteRulesInstaller(
+		$container->get(ServerConfigAdvisor::class),
+		$container->get(RewriteRuleBuilder::class),
+		$container->get(RewriteProbe::class),
+		$container->get(LoggerFactory::class)->channelLogger(LogChannel::App),
 	),
 
 	// Read-modify-write for the `.system` JSON documents (extension state,
@@ -1751,6 +1764,7 @@ return [
 			'backups'               => $container->get(BackupsPageData::class),
 			'update'                => $container->get(UpdatePageData::class),
 			'server-checker'        => $container->get(ServerCheckerPageData::class),
+			'rewrite-rules'         => $container->get(RewriteRulesPageData::class),
 			'sync'                  => $container->get(SyncPageData::class),
 			'jumpstart'             => $container->get(JumpStartPageData::class),
 			'twig-debugger'         => $container->get(TwigDebuggerPageData::class),

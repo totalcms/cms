@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Action\Admin\Utils;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\RewriteRules\Service\RewriteRulesInstaller;
 use TotalCMS\Domain\Security\Data\SecurityContext;
 use TotalCMS\Domain\Security\Service\SecurityAuditor;
 use TotalCMS\Domain\Security\Service\SecurityReportStore;
@@ -17,6 +18,7 @@ final readonly class ServerCheckerPageData implements UtilsPageData
 		private SecurityAuditor $auditor,
 		private SecurityReportStore $reports,
 		private Config $config,
+		private RewriteRulesInstaller $rewriteRules,
 	) {
 	}
 
@@ -26,6 +28,6 @@ final readonly class ServerCheckerPageData implements UtilsPageData
 		$report = $this->auditor->audit(SecurityContext::fromRequest($request, $this->config));
 		$this->reports->save($report);
 
-		return ['securityReport' => $report];
+		return ['securityReport' => $report, 'rewriteRules' => ['status' => $this->rewriteRules->status()]];
 	}
 }
