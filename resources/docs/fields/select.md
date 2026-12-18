@@ -9,7 +9,9 @@ description: "Configure select and multiselect dropdown fields in Total CMS with
 
 A multiselect is a list of rows, each with a tick box. Click a row to pick it and click it again to take it off. The other rows stay as they were, so nobody has to hold a key down to pick more than one.
 
-With the keyboard, the arrow keys move along the rows, Home and End go to the first and last, and Space or Enter picks the row you are on.
+To pick a run of rows in one go, click the first one, then hold Shift and click the last one. Every row between them is picked too. It works the other way as well: take a row off, then hold Shift and click another, and every row between them comes off.
+
+With the keyboard, the arrow keys move along the rows, Home and End go to the first and last, and Space or Enter picks the row you are on. Shift with Space or Enter takes the run from the last row you changed to the one you are on.
 
 The list is drawn by the form and takes its colors from the form's theme. An option group shows as a heading.
 

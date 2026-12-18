@@ -13,6 +13,9 @@ let drawn = 0;
  * So the <select> stays in the page as the field's value, out of sight, and
  * the form draws the list: a row for each option, a heading for each group.
  * A click, Space or Enter adds or removes a row and leaves the rest alone.
+ * With Shift held, every row from the last one changed to this one gets what
+ * that last row got: pick a row, Shift and click another, and all between
+ * are picked.
  *
  * @param {HTMLSelectElement} select
  * @returns {{sync: () => void, render: () => void}} `sync` after picking options in code; `render` after changing them
@@ -50,6 +53,8 @@ export function drawList(select) {
 	/** @type {Map<HTMLElement, HTMLOptionElement>} */
 	let options = new Map();
 	let active  = null;
+	/** @type {HTMLOptionElement|null} The option last added or removed here: where a Shift run starts. */
+	let anchor  = null;
 
 	const rows = () => [...options.keys()];
 
@@ -110,12 +115,52 @@ export function drawList(select) {
 		setActive(rows().find((row) => options.get(row) === kept) ?? null);
 	};
 
-	const toggle = (row) => {
+	/**
+	 * Where a Shift run to row `to` starts: the option last changed here,
+	 * or, when nobody has clicked yet (a form that opens with rows picked),
+	 * the nearest row that is picked. -1 when there is neither.
+	 */
+	const runStart = (all, to) => {
+		const last = all.findIndex((other) => options.get(other) === anchor);
+		if (last >= 0) {
+			return last;
+		}
+		let nearest = -1;
+		all.forEach((other, at) => {
+			if (at !== to && options.get(other).selected && (nearest < 0 || Math.abs(at - to) < Math.abs(nearest - to))) {
+				nearest = at;
+			}
+		});
+
+		return nearest;
+	};
+
+	/**
+	 * Add or remove a row. With `run`, give every row from the one the run
+	 * starts on to this one what that first row has, as Shift and a click
+	 * does in a list of tick boxes: picked a row, then Shift and a click, and
+	 * all between are picked. With nowhere to start it is a plain toggle.
+	 */
+	const toggle = (row, run = false) => {
 		const option = options.get(row);
 		if (!option || option.disabled || select.disabled) {
 			return;
 		}
-		option.selected = !option.selected;
+		const all  = rows();
+		const to   = all.indexOf(row);
+		const from = run ? runStart(all, to) : -1;
+		if (from < 0) {
+			option.selected = !option.selected;
+		} else {
+			const picked = options.get(all[from]).selected;
+			for (const between of all.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+				const target = options.get(between);
+				if (!target.disabled) {
+					target.selected = picked;
+				}
+			}
+		}
+		anchor = option;
 		sync();
 		// What the field, and the form's unsaved warning, listen for.
 		select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -125,7 +170,16 @@ export function drawList(select) {
 		const row = event.target instanceof Element ? event.target.closest('[role="option"]') : null;
 		if (row) {
 			setActive(row);
-			toggle(row);
+			toggle(row, event.shiftKey);
+		}
+	});
+
+	// Shift and a press would have the browser select the page's text from
+	// wherever the cursor was to here.
+	box.addEventListener('mousedown', (event) => {
+		if (event.shiftKey) {
+			event.preventDefault();
+			box.focus();
 		}
 	});
 
@@ -145,7 +199,7 @@ export function drawList(select) {
 		} else if (event.key === ' ' || event.key === 'Enter') {
 			event.preventDefault();
 			if (active) {
-				toggle(active);
+				toggle(active, event.shiftKey);
 			}
 		}
 	});

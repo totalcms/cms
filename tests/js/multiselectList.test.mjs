@@ -19,7 +19,9 @@ function field(html = '<option value="a" selected>Alpha</option><option value="b
 const rows   = (box) => [...box.querySelectorAll('[role="option"]')];
 const picked = (select) => [...select.options].filter((o) => o.selected).map((o) => o.value);
 const ticked = (box) => rows(box).filter((r) => r.getAttribute('aria-selected') === 'true').map((r) => r.textContent.trim());
-const press  = (box, key) => box.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+const press  = (box, key, shiftKey = false) => box.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }));
+const shiftClick = (row) => row.dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true, cancelable: true }));
+const five = '<option value="a">Alpha</option><option value="b">Bravo</option><option value="c">Charlie</option><option value="d">Delta</option><option value="e">Echo</option>';
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
 describe('what is drawn', () => {
@@ -118,7 +120,121 @@ describe('a click on a row', () => {
 	});
 });
 
+//-----------------------------------------------
+// Shift and a click takes a run of rows in one go: every row from the last
+// one clicked to this one gets what that last click gave its row. Picked a
+// row, then Shift and a click further down: all of them are picked. Took a
+// row off, then Shift and a click: all of them come off.
+//-----------------------------------------------
+describe('Shift and a click', () => {
+	test('picks every row from the last one clicked to this one', () => {
+		const { box, select } = field(five);
+
+		rows(box)[1].click();
+		shiftClick(rows(box)[3]);
+
+		expect(picked(select)).toEqual(['b', 'c', 'd']);
+		expect(ticked(box)).toEqual(['Bravo', 'Charlie', 'Delta']);
+	});
+
+	test('works up the list as well as down', () => {
+		const { box, select } = field(five);
+
+		rows(box)[3].click();
+		shiftClick(rows(box)[0]);
+
+		expect(picked(select)).toEqual(['a', 'b', 'c', 'd']);
+	});
+
+	test('takes the rows off when the last click took a row off', () => {
+		const { box, select } = field(five.replaceAll('<option ', '<option selected '));
+
+		rows(box)[1].click();
+		shiftClick(rows(box)[3]);
+
+		expect(picked(select)).toEqual(['a', 'e']);
+	});
+
+	test('goes on from the row it ended on', () => {
+		const { box, select } = field(five);
+
+		rows(box)[0].click();
+		shiftClick(rows(box)[2]);
+		shiftClick(rows(box)[4]);
+
+		expect(picked(select)).toEqual(['a', 'b', 'c', 'd', 'e']);
+	});
+
+	test('leaves a disabled option in the run as it was', () => {
+		const { box, select } = field(five.replace('value="c"', 'value="c" disabled'));
+
+		rows(box)[0].click();
+		shiftClick(rows(box)[4]);
+
+		expect(picked(select)).toEqual(['a', 'b', 'd', 'e']);
+	});
+
+	test('tells the form once, however many rows it took', () => {
+		const { box, select } = field(five);
+		rows(box)[0].click();
+		let changes = 0;
+		select.addEventListener('change', () => changes++);
+
+		shiftClick(rows(box)[4]);
+
+		expect(changes).toBe(1);
+	});
+
+	test('is a plain click when no row was clicked before it', () => {
+		const { box, select } = field(five);
+
+		shiftClick(rows(box)[2]);
+
+		expect(picked(select)).toEqual(['c']);
+	});
+
+	// A form opens with rows already picked, and nobody has clicked yet.
+	test('with no click before it, starts from the nearest row that is picked', () => {
+		const { box, select } = field(five.replace('value="b"', 'value="b" selected'));
+
+		shiftClick(rows(box)[4]);
+
+		expect(picked(select)).toEqual(['b', 'c', 'd', 'e']);
+	});
+
+	test('with no click before it, the nearest picked row can be below', () => {
+		const { box, select } = field(five.replace('value="d"', 'value="d" selected'));
+
+		shiftClick(rows(box)[1]);
+
+		expect(picked(select)).toEqual(['b', 'c', 'd']);
+	});
+
+	test('starts from the option last clicked, also after the options were drawn again', async () => {
+		const { box, select } = field(five);
+		rows(box)[1].click();
+		select.add(new Option('Foxtrot', 'f'));
+		await settle();
+
+		shiftClick(rows(box)[3]);
+
+		expect(picked(select)).toEqual(['b', 'c', 'd']);
+	});
+});
+
 describe('the keyboard', () => {
+	test('Shift and Space takes the run from the last row picked to the one the arrows are on', () => {
+		const { box, select } = field(five);
+
+		press(box, 'ArrowDown');
+		press(box, ' ');
+		press(box, 'ArrowDown');
+		press(box, 'ArrowDown');
+		press(box, ' ', true);
+
+		expect(picked(select)).toEqual(['a', 'b', 'c']);
+	});
+
 	test('arrows move along the rows, and Space adds or removes the one they are on', () => {
 		const { box, select } = field();
 
