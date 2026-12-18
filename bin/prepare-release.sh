@@ -475,12 +475,30 @@ if [ -f "CHANGELOG.md" ]; then
     fi
 fi
 
-# Upload dist zip to S3, then register the version.
+# The request that registers this version with the license API, written
+# beside the zip. The registration itself is the LAST step of a release
+# (bin/register-release.sh, below): the license server looks for the zip on
+# the version's GitHub release, and that release cannot exist before the tag is
+# pushed. Kept in a file so a registration that was declined or failed can be
+# run later with the same date, build hash, severity and changelog.
+RELEASE_BODY="totalcms-${NEW_VERSION}.release.json"
+RELEASE_VERSION="$NEW_VERSION" RELEASE_DATE="$(date +%Y-%m-%d)" RELEASE_HASH="$GIT_HASH" \
+RELEASE_SEVERITY="$SEVERITY" RELEASE_CHANGELOG="$CHANGELOG" \
+php -r 'echo json_encode([
+    "versionNumber" => getenv("RELEASE_VERSION"),
+    "releaseDate"   => getenv("RELEASE_DATE"),
+    "buildHash"     => getenv("RELEASE_HASH"),
+    "severity"      => getenv("RELEASE_SEVERITY"),
+    "changelog"     => getenv("RELEASE_CHANGELOG"),
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), "\n";' > "$RELEASE_BODY"
+print_success "Registration request written: ${RELEASE_BODY}"
+
+# Upload dist zip to S3.
 #
-# The zip goes up first. A registered version is an update every site is
-# offered, so it must never be registered while its zip is not in the bucket:
-# the license manager refuses such a registration (422), and the old license
-# server would accept it and offer an update no site can download.
+# Sites download a release from its GitHub release (the zip is attached by
+# bin/register-release.sh). This copy is for the old license server, which
+# redirects downloads to the bucket until it is retired. So a failed upload is
+# a warning and no longer stops the registration.
 S3_BUCKET="s3://totalcms-archive"
 ZIP_UPLOADED=0
 print_info "Uploading dist zip to S3..."
@@ -488,61 +506,8 @@ if aws s3 cp "${DIST_ZIP}" "${S3_BUCKET}/releases/totalcms-${NEW_VERSION}.zip"; 
     ZIP_UPLOADED=1
     print_success "Dist zip uploaded to ${S3_BUCKET}/releases/totalcms-${NEW_VERSION}.zip"
 else
-    print_warning "Failed to upload dist zip to S3"
-fi
-
-# Register version with license API
-TOTALCMS_RELEASE_KEY="${TOTALCMS_RELEASE_KEY:-}"
-REGISTRATION_FAILED=0
-REGISTRATION_SKIPPED=0
-if [ "$ZIP_UPLOADED" != 1 ]; then
-    REGISTRATION_FAILED=1
-    print_warning "Version not registered: the zip is not in the bucket."
-elif [ -n "$TOTALCMS_RELEASE_KEY" ]; then
-    print_info "Registering version with license API..."
-    RELEASE_DATE=$(date +%Y-%m-%d)
-
-    CHANGELOG_JSON=$(echo "$CHANGELOG" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))' 2>/dev/null || echo '""')
-
-    JSON_BODY=$(cat <<EOF
-{
-    "versionNumber": "${NEW_VERSION}",
-    "releaseDate": "${RELEASE_DATE}",
-    "buildHash": "${GIT_HASH}",
-    "severity": "${SEVERITY}",
-    "changelog": ${CHANGELOG_JSON}
-}
-EOF
-)
-
-    REGISTER_RESPONSE=$(curl -s -w "\n%{http_code}" -X POST "https://license.totalcms.co/version" \
-        -H "X-API-Key: ${TOTALCMS_RELEASE_KEY}" \
-        -H "Content-Type: application/json" \
-        -A "TotalCMS-Release/1.0" \
-        -d "$JSON_BODY" || true)
-
-    HTTP_CODE=$(echo "$REGISTER_RESPONSE" | tail -1)
-    RESPONSE_BODY=$(echo "$REGISTER_RESPONSE" | sed '$d')
-    if [ "$HTTP_CODE" = "200" ]; then
-        print_success "Version registered with license API"
-    else
-        REGISTRATION_FAILED=1
-        print_warning "Failed to register version with license API (HTTP $HTTP_CODE)"
-        print_warning "Response: $RESPONSE_BODY"
-    fi
-else
-    REGISTRATION_SKIPPED=1
-    print_warning "TOTALCMS_RELEASE_KEY not set — skipping version registration"
-    print_info "Set TOTALCMS_RELEASE_KEY environment variable to auto-register releases"
-fi
-
-# The local zip is kept when the upload or the registration failed, so either
-# can be done again by hand without rebuilding the release.
-if [ "$ZIP_UPLOADED" = 1 ] && [ "$REGISTRATION_FAILED" != 1 ]; then
-    rm -f "${DIST_ZIP}"
-    print_success "Local dist zip cleaned up"
-else
-    print_warning "Local dist zip kept: ${DIST_ZIP}"
+    print_warning "Failed to upload dist zip to S3 (the old license server sends downloads there)"
+    print_info "Retry with: aws s3 cp ${DIST_ZIP} ${S3_BUCKET}/releases/totalcms-${NEW_VERSION}.zip"
 fi
 
 # Project skeleton constraint check
@@ -604,9 +569,10 @@ if [ -d "$PLUGINS_PATH/package/skills/totalcms" ]; then
 fi
 
 # Tag + push are handled by `git flow release finish`, not this script.
-# This script runs on the release branch BEFORE finish, so all artifacts
-# (version.json, dist zip, Sentry release, license API registration) are
-# in place when git flow creates the tag and merges into main/develop.
+# This script runs on the release branch BEFORE finish, so the artifacts
+# (version.json, dist zip, Sentry release) are in place when git flow creates
+# the tag and merges into main/develop. The license API registration is the
+# one step that comes AFTER the finish: see "Optionally finish the release".
 
 # Summary
 echo
@@ -627,13 +593,12 @@ echo "  ✓ Documentation synced to docs site"
 echo "  ✓ Source maps uploaded to Sentry"
 echo "  ✓ Sentry release notified"
 echo "  ✓ Distribution zip created: $DIST_ZIP"
-if [ "$REGISTRATION_FAILED" = 1 ]; then
-    echo "  ✗ Version NOT registered with license API (see the warnings above)"
-elif [ "$REGISTRATION_SKIPPED" = 1 ]; then
-    echo "  - Version not registered with license API (TOTALCMS_RELEASE_KEY not set)"
+if [ "$ZIP_UPLOADED" = 1 ]; then
+    echo "  ✓ Distribution zip uploaded to S3"
 else
-    echo "  ✓ Version registered with license API"
+    echo "  ✗ Distribution zip NOT uploaded to S3 (see the warning above)"
 fi
+echo "  - Version not registered with license API yet: that is the last step, after the GitHub release"
 echo
 
 # ---------------------------------------------------------------
@@ -645,18 +610,28 @@ echo
 # gh-releases.sh to attach notes to — which is why publishing cannot happen
 # earlier in this script.
 #
+# Registering the version with the license API comes last of all. It is what
+# offers the update to every site, so it waits until the release is public
+# and its zip can be downloaded from the GitHub release.
+#
 # Defaults to no, and is skipped entirely when stdin is not a terminal so a
 # CI run never merges to main on its own.
 # ---------------------------------------------------------------
 FINISHED=0
+TAGGED=0
+# pending: not tried. done: registered. skipped: TOTALCMS_RELEASE_KEY is not
+# set. failed: bin/register-release.sh said why.
+REGISTRATION="pending"
+REGISTER_COMMAND="bin/register-release.sh $NEW_VERSION $DIST_ZIP"
 if [ -t 0 ]; then
     echo "Finishing will:"
     echo "  • merge release/$NEW_VERSION into main and develop"
     echo "  • create tag $NEW_VERSION and push everything to github"
     echo "  • publish the GitHub release from CHANGELOG.md"
+    echo "  • attach $DIST_ZIP to that release and register the version with the license API"
     echo
-    # Discard anything typed during the minutes of building, uploading and
-    # registering above. A stray keystroke there sits in the terminal's line
+    # Discard anything typed during the minutes of building and uploading
+    # above. A stray keystroke there sits in the terminal's line
     # buffer, and the read below would consume it INSTANTLY — answering the one
     # question in this script that merges to master, tags, pushes and publishes,
     # without ever pausing. It defaults to no, so it looks like nothing
@@ -687,37 +662,89 @@ if [ -t 0 ]; then
             print_error "git flow not found — finish the release manually"
         elif git flow release finish "$NEW_VERSION" -m "$NEW_VERSION" --push; then
             print_success "Release finished, tagged and pushed"
+            TAGGED=1
 
             print_info "Publishing GitHub release..."
             if bin/gh-releases.sh "$NEW_VERSION"; then
                 print_success "GitHub release published"
                 FINISHED=1
+
+                print_info "Attaching the zip to the GitHub release and registering the version..."
+                REGISTER_RC=0
+                bin/register-release.sh "$NEW_VERSION" "$DIST_ZIP" || REGISTER_RC=$?
+                case "$REGISTER_RC" in
+                    0)
+                        REGISTRATION="done"
+                        print_success "Version registered with license API"
+                        ;;
+                    3)
+                        REGISTRATION="skipped"
+                        print_warning "TOTALCMS_RELEASE_KEY not set — version not registered"
+                        ;;
+                    *)
+                        REGISTRATION="failed"
+                        print_warning "Version NOT registered with license API (see above)"
+                        ;;
+                esac
             else
-                print_warning "GitHub release failed — retry with: bin/gh-releases.sh $NEW_VERSION"
+                print_warning "GitHub release failed, so the version was not registered either"
             fi
         else
             # A conflict leaves the finish half-done; git flow owns the recovery.
             print_error "git flow release finish failed"
             print_info "  Resolve the conflicts, then: git flow release finish --continue"
             print_info "  Or back it out entirely with: git flow release finish --abort"
+            print_info "  Once it is finished and pushed, publish and register with:"
+            print_info "    bin/gh-releases.sh $NEW_VERSION && $REGISTER_COMMAND"
+            print_info "  Kept for that: $DIST_ZIP and $RELEASE_BODY"
             exit 1
         fi
     fi
 fi
 
+# The zip and the request body are kept until the version is registered, so
+# that step can be run again by hand without rebuilding the release.
+if [ "$REGISTRATION" = "done" ]; then
+    rm -f "$RELEASE_BODY"
+    if [ "$ZIP_UPLOADED" = 1 ]; then
+        rm -f "${DIST_ZIP}"
+        print_success "Local dist zip cleaned up"
+    else
+        print_warning "Local dist zip kept, because its S3 upload failed: ${DIST_ZIP}"
+    fi
+fi
+
 echo
-if [ "$FINISHED" -eq 1 ]; then
+if [ "$REGISTRATION" = "done" ]; then
     echo "Released $NEW_VERSION. Remaining:"
     echo "  1. Verify https://packagist.org/packages/totalcms/cms shows $NEW_VERSION"
-    echo "  2. Check the release page: https://github.com/totalcms/cms/releases/tag/$NEW_VERSION"
+    echo "  2. Check the release page and its zip: https://github.com/totalcms/cms/releases/tag/$NEW_VERSION"
+elif [ "$FINISHED" -eq 1 ]; then
+    echo "Released $NEW_VERSION, but it is NOT registered with the license API, so no site is offered it."
+    if [ "$REGISTRATION" = "skipped" ]; then
+        echo "Set TOTALCMS_RELEASE_KEY, then register it with:"
+    else
+        echo "Fix what the registration reported above, then run it again:"
+    fi
+    echo "    $REGISTER_COMMAND"
+    echo "Kept for that: $DIST_ZIP and $RELEASE_BODY"
+elif [ "$TAGGED" -eq 1 ]; then
+    echo "$NEW_VERSION is tagged and pushed, but it has no GitHub release and is NOT registered"
+    echo "with the license API, so no site is offered it. Finish with:"
+    echo "    bin/gh-releases.sh $NEW_VERSION && $REGISTER_COMMAND"
+    echo "Kept for that: $DIST_ZIP and $RELEASE_BODY"
 else
     echo "Next steps:"
     echo "  1. Review the changes on release/$NEW_VERSION"
     echo "  2. Test the production build locally"
     echo "  3. Finish the release via git flow (creates the tag, merges to main + develop):"
     echo "       git flow release finish $NEW_VERSION --push"
-    echo "  4. Publish the GitHub release (needs the tag pushed):"
-    echo "       bin/gh-releases.sh $NEW_VERSION"
+    echo "  4. Publish the GitHub release (needs the tag pushed), attach the zip to it and"
+    echo "     register the version with the license API. Until this runs, no site is offered"
+    echo "     the update:"
+    echo "       bin/gh-releases.sh $NEW_VERSION && $REGISTER_COMMAND"
     echo "  5. Verify https://packagist.org/packages/totalcms/cms shows $NEW_VERSION"
+    echo
+    echo "Kept for step 4: $DIST_ZIP and $RELEASE_BODY"
 fi
 echo

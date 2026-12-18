@@ -103,3 +103,8 @@ graphify-out/
 
 # diagnose.php switch (see public/diagnose.php)
 /public/.tcms-support
+
+# A release's zip and its license API request, which bin/prepare-release.sh
+# keeps in the project folder until the version is registered.
+/totalcms-*.zip
+/totalcms-*.release.json
