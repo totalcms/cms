@@ -27,12 +27,11 @@ readonly class DataTwigAdapter
 	}
 
 	/**
-	 * Backwards compatibility: cms.data('collection', 'id', 'property') → cms.data.raw().
+	 * The old cms.data('collection', 'id', 'property') is cms.data.raw(...).
+	 * Kept for good, and answered without a log line.
 	 */
 	public function __invoke(string $collection, string $id, string $property): mixed
 	{
-		$this->logger->warning('Deprecated: cms.data() is deprecated. Use cms.data.raw() instead.');
-
 		return $this->raw($collection, $id, $property);
 	}
 

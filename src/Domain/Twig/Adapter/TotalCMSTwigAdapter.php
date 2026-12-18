@@ -149,7 +149,11 @@ class TotalCMSTwigAdapter
 	}
 
 	/**
-	 * Backwards compatibility for methods moved to sub-adapters.
+	 * The names from before 3.2, when every method sat on `cms` itself:
+	 * `cms.isAdmin()` is `cms.auth.isAdmin()`. They stay for good and are
+	 * answered without a log line. They used to log a warning on every call;
+	 * stacks and templates a site owner did not write call them on every
+	 * page, and one site's logs reached 12 GB.
 	 *
 	 * Methods with property name collisions (data, collection, schema, view)
 	 * are NOT supported via __call since they now exist as sub-adapter properties.
@@ -279,16 +283,13 @@ class TotalCMSTwigAdapter
 
 		if (isset($legacyMap[$name])) {
 			[$adapter, $method] = $legacyMap[$name];
-			$this->logger->warning("Deprecated: cms.{$name}() is deprecated. Use cms.{$adapter}.{$method}() instead.");
 
 			return $this->$adapter->$method(...$arguments);
 		}
 
-		// Backwards compatibility: cms.data() → cms.data.raw()
+		// The old cms.data(...) is cms.data.raw(...).
 		// Twig resolves __call before property access when arguments are present.
 		if ($name === 'data') {
-			$this->logger->warning('Deprecated: cms.data() is deprecated. Use cms.data.raw() instead.');
-
 			return $this->data->raw(...$arguments);
 		}
 
