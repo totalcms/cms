@@ -140,47 +140,8 @@ Any other PHP application on the site that shares the session cookie must
 open its session in the same folder, or the two apps end up with separate
 copies of one session. See [Sharing Sessions with Other PHP Apps](docs/operations/sharing-sessions).
 
-### Sharing a login across subdomains
-
-By default a login applies to one hostname. The session cookie is set for the
-exact host, so signing in at `admin.example.com` does not sign you in at
-`shop.example.com`, even when both are Total CMS installs.
-
-Two things have to line up to share a login across subdomains of the same
-domain:
-
-1. **The installs must share their session storage**, which happens
-   automatically when they share one `tcms-data` folder, or can be set
-   explicitly with `session.save_path` on both.
-2. **The cookie must be widened to the parent domain** on both installs:
-
-   ```php
-   $settings['session']['cookie_domain'] = '.example.com';
-   ```
-
-"Keep me signed in" follows the same rule — its cookie inherits the session
-cookie's domain — so a persistent login is shared too.
-
-If the installs share one `tcms-data` folder, also set:
-
-```php
-$settings['cache']['domainScoped'] = false;
-```
-
-so they share one cache namespace instead of keeping separate ones.
-
-**Only do this if you control every subdomain.** Widening the cookie means
-*every* host under `example.com` receives it on every request — including any
-subdomain running software you did not write, and any subdomain someone else
-controls. `HttpOnly` stops JavaScript from reading the cookie; it does nothing
-about the server on the other end, which sees it in the request headers. A
-forgotten `test.example.com` or a customer-controlled `blog.example.com` is
-enough to turn this into a way to collect admin sessions.
-
-This works for subdomains of one domain only. `example.com` and `example.net`
-cannot share a cookie, and no configuration changes that — sharing a login
-across genuinely different domains needs a redirect-based handoff, which Total
-CMS does not currently provide.
+To share one login between several Total CMS sites, see
+[Single Sign-On (SSO) Across Subdomains](#single-sign-on-sso-across-subdomains) below.
 
 ### Account Security
 
@@ -224,6 +185,52 @@ return [
 	],
 ];
 ```
+
+## Single Sign-On (SSO) Across Subdomains
+
+Several Total CMS installs on subdomains of one domain can share a login: a
+visitor who signs in on one is signed in on all of them. This is single
+sign-on (SSO) between your own sites, set up with two settings.
+
+By default a login applies to one hostname. The session cookie is set for the
+exact host, so signing in at `admin.example.com` does not sign you in at
+`shop.example.com`, even when both are Total CMS installs.
+
+Two things have to line up to share a login across subdomains of the same
+domain:
+
+1. **The installs must share their session storage**, which happens
+   automatically when they share one `tcms-data` folder, or can be set
+   explicitly with `session.save_path` on both.
+2. **The cookie must be widened to the parent domain** on both installs:
+
+   ```php
+   $settings['session']['cookie_domain'] = '.example.com';
+   ```
+
+"Keep me signed in" follows the same rule — its cookie inherits the session
+cookie's domain — so a persistent login is shared too.
+
+If the installs share one `tcms-data` folder, also set:
+
+```php
+$settings['cache']['domainScoped'] = false;
+```
+
+so they share one cache namespace instead of keeping separate ones.
+
+**Only do this if you control every subdomain.** Widening the cookie means
+*every* host under `example.com` receives it on every request — including any
+subdomain running software you did not write, and any subdomain someone else
+controls. `HttpOnly` stops JavaScript from reading the cookie; it does nothing
+about the server on the other end, which sees it in the request headers. A
+forgotten `test.example.com` or a customer-controlled `blog.example.com` is
+enough to turn this into a way to collect admin sessions.
+
+This works for subdomains of one domain only. `example.com` and `example.net`
+cannot share a cookie, and no configuration changes that — sharing a login
+across genuinely different domains needs a redirect-based handoff, which Total
+CMS does not currently provide.
 
 ## Content Security
 

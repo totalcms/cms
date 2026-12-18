@@ -30,7 +30,8 @@ Everything below follows from that one line.
 - **Settings** — `.system/settings.json`, unless a site declares otherwise
   (see [Per-site settings](#per-site-settings) below)
 - **Users and sessions** — one user list, and one session store, which is what
-  makes single sign-on across the sites possible
+  makes [single sign-on (SSO)](docs/operations/security#single-sign-on-sso-across-subdomains)
+  across the sites possible
 - **The job queue and automations** — one queue, drained by whichever site's
   cron runs
 - **API keys, OAuth clients and grants, access groups**
