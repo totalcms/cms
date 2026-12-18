@@ -104,6 +104,18 @@ it('lists its ids from the table once it is built, and from the files before tha
 	expect($this->index->fetchObjectIds('repothings'))->toBe(['a', 'b', 'c']);
 });
 
+// A folder is read in the file system's own order: by name on a Mac, by
+// neither name nor age on Linux. The ids must not depend on which.
+it('lists the ids from the files in id order, whatever order the folder is read in', function (): void {
+	writeRepoThing('b', 'B');
+	writeRepoThing('a.b', 'A dot B');
+	writeRepoThing('a', 'A');
+	writeRepoThing('a-b', 'A dash B');
+	file_put_contents(collectionPath('repothings') . 'a.md', 'A');
+
+	expect($this->index->fetchObjectIdsFromDisk('repothings'))->toBe(['a', 'a-b', 'a.b', 'b']);
+});
+
 it('finds rows, building the table first when there is none', function (): void {
 	writeRepoThing('a', 'A');
 	writeRepoThing('b', 'B');

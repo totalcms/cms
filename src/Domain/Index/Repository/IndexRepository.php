@@ -614,7 +614,7 @@ class IndexRepository extends StorageRepository
 
 	/**
 	 * Object ids from the files in a collection directory: `{id}.json` and
-	 * `{id}.md`, each id once, dot-prefixed files skipped.
+	 * `{id}.md`, each id once, in id order, dot-prefixed files skipped.
 	 *
 	 * @return array<string>
 	 */
@@ -632,7 +632,13 @@ class IndexRepository extends StorageRepository
 			}
 		}
 
-		return array_map(strval(...), array_keys($ids));
+		$ids = array_map(strval(...), array_keys($ids));
+		// A folder is read in the file system's own order, which is by name
+		// on some (APFS) and not on others (ext4). Sorted as the table sorts
+		// its ids, so the list is the same before and after the table is built.
+		sort($ids, SORT_STRING);
+
+		return $ids;
 	}
 
 	/**
