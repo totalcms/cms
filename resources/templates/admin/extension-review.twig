@@ -83,13 +83,13 @@
 		{% endif %}
 
 		{# Confirm / cancel #}
-		<footer style="display:flex; gap:0.5rem; margin-top:1rem;">
+		<footer style="display:flex; align-items:center; gap:1rem; margin-top:1rem;">
 			<form method="post" action="{{ cms.dashboard }}/extensions/{{ extensionId|e('html_attr') }}/enable" style="margin:0;">
 				{{ csrf_field() }}
 				<input type="hidden" name="confirmed" value="1">
-				<button type="submit" class="btn btn-primary">Enable</button>
+				<button type="submit" class="dash-button">Enable</button>
 			</form>
-			<a href="{{ cms.dashboard }}/extensions" class="btn">Cancel</a>
+			<a href="{{ cms.dashboard }}/extensions">Cancel</a>
 		</footer>
 	</section>
 </main>
