@@ -15,6 +15,9 @@ use TotalCMS\Domain\Object\Repository\ObjectFiles;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Cache\CacheManager;
+use TotalCMS\Domain\Schema\Exception\MissingParentSchemaException;
+use TotalCMS\Domain\Schema\Repository\SchemaRepository;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
 use TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck;
@@ -257,3 +260,36 @@ describe('to and from sqlite', function (): void {
 		expect($c->get(CollectionRepository::class)->fetchCollection('posts')->totalObjects)->toBe(4);
 	});
 });
+
+it('refuses to convert while the schema has lost a parent, and leaves every file as it is', function (string $to): void {
+	$c     = $this->app->getContainer();
+	$dir   = $c->get(SchemaRepository::class)->getCustomSchemaDir();
+	$field = fn (string $label): array => ['type' => 'string', 'field' => 'text', 'label' => $label];
+	is_dir($dir) || mkdir($dir, 0755, true);
+	file_put_contents("{$dir}/release-part.json", json_encode(['id' => 'release-part', 'type' => 'object', 'properties' => ['severity' => $field('Severity')]]));
+	file_put_contents("{$dir}/release.json", json_encode([
+		'id'          => 'release',
+		'type'        => 'object',
+		'inheritFrom' => ['release-part'],
+		'properties'  => ['id' => ['$ref' => 'https://www.totalcms.co/schemas/properties/slug.json', 'field' => 'id'], 'version' => $field('Version')],
+		'required'    => ['id'],
+	]));
+	$c->get(CollectionSaver::class)->saveCollection(['id' => 'releases', 'name' => 'Releases', 'schema' => 'release']);
+	$c->get(ObjectSaver::class)->saveObject('releases', ['id' => 'r1', 'version' => '3.7.0', 'severity' => 'high']);
+	$file   = collectionPath('releases') . 'r1.json';
+	$before = file_get_contents($file);
+
+	// A row or a file written from the schema as it is now would have no
+	// severity, and a conversion deletes the file it read from.
+	unlink("{$dir}/release-part.json");
+	$c->get(CacheManager::class)->clearAllCaches();
+
+	expect(fn () => $this->converter->convert('releases', $to))
+		->toThrow(MissingParentSchemaException::class, 'release-part');
+	expect(fn () => $this->converter->convert('releases', $to, dryRun: true))
+		->toThrow(MissingParentSchemaException::class, 'release-part');
+
+	expect(file_get_contents($file))->toBe($before)->toContain('"severity"');
+	expect($c->get(CollectionFetcher::class)->fetchCollection('releases')->format)->toBe('json');
+})->with(['sqlite', 'markdown']);
+

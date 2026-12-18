@@ -47,7 +47,8 @@ readonly class CollectionFormatConverter
 
 	/**
 	 * @throws \DomainException for an unknown format, a data folder that cannot hold a database, a schema
-	 *                          that cannot be a sqlite collection's, or a collection written to while it converts
+	 *                          that cannot be a sqlite collection's or has lost a parent, or a collection
+	 *                          written to while it converts
 	 * @throws \UnexpectedValueException for an unknown collection
 	 */
 	public function convert(string $collectionId, string $to, bool $dryRun = false): ConversionReport
@@ -60,6 +61,7 @@ readonly class CollectionFormatConverter
 		if (!$collection instanceof CollectionData) {
 			throw new \UnexpectedValueException("Collection not found: {$collectionId}");
 		}
+		$this->formatGuard->assertSchemaComplete($collectionId, $collection->schema);
 		$from = $collection->format;
 
 		if ($from === $to) {

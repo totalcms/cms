@@ -12,6 +12,7 @@ use TotalCMS\Domain\Object\Exception\UniqueValueException;
 use TotalCMS\Domain\Object\Service\ObjectFactory;
 use TotalCMS\Domain\Object\Service\ObjectFileCodec;
 use TotalCMS\Domain\Property\Service\ExternalFieldStore;
+use TotalCMS\Domain\Schema\Exception\MissingParentSchemaException;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaValidator;
 use TotalCMS\Domain\Storage\Sqlite\RowQuery;
@@ -76,6 +77,15 @@ class ObjectRepository extends StorageRepository
 
 		if (!$collectionInfo instanceof CollectionData) {
 			throw new \UnexpectedValueException('Collection not found: ' . $collection);
+		}
+
+		// Every writer ends here (the saver, the updater and so every patch,
+		// the cloner, the importers), so this is where a save is refused while
+		// the schema has lost a parent: the object was built without that
+		// parent's fields, and storing it would remove their values.
+		$missing = $this->schemaFetcher->missingParents($collectionInfo->schema);
+		if ($missing !== []) {
+			throw new MissingParentSchemaException($collection, $collectionInfo->schema, $missing);
 		}
 
 		if ($this->validator->validateSchema($object->toArray(), $collectionInfo->schema) === false) {

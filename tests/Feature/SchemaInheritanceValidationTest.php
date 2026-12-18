@@ -6,9 +6,11 @@ use TotalCMS\Domain\Auth\Service\LoginService;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Object\Service\ObjectPatcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Schema\Data\SchemaData;
+use TotalCMS\Domain\Schema\Exception\MissingParentSchemaException;
 use TotalCMS\Domain\Schema\Repository\SchemaRepository;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaLinter;
@@ -98,7 +100,7 @@ test('a loop in inheritFrom and a chain deeper than the cap neither hang nor thr
 	expect(true)->toBeTrue();
 });
 
-test('a parent whose file is corrupt is skipped, and the rest still validates', function (): void {
+test('a parent whose file is corrupt refuses the save, and names itself', function (): void {
 	($this->writeSchema)('broken-parent', '{ this is not json');
 	($this->writeSchema)('sound-parent', ['properties' => ['tag' => ['type' => 'string', 'field' => 'text', 'label' => 'Tag']], 'required' => ['tag']]);
 	($this->writeSchema)('child', [
@@ -108,14 +110,16 @@ test('a parent whose file is corrupt is skipped, and the rest still validates', 
 	]);
 	($this->collection)('child');
 
-	($this->save)(['id' => 'ok', 'tag' => 'x']);
-	expect(($this->refused)(['id' => 'bad', 'tag' => '']))->toBeTrue();
+	// The fields of the parent that can be read are still there for a form.
+	expect(array_keys($this->c->get(SchemaFetcher::class)->fetchSchema('child')->properties))->toBe(['id', 'tag']);
+	expect(fn () => ($this->save)(['id' => 'ok', 'tag' => 'x']))
+		->toThrow(MissingParentSchemaException::class, 'broken-parent');
 });
 
-test('a parent the form skips for any read error is skipped by the save too', function (): void {
+test('a parent the form skips for any read error refuses the save', function (): void {
 	// Valid JSON of the wrong shape: the serializer refuses it with its own
 	// exception, neither a DomainException nor a corrupt-file one. The form's
-	// walk (SchemaFetcher) catches every Exception, so the save must as well.
+	// walk (SchemaFetcher) catches every Exception and shows the fields it has.
 	($this->writeSchema)('misshapen-parent', ['properties' => 'not an object', 'required' => 'tag']);
 	($this->writeSchema)('child', [
 		'inheritFrom' => ['misshapen-parent'],
@@ -125,8 +129,100 @@ test('a parent the form skips for any read error is skipped by the save too', fu
 	($this->collection)('child');
 
 	expect(array_keys($this->c->get(SchemaFetcher::class)->fetchSchema('child')->properties))->toBe(['id']);
-	($this->save)(['id' => 'ok']);
-	expect(($this->refused)(['id' => 'ok2']))->toBeFalse();
+	expect(fn () => ($this->save)(['id' => 'ok']))
+		->toThrow(MissingParentSchemaException::class, 'misshapen-parent');
+});
+
+/*
+ * A parent that goes missing takes its fields out of the flattened schema. A
+ * save built from that schema would write the object back without them: the
+ * values of fields nobody touched, gone. So a save is refused until the parent
+ * is back. Reading goes on as before.
+ */
+describe('a schema whose parent has gone missing', function (): void {
+	beforeEach(function (): void {
+		$field = fn (string $label): array => ['type' => 'string', 'field' => 'text', 'label' => $label];
+
+		$this->part = ['properties' => ['severity' => $field('Severity'), 'zipUrl' => $field('Zip URL')]];
+		($this->writeSchema)('release-part', $this->part);
+		($this->writeSchema)('release', [
+			'inheritFrom' => ['release-part'],
+			'properties'  => [
+				'id'      => ['$ref' => 'https://www.totalcms.co/schemas/properties/slug.json', 'field' => 'id'],
+				'version' => $field('Version'),
+			],
+			'required' => ['id'],
+		]);
+		$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'things', 'name' => 'Things', 'schema' => 'release']);
+		($this->save)(['id' => 'r1', 'version' => '3.7.0', 'severity' => 'high', 'zipUrl' => 'https://example.test/r1.zip']);
+
+		$this->schemaFile = $this->c->get(SchemaRepository::class)->getCustomSchemaDir() . '/release-part.json';
+		// The file itself: a read through the schema would leave out the fields it no longer has.
+		$this->stored = fn (): array => json_decode((string)file_get_contents(cmsDataDir() . '/things/r1.json'), true);
+
+		// The parent goes (an extension that shipped it is switched off), and
+		// the flattened copy that still held its fields runs out.
+		unlink($this->schemaFile);
+		$this->c->get(CacheManager::class)->clearAllCaches();
+	});
+
+	test('the flattened schema has lost the parent\'s fields, and says which parent', function (): void {
+		$fetcher = $this->c->get(SchemaFetcher::class);
+
+		expect(array_keys($fetcher->fetchSchema('release')->properties))->toBe(['id', 'version'])
+			->and($fetcher->missingParents('release'))->toBe(['release-part']);
+	});
+
+	test('a write is refused and the stored values stay', function (Closure $write): void {
+		expect(fn () => $write($this->c))
+			->toThrow(MissingParentSchemaException::class, 'release-part');
+
+		expect(($this->stored)())
+			->toHaveKey('version', '3.7.0')
+			->toHaveKey('severity', 'high')
+			->toHaveKey('zipUrl', 'https://example.test/r1.zip');
+	})->with([
+		'an update of the whole object' => [fn ($c) => $c->get(ObjectUpdater::class)->updateObject('things', 'r1', ['id' => 'r1', 'version' => '3.7.1'])],
+		'a patch of one field'          => [fn ($c) => $c->get(ObjectPatcher::class)->patchObject('things', 'r1', ['version' => '3.7.1'])],
+		'a patch of one property'       => [fn ($c) => $c->get(ObjectPatcher::class)->patchObjectProperty('things', 'r1', 'version', ['version' => '3.7.1'])],
+	]);
+
+	test('a new object is refused too, and is not stored', function (): void {
+		expect(fn () => ($this->save)(['id' => 'r2', 'version' => '3.8.0']))
+			->toThrow(MissingParentSchemaException::class, 'release-part');
+
+		expect($this->c->get(ObjectFetcher::class)->existsObject('things', 'r2'))->toBeFalse();
+	});
+
+	test('the refusal names the collection, the schema and the parent', function (): void {
+		try {
+			($this->save)(['id' => 'r2', 'version' => '3.8.0']);
+			$message = '';
+		} catch (MissingParentSchemaException $e) {
+			$message = $e->getMessage();
+			expect($e->missing)->toBe(['release-part']);
+		}
+
+		expect($message)->toContain('"things"')->toContain('"release"')->toContain('"release-part"');
+	});
+
+	test('the object can still be read', function (): void {
+		expect($this->c->get(ObjectFetcher::class)->fetchObject('things', 'r1')->toArray())
+			->toHaveKey('version', '3.7.0');
+	});
+
+	test('saves go through again as soon as the parent is back, with no cache to clear', function (): void {
+		// Asked while the parent was missing: that answer must not be kept.
+		$this->c->get(SchemaFetcher::class)->fetchSchema('release');
+
+		($this->writeSchema)('release-part', $this->part);
+		$this->c->get(ObjectPatcher::class)->patchObject('things', 'r1', ['version' => '3.7.1']);
+
+		expect(($this->stored)())
+			->toHaveKey('version', '3.7.1')
+			->toHaveKey('severity', 'high')
+			->toHaveKey('zipUrl', 'https://example.test/r1.zip');
+	});
 });
 
 test('saving a parent clears its child\'s flattened schema under the versioned key', function (): void {
@@ -188,10 +284,10 @@ test('a schema made only of parts can be saved and linted, with or without a pro
 	'properties is {}'   => [['properties' => []]],
 ]);
 
-test('an object saves into a collection whose parts-only schema names only missing parents', function (): void {
+test('a parts-only schema that names only missing parents takes no objects', function (): void {
 	($this->writeSchema)('orphan', ['inheritFrom' => ['ghost', 'phantom'], 'properties' => []]);
 	($this->collection)('orphan');
 
-	($this->save)(['id' => 'o']);
-	expect(true)->toBeTrue();
+	expect(fn () => ($this->save)(['id' => 'o']))
+		->toThrow(MissingParentSchemaException::class, '"ghost", "phantom"');
 });

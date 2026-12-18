@@ -36,7 +36,33 @@ readonly class SchemaFetcher
 			return $schema;
 		}
 
-		return $this->resolveInheritance($schema);
+		return $this->resolveInheritance($schema)[0];
+	}
+
+	/**
+	 * The parents a schema names in `inheritFrom`, at any depth, that are
+	 * missing or cannot be read. Their fields are not in the flattened schema,
+	 * so an object built from it would be saved without their values: a save
+	 * is refused while this is not empty ({@see ObjectRepository::saveObject()}).
+	 *
+	 * It is the answer for the flattened schema {@see fetchSchema()} returns
+	 * right now, not a second look at the files: a flattened copy that is
+	 * still cached with every field has nothing missing, and one made without
+	 * a parent is never cached, so it is asked again each time.
+	 *
+	 * Empty for a schema that cannot itself be read: that has its own error.
+	 *
+	 * @return list<string>
+	 */
+	public function missingParents(string $id): array
+	{
+		try {
+			$schema = $this->storage->getSchema($id);
+		} catch (\Exception) {
+			return [];
+		}
+
+		return $schema->inheritFrom === [] ? [] : $this->resolveInheritance($schema)[1];
 	}
 
 	/**
@@ -73,7 +99,8 @@ readonly class SchemaFetcher
 			$schema  = $this->fetchRawSchema($schemaId);
 			$seen    = [$schemaId => true];
 			$skipped = [];
-			$parents = $this->collectParents($schema, 1, $seen, $skipped);
+			$missing = [];
+			$parents = $this->collectParents($schema, 1, $seen, $skipped, $missing);
 		} catch (\Throwable) {
 			return false;
 		}
@@ -151,8 +178,11 @@ readonly class SchemaFetcher
 	 * Resolve schema inheritance by merging properties, required, and index arrays.
 	 * Parents are followed at any depth (up to SchemaData::MAX_INHERIT_DEPTH), depth first,
 	 * and the nearest definition of a property wins.
+	 *
+	 * @return array{0: SchemaData, 1: list<string>} The flattened schema, and the ids of the
+	 *                                               parents left out because they are missing or cannot be read
 	 */
-	private function resolveInheritance(SchemaData $schema): SchemaData
+	private function resolveInheritance(SchemaData $schema): array
 	{
 		// Check cache first
 		$cacheKey = SchemaData::flattenedCacheKey($schema->id);
@@ -167,7 +197,8 @@ readonly class SchemaFetcher
 					}
 				}
 
-				return $flattened;
+				// Only a schema with every parent read is cached (see below).
+				return [$flattened, []];
 			} catch (\Exception) {
 				// Invalid cache, continue to rebuild
 			}
@@ -193,7 +224,8 @@ readonly class SchemaFetcher
 		// Merge every ancestor in first-wins order
 		$seen    = [$schema->id => true];
 		$skipped = [];
-		$parents = $this->collectParents($schema, 1, $seen, $skipped);
+		$missing = [];
+		$parents = $this->collectParents($schema, 1, $seen, $skipped, $missing);
 
 		if ($skipped !== []) {
 			$this->logger->warning(
@@ -226,6 +258,13 @@ readonly class SchemaFetcher
 		$flattened->index      = array_values($mergedIndex);    // Re-index
 		$flattened->formgrid   = $this->joinedLayout($schema);
 
+		// A schema made without one of its parents is not kept: the parent may
+		// be back on the next request (an extension switched on again), and a
+		// cached copy would hide that for hours and keep saves refused.
+		if ($missing !== []) {
+			return [$flattened, $missing];
+		}
+
 		// Cache the flattened schema (CacheManager::TTL_FLATTENED_SCHEMA, 4 hours)
 		$cacheData = [
 			'id'          => $flattened->id,
@@ -240,7 +279,7 @@ readonly class SchemaFetcher
 		];
 		$this->cacheManager->storeComputedData($cacheKey, $cacheData, CacheManager::TTL_FLATTENED_SCHEMA);
 
-		return $flattened;
+		return [$flattened, []];
 	}
 
 	/**
@@ -393,14 +432,15 @@ readonly class SchemaFetcher
 	 * The raw ancestors of a schema in first-wins order: each parent, then that
 	 * parent's own ancestors, before the next parent. A schema already seen
 	 * (a cycle, or a shared grandparent) is skipped; a parent that cannot be
-	 * read is skipped along with its ancestors.
+	 * read is skipped along with its ancestors, and named in $missing.
 	 *
 	 * @param array<string,true> $seen    Ids already visited, shared across the walk
 	 * @param list<string>       $skipped Ids left out for being deeper than SchemaData::MAX_INHERIT_DEPTH
+	 * @param list<string>       $missing Ids left out because the schema is missing or cannot be read
 	 *
 	 * @return list<SchemaData>
 	 */
-	private function collectParents(SchemaData $schema, int $depth, array &$seen, array &$skipped): array
+	private function collectParents(SchemaData $schema, int $depth, array &$seen, array &$skipped, array &$missing): array
 	{
 		$parents = [];
 
@@ -417,13 +457,17 @@ readonly class SchemaFetcher
 			try {
 				$parent = $this->fetchRawSchema($parentId);
 			} catch (\Exception) {
-				// If inherited schema doesn't exist, skip it
+				// Its fields cannot be merged. The walk goes on, so a form
+				// still shows the rest; a save is refused (missingParents()).
+				if (!in_array($parentId, $missing, true)) {
+					$missing[] = $parentId;
+				}
 				continue;
 			}
 
 			$seen[$parentId] = true;
 			$parents[]       = $parent;
-			array_push($parents, ...$this->collectParents($parent, $depth + 1, $seen, $skipped));
+			array_push($parents, ...$this->collectParents($parent, $depth + 1, $seen, $skipped, $missing));
 		}
 
 		return $parents;

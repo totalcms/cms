@@ -37,6 +37,7 @@ All notable changes to Total CMS will be documented in this file.
 - **Error reports leave out more.** A report no longer includes request headers or the arguments of the functions in the stack trace, and values such as tokens are masked in the request URL. [Error Monitoring](docs/operations/security#error-monitoring) lists what a report contains. Error reporting now uses version 5 of the Sentry library.
 - **An app that registers itself gets a clean name.** Hidden characters are removed and a name is cut at 100 characters, as for an app that identifies itself with a document. The answer to a registration no longer includes a `registration_access_token`, which nothing accepted.
 - **A reused refresh token signs out the one connection it belonged to.** It used to sign out every connection the same user had made with that client.
+- **A schema that has lost a parent refuses saves.** When a schema named in `inheritFrom` was missing or unreadable, its fields dropped out of the schema, and the next save of an object removed their stored values, even a change to one unrelated field. The save is now refused with an error that names the missing parent, and nothing is changed; so is converting the collection's storage format. Reading is unchanged. Saves work again as soon as the parent is back, for example when its extension is switched on again. If a schema of yours names a parent that no longer exists, take it out of `inheritFrom`: `tcms schema:lint` lists them.
 
 ### Removed
 

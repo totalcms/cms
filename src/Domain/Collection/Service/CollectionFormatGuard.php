@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Collection\Service;
 
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
+use TotalCMS\Domain\Schema\Exception\MissingParentSchemaException;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck;
 use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
@@ -50,6 +51,21 @@ final readonly class CollectionFormatGuard
 
 		if ($schema !== '') {
 			$this->assertSchemaFitsSqlite($schema, array_keys($this->schemaFetcher->fetchSchema($schema)->properties));
+		}
+	}
+
+	/**
+	 * A collection whose schema has lost a parent cannot be converted. The
+	 * conversion writes each object as the schema reads it now, without the
+	 * missing parent's fields, and then removes what it read from.
+	 *
+	 * @throws MissingParentSchemaException
+	 */
+	public function assertSchemaComplete(string $collection, string $schema): void
+	{
+		$missing = $this->schemaFetcher->missingParents($schema);
+		if ($missing !== []) {
+			throw new MissingParentSchemaException($collection, $schema, $missing);
 		}
 	}
 

@@ -115,8 +115,9 @@ readonly class SchemaValidator
 			try {
 				$parent = $this->withInheritedProperties($this->schemaRepository->getSchema($parentId), $depth + 1, $seen);
 			} catch (\Exception) {
-				// Missing, unreadable or broken: skipped, with the same catch as
-				// SchemaFetcher's walk, so a parent the form tolerates cannot fail a save.
+				// Missing, unreadable or broken: skipped here, with the same catch
+				// as SchemaFetcher's walk. The save itself is refused for it, at
+				// the point of storage (ObjectRepository::saveObject()).
 				continue;
 			}
 

@@ -171,8 +171,8 @@ A list of schema IDs to inherit properties from. Schema inheritance allows you t
 - **Required and index arrays are merged**: The `required` and `index` arrays from all parent schemas are combined with the child's arrays (duplicates removed).
 - **Multiple parents are supported**: You can inherit from more than one schema. When multiple parents define the same property, the first parent listed wins.
 - **Parents of parents are followed**: A parent can itself inherit from other schemas, up to 5 levels deep. Parents are read depth first: each parent, then that parent's own parents, before the next parent. The nearest definition of a property wins. A schema that would be visited twice (a cycle) is skipped, and parents deeper than 5 levels are skipped with a warning in the log.
-- **Missing parents are skipped**: If a parent schema ID doesn't exist, it is silently skipped without causing errors.
-- **Objects are checked against inherited fields**: An object saved into a collection whose schema inherits is validated against the inherited properties and the inherited `required` names too, not only the schema's own. A parent that is missing or cannot be read is skipped.
+- **A missing parent stops saves**: If a parent schema is missing or cannot be read, the schema still loads without that parent's fields, so pages and forms keep working. Saving an object is refused, for a new object and an existing one, with an error that names the missing parent. A save built without those fields would remove their stored values. Converting the collection to another storage format is refused for the same reason. Put the parent back, or take it out of `inheritFrom`, and saves work again at once. A parent that ships with an extension is missing while that extension is switched off.
+- **Objects are checked against inherited fields**: An object saved into a collection whose schema inherits is validated against the inherited properties and the inherited `required` names too, not only the schema's own.
 - **Deletion protection**: A schema cannot be deleted if other schemas inherit from it.
 
 **Example — Base content schema:**

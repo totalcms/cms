@@ -267,7 +267,7 @@ describe('SchemaFetcher', function (): void {
 		expect(array_keys($result->required))->toBe([0, 1]);
 	});
 
-	test('resolveInheritance skips missing parent schemas silently', function (): void {
+	test('a missing parent is left out of the flattened schema, named, and the result is not cached', function (): void {
 		$child = makeSchema(
 			'blog-pro',
 			['title' => ['field' => 'text']],
@@ -281,11 +281,32 @@ describe('SchemaFetcher', function (): void {
 			throw new RuntimeException('schema not found: ' . $id);
 		});
 		$this->cacheManager->method('getComputedData')->willReturn(null);
+		// The parent may be back on the next request: a kept copy would hide that.
+		$this->cacheManager->expects($this->never())->method('storeComputedData');
 
 		$result = $this->fetcher->fetchSchema('blog-pro');
 
 		// Falls through — only the child's own properties remain
 		expect($result->properties)->toBe(['title' => ['field' => 'text']]);
+		expect($this->fetcher->missingParents('blog-pro'))->toBe(['nonexistent']);
+	});
+
+	test('missingParents is empty for a schema with every parent, without one, and for one that cannot be read', function (): void {
+		$parent = makeSchema('base', ['tag' => ['field' => 'text']]);
+		$child  = makeSchema('blog-pro', ['title' => ['field' => 'text']], inheritFrom: ['base']);
+		$plain  = makeSchema('plain', ['title' => ['field' => 'text']]);
+
+		$this->storage->method('getSchema')->willReturnCallback(fn (string $id): SchemaData => match ($id) {
+			'base'     => $parent,
+			'blog-pro' => $child,
+			'plain'    => $plain,
+			default    => throw new RuntimeException('schema not found: ' . $id),
+		});
+		$this->cacheManager->method('getComputedData')->willReturn(null);
+
+		expect($this->fetcher->missingParents('blog-pro'))->toBe([])
+			->and($this->fetcher->missingParents('plain'))->toBe([])
+			->and($this->fetcher->missingParents('gone'))->toBe([]);
 	});
 
 	test('resolveInheritance caches the flattened result', function (): void {
