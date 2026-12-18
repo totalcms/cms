@@ -750,7 +750,12 @@ export default class TotalForm {
 			this.setId(savedId);
 		}
 
-		const unsavedDroplets = this.droplets.filter(field => field.isUnsaved());
+		// A sign-up that needs email verification leaves nobody signed in, so a
+		// deferred upload would only get a 401. Send nothing more and go
+		// straight to the "check your email" message.
+		const awaitingVerification = response?.meta?.requiresVerification === true;
+
+		const unsavedDroplets = awaitingVerification ? [] : this.droplets.filter(field => field.isUnsaved());
         if (unsavedDroplets.length > 0) {
             return this.saveDroplets(() => this.afterSaveAction(response));
         }
@@ -798,9 +803,9 @@ export default class TotalForm {
 
 	/**
 	 * Handle a public-registration response that requires email verification.
-	 * Hides the form, reveals any element marked `[data-verification-message]`
-	 * within the form (or its parent), and dispatches a custom event so
-	 * authors can hook in with redirects/analytics/custom UX.
+	 * Hides the form, reveals the nearest element marked
+	 * `[data-verification-message]`, ends the processing state, and dispatches
+	 * a custom event so authors can hook in with redirects/analytics/custom UX.
 	 *
 	 * @param {object} response - The save response (includes meta.requiresVerification)
 	 */
@@ -811,11 +816,11 @@ export default class TotalForm {
 		// Hide the form fields so the user doesn't try to submit again.
 		this.form.classList.add("verification-required");
 
-		// Reveal a designated message element. Look inside the form first,
-		// then in the parent — both placements are valid (form-internal or
-		// adjacent).
-		const scopes = [this.form, this.form.parentElement].filter(Boolean);
-		for (const scope of scopes) {
+		// Reveal a designated message element: the nearest one, looking in the
+		// form and then in each element around it. The built form sits in a
+		// container <div>, so a message placed after `{{ form.build() }}` is
+		// neither in the form nor in its parent.
+		for (let scope = this.form; scope; scope = scope.parentElement) {
 			const el = scope.querySelector("[data-verification-message]");
 			if (el) {
 				el.hidden = false;
@@ -823,6 +828,11 @@ export default class TotalForm {
 				break;
 			}
 		}
+
+		// The save is done. Without this the form stays in "processing": the
+		// overlay and the status banner wait for a success or an error.
+		this.validated = false;
+		this.changeState("success", response);
 
 		// Dispatch event for custom behavior — redirects, analytics, etc.
 		this.form.dispatchEvent(new CustomEvent("cms:form:verification-required", {

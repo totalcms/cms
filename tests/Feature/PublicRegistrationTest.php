@@ -9,6 +9,7 @@ use TotalCMS\Support\Config;
 use function TotalCMS\Slim\Pest\get;
 use function TotalCMS\Slim\Pest\patchJson;
 use function TotalCMS\Slim\Pest\postJson;
+use function TotalCMS\Slim\Pest\postUpload;
 
 /**
  * Public self-registration opened from the collection's own settings, end to
@@ -230,6 +231,34 @@ it('answers a bot with a check-your-email success when the collection verifies',
 	expect($body['meta']['requiresVerification'])->toBeTrue();
 	expect($body['data']['active'])->toBeFalse();
 	expect(storedMembers())->toBe([]);
+});
+
+// The sign-up form relies on this answer: `meta.requiresVerification` tells it
+// to show the "check your email" message and to send nothing more, because a
+// photo queued in the form would be refused here.
+it('signs nobody in and refuses a photo upload until the email is verified', function (): void {
+	patchJson('/api/collections/members', ['requireEmailVerification' => true])->assertOk();
+	signOutRegistration($this->app);
+
+	$response = postJson('/admin/register/members', [
+		'name'     => 'Pat Member',
+		'email'    => 'pat@example.test',
+		'password' => 'Correct-Horse-Battery-9',
+	]);
+
+	$response->assertOk();
+	$body = json_decode((string)$response->getBody(), true);
+	expect($body['meta']['requiresVerification'])->toBeTrue();
+	expect($body['data']['active'])->toBeFalse();
+
+	/** @var PhpSession $session */
+	$session = $this->app->getContainer()->get(PhpSession::class);
+	expect($session->get(SessionKeys::AUTH_USER))->toBeNull();
+
+	$upload = postUpload("/api/collections/members/{$body['data']['id']}/image", __DIR__ . '/../test-data/test-image.jpg', 'image/jpeg', 'image');
+
+	expect($upload->getStatusCode())->toBe(401);
+	expect(storedMembers()[0]['image']['name'])->toBe('');
 });
 
 it('tells a person whose form expired to reload, and stores no user', function (): void {

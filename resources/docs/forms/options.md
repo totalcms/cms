@@ -158,9 +158,13 @@ When enabled:
    </div>
    ```
 
+   Put the message inside the form or anywhere around it: the form reveals the nearest one. With more than one registration form on a page, keep each form and its message in their own wrapper element.
+
 4. The form also dispatches a `cms:form:verification-required` event for custom JS (analytics, redirects, etc.)
 5. Clicking the link hits `GET /admin/verify-email/{token}`, flips `active = true`, and redirects to the login page (or to your own page — see below)
 6. If the link expired, the user is redirected to `/admin/resend-verification` where they can request a fresh link
+
+**File and image fields are not uploaded while verification is on.** The new member is not signed in until the email is confirmed, and an upload needs a signed-in user. The account is created with the other fields; ask for a photo on a profile form after sign-in. Without verification the member is signed in at once and the uploads go through.
 
 #### Landing on your own page after verification
 
