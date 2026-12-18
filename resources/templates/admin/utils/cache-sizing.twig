@@ -4,7 +4,8 @@
 
 	<p>{{ t('cache_sizing.desc') }}</p>
 
-	{% set sizing = cms.admin.cacheSizingAdvisor.getSizingAnalysis() %}
+	{% set sizing = cms.admin.cacheSizingAdvisor.getSizingAnalysis(getData.refresh is defined) %}
+	{% set opcache = cms.admin.cacheSizingAdvisor.opcache() %}
 
 		{# Data Summary #}
 		<div class="sizing-stats-grid">
@@ -28,9 +29,11 @@
 
 		{# Filesystem-only Warning #}
 		{% if sizing.recommendations.filesystem_only_warning is defined %}
-			<div class="sizing-warning">
-				<strong>⚠️ {{ t('cache_sizing.no_memory_cache') }}</strong>
-				<p>{{ t('cache_sizing.no_memory_cache_desc') }}</p>
+			<div class="warning-box">
+				<div>
+					<strong>{{ t('cache_sizing.no_memory_cache') }}</strong>
+					<p>{{ t('cache_sizing.no_memory_cache_desc') }}</p>
+				</div>
 			</div>
 		{% endif %}
 
@@ -70,12 +73,125 @@
 		<h3>{{ t('cache_sizing.config_examples') }}</h3>
 		{% for key, example in sizing.config_examples %}
 			<div class="sizing-config-block">
-				<h5>{{ example.name }}</h5>
-				<p class="sizing-config-note">{{ example.note }}</p>
-				<p><small><strong>File:</strong> <code>{{ example.file }}</code></small></p>
+				<h5>{{ example.name_key is defined ? t(example.name_key) : example.name }}</h5>
+				<p class="sizing-config-note">{{ t(example.note_key) }}</p>
+				{% if example.file %}
+					<p><small><strong>{{ t('cache_sizing.file') }}:</strong> <code>{{ example.file }}</code></small></p>
+				{% endif %}
 				<pre class="sizing-config-code">{{ example.config }}</pre>
 			</div>
 		{% endfor %}
+
+		{# OPcache: live figures for the whole PHP service, never part of the cached analysis #}
+		<h3>{{ t('cache_sizing.opcache.title') }}</h3>
+		<p>{{ t('cache_sizing.opcache.desc') }}</p>
+
+		{% if opcache.state != 'active' %}
+			<div class="{{ opcache.state in ['missing', 'off'] ? 'warning-box' : 'info-box' }}">
+				<div>{{ t('cache_sizing.opcache.state.' ~ opcache.state) }}</div>
+			</div>
+		{% endif %}
+
+		{% if opcache.findings|length > 0 %}
+			<div class="sizing-findings">
+				{% for finding in opcache.findings %}
+					<div class="sizing-finding sizing-finding-{{ finding.level }}">{{ t(finding.key, finding.params) }}</div>
+				{% endfor %}
+			</div>
+		{% endif %}
+
+		{% if opcache.meters|length > 0 %}
+			<div class="sizing-stats-grid">
+				{% for meter in opcache.meters %}
+					<div class="sizing-backend-card">
+						<h5>{{ t('cache_sizing.opcache.meter.' ~ meter.id) }}</h5>
+						<div class="sizing-meter sizing-meter-{{ meter.level }}" role="img" aria-label="{{ meter.percent }}%">
+							<span style="width:{{ min(meter.percent, 100) }}%"></span>
+						</div>
+						<div class="sizing-backend-detail">
+							<strong>{{ meter.percent }}%</strong>
+							<small>{{ t('cache_sizing.opcache.of', {'{used}': meter.used_human, '{total}': meter.total_human}) }}</small>
+						</div>
+					</div>
+				{% endfor %}
+			</div>
+
+			<div class="sizing-stats-grid">
+				<div class="sizing-stat">
+					<div class="sizing-stat-value">{{ opcache.hit_rate }}%</div>
+					<div class="sizing-stat-label">{{ t('cache_sizing.opcache.hit_rate') }}</div>
+				</div>
+				{% if opcache.site and not opcache.site.skipped %}
+					<div class="sizing-stat">
+						<div class="sizing-stat-value">{{ opcache.site.bytes_human }}</div>
+						<div class="sizing-stat-label">{{ t('cache_sizing.opcache.site', {'{files}': opcache.site.files_human}) }}</div>
+					</div>
+					<div class="sizing-stat">
+						<div class="sizing-stat-value">{{ opcache.site.other_bytes_human }}</div>
+						<div class="sizing-stat-label">{{ t('cache_sizing.opcache.others', {'{files}': opcache.site.other_files_human}) }}</div>
+					</div>
+				{% endif %}
+				<div class="sizing-stat">
+					<div class="sizing-stat-value sizing-stat-date">{{ opcache.since }}</div>
+					<div class="sizing-stat-label">{{ t('cache_sizing.opcache.since') }}</div>
+				</div>
+			</div>
+			{% if opcache.site and opcache.site.skipped %}
+				<p><small>{{ t('cache_sizing.opcache.site_skipped') }}</small></p>
+			{% endif %}
+		{% endif %}
+
+		{% if opcache.recommended|length > 0 %}
+			<table class="admin-table">
+				<thead>
+					<tr>
+						<th>{{ t('cache_sizing.opcache.setting') }}</th>
+						<th>{{ t('label.current') }}</th>
+						{% if opcache.state == 'active' %}
+							<th>{{ t('label.recommended') }}</th>
+						{% endif %}
+					</tr>
+				</thead>
+				<tbody>
+					{% for row in opcache.recommended %}
+					<tr>
+						<td><code>{{ row.setting }}</code></td>
+						<td>
+							{{ row.current|e }}
+							{% if opcache.state == 'active' and row.change %}
+								<span class="error">❌ {{ t('label.insufficient') }}</span>
+							{% elseif opcache.state == 'active' %}
+								<span class="success">✅ {{ t('label.sufficient') }}</span>
+							{% endif %}
+						</td>
+						{% if opcache.state == 'active' %}
+							<td>{% if row.change %}<strong>{{ row.recommended }}</strong>{% else %}{{ row.recommended|e }}{% endif %}</td>
+						{% endif %}
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+			<p><small>{{ t('cache_sizing.opcache.files_note') }}</small></p>
+		{% endif %}
+
+		{% if opcache.config %}
+			<div class="sizing-config-block">
+				<h5>OPcache</h5>
+				{% if opcache.state == 'active' %}
+					<p class="sizing-config-note">{{ t('cache_sizing.opcache.config_note') }}</p>
+				{% endif %}
+				<p><small><strong>{{ t('cache_sizing.file') }}:</strong> <code>php.ini</code></small></p>
+				<pre class="sizing-config-code">{{ opcache.config }}</pre>
+			</div>
+		{% endif %}
+
+		{% if opcache.settings|length > 0 %}
+			<ul class="sizing-settings">
+				{% for row in opcache.settings %}
+					<li><code>{{ row.setting }}={{ row.value|e }}</code><span>{{ t(row.key, row.params) }}</span></li>
+				{% endfor %}
+			</ul>
+		{% endif %}
 
 		{# Per-Collection Breakdown #}
 		{% if sizing.scan.collections|length > 0 %}
@@ -109,7 +225,7 @@
 		{% endif %}
 
 		<div style="text-align:right; margin-top:1rem;">
-			<a href="utils/cache-sizing">↻ {{ t('cache_sizing.refresh') }}</a>
+			<a href="utils/cache-sizing?refresh=1">↻ {{ t('cache_sizing.refresh') }}</a>
 		</div>
 
 </section>
@@ -142,17 +258,71 @@
 	margin-top: 0.25rem;
 }
 
-.sizing-warning {
-	background: #fff3cd;
-	border: 1px solid #ffeaa7;
-	border-radius: var(--totalform-radius);
-	padding: 1rem 1.5rem;
-	margin: 1rem 0;
-	color: #856404;
+.sizing-stat-date {
+	font-size: 1.1rem;
+	line-height: 2.25rem;
 }
 
-.sizing-warning p {
-	margin: 0.5rem 0 0;
+.sizing-findings {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.sizing-finding {
+	background: oklch(var(--totalform-nearwhite));
+	border: 1px solid oklch(var(--totalform-border-color));
+	border-left: 4px solid oklch(var(--totalform-info));
+	border-radius: var(--totalform-radius);
+	padding: 0.75rem 1rem;
+}
+
+.sizing-finding-error {
+	border-left-color: oklch(var(--totalform-error));
+}
+
+.sizing-finding-warning {
+	border-left-color: oklch(var(--totalform-warning));
+}
+
+.sizing-finding-success {
+	border-left-color: oklch(var(--totalform-success));
+}
+
+.sizing-meter {
+	height: 0.5rem;
+	background: oklch(var(--totalform-icon-bg));
+	border-radius: var(--totalform-radius);
+	overflow: hidden;
+}
+
+.sizing-meter span {
+	display: block;
+	height: 100%;
+	background: oklch(var(--totalform-success));
+}
+
+.sizing-meter-warning span {
+	background: oklch(var(--totalform-warning));
+}
+
+.sizing-meter-error span {
+	background: oklch(var(--totalform-error));
+}
+
+.sizing-settings {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9rem;
+}
+
+.sizing-settings li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.75rem;
+	align-items: baseline;
 }
 
 .sizing-backend-card {
@@ -203,7 +373,7 @@
 }
 
 .success {
-	color: #28a745;
+	color: oklch(var(--totalform-success));
 	font-weight: bold;
 }
 
@@ -212,7 +382,7 @@
 }
 
 .error {
-	color: #dc3545;
+	color: oklch(var(--totalform-error));
 	font-weight: bold;
 }
 </style>

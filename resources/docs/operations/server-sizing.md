@@ -244,6 +244,8 @@ Each Total CMS installation runs independently with its own data directory, cach
 
 **RAM — APCu Cache:** All sites share the same APCu memory space. Each site's collection data, schemas, and indexes compete for cache room. With a small APCu allocation, busy sites can evict other sites' cached data, causing cache misses and slower responses.
 
+**RAM — OPcache:** OPcache belongs to the PHP service, not to a site. Every site under the same PHP-FPM service shares one block of memory and one file table, and each installation's PHP files are cached separately because they sit in different folders. When the memory or the table fills up, PHP stops caching new files or empties the whole cache, and every site compiles its code again.
+
 **Disk:** Each site has its own `tcms-data` directory and image cache. Disk usage is additive across all sites.
 
 ### Multi-Site Sizing Guidelines
@@ -258,6 +260,7 @@ Each Total CMS installation runs independently with its own data directory, cach
 ### Multi-Site Tips
 
 - **Increase APCu size proportionally.** A good starting point is 64-128 MB per site. Monitor the hit rate and increase if it drops below 80%.
+- **Size OPcache for every site together.** See [OPcache Settings](#opcache-settings). The PHP defaults fit two or three sites, not thirty.
 - **Consider Redis** for multi-site servers. Redis runs as a separate service with its own dedicated memory, making cache behavior more predictable than APCu which is shared across all PHP processes.
 - **Separate PHP-FPM pools** per site (if your hosting allows it) prevents one busy site from consuming all workers and starving other sites.
 - **Stagger maintenance tasks.** If multiple sites run JumpStart imports or cache clears simultaneously, they'll compete for CPU and memory. Schedule these at different times.
@@ -268,6 +271,8 @@ Each Total CMS installation runs independently with its own data directory, cach
 ## Cache Configuration
 
 Tuning your cache settings is one of the most effective ways to improve Total CMS performance. The admin Cache Manager shows hit rates and memory usage for each backend — use it to guide your tuning.
+
+The **Cache Sizing Advisor** (Utilities → Cache Sizing Advisor) does the arithmetic for you. It measures this site's data and recommends a size for APCu, Redis and Memcached, and it reads OPcache as PHP reports it right now: how full the memory, the file table and the strings buffer are, how often OPcache has emptied itself, how much of it this site uses, and the `php.ini` lines to change.
 
 ### APCu Settings
 
@@ -296,6 +301,42 @@ apc.enable_cli = 1
 | 10+ sites or large collections | 1-2 GB | Keeps hit rates high across many sites |
 
 **How to know if you need more:** Check the Cache Manager in the admin. If your APCu hit rate is below 80%, the cache is evicting data too frequently — increase `apc.shm_size`. The Cache Manager also shows memory usage percentage; if it stays above 90%, the cache is full and needs more room.
+
+### OPcache Settings
+
+OPcache keeps compiled PHP code in memory. Three settings decide how much fits:
+
+```ini
+; Memory for compiled code, in MB (default 128)
+opcache.memory_consumption = 128
+
+; How many files the cache can hold (default 10000)
+opcache.max_accelerated_files = 10000
+
+; Memory for strings that many files share, in MB (default 8)
+opcache.interned_strings_buffer = 16
+```
+
+A Total CMS site in everyday use caches about 1,500 PHP files, which take 20-25 MB. OPcache counts about two entries in its file table for each file. Measured on Total CMS 3.7 with PHP 8.4; a site with many extensions uses more.
+
+**Starting points:**
+
+| Setup | `memory_consumption` | `max_accelerated_files` | `interned_strings_buffer` |
+|-------|----------------------|-------------------------|---------------------------|
+| 1-3 sites | 128 | 10000 | 16 |
+| 4-10 sites | 384 | 50000 | 32 |
+| 10-30 sites | 1024 | 100000 | 64 |
+| 30+ sites | 32 MB per site | 5,000 per site | 64 |
+
+Other PHP apps on the same service (WordPress, a shop, a forum) use the same memory, so add room for them.
+
+**How to know if you need more:** Open the Cache Sizing Advisor on any one of the sites. It reports on the whole PHP service, so one site is enough. Change the settings when it shows:
+
+- **Memory or cached files above 80%.** Once either is full, new files are compiled on every request.
+- **OPcache emptied itself.** PHP does this when the memory or the file table runs out. Every site then compiles its code again, and visitors feel it as a slow minute across the whole server.
+- **Shared strings above 80%.** Strings that no longer fit are stored again with each file, so the memory fills faster.
+
+A change to these settings needs a restart of PHP, and the restart empties OPcache for every site. Check the advisor again after the sites have had some traffic: a cache that was emptied a few minutes ago always looks roomy.
 
 ### Redis Settings
 
@@ -370,9 +411,12 @@ apc.shm_size = 128M       ; single site
 ; apc.shm_size = 256M     ; 2-5 sites
 ; apc.shm_size = 512M     ; 5+ sites
 
-; OPcache (usually enabled by default)
+; OPcache (usually enabled by default). One cache for every site on this
+; PHP service: see "OPcache Settings" above for more than three sites.
 opcache.enable = 1
 opcache.memory_consumption = 128
+opcache.max_accelerated_files = 10000
+opcache.interned_strings_buffer = 16
 
 ; Upload limits (adjust based on your media needs)
 upload_max_filesize = 64M

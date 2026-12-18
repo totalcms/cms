@@ -10,6 +10,16 @@ class OPcacheService implements CacheInterface
 {
 	// No configuration needed - OPcache runs automatically when enabled in PHP
 
+	private const array SETTINGS = [
+		'opcache.enable',
+		'opcache.memory_consumption',
+		'opcache.max_accelerated_files',
+		'opcache.interned_strings_buffer',
+		'opcache.validate_timestamps',
+		'opcache.revalidate_freq',
+		'opcache.file_cache',
+	];
+
 	#[\Override]
 	public function isAvailable(): bool
 	{
@@ -45,6 +55,45 @@ class OPcacheService implements CacheInterface
 	public function isInstalled(): bool
 	{
 		return function_exists('opcache_get_status');
+	}
+
+	/**
+	 * What OPcache reports about its shared memory, or null when there is
+	 * nothing to read: no OPcache, a host that blocks the call
+	 * (opcache.restrict_api), or file-cache-only mode.
+	 *
+	 * The figures cover every site under the same PHP-FPM master. The file
+	 * list ($withScripts) costs about 0.8 KB of PHP memory for each cached
+	 * file, so ask for it only on a server known to cache few enough.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public function status(bool $withScripts = false): ?array
+	{
+		if (!function_exists('opcache_get_status')) {
+			return null;
+		}
+
+		$status = @opcache_get_status($withScripts);
+
+		return is_array($status) ? $status : null;
+	}
+
+	/**
+	 * The OPcache settings PHP runs with. Read with ini_get(), which works on
+	 * hosts that block opcache_get_configuration().
+	 *
+	 * @return array<string,string>
+	 */
+	public function settings(): array
+	{
+		$settings = [];
+		foreach (self::SETTINGS as $name) {
+			$value           = ini_get($name);
+			$settings[$name] = $value === false ? '' : $value;
+		}
+
+		return $settings;
 	}
 
 	#[\Override]

@@ -299,3 +299,14 @@ test('twig-debugger with a filepath outside the document root reports access den
 	$body = (string)get('/admin/utils/twig-debugger?filepath=../../etc/passwd')->getBody();
 	expect(str_contains($body, 'File not found') || str_contains($body, 'Access denied'))->toBeTrue();
 });
+
+test('the cache sizing page covers OPcache, re-reads the data on request and translates its notes', function (): void {
+	$body = (string)get('/admin/utils/cache-sizing')->getBody();
+
+	expect($body)->toContain('PHP Code Cache (OPcache)')
+		// The analysis is kept for an hour, so the link has to ask for a new one.
+		->toContain('href="utils/cache-sizing?refresh=1"')
+		// A note that reaches the page as a translation key, not as English text.
+		->toContain('APCu is the recommended cache for a site on one server.')
+		->not->toContain('cache_sizing.');
+});

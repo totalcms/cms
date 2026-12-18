@@ -17,6 +17,7 @@ All notable changes to Total CMS will be documented in this file.
 - **AI clients can connect without registering.** Claude, ChatGPT and VS Code can now identify themselves with the address of a document they host (a Client ID Metadata Document), the method the MCP specification prefers. Each app is listed once under Utilities → OAuth Applications instead of once per connection, and the consent screen names the site that vouches for it. Clients without such a document register as before. Turn it off under Settings → OAuth Server if your server blocks outgoing requests. See [Client ID Metadata Documents](docs/apis/oauth#client-id-metadata-documents)
 - **Localized fields work with many languages (Pro).** When the language tabs do not fit on one line, the field shows a dropdown instead, so a site with 19 languages keeps one compact row above each field, and a phone gets its own picker. The dropdown marks the languages that have no text yet and counts the ones that do. Settings → Internationalization → **Language Switcher** can force tabs or the dropdown. See [Tabs or a dropdown](docs/fields/localized-text#tabs-or-a-dropdown).
 - **Forms open in the language you last worked in.** Switch a localized field to Polish and the next object opens in Polish too. The choice is kept in your browser.
+- **The Cache Sizing Advisor covers OPcache.** It shows how full PHP's code cache is (memory, cached files, shared strings), how often it has emptied itself since PHP started, how much of it this site uses next to the other sites on the same PHP service, and the `php.ini` lines to change. Made for servers that run many sites, where the PHP defaults run out. See [OPcache Settings](https://docs.totalcms.co/operations/server-sizing#opcache-settings)
 - **Your own pages for the whole login journey.** An auth collection can name the pages of your site that replace the built-in login, forgot password and reset password pages (Collection settings → Login Pages). Every link, email and protected page then leads members to your design. Two new form tags, `cms.form.forgotPasswordForm()` and `cms.form.resetPasswordForm()`, build the pages. This works for the default auth collection too, where opening `/admin/login` still shows the built-in page, so a broken page of your own never locks you out. See [Using Your Own Login Pages](docs/auth/auth#using-your-own-login-pages).
 
 ### Changed
@@ -38,6 +39,8 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Fixed
 
+- **Refresh Analysis in the Cache Sizing Advisor reads the data again.** It showed the same figures for up to an hour.
+- **The APCu example in the Cache Sizing Advisor no longer turns APCu off for the command line.** The job queue needs it on.
 - **Security fixes for the OAuth screens and the admin utility pages.** Update as soon as you can.
 - **An expired password reset link returns to the right form.** For users in a custom auth collection it led to the forgot password form of the default collection, which does not know them.
 - **A mistake on the reset password form no longer loses the page the visitor came from,** and an expired link says so once instead of twice.

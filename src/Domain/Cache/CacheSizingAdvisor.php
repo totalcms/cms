@@ -18,7 +18,8 @@ use TotalCMS\Support\Config;
  */
 readonly class CacheSizingAdvisor
 {
-	private const string CACHE_KEY = 'cache_sizing_analysis';
+	// v2: the configuration examples carry translation keys, not English text.
+	private const string CACHE_KEY = 'cache_sizing_analysis_v2';
 	private const int CACHE_TTL    = 3600; // 1 hour
 
 	/** Serialization overhead multiplier (PHP serialize adds ~50% overhead) */
@@ -39,6 +40,7 @@ readonly class CacheSizingAdvisor
 		private APCuService $apcuService,
 		private RedisService $redisService,
 		private MemcachedService $memcachedService,
+		private OPcacheAdvisor $opcacheAdvisor,
 	) {
 	}
 
@@ -70,6 +72,17 @@ readonly class CacheSizingAdvisor
 		$this->cacheManager->storeComputedData(self::CACHE_KEY, $analysis, self::CACHE_TTL);
 
 		return $analysis;
+	}
+
+	/**
+	 * How full OPcache is, and which of its settings to raise. Read live on
+	 * every call: the figures change by the minute and cost almost nothing.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function opcache(): array
+	{
+		return $this->opcacheAdvisor->analyze();
 	}
 
 	/**
@@ -325,42 +338,41 @@ readonly class CacheSizingAdvisor
 		$backends = $recommendations['backends'] ?? [];
 		$examples = [];
 
-		// APCu config example
+		// Each example names its note by translation key: the analysis is kept
+		// for an hour, and every admin reads it in their own language.
 		$apcuAllocation   = $backends['apcu']['recommended_allocation'] ?? '64M';
 		$examples['apcu'] = [
-			'name'     => 'APCu (php.ini)',
+			'name'     => 'APCu',
 			'file'     => 'php.ini',
-			'note'     => 'Add these settings to your php.ini file and restart PHP/Apache. APCu is the recommended cache for single-server setups.',
-			'config'   => "apc.enabled=1\napc.shm_size={$apcuAllocation}\napc.ttl=7200\napc.gc_ttl=3600\napc.enable_cli=0",
+			'note_key' => 'cache_sizing.note.apcu',
+			'config'   => "apc.enabled=1\napc.shm_size={$apcuAllocation}\napc.ttl=7200\napc.gc_ttl=3600",
 		];
 
-		// Redis config example
 		$redisAllocation   = $backends['redis']['recommended_allocation'] ?? '64M';
 		$redisMb           = (int)str_replace('M', '', (string)$redisAllocation);
 		$redisBytes        = $redisMb * 1024 * 1024;
 		$examples['redis'] = [
-			'name'     => 'Redis (redis.conf)',
+			'name'     => 'Redis',
 			'file'     => '/etc/redis/redis.conf',
-			'note'     => 'Add these settings to your Redis configuration file and restart the Redis service.',
+			'note_key' => 'cache_sizing.note.redis',
 			'config'   => "maxmemory {$redisBytes}\nmaxmemory-policy allkeys-lru",
 		];
 
-		// Memcached config example
 		$memcachedAllocation   = $backends['memcached']['recommended_allocation'] ?? '64M';
 		$memcachedMb           = (int)str_replace('M', '', (string)$memcachedAllocation);
 		$examples['memcached'] = [
-			'name'     => 'Memcached (startup command)',
-			'file'     => '/etc/memcached.conf or startup command',
-			'note'     => 'Use the -m flag to set memory limit in MB when starting Memcached.',
+			'name'     => 'Memcached',
+			'file'     => '/etc/memcached.conf',
+			'note_key' => 'cache_sizing.note.memcached',
 			'config'   => "memcached -m {$memcachedMb} -p 11211 -u memcache -l 127.0.0.1",
 		];
 
 		// Installation instructions if no memory cache
 		if (!($recommendations['has_memory_cache'] ?? false)) {
 			$examples['install'] = [
-				'name'     => 'Install APCu (Recommended)',
-				'file'     => 'Terminal',
-				'note'     => 'APCu is the easiest memory cache to install. It requires no external services and provides excellent performance for single-server setups.',
+				'name_key' => 'cache_sizing.install_apcu',
+				'file'     => '',
+				'note_key' => 'cache_sizing.note.install',
 				'config'   => "# Ubuntu/Debian\nsudo apt-get install php-apcu\nsudo systemctl restart apache2\n\n# CentOS/RHEL\nsudo yum install php-pecl-apcu\nsudo systemctl restart httpd\n\n# cPanel/WHM\n# Install via EasyApache 4 > PHP Extensions > apcu",
 			];
 		}
