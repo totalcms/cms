@@ -31,9 +31,6 @@ use TotalCMS\Support\Config;
  */
 final readonly class UpdateCollectionTool
 {
-	/** Settings only an admin may change: they open public sign-up. */
-	private const array REGISTRATION_KEYS = ['publicRegistration', 'registrationGroups'];
-
 	public function __construct(
 		private CollectionFetcher $fetcher,
 		private CollectionSettingsUpdater $updater,
@@ -51,7 +48,7 @@ final readonly class UpdateCollectionTool
 
 		$registry->register(new McpToolDefinition(
 			name: 'update_collection',
-			description: 'Change a collection\'s settings. Required: id + settings. Send only the settings to change; others keep their values. These maps merge one key at a time, so send only the keys you change: properties, customProperties, formSettings, mcp, seo, sitemap, feed. A key set to null in one of them removes it. properties holds field overrides keyed by property name — label, help, placeholder, options and other field settings for this collection only, e.g. {"price": {"label": "Cost"}}; each field\'s override merges too, so {"price": {"help": null}} removes just that override and {"price": null} all of them. Every other setting (name, url, description, category, labelSingular, labelPlural, prettyUrl, sortBy, groups, publicOperations, ownerProperty, ownerCollection, accessCollection, schema) is replaced by the value sent. publicRegistration and registrationGroups: admin callers only. Returns the saved settings.',
+			description: 'Change a collection\'s settings. Required: id + settings. Send only the settings to change; others keep their values. These maps merge one key at a time, so send only the keys you change: properties, customProperties, formSettings, mcp, seo, sitemap, feed. A key set to null in one of them removes it. properties holds field overrides keyed by property name — label, help, placeholder, options and other field settings for this collection only, e.g. {"price": {"label": "Cost"}}; each field\'s override merges too, so {"price": {"help": null}} removes just that override and {"price": null} all of them. Every other setting (name, url, description, category, labelSingular, labelPlural, prettyUrl, sortBy, groups, publicOperations, ownerProperty, ownerCollection, accessCollection, schema) is replaced by the value sent. publicRegistration, registrationGroups, loginPage, forgotPasswordPage and resetPasswordPage: admin callers only. Returns the saved settings.',
 			access: 'admin',
 			handler: fn (string $id, array $settings): array => $this->updateHandler($id, $settings, $validator),
 			inputSchema: [
@@ -94,8 +91,8 @@ final readonly class UpdateCollectionTool
 			throw new ToolCallException(sprintf('update_collection: "%s" is a system collection; change its settings in the admin.', $id));
 		}
 		if ($this->personaContext->current() !== McpPersona::ADMIN
-			&& array_intersect(self::REGISTRATION_KEYS, array_keys($settings)) !== []) {
-			throw new ToolCallException('Only admin callers may set publicRegistration or registrationGroups.');
+			&& array_intersect(CollectionData::ADMIN_ONLY_SETTINGS, array_keys($settings)) !== []) {
+			throw new ToolCallException('Only admin callers may set publicRegistration, registrationGroups, loginPage, forgotPasswordPage or resetPasswordPage.');
 		}
 		$toolsError = $validator->settingsError($id, $settings, (string)($collection->mcp['access'] ?? 'admin'));
 		if ($toolsError !== null) {

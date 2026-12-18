@@ -1960,6 +1960,13 @@
             "url": "https://docs.totalcms.co/forms/builder/"
         },
         {
+            "name": "cms.form.forgotPasswordForm",
+            "signature": "forgotPasswordForm(array $options = []): string",
+            "description": "Create a form that emails a password reset link.",
+            "examples": [],
+            "url": "https://docs.totalcms.co/forms/builder/"
+        },
+        {
             "name": "cms.form.gallery",
             "signature": "gallery(string $id, array $formSettings = [], array $fieldSettings = []): string",
             "description": "",
@@ -2068,6 +2075,13 @@
             "name": "cms.form.report",
             "signature": "report(string $collection = '', array $options = []): string",
             "description": "Create a report export form.",
+            "examples": [],
+            "url": "https://docs.totalcms.co/forms/builder/"
+        },
+        {
+            "name": "cms.form.resetPasswordForm",
+            "signature": "resetPasswordForm(array $options = []): string",
+            "description": "Create the form a password reset link opens. It finds the link the visitor followed by itself.",
             "examples": [],
             "url": "https://docs.totalcms.co/forms/builder/"
         },

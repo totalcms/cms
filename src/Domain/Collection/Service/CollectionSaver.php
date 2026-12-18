@@ -506,6 +506,12 @@ readonly class CollectionSaver
 			$data['registrationGroups'] = CollectionData::normalizeRegistrationGroups($data['registrationGroups']);
 		}
 
+		foreach (CollectionData::AUTH_PAGES as $key) {
+			if (array_key_exists($key, $data)) {
+				$data[$key] = CollectionData::normalizeAuthPage($data[$key]);
+			}
+		}
+
 		if (isset($data['mcp']) && is_array($data['mcp']) && $data['mcp'] !== []) {
 			$tools = $data['mcp']['tools'] ?? null;
 			if ($tools === null || $tools === '' || (is_string($tools) && trim($tools) === '')) {

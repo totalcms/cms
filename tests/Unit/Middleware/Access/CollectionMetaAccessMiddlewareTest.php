@@ -226,6 +226,30 @@ describe('CollectionMetaAccessMiddleware registration settings', function (): vo
 		expect($response)->toBe($this->allowed);
 	});
 
+	// A login page decides where people type their passwords.
+	it('refuses a grantee PATCH that moves an auth page', function (string $key): void {
+		($this->signInAsGrantee)('update');
+
+		$response = $this->middleware->process(($this->requestFor)('collection-patch', 'members', [$key => '/mine']), $this->handler);
+
+		expect($response)->toBe($this->forbidden);
+		expect($this->logged[0]['context']['reason'])->toBe('protected');
+	})->with(['loginPage', 'forgotPasswordPage', 'resetPasswordPage']);
+
+	it('allows a grantee form save that resubmits the stored auth pages', function (): void {
+		$this->stored->loginPage = '/portal/login';
+		($this->signInAsGrantee)('update');
+
+		$response = $this->middleware->process(($this->requestFor)('collection-update', 'members', [
+			'name'               => 'Members',
+			'loginPage'          => ' /portal/login ',
+			'forgotPasswordPage' => '',
+			'resetPasswordPage'  => null,
+		]), $this->handler);
+
+		expect($response)->toBe($this->allowed);
+	});
+
 	it('allows a grantee read', function (): void {
 		($this->signInAsGrantee)('read');
 

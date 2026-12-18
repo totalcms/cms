@@ -8,9 +8,10 @@ use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Routing\RouteContext;
+use TotalCMS\Domain\Auth\Service\AuthPages;
 use TotalCMS\Domain\Auth\Service\PasswordResetService;
+use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Renderer\TwigRenderer;
-use TotalCMS\Support\SameOriginRedirect;
 
 /**
  * Display the reset password form (validates token first).
@@ -21,6 +22,7 @@ readonly class ResetPasswordAction
 		private PasswordResetService $passwordResetService,
 		private TwigRenderer $twigRenderer,
 		private PhpSession $session,
+		private AuthPages $pages,
 	) {
 	}
 
@@ -32,44 +34,56 @@ readonly class ResetPasswordAction
 		ResponseInterface $response,
 		array $args,
 	): ResponseInterface {
-		$token = $args['token'] ?? '';
+		$token   = $args['token'] ?? '';
+		$carried = AuthPages::carried($request->getQueryParams(), $request->getUri()->getHost());
 
 		if ($token === '') {
-			$this->session->getFlash()->add('error', 'Invalid reset link.');
-
-			// Redirect to forgot password page
-			$router = RouteContext::fromRequest($request)->getRouteParser();
-			$url    = $router->urlFor('forgot-password');
-
-			return $response->withStatus(302)->withHeader('Location', $url);
+			return $this->askAgain($request, $response, 'Invalid reset link.', $carried);
 		}
 
-		// Validate token
 		$validation = $this->passwordResetService->validateToken($token);
 
 		if (!$validation->success) {
-			$this->session->getFlash()->add('error', $validation->message);
-
-			// Redirect to forgot password page
-			$router = RouteContext::fromRequest($request)->getRouteParser();
-			$url    = $router->urlFor('forgot-password');
-
-			return $response->withStatus(302)->withHeader('Location', $url);
+			return $this->askAgain($request, $response, $validation->message, $carried);
 		}
 
 		// Token is valid, show reset form
-		$queryParams = $request->getQueryParams();
+		$collection = (string)($validation->data['collection'] ?? '');
+		$redirect   = $carried['redirect'];
+
+		// A custom page gets the link through the session, never its address:
+		// the token must not reach that page's analytics or its Referer.
+		$page = $this->pages->resetPassword($collection, ['redirect' => $redirect]);
+		if ($page !== '') {
+			$this->session->set(SessionKeys::PASSWORD_RESET, ['token' => $token, 'collection' => $collection, 'redirect' => $redirect]);
+
+			return $response->withStatus(302)->withHeader('Location', $page);
+		}
 
 		return $this->twigRenderer->template($response, 'admin/reset-password.twig', [
 			'token'      => $token,
 			'email'      => $validation->data['email'] ?? '',
-			'collection' => $validation->data['collection'] ?? '',
-			// Same-origin only; the submit action checks it again.
-			'redirect'   => SameOriginRedirect::resolve(
-				is_string($queryParams['redirect'] ?? null) ? $queryParams['redirect'] : '',
-				$request->getUri()->getHost(),
-				'',
-			),
+			'collection' => $collection,
+			'redirect'   => $redirect,
 		]);
+	}
+
+	/**
+	 * The link is spent or expired: back to the forgot password form of the
+	 * collection it was made for, which the dead token can no longer tell.
+	 *
+	 * @param array{collection: string, redirect: string} $carried
+	 */
+	private function askAgain(ServerRequestInterface $request, ResponseInterface $response, string $message, array $carried): ResponseInterface
+	{
+		$this->session->delete(SessionKeys::PASSWORD_RESET);
+		$this->session->getFlash()->add('error', $message);
+
+		$url = RouteContext::fromRequest($request)->getRouteParser()->urlFor(
+			'forgot-password',
+			$carried['collection'] !== '' ? ['collection' => $carried['collection']] : [],
+		);
+
+		return $response->withStatus(302)->withHeader('Location', AuthPages::withQuery($url, ['redirect' => $carried['redirect']]));
 	}
 }

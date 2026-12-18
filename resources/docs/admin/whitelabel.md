@@ -175,6 +175,8 @@ Customize the welcome message at the top of the admin dashboard:
 </div>
 ```
 
+To replace the login, forgot password and reset password pages of an auth collection with pages of your own, see [Using Your Own Login Pages](docs/auth/auth#using-your-own-login-pages).
+
 #### Localizing Login Form Labels
 
 **File:** `whitelabel/login-options.twig` (Standard)

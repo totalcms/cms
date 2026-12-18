@@ -200,6 +200,10 @@ For custom authentication collections:
 /reset-password/{token}  (automatically uses correct collection from token)
 ```
 
+The link in the email also names the collection (`?collection=clients`), so someone who opens it too late is sent to the right forgot password form.
+
+To use pages in your own design for these steps, see [Using Your Own Login Pages](docs/auth/auth#using-your-own-login-pages).
+
 ### URL Parameters
 
 The forgot password form supports an `email` query parameter to pre-fill the email field:

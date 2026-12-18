@@ -78,25 +78,26 @@ class CollectionForm extends TotalForm
 				$schemaField->disable();
 			}
 		}
-		$this->hideRegistrationFields();
+		$this->hideUserFields();
 
 		return parent::fieldContent();
 	}
 
 	/**
-	 * The registration fields only mean something for a collection that holds
-	 * users. The new-collection form has no schema yet and hides them too, as
-	 * the owner picker is empty there.
+	 * The registration and login page fields only mean something for a
+	 * collection that holds users. The new-collection form has no schema yet
+	 * and hides them too, as the owner picker is empty there.
 	 */
-	private function hideRegistrationFields(): void
+	private function hideUserFields(): void
 	{
 		$holdsUsers = $this->collectionData instanceof CollectionData
 			&& $this->optionSources()->schemaIsOrInherits($this->collectionData->schema, 'auth');
+
 		if ($holdsUsers) {
 			return;
 		}
 
-		foreach (['publicRegistration', 'requireEmailVerification', 'registrationGroups'] as $name) {
+		foreach (['publicRegistration', 'requireEmailVerification', 'registrationGroups', ...CollectionData::AUTH_PAGES] as $name) {
 			if (isset($this->fields[$name])) {
 				$this->fields[$name]->hide();
 			}

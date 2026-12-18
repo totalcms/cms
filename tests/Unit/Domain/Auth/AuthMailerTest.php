@@ -39,7 +39,7 @@ final class AuthMailerTest extends TestCase
 		$this->config       = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->config->url  = 'https://example.com';
 		$this->config->api  = '/cms';
-		$this->config->auth = ['resetTokenExpiry' => 45, 'verificationTokenExpiry' => 60];
+		$this->config->auth = ['collection' => 'auth', 'resetTokenExpiry' => 45, 'verificationTokenExpiry' => 60];
 	}
 
 	private function mailer(): AuthMailer
@@ -51,7 +51,7 @@ final class AuthMailerTest extends TestCase
 	{
 		$this->users->expects($this->atLeastOnce())->method('findUserByEmail')->with('a@b.c', 'members')->willReturn(new ObjectData('joe', ['name' => new StringData('Joe')]));
 		$this->twig->expects($this->once())->method('render')
-			->with('email/password-reset.twig', ['name' => 'Joe', 'resetUrl' => 'https://example.com/cms/admin/reset-password/tok', 'expiryMinutes' => 45])
+			->with('email/password-reset.twig', ['name' => 'Joe', 'resetUrl' => 'https://example.com/cms/admin/reset-password/tok?collection=members', 'expiryMinutes' => 45])
 			->willReturn('<p>reset</p>');
 		$this->emailSender->expects($this->once())->method('send')
 			->with(['to' => 'a@b.c', 'toName' => 'Joe', 'subject' => 'Password Reset Request', 'bodyHtml' => '<p>reset</p>'])
@@ -64,11 +64,22 @@ final class AuthMailerTest extends TestCase
 	{
 		$this->users->method('findUserByEmail')->willReturn(null);
 		$this->twig->expects($this->once())->method('render')
-			->with('email/password-reset.twig', $this->callback(fn (array $v): bool => $v['resetUrl'] === 'https://example.com/cms/admin/reset-password/tok?redirect=%2Fes%2Fprivate'))
+			->with('email/password-reset.twig', $this->callback(fn (array $v): bool => $v['resetUrl'] === 'https://example.com/cms/admin/reset-password/tok?collection=members&redirect=%2Fes%2Fprivate'))
 			->willReturn('<p>reset</p>');
 		$this->emailSender->method('send')->willReturn(OperationResult::success('sent'));
 
 		$this->mailer()->sendPasswordReset('a@b.c', 'tok', 'members', '/es/private');
+	}
+
+	public function testResetLinkNamesNoCollectionForTheDefaultOne(): void
+	{
+		$this->users->method('findUserByEmail')->willReturn(null);
+		$this->twig->expects($this->once())->method('render')
+			->with('email/password-reset.twig', $this->callback(fn (array $v): bool => $v['resetUrl'] === 'https://example.com/cms/admin/reset-password/tok'))
+			->willReturn('<p>reset</p>');
+		$this->emailSender->method('send')->willReturn(OperationResult::success('sent'));
+
+		$this->mailer()->sendPasswordReset('a@b.c', 'tok', 'auth');
 	}
 
 	public function testResetGoesThroughTheCustomMailerWhenConfigured(): void

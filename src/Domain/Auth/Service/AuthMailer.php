@@ -38,10 +38,12 @@ readonly class AuthMailer
 		$user     = $this->userValidator->findUserByEmail($email, $collection);
 		$userName = $user?->toArray()['name'] ?? '';
 
-		$resetUrl = $this->adminUrl('/admin/reset-password/' . $token);
-		if ($redirect !== '') {
-			$resetUrl .= '?' . http_build_query(['redirect' => $redirect]);
-		}
+		// The link names its collection: once the token has expired, nothing
+		// else can tell which forgot password form to send the visitor to.
+		$resetUrl = AuthPages::withQuery($this->adminUrl('/admin/reset-password/' . $token), [
+			'collection' => $collection === ($this->config->auth['collection'] ?? 'auth') ? '' : $collection,
+			'redirect'   => $redirect,
+		]);
 
 		$expiryMinutes = (int)($this->config->auth['resetTokenExpiry'] ?? 30);
 		$mailerId      = (string)($this->config->auth['forgotPasswordMailerId'] ?? '');

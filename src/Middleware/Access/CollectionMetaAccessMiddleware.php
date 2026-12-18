@@ -32,7 +32,8 @@ use TotalCMS\Support\Config;
  * `collectionsMeta` grant could open registration on an auth collection,
  * hand registrants a group of its choosing, then sign up anonymously and
  * hold that group: a privilege escalation from collection settings to
- * whatever the group grants.
+ * whatever the group grants. The auth pages (`loginPage` and its siblings)
+ * are reserved the same way: they decide where people type their passwords.
  *
  * @SuppressWarnings("PHPMD.ExcessiveParameterList") the base already takes
  * ten collaborators; the eleventh reads the stored registration settings.
@@ -40,9 +41,6 @@ use TotalCMS\Support\Config;
 readonly class CollectionMetaAccessMiddleware extends BaseAccessMiddleware
 {
 	protected const RESOURCE_NAME = 'collection metadata';
-
-	/** Collection settings only super admins and API keys may change. */
-	private const array REGISTRATION_KEYS = ['publicRegistration', 'registrationGroups'];
 
 	public function __construct(
 		ActorResolver $actorResolver,
@@ -62,12 +60,12 @@ readonly class CollectionMetaAccessMiddleware extends BaseAccessMiddleware
 	/**
 	 * Check if the user has permission to access the requested collection metadata.
 	 * Everyone reaching here is a non-super-admin, so a write that changes the
-	 * registration settings is refused whatever the group grants.
+	 * protected settings is refused whatever the group grants.
 	 */
 	#[\Override]
 	protected function checkPermission(Actor $actor, string $operation, ServerRequestInterface $request): bool
 	{
-		if ($this->changesRegistration($operation, $request)) {
+		if ($this->changesProtected($operation, $request)) {
 			return false;
 		}
 
@@ -91,25 +89,25 @@ readonly class CollectionMetaAccessMiddleware extends BaseAccessMiddleware
 	#[\Override]
 	protected function denialContext(ServerRequestInterface $request, Actor $actor, string $operation): array
 	{
-		return $this->changesRegistration($operation, $request) ? ['reason' => 'protected'] : [];
+		return $this->changesProtected($operation, $request) ? ['reason' => 'protected'] : [];
 	}
 
 	/**
-	 * Whether a create or update would change a registration setting, read
+	 * Whether a create or update would change a protected setting, read
 	 * through the same normalisers CollectionSaver stores with. A key
 	 * submitted with the value already stored is not a change: the admin
 	 * collection form posts every field, hidden ones included, so refusing
 	 * on the key alone would stop a grantee saving any collection at all.
-	 * A new collection compares against the defaults (off, no groups).
+	 * A new collection compares against the defaults (off, no groups, no pages).
 	 */
-	private function changesRegistration(string $operation, ServerRequestInterface $request): bool
+	private function changesProtected(string $operation, ServerRequestInterface $request): bool
 	{
 		if (!in_array($operation, ['create', 'update'], true)) {
 			return false;
 		}
 
 		$body = $request->getParsedBody();
-		if (!is_array($body) || array_intersect(self::REGISTRATION_KEYS, array_keys($body)) === []) {
+		if (!is_array($body) || array_intersect(CollectionData::ADMIN_ONLY_SETTINGS, array_keys($body)) === []) {
 			return false;
 		}
 
@@ -119,6 +117,12 @@ readonly class CollectionMetaAccessMiddleware extends BaseAccessMiddleware
 		if (array_key_exists('publicRegistration', $body)
 			&& CollectionData::normalizePublicRegistration($body['publicRegistration']) !== $stored->publicRegistration) {
 			return true;
+		}
+
+		foreach (CollectionData::AUTH_PAGES as $key) {
+			if (array_key_exists($key, $body) && CollectionData::normalizeAuthPage($body[$key]) !== $stored->{$key}) {
+				return true;
+			}
 		}
 
 		return array_key_exists('registrationGroups', $body)

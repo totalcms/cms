@@ -21,6 +21,9 @@ final class SessionKeys
 	public const string AUTH_PERSISTENT_LOGIN = 'totalcms.auth.persistent_login';
 	public const string IMPERSONATOR          = 'totalcms.auth.impersonator';
 
+	/** The reset link this visitor followed (`token`, `collection`, `redirect`), for a custom reset page to show its form. */
+	public const string PASSWORD_RESET        = 'totalcms.auth.password_reset';
+
 	// Request Tracking Keys
 	public const string REQUEST_ORIGIN_URL  = 'totalcms.requestOriginUrl';
 	public const string REQUEST_REFERER_URL = 'totalcms.requestRefererUrl';

@@ -45,6 +45,16 @@ class CollectionData
 	 */
 	public string $format = self::FORMAT_JSON;
 
+	/** Settings naming the site's own auth pages. */
+	public const array AUTH_PAGES = ['loginPage', 'forgotPasswordPage', 'resetPasswordPage'];
+
+	/**
+	 * Settings only super admins (and API keys) may change: registration can
+	 * hand out access groups, and an auth page decides where people type
+	 * their passwords.
+	 */
+	public const array ADMIN_ONLY_SETTINGS = ['publicRegistration', 'registrationGroups', ...self::AUTH_PAGES];
+
 	public const FORMAT_JSON     = 'json';
 	public const FORMAT_MARKDOWN = 'markdown';
 	public const FORMAT_SQLITE   = 'sqlite';
@@ -65,6 +75,10 @@ class CollectionData
 	public string $ownerCollection        = '';
 	/** Auth collection a signed-out visitor signs in to when they open one of this collection's protected files. Empty means the default login. Site Builder pages carry their own. See LoginUrl. */
 	public string $accessCollection        = '';
+	/** On an auth collection: pages of this site that stand in for the built-in login, forgot password and reset password pages. Empty means the built-in one. See AuthPages. */
+	public string $loginPage               = '';
+	public string $forgotPasswordPage      = '';
+	public string $resetPasswordPage       = '';
 	public int $count                      = 0;                    // total number of objects created in this collection
 	public int $totalObjects               = -1;                // current number of objects (-1 = not calculated yet)
 	/** Set when CollectionRepository recounted totalObjects from disk on this read (a stored 0); never stored. */
@@ -153,6 +167,12 @@ class CollectionData
 		// one round-trip unchanged (same contract as SchemaData::updated).
 		if ($this->updated !== '') {
 			$collection['updated'] = $this->updated;
+		}
+
+		foreach (self::AUTH_PAGES as $key) {
+			if ($this->{$key} !== '') {
+				$collection[$key] = $this->{$key};
+			}
 		}
 
 		if ($this->properties !== []) {
@@ -341,6 +361,16 @@ class CollectionData
 		}
 
 		return array_values(array_unique($groups));
+	}
+
+	/**
+	 * The stored form of a submitted auth page: a path on this site, so a
+	 * full address pasted from one environment works on the others. Shared
+	 * with CollectionMetaAccessMiddleware for the same reason as above.
+	 */
+	public static function normalizeAuthPage(mixed $value): string
+	{
+		return is_string($value) ? self::normalizeUrlToPath(trim($value)) : '';
 	}
 
 	/**

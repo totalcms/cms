@@ -4,7 +4,7 @@
     "id"          : "collection",
     "type"        : "object",
     "description" : "A schema for a Total CMS Collection meta data file.",
-	"formgrid"    : "name name\nid id\nschema schema\nformat format\ndescription description\nsingleton .\n---URL Setup---\nurl url\nprettyUrl prettyUrl\n---Dashboard Setup---\ncategory labelPlural\nsortBy labelSingular\n---Public Registration---\npublicRegistration publicRegistration\nregistrationGroups registrationGroups\nrequireEmailVerification requireEmailVerification\n---Access Controls---\npublicOperations publicOperations\nrequireBotProtection requireBotProtection\n---\ngroups accessCollection\nownerProperty ownerCollection\n---SEO---\nseo seo\n---Sitemap---\nsitemap sitemap\n---RSS Feed---\nfeed feed\n---MCP Server---\nmcp mcp\n---Overrides---\nformSettings formSettings\nmanualSort manualSort\nproperties properties\ncustomProperties customProperties\n---\ntotalObjects count\nlastUpdated lastUpdated",
+	"formgrid"    : "name name\nid id\nschema schema\nformat format\ndescription description\nsingleton .\n---URL Setup---\nurl url\nprettyUrl prettyUrl\n---Dashboard Setup---\ncategory labelPlural\nsortBy labelSingular\n---Public Registration---\npublicRegistration publicRegistration\nregistrationGroups registrationGroups\nrequireEmailVerification requireEmailVerification\n---Login Pages---\nloginPage loginPage\nforgotPasswordPage resetPasswordPage\n---Access Controls---\npublicOperations publicOperations\nrequireBotProtection requireBotProtection\n---\ngroups accessCollection\nownerProperty ownerCollection\n---SEO---\nseo seo\n---Sitemap---\nsitemap sitemap\n---RSS Feed---\nfeed feed\n---MCP Server---\nmcp mcp\n---Overrides---\nformSettings formSettings\nmanualSort manualSort\nproperties properties\ncustomProperties customProperties\n---\ntotalObjects count\nlastUpdated lastUpdated",
     "properties"  : {
         "name": {
 			"type"        : "string",
@@ -214,6 +214,27 @@
 				"addChoices"            : false,
 				"visibility"            : { "watch": "publicRegistration", "value": true, "operator": "==" }
 			}
+        },
+        "loginPage": {
+			"type"        : "string",
+			"label"       : "Login Page",
+			"help"        : "The page on your site where members of this collection sign in. Leave empty for the built-in page.",
+			"placeholder" : "/portal/login",
+			"field"       : "text"
+        },
+        "forgotPasswordPage": {
+			"type"        : "string",
+			"label"       : "Forgot Password Page",
+			"help"        : "The page that asks for an email address and sends the reset link. Leave empty for the built-in page.",
+			"placeholder" : "/portal/forgot-password",
+			"field"       : "text"
+        },
+        "resetPasswordPage": {
+			"type"        : "string",
+			"label"       : "Reset Password Page",
+			"help"        : "The page the reset link opens, where the new password is set. Leave empty for the built-in page.",
+			"placeholder" : "/portal/reset-password",
+			"field"       : "text"
         },
         "seo": {
 			"$ref"      : "https://www.totalcms.co/schemas/properties/card.json",

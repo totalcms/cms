@@ -7,6 +7,7 @@ namespace TotalCMS\Domain\Admin\Form;
 use Odan\Session\PhpSession;
 use TotalCMS\Domain\Admin\Form\Builder\ExportDeckForm;
 use TotalCMS\Domain\Admin\Form\Builder\FactoryForm;
+use TotalCMS\Domain\Admin\Form\Builder\ForgotPasswordForm;
 use TotalCMS\Domain\Admin\Form\Builder\ImportCollectionForm;
 use TotalCMS\Domain\Admin\Form\Builder\ImportDeckForm;
 use TotalCMS\Domain\Admin\Form\Builder\ImportJumpStartForm;
@@ -15,7 +16,9 @@ use TotalCMS\Domain\Admin\Form\Builder\JobQueueForm;
 use TotalCMS\Domain\Admin\Form\Builder\JobQueueStats;
 use TotalCMS\Domain\Admin\Form\Builder\LoginForm;
 use TotalCMS\Domain\Admin\Form\Builder\ReportForm;
+use TotalCMS\Domain\Admin\Form\Builder\ResetPasswordForm;
 use TotalCMS\Domain\Admin\TotalFormFactory;
+use TotalCMS\Domain\Auth\Service\AuthPages;
 use TotalCMS\Domain\Cache\Service\DevModeManager;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
 use TotalCMS\Domain\License\Data\EditionFeature;
@@ -29,6 +32,8 @@ use TotalCMS\Domain\Translation\TranslationService;
  * Each is one page's form rather than a content form; they live here so
  * TotalFormFactory holds the form runtime and nothing else. Reached through
  * the factory (`cms.form.importDeck()` …), which delegates.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects") It builds one class per form, so every form adds one.
  */
 final readonly class AdminForms
 {
@@ -105,10 +110,72 @@ final readonly class AdminForms
 		if (array_key_exists('redirect', $options) && !is_string($options['redirect'])) {
 			$options['redirect'] = null;
 		}
+		// Only the forgot password link: where a sign-in ends stays the template's to say.
+		if (($options['redirect'] ?? '') === '') {
+			$options['forgotRedirect'] ??= $this->siteReturn($options['collection'] ?? '');
+		}
 
 		$form = new LoginForm(...$options);
 
 		return $form->build();
+	}
+
+	/**
+	 * Create a form that emails a password reset link.
+	 *
+	 * @param array<string,mixed> $options see ForgotPasswordForm
+	 */
+	public function forgotPasswordForm(array $options = []): string
+	{
+		$options = $this->withSiteReturn($options);
+
+		return (new ForgotPasswordForm($this->services->config->api, $this->session, $this->translationService->trans(...), $this->services->csrfManager, $options))->build();
+	}
+
+	/**
+	 * Create the form a password reset link opens.
+	 *
+	 * @param array<string,mixed> $options see ResetPasswordForm
+	 */
+	public function resetPasswordForm(array $options = []): string
+	{
+		$options = $this->withSiteReturn($options);
+
+		return (new ResetPasswordForm($this->services->config->api, $this->session, $this->translationService->trans(...), $this->services->csrfManager, $options))->build();
+	}
+
+	/**
+	 * The options with a return address, when the template gave none and the
+	 * form is on a site page of the default auth collection.
+	 *
+	 * @param array<string,mixed> $options
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function withSiteReturn(array $options): array
+	{
+		if (!is_string($options['redirect'] ?? null) || $options['redirect'] === '') {
+			$options['redirect'] = $this->siteReturn($options['collection'] ?? '');
+		}
+
+		return $options;
+	}
+
+	/**
+	 * See AuthPages::siteReturn(). The page is the one being rendered, which
+	 * a form tag in a site's own template has no request object for.
+	 *
+	 * @SuppressWarnings("PHPMD.Superglobals") The same source LoginForm reads its own page from.
+	 */
+	private function siteReturn(mixed $collection): string
+	{
+		$page = $_SERVER['REQUEST_URI'] ?? '';
+		if (!is_string($page) || $page === '') {
+			return '';
+		}
+
+		return (new AuthPages($this->services->config, $this->services->collectionFetcher))
+			->siteReturn(is_string($collection) ? $collection : '', $page);
 	}
 
 	/** @param array<string,mixed> $options */

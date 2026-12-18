@@ -28,7 +28,7 @@ describe('ForgotPasswordAction', function (): void {
 	it('keeps where the visitor started in the form and the back link', function (): void {
 		$body = (string)get('/admin/forgot-password/users?redirect=%2Fes%2Fprivate')->getBody();
 
-		expect($body)->toContain('<input type="hidden" name="redirect" value="/es/private">')
+		expect($body)->toContain('<input type="hidden" name="redirect" value="/es/private"/>')
 			->and($body)->toContain('/login/users?redirect=%2Fes%2Fprivate');
 	});
 

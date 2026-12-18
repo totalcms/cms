@@ -492,6 +492,26 @@ A registrant receives the global `publicRegistrationGroup` (auth settings) plus 
 
 ---
 
+### loginPage, forgotPasswordPage, resetPasswordPage
+
+**Type:** `string`
+**Required:** No
+**Default:** `""`
+
+On an auth collection, the pages of your own site that replace the built-in login, forgot password and reset password pages. Shown as **Login Pages**. Empty keeps the built-in page for that step.
+
+```json
+{
+    "loginPage": "/portal/login",
+    "forgotPasswordPage": "/portal/forgot-password",
+    "resetPasswordPage": "/portal/reset-password"
+}
+```
+
+Each is a path on this site; a full address is stored without its domain. On the default auth collection they apply to visitors who come from your site, so `/admin/login` always works. Only super admins and API keys may change these settings. See [Using Your Own Login Pages](docs/auth/auth#using-your-own-login-pages) for the form tag each page needs.
+
+---
+
 ### ownerProperty
 
 **Type:** `string`

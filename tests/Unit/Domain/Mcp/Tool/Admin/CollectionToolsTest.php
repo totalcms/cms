@@ -132,6 +132,9 @@ final class CollectionToolsTest extends TestCase
 		return [
 			'publicRegistration' => [['publicRegistration' => true]],
 			'registrationGroups' => [['registrationGroups' => ['admin']]],
+			'loginPage'          => [['loginPage' => '/mine']],
+			'forgotPasswordPage' => [['forgotPasswordPage' => '/mine']],
+			'resetPasswordPage'  => [['resetPasswordPage' => '/mine']],
 		];
 	}
 
@@ -149,7 +152,7 @@ final class CollectionToolsTest extends TestCase
 		$this->saver->expects($this->never())->method('saveCollection');
 
 		$this->expectException(ToolCallException::class);
-		$this->expectExceptionMessage('Only admin callers may set publicRegistration or registrationGroups.');
+		$this->expectExceptionMessage('Only admin callers may set publicRegistration, registrationGroups, loginPage, forgotPasswordPage or resetPasswordPage.');
 
 		$this->tool->createHandler(id: 'members', schema: 'auth', extra: $extra);
 	}
@@ -183,7 +186,7 @@ final class CollectionToolsTest extends TestCase
 		$registry = new ToolRegistry();
 		$this->tool->register($registry);
 
-		$this->assertStringContainsString('publicRegistration and registrationGroups: admin callers only', $registry->get('create_collection')->description);
+		$this->assertStringContainsString('publicRegistration, registrationGroups, loginPage, forgotPasswordPage and resetPasswordPage: admin callers only', $registry->get('create_collection')->description);
 	}
 
 	public function testCreateConvertsDuplicateIdToRecoveryHint(): void

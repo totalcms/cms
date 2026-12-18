@@ -24,6 +24,7 @@ final class SessionKeysTest extends TestCase
 			'AUTH_COLLECTION'           => 'totalcms.auth.collection',
 			'AUTH_PERSISTENT_LOGIN'     => 'totalcms.auth.persistent_login',
 			'IMPERSONATOR'              => 'totalcms.auth.impersonator',
+			'PASSWORD_RESET'            => 'totalcms.auth.password_reset',
 			'REQUEST_ORIGIN_URL'        => 'totalcms.requestOriginUrl',
 			'REQUEST_REFERER_URL'       => 'totalcms.requestRefererUrl',
 			'LAST_ACTIVITY'             => 'totalcms.lastActivity',

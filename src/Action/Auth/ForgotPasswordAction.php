@@ -6,9 +6,9 @@ namespace TotalCMS\Action\Auth;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Auth\Service\AuthPages;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
-use TotalCMS\Support\SameOriginRedirect;
 
 /**
  * Display the forgot password form.
@@ -18,6 +18,7 @@ readonly class ForgotPasswordAction
 	public function __construct(
 		private TwigRenderer $twigRenderer,
 		private Config $config,
+		private AuthPages $pages,
 	) {
 	}
 
@@ -33,16 +34,21 @@ readonly class ForgotPasswordAction
 		$collection = $args['collection'] ?? $this->config->auth['collection'] ?? 'auth';
 
 		$query = $request->getQueryParams();
+		// Where the visitor started, carried on to the reset email. Same
+		// origin only; the reset form checks it again.
+		$redirect = AuthPages::carried($query, $request->getUri()->getHost())['redirect'];
+
+		$page = $this->pages->forgotPassword($collection, [
+			'redirect' => $redirect,
+			'email'    => is_string($query['email'] ?? null) ? $query['email'] : '',
+		]);
+		if ($page !== '') {
+			return $response->withStatus(302)->withHeader('Location', $page);
+		}
 
 		return $this->twigRenderer->template($response, 'admin/forgot-password.twig', [
 			'collection' => $collection,
-			// Where the visitor started, carried on to the reset email. Same
-			// origin only; the reset form checks it again.
-			'redirect'   => SameOriginRedirect::resolve(
-				is_string($query['redirect'] ?? null) ? $query['redirect'] : '',
-				$request->getUri()->getHost(),
-				'',
-			),
+			'redirect'   => $redirect,
 		]);
 	}
 }

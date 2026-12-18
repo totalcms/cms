@@ -139,6 +139,21 @@ final class CollectionSaverTest extends TestCase
 		expect($this->generated[1]['registrationGroups'])->toBe([]);
 	}
 
+	public function testSaveStoresAuthPagesAsPathsOnThisSite(): void
+	{
+		$this->saver->saveCollection([
+			'id'                 => 'members',
+			'schema'             => 'auth',
+			'loginPage'          => ' https://staging.example.test/portal/login ',
+			'forgotPasswordPage' => 'portal/forgot',
+			'resetPasswordPage'  => ['x'],
+		]);
+
+		expect($this->generated[0]['loginPage'])->toBe('/portal/login');
+		expect($this->generated[0]['forgotPasswordPage'])->toBe('/portal/forgot');
+		expect($this->generated[0]['resetPasswordPage'])->toBe('');
+	}
+
 	public function testPatchStoresPublicRegistrationStrictly(): void
 	{
 		$this->repository->method('fetchCollection')->willReturn($this->storedCollection('auth'));

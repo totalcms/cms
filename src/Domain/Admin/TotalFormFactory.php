@@ -383,6 +383,27 @@ readonly class TotalFormFactory
 		return $this->adminForms->loginForm($options);
 	}
 
+	/**
+	 * Create a form that emails a password reset link.
+	 *
+	 * @param array<string,mixed> $options Options: collection, redirect, email, class, fieldIcons, emailLabel, submitLabel, backToLoginLabel
+	 */
+	public function forgotPasswordForm(array $options = []): string
+	{
+		return $this->adminForms->forgotPasswordForm($options);
+	}
+
+	/**
+	 * Create the form a password reset link opens. It finds the link the
+	 * visitor followed by itself.
+	 *
+	 * @param array<string,mixed> $options Options: collection, class, fieldIcons, passwordLabel, confirmPasswordLabel, submitLabel
+	 */
+	public function resetPasswordForm(array $options = []): string
+	{
+		return $this->adminForms->resetPasswordForm($options);
+	}
+
 	/** @param array<string,mixed> $options */
 	public function importCollection(string $collection, array $options = []): string
 	{

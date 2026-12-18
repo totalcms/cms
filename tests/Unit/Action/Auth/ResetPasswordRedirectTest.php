@@ -10,6 +10,7 @@ use Slim\Routing\RouteContext;
 use Slim\Routing\RoutingResults;
 use TotalCMS\Action\Auth\ResetPasswordAction;
 use TotalCMS\Action\Auth\ResetPasswordSubmitAction;
+use TotalCMS\Domain\Auth\Service\AuthPages;
 use TotalCMS\Domain\Auth\Service\PasswordResetService;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\TwigRenderer;
@@ -39,7 +40,7 @@ describe('ResetPasswordAction', function (): void {
 
 		$request = (new ServerRequestFactory())->createServerRequest('GET', 'https://example.test/admin/reset-password/tok?redirect=' . rawurlencode($query));
 
-		(new ResetPasswordAction($this->resets, $twig, new PhpSession()))($request, (new ResponseFactory())->createResponse(), ['token' => 'tok']);
+		(new ResetPasswordAction($this->resets, $twig, new PhpSession(), $this->createStub(AuthPages::class)))($request, (new ResponseFactory())->createResponse(), ['token' => 'tok']);
 	})->with([
 		'same-origin kept'  => ['/members', '/members'],
 		'off-site dropped'  => ['https://evil.example/phish', ''],

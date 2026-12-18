@@ -123,6 +123,28 @@ describe('CollectionForm registration fields', function (): void {
 		expect($container($html, 'publicRegistration'))->toContain('field-hidden');
 	});
 
+	$pages = ['loginPage', 'forgotPasswordPage', 'resetPasswordPage'];
+
+	it('offers the login pages only on a collection that holds users', function () use ($render, $container, $pages): void {
+		$members = $render->call($this, ['id' => 'members', 'schema' => 'auth']);
+		$blog    = $render->call($this, ['id' => 'blog', 'schema' => 'blog']);
+		$new     = $render->call($this, null);
+
+		foreach ($pages as $name) {
+			expect($container($members, $name))->not->toContain('field-hidden');
+			expect($container($blog, $name))->toContain('field-hidden');
+			expect($container($new, $name))->toContain('field-hidden');
+		}
+	});
+
+	it('offers all three on the default auth collection too', function () use ($render, $container, $pages): void {
+		$html = $render->call($this, ['id' => 'auth', 'schema' => 'auth']);
+
+		foreach ($pages as $name) {
+			expect($container($html, $name))->not->toContain('field-hidden');
+		}
+	});
+
 	it('hides all three on the new-collection form', function () use ($render, $container, $fields): void {
 		$html = $render->call($this, null);
 

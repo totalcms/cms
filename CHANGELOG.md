@@ -17,6 +17,7 @@ All notable changes to Total CMS will be documented in this file.
 - **AI clients can connect without registering.** Claude, ChatGPT and VS Code can now identify themselves with the address of a document they host (a Client ID Metadata Document), the method the MCP specification prefers. Each app is listed once under Utilities → OAuth Applications instead of once per connection, and the consent screen names the site that vouches for it. Clients without such a document register as before. Turn it off under Settings → OAuth Server if your server blocks outgoing requests. See [Client ID Metadata Documents](docs/apis/oauth#client-id-metadata-documents)
 - **Localized fields work with many languages (Pro).** When the language tabs do not fit on one line, the field shows a dropdown instead, so a site with 19 languages keeps one compact row above each field, and a phone gets its own picker. The dropdown marks the languages that have no text yet and counts the ones that do. Settings → Internationalization → **Language Switcher** can force tabs or the dropdown. See [Tabs or a dropdown](docs/fields/localized-text#tabs-or-a-dropdown).
 - **Forms open in the language you last worked in.** Switch a localized field to Polish and the next object opens in Polish too. The choice is kept in your browser.
+- **Your own pages for the whole login journey.** An auth collection can name the pages of your site that replace the built-in login, forgot password and reset password pages (Collection settings → Login Pages). Every link, email and protected page then leads members to your design. Two new form tags, `cms.form.forgotPasswordForm()` and `cms.form.resetPasswordForm()`, build the pages. This works for the default auth collection too, where opening `/admin/login` still shows the built-in page, so a broken page of your own never locks you out. See [Using Your Own Login Pages](docs/auth/auth#using-your-own-login-pages).
 
 ### Changed
 
@@ -38,6 +39,8 @@ All notable changes to Total CMS will be documented in this file.
 ### Fixed
 
 - **Security fixes for the OAuth screens and the admin utility pages.** Update as soon as you can.
+- **An expired password reset link returns to the right form.** For users in a custom auth collection it led to the forgot password form of the default collection, which does not know them.
+- **A mistake on the reset password form no longer loses the page the visitor came from,** and an expired link says so once instead of twice.
 - **An image saved as `.jpeg` shows again.** Its ImageWorks URL (`…/photo.jpeg`) returned 404 "Invalid format provided: jpeg" whenever it needed a render, so the admin and the site showed no image even though the upload had saved. `fm=jpeg` in a URL or a preset was refused the same way
 - **An app on the same computer can register the address `http://[::1]`.** Only `localhost` and `127.0.0.1` were accepted.
 - **A form token sent as a list no longer writes a PHP warning to the error log.** It was refused before and still is.

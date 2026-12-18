@@ -45,6 +45,9 @@ readonly class LoginForm implements \Stringable
 		// Same switch as the form builder's: false drops the icon slot beside
 		// the email and password inputs, for a front end without core's icons.
 		private bool $fieldIcons               = true,
+		// The return address of the forgot password link when the form has no
+		// `redirect`: see AuthPages::siteReturn().
+		private string $forgotRedirect         = '',
 	) {
 	}
 
@@ -113,8 +116,9 @@ readonly class LoginForm implements \Stringable
 			// Carried through forgot-password and the reset email back to the
 			// reset form, so a site's whitelabel templates on each step can
 			// tell where the visitor started (an /es page means Spanish).
-			if ($this->redirect !== null && $this->redirect !== '') {
-				$forgotPasswordUrl .= '?' . http_build_query(['redirect' => $this->redirect]);
+			$started = $this->redirect !== null && $this->redirect !== '' ? $this->redirect : $this->forgotRedirect;
+			if ($started !== '') {
+				$forgotPasswordUrl .= '?' . http_build_query(['redirect' => $started]);
 			}
 
 			$forgotPasswordLink = HTMLUtils::element(
