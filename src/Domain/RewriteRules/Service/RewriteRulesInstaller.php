@@ -36,7 +36,8 @@ final readonly class RewriteRulesInstaller
 		$docRoot  = $this->advisor->documentRoot();
 		$file     = $docRoot === null ? null : $docRoot . '/.htaccess';
 		$exists   = $file !== null && is_file($file);
-		$contents = $file !== null && $exists ? (string)file_get_contents($file) : '';
+		$read     = $file !== null && $exists ? $this->read($file) : '';
+		$contents = $read ?? '';
 		$block    = HtaccessFile::read($contents);
 		$catchAll = HtaccessFile::catchAllBefore($contents);
 
@@ -49,6 +50,8 @@ final readonly class RewriteRulesInstaller
 		$reason = match (true) {
 			$this->advisor->detectServer() === 'nginx'                                      => 'nginx',
 			$file === null || $this->advisor->layout() === 'unknown' || !$this->plainPaths() => 'layout',
+			// What cannot be read cannot be kept, so it is never written.
+			$read === null                                                                  => 'not_readable',
 			HtaccessFile::isDamaged($contents)                                              => 'damaged',
 			!is_writable($exists ? $file : dirname($file))                                  => 'not_writable',
 			default                                                                         => '',
@@ -71,7 +74,7 @@ final readonly class RewriteRulesInstaller
 	{
 		$file = $this->status()->file;
 
-		return ($file !== null && is_file($file) ? HtaccessFile::read((string)file_get_contents($file)) : null) ?? new RewriteBlock();
+		return ($file !== null && is_file($file) ? HtaccessFile::read($this->read($file) ?? '') : null) ?? new RewriteBlock();
 	}
 
 	/**
@@ -91,10 +94,11 @@ final readonly class RewriteRulesInstaller
 			return new InstallResult(false, $status->reason === '' ? 'layout' : $status->reason);
 		}
 
-		$file = $status->file;
-		$old  = $status->exists ? (string)file_get_contents($file) : '';
-		$new  = HtaccessFile::replace($old, $wanted->isEmpty() ? '' : $this->builder->block($wanted));
-		if ($new === $old) {
+		$file  = $status->file;
+		$block = $wanted->isEmpty() ? '' : $this->builder->block($wanted);
+		// status() has refused a file that cannot be read; replaceFile() reads it again.
+		$old = $status->exists ? (string)$this->read($file) : '';
+		if (HtaccessFile::replace($old, $block) === $old) {
 			return new InstallResult(true, 'unchanged');
 		}
 
@@ -105,7 +109,7 @@ final readonly class RewriteRulesInstaller
 
 		try {
 			$result = ($tested ? $this->refusedByTest($probe, $baseUrl) : null)
-				?? $this->replaceFile($file, $old, $new, $probe, $baseUrl);
+				?? $this->replaceFile($file, $block, $probe, $baseUrl);
 		} finally {
 			if ($probe !== null) {
 				$this->probe->close($probe);
@@ -153,15 +157,33 @@ final readonly class RewriteRulesInstaller
 	}
 
 	/**
-	 * Keep a copy of a file that has no Total CMS block yet, write the new
-	 * contents, and put the old ones back when the site stops answering.
+	 * Put $block into the file: in place of the block the file has, or after
+	 * everything else in it. Nothing outside the block is changed. A file
+	 * that has no Total CMS block yet is copied first, and the old contents
+	 * go back when the site stops answering.
+	 *
+	 * The file is read here, right before it is written. The test that ran
+	 * first takes seconds, and a file somebody saved in that time is the one
+	 * to keep.
 	 *
 	 * @param array{dir:string,name:string,token:string}|null $probe The test folder, when the write was tested
 	 */
-	private function replaceFile(string $file, string $old, string $new, ?array $probe, string $baseUrl): InstallResult
+	private function replaceFile(string $file, string $block, ?array $probe, string $baseUrl): InstallResult
 	{
 		$existed = is_file($file);
-		$backup  = null;
+		$old     = $existed ? $this->read($file) : '';
+		if ($old === null) {
+			return new InstallResult(false, 'not_readable');
+		}
+		if (HtaccessFile::isDamaged($old)) {
+			return new InstallResult(false, 'damaged');
+		}
+
+		$new    = HtaccessFile::replace($old, $block);
+		$backup = null;
+		if ($new === $old) {
+			return new InstallResult(true, 'written');
+		}
 
 		if ($existed && HtaccessFile::block($old) === null) {
 			$backup = $file . '.tcms-backup-' . date('Ymd-His');
@@ -194,8 +216,17 @@ final readonly class RewriteRulesInstaller
 	 */
 	private function write(string $file, string $contents, bool $existed): bool
 	{
+		// A link stays a link: the file it points at is the one that changes.
+		$linked = is_link($file);
+		if ($linked) {
+			$file = (string)realpath($file);
+			if ($file === '') {
+				return false;
+			}
+		}
+
 		if (trim($contents) === '') {
-			return !is_file($file) || @unlink($file) || @file_put_contents($file, '') !== false;
+			return !is_file($file) || (!$linked && @unlink($file)) || @file_put_contents($file, '') !== false;
 		}
 
 		$mode = $existed && is_file($file) ? fileperms($file) & 0o777 : 0o644;
@@ -213,6 +244,17 @@ final readonly class RewriteRulesInstaller
 	}
 
 	/** Does a rule that takes every request send it to this install's front controller? */
+	/** The file's contents, or null when it cannot be read. */
+	private function read(string $file): ?string
+	{
+		if (!is_readable($file)) {
+			return null;
+		}
+		$contents = @file_get_contents($file);
+
+		return $contents === false ? null : $contents;
+	}
+
 	private function isTotalCms(string $target): bool
 	{
 		$target = ltrim(str_replace('%{ENV:TCMS_BASE}', '', $target), '/');

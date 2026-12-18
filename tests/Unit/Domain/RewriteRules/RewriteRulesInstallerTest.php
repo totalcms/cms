@@ -30,6 +30,9 @@ final class RewriteTestServer implements HttpClientInterface
 	/** Answer for a plain file once the site's own .htaccess has a Total CMS block. */
 	public ?int $fileAfterInstall = null;
 
+	/** Runs once, on the first request: something that happens to the site while the test is under way. */
+	public ?Closure $meanwhile = null;
+
 	public function __construct(public string $docroot, public string $rewrite = 'works', public string $file = 'served')
 	{
 	}
@@ -37,6 +40,10 @@ final class RewriteTestServer implements HttpClientInterface
 	public function request(string $method, string $url, array $options = []): HttpResponse
 	{
 		$this->requests[] = $url;
+		if ($this->meanwhile !== null) {
+			[$meanwhile, $this->meanwhile] = [$this->meanwhile, null];
+			$meanwhile();
+		}
 		$path             = (string)parse_url($url, PHP_URL_PATH);
 		$folder           = $this->docroot . dirname($path);
 		$pong             = is_file($folder . '/pong.txt') ? (string)file_get_contents($folder . '/pong.txt') : null;
@@ -153,6 +160,47 @@ describe('installing', function (): void {
 		expect($backups)->toHaveCount(1)
 			->and(file_get_contents($backups[0]))->toBe($mine)
 			->and($result->backup)->toBe(basename($backups[0]));
+	});
+
+	it('never drops a line of the file that was there', function (string $mine): void {
+		file_put_contents($this->file, $mine);
+
+		($this->save)($this->site);
+		($this->save)(new RewriteBlock(siteRules: true, prettyUrls: ['blog' => '/blog/post.php']));
+
+		expect(file_get_contents($this->file))->toStartWith(rtrim($mine, "\r\n"));
+
+		($this->save)(new RewriteBlock());
+
+		// The one difference: a file that ended without a newline now ends with one.
+		expect(file_get_contents($this->file))->toBe(rtrim($mine, "\r\n") . (str_contains($mine, "\r\n") ? "\r\n" : "\n"));
+	})->with([
+		'a WordPress file' => ["# BEGIN WordPress\n<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase /\nRewriteRule ^index\\.php$ - [L]\n</IfModule>\n# END WordPress\n"],
+		'no final newline' => ["Options -Indexes\nErrorDocument 404 /404.html"],
+		'Windows endings'  => ["Options -Indexes\r\nAddType text/plain .txt\r\n"],
+	]);
+
+	it('appends to what the file holds when it is written, not what it held when the test began', function (): void {
+		file_put_contents($this->file, "Options -Indexes\n");
+		$this->server->meanwhile = fn () => file_put_contents($this->file, "Options -Indexes\nErrorDocument 404 /404.html\n");
+
+		$result = ($this->save)($this->site);
+
+		expect($result->code)->toBe('installed')
+			->and(file_get_contents($this->file))->toBe("Options -Indexes\nErrorDocument 404 /404.html\n\n" . $this->builder->block($this->site) . "\n")
+			->and(file_get_contents(($this->backups)()[0]))->toBe("Options -Indexes\nErrorDocument 404 /404.html\n");
+	});
+
+	it('writes into the file a link points at, and the link stays a link', function (): void {
+		mkdir($this->docroot . '/shared');
+		$real = $this->docroot . '/shared/htaccess';
+		file_put_contents($real, "Options -Indexes\n");
+		symlink($real, $this->file);
+
+		($this->save)($this->site);
+
+		expect(is_link($this->file))->toBeTrue()
+			->and(file_get_contents($real))->toBe("Options -Indexes\n\n" . $this->builder->block($this->site) . "\n");
 	});
 
 	it('leaves the test folder behind in no case', function (string $rewrite): void {
@@ -281,6 +329,22 @@ describe('what it will not do', function (): void {
 
 		expect($this->installer->status()->reason)->toBe('not_writable')
 			->and(($this->save)($this->site)->code)->toBe('not_writable');
+	});
+
+	it('writes nothing to a file it cannot read, where it would not know what to keep', function (): void {
+		file_put_contents($this->file, "Options -Indexes\n");
+		chmod($this->file, 0o200);
+
+		$status = $this->installer->status();
+		$result = ($this->save)($this->site, true);
+		chmod($this->file, 0o644);
+
+		expect($status->canInstall)->toBeFalse()
+			->and($status->reason)->toBe('not_readable')
+			->and($result->ok)->toBeFalse()
+			->and($result->code)->toBe('not_readable')
+			->and(file_get_contents($this->file))->toBe("Options -Indexes\n")
+			->and(($this->backups)())->toBe([]);
 	});
 
 	it('leaves a block with a marker missing for a person to mend', function (): void {

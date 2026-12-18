@@ -873,6 +873,7 @@ return [
 	'rewrite_rules.reason_layout'          => 'Total CMS cannot tell where this install is inside your site\'s folder, so it does not write the file. Copy the rules below and adjust the paths.',
 	'rewrite_rules.reason_damaged'         => 'The Total CMS block in this file is incomplete: a "# BEGIN Total CMS" or "# END Total CMS" line is missing or repeated. Fix or remove the block by hand, then come back.',
 	'rewrite_rules.reason_not_writable'    => 'The web server is not allowed to write this file. Change its permissions, or copy the rules below into it yourself.',
+	'rewrite_rules.reason_not_readable'    => 'The web server is not allowed to read this file, so Total CMS does not change it: it could not keep what is in it. Change its permissions, or copy the rules below into it yourself.',
 	'rewrite_rules.apache_help'            => 'Goes in the .htaccess file in the top folder of your site.',
 	'rewrite_rules.nginx_help'             => 'Goes inside the server block of your Nginx configuration. Then run nginx -t and reload.',
 	'rewrite_rules.pretty_title'           => 'Pretty URLs',

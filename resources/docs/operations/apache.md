@@ -27,6 +27,7 @@ What Total CMS does to keep your site safe:
 - **It keeps a copy.** The first time it changes a file that already exists, it saves the file beside it as `.htaccess.tcms-backup-<date>-<time>`.
 - **It changes only its own block.** Everything it writes sits between `# BEGIN Total CMS` and `# END Total CMS`. Your own rules outside those lines are never touched. A change you make between the two lines is replaced the next time the rules are saved, so put your own rules outside the block.
 - **It checks afterwards.** After the write it requests a plain file of your site again. When the site no longer answers, it puts the old file back.
+- **It never replaces a file it cannot keep.** A file the web server cannot read is left alone, because Total CMS could not carry its contents over. A `.htaccess` that is a link to a file elsewhere stays a link, and the rules go into the file it points at.
 
 Some servers cannot reach their own address, or sit behind a login, and then the test gets no clear answer. The page says so and offers **Install without the test**. Use it when you know rewrite rules already work on the server.
 

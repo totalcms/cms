@@ -16,7 +16,9 @@
 	{% else %}
 		<div class="warning-box rewrite-notice">
 			<div>
-				<p>{{ t('rewrite_rules.result_' ~ notice.code)|e }}</p>
+				{# A refusal for a reason the page also gives uses the page's words for it. #}
+				{% set words = notice.code in ['nginx', 'layout', 'not_readable', 'damaged', 'not_writable'] ? 'reason_' : 'result_' %}
+				<p>{{ t('rewrite_rules.' ~ words ~ notice.code)|e }}</p>
 				{% if notice.code == 'test_unknown' and canWrite %}
 					<form method="post" action="{{ action|e }}">
 						{{ csrf_field() }}

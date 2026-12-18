@@ -873,6 +873,7 @@ return [
 	'rewrite_rules.reason_layout'          => 'Total CMS nie potrafi ustalić, gdzie w folderze witryny znajduje się ta instalacja, więc nie zapisuje pliku. Skopiuj poniższe reguły i dopasuj ścieżki.',
 	'rewrite_rules.reason_damaged'         => 'Blok Total CMS w tym pliku jest niekompletny: brakuje wiersza "# BEGIN Total CMS" lub "# END Total CMS" albo jest on powtórzony. Napraw lub usuń blok ręcznie, a potem wróć.',
 	'rewrite_rules.reason_not_writable'    => 'Serwer WWW nie ma prawa zapisu tego pliku. Zmień jego uprawnienia albo samodzielnie skopiuj do niego poniższe reguły.',
+	'rewrite_rules.reason_not_readable'    => 'Serwer WWW nie ma prawa odczytu tego pliku, więc Total CMS go nie zmienia: nie mógłby zachować jego zawartości. Zmień jego uprawnienia albo samodzielnie skopiuj do niego poniższe reguły.',
 	'rewrite_rules.apache_help'            => 'Umieść w pliku .htaccess w głównym folderze witryny.',
 	'rewrite_rules.nginx_help'             => 'Umieść w bloku server konfiguracji Nginx. Następnie uruchom nginx -t i przeładuj serwer.',
 	'rewrite_rules.pretty_title'           => 'Przyjazne adresy URL',

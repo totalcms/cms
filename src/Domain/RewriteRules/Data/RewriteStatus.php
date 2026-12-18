@@ -27,7 +27,7 @@ final readonly class RewriteStatus
 		/** Where a rule above the block already sends every request; a rule after it is not reached. */
 		public ?string $blockedBy,
 		public bool $canInstall,
-		/** Why not: 'nginx', 'layout', 'damaged', 'not_writable'; '' when it can. */
+		/** Why not: 'nginx', 'layout', 'not_readable', 'damaged', 'not_writable'; '' when it can. */
 		public string $reason,
 	) {
 	}

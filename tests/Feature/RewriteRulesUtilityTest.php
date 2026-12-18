@@ -165,6 +165,20 @@ describe('saving', function (): void {
 		'unknown action'     => [['do' => 'write-anything']],
 	]);
 
+	test('says why in words when the file cannot be written', function (): void {
+		file_put_contents($this->file, "Options -Indexes\n");
+		chmod($this->file, 0o444);
+
+		post('/admin/utils/rewrite-rules/save', ['do' => 'install-site', 'skip_test' => '1'])->assertStatus(302);
+		$html = ($this->page)();
+		chmod($this->file, 0o644);
+
+		expect($html)->toContain('rewrite-notice')
+			->toContain('The web server is not allowed to write this file.')
+			->not->toContain('rewrite_rules.result_')
+			->and(file_get_contents($this->file))->toBe("Options -Indexes\n");
+	});
+
 	test('is refused without the CSRF token', function (): void {
 		TotalCMS\Slim\Pest\withHeader('X-CSRF-Token', 'not-the-token');
 

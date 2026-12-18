@@ -1560,7 +1560,7 @@
         {
             "name": "cms.data.__invoke",
             "signature": "__invoke(string $collection, string $id, string $property): mixed",
-            "description": "Backwards compatibility: cms.data('collection', 'id', 'property') \u2192 cms.data.raw().",
+            "description": "The old cms.data('collection', 'id', 'property') is cms.data.raw(...). Kept for good, and answered without a log line.",
             "examples": [],
             "url": "https://docs.totalcms.co/twig/data/"
         },

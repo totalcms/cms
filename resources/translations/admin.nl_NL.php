@@ -873,6 +873,7 @@ return [
 	'rewrite_rules.reason_layout'          => 'Total CMS kan niet bepalen waar deze installatie in de map van je site staat en schrijft het bestand daarom niet. Kopieer de regels hieronder en pas de paden aan.',
 	'rewrite_rules.reason_damaged'         => 'Het Total CMS-blok in dit bestand is onvolledig: een regel "# BEGIN Total CMS" of "# END Total CMS" ontbreekt of staat er dubbel. Herstel of verwijder het blok met de hand en kom dan terug.',
 	'rewrite_rules.reason_not_writable'    => 'De webserver mag dit bestand niet schrijven. Wijzig de rechten of kopieer de regels hieronder er zelf in.',
+	'rewrite_rules.reason_not_readable'    => 'De webserver mag dit bestand niet lezen, dus Total CMS wijzigt het niet: de inhoud zou niet bewaard kunnen worden. Wijzig de rechten of kopieer de regels hieronder er zelf in.',
 	'rewrite_rules.apache_help'            => 'Hoort in het .htaccess-bestand in de hoofdmap van je site.',
 	'rewrite_rules.nginx_help'             => 'Hoort in het server-blok van je Nginx-configuratie. Voer daarna nginx -t uit en herlaad.',
 	'rewrite_rules.pretty_title'           => 'Pretty URLs',
