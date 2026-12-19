@@ -124,9 +124,11 @@ tcms-data/.system/backups/objects/{collection}/{id}/trash/{property}/{YYYYMMDD-H
 
 The history is newest first, under a heading for each day. Each row is one change: when it happened, who made it, and which fields it touched. **Compare** opens the change in a dialog and shows each field's value before and after, side by side. Long text shows both versions in full. A password only says that it changed; its value is never shown.
 
+An image shows as a picture on both sides, with its file name: the one in the field now, and the earlier one when it was kept. Click a picture to open the file in full. An earlier image that was not kept shows its name only, marked *not kept*, because there is no file left to show. Turn on [Keeping Images and Files](#keeping-images-and-files) to have them from then on. Pictures removed from a gallery, and the ones added, show the same way.
+
 "Who" comes from the [Activity Log](docs/operations/activity). It reads *unknown* when the log is off, or when the entry is older than the log keeps.
 
-Below the history is a list of the files kept for the object: earlier images and files, and anything in the trash. It answers "where did my file go".
+Below the history is a list of the files kept for the object: earlier images and files, and anything in the trash. Kept images show as small pictures. It answers "where did my file go".
 
 ### Putting a version back
 

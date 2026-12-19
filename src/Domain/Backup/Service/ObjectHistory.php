@@ -102,7 +102,9 @@ final readonly class ObjectHistory
 	 * What changed at one snapshot, field by field: the snapshot's value and
 	 * the value that followed. For a file the snapshot named, `beforeState`
 	 * says whether it is `live`, `kept` or `gone`; so does `state` on each
-	 * file a gallery or depot lost. Empty for the final state of a deleted
+	 * file a gallery or depot lost. `beforePicture` and `afterPicture` (and
+	 * `picture` on each gallery or depot file) say whether that side is an
+	 * image that can be shown. Empty for the final state of a deleted
 	 * object, where nothing followed.
 	 *
 	 * @return list<array<string,mixed>>
@@ -135,7 +137,7 @@ final readonly class ObjectHistory
 		}
 		unset($change);
 
-		return $changes;
+		return $this->withPictures($collection, $id, $changes);
 	}
 
 	/**
@@ -190,7 +192,40 @@ final readonly class ObjectHistory
 			}
 		}
 
+		$preview['changes'] = $this->withPictures($collection, $id, $preview['changes']);
+
 		return $preview;
+	}
+
+	/**
+	 * Says, for every file a change names, whether it is an image that can be
+	 * shown now: the one in the field, or a kept copy.
+	 *
+	 * @param list<array<string,mixed>> $changes
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private function withPictures(string $collection, string $id, array $changes): array
+	{
+		foreach ($changes as &$change) {
+			$property = $change['property'];
+			$shown    = fn (string $path, string $name, ?int $size): bool => $this->files->picture($collection, $id, $property, $path, $name, $size) !== null;
+
+			if ($change['kind'] === 'file') {
+				$change['beforePicture'] = $shown($change['path'], $change['before'], $change['beforeSize']);
+				$change['afterPicture']  = $shown($change['path'], $change['after'], $change['afterSize']);
+			} elseif ($change['kind'] === 'files') {
+				foreach (['removed', 'added'] as $side) {
+					foreach ($change[$side] as &$file) {
+						$file['picture'] = $shown($file['path'], $file['name'], $file['size']);
+					}
+					unset($file);
+				}
+			}
+		}
+		unset($change);
+
+		return $changes;
 	}
 
 	/**

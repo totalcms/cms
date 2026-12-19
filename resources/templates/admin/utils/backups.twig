@@ -42,13 +42,21 @@
 
 {% macro filename(file) %}{{ (file.path ? file.path ~ '/' : '')|e }}{{ file.name|e }}{% endmacro %}
 
+{# A picture one side of a change names: small here, the whole file in a new
+   tab. `base` is the picture route with the collection and the id. #}
+{% macro picture(base, property, path, name, size) %}
+	{%- set src = base ~ '&property=' ~ (property|url_encode) ~ '&path=' ~ (path|url_encode) ~ '&name=' ~ (name|url_encode) ~ (size ? '&size=' ~ (size|url_encode)) -%}
+	<a class="backups-picture" href="{{ src }}" target="_blank" rel="noopener" title="Open {{ name|e }} in full"><img src="{{ src }}" alt="{{ name|e }}" loading="lazy" decoding="async"></a>
+{% endmacro %}
+
 {#
    The fields that differ, as a table of two sides.
    `hint` is a note beside the left heading. `link` is the URL that restores
    one field, without the property; '' to offer none. `whole` shows long
-   values in full, for where there is room.
+   values in full, for where there is room. `pictures` is the picture route
+   with the collection and the id.
 #}
-{% macro changes(list, left, right, hint, link, whole) %}
+{% macro changes(list, left, right, hint, link, whole, pictures) %}
 	{% import _self as ui %}
 	<table class="backups-changes">
 		<thead>
@@ -66,15 +74,15 @@
 							<td colspan="2"><span class="backups-muted">The same files, in another order or with other details.</span></td>
 						{% else %}
 							<td data-label="{{ left|e }}">
-								{% for file in c.removed %}<div class="backups-file">{{ ui.filename(file) }} {{ ui.state(file.state|default('')) }}</div>{% else %}<span class="backups-empty">nothing removed</span>{% endfor %}
+								{% for file in c.removed %}<div class="backups-file">{{ file.picture|default(false) ? ui.picture(pictures, c.property, file.path, file.name, file.size) }}{{ ui.filename(file) }} {{ ui.state(file.state|default('')) }}</div>{% else %}<span class="backups-empty">nothing removed</span>{% endfor %}
 							</td>
 							<td data-label="{{ right|e }}">
-								{% for file in c.added %}<div class="backups-file">{{ ui.filename(file) }}</div>{% else %}<span class="backups-empty">nothing added</span>{% endfor %}
+								{% for file in c.added %}<div class="backups-file">{{ file.picture|default(false) ? ui.picture(pictures, c.property, file.path, file.name, file.size) }}{{ ui.filename(file) }}</div>{% else %}<span class="backups-empty">nothing added</span>{% endfor %}
 							</td>
 						{% endif %}
 					{% else %}
-						<td data-label="{{ left|e }}">{{ ui.side(c.before, c.kind == 'long', whole) }} {{ c.kind == 'file' and c.before ? ui.state(c.beforeState|default('')) }}</td>
-						<td data-label="{{ right|e }}">{{ ui.side(c.after, c.kind == 'long', whole) }}</td>
+						<td data-label="{{ left|e }}">{{ c.kind == 'file' and c.beforePicture|default(false) ? ui.picture(pictures, c.property, c.path, c.before, c.beforeSize) }}{{ ui.side(c.before, c.kind == 'long', whole) }} {{ c.kind == 'file' and c.before ? ui.state(c.beforeState|default('')) }}</td>
+						<td data-label="{{ right|e }}">{{ c.kind == 'file' and c.afterPicture|default(false) ? ui.picture(pictures, c.property, c.path, c.after, c.afterSize) }}{{ ui.side(c.after, c.kind == 'long', whole) }}</td>
 					{% endif %}
 					{% if link %}
 						<td class="backups-actions">
@@ -91,6 +99,7 @@
 {% endmacro %}
 
 {% import _self as ui %}
+{% set pictures = 'utils/backups/picture?collection=' ~ (b.collection|url_encode) ~ '&id=' ~ (b.id|url_encode) %}
 
 <h1>Backups</h1>
 
@@ -238,7 +247,7 @@
 				{% endif %}
 
 				{% if r.changes is not empty %}
-					{{ ui.changes(r.changes, 'Now', 'After the restore', '', '', false) }}
+					{{ ui.changes(r.changes, 'Now', 'After the restore', '', '', false, pictures) }}
 				{% endif %}
 				{% if r.back is not empty %}
 					<p class="backups-confirm-label">{{ r.back|length == 1 ? 'This file will come back' : 'These files will come back' }}</p>
@@ -343,7 +352,7 @@
 					<a class="backups-dialog-close" href="{{ here }}" aria-label="Close" title="Close"></a>
 				</header>
 				<div class="backups-dialog-body" tabindex="-1">
-					{{ ui.changes(o.changes, 'Before', 'After', b.canRestore ? 'Restore brings this back' : '', (b.canRestore and b.live) ? here ~ '&restore=' ~ (o.file|url_encode) : '', true) }}
+					{{ ui.changes(o.changes, 'Before', 'After', b.canRestore ? 'Restore brings this back' : '', (b.canRestore and b.live) ? here ~ '&restore=' ~ (o.file|url_encode) : '', true, pictures) }}
 				</div>
 				{% if b.canRestore %}
 					<footer class="backups-dialog-foot">
@@ -370,7 +379,7 @@
 			</div>
 		{% else %}
 			<div class="backups-table-wrap">
-				<table class="admin-table">
+				<table class="admin-table backups-kept">
 					<thead>
 						<tr><th>Field</th><th>File</th><th>Set aside</th><th>Size</th><th></th></tr>
 					</thead>
@@ -378,7 +387,7 @@
 						{% for file in b.files %}
 							<tr>
 								<td>{{ file.property|e }}{{ file.path ? ('/' ~ file.path)|e }}</td>
-								<td>{{ file.name|e }}</td>
+								<td>{{ file.picture ? ui.picture(pictures, file.property, file.path, file.name, file.bytes) }}{{ file.name|e }}</td>
 								<td class="backups-when">{% if file.at %}<time datetime="{{ file.at|e }}" title="{{ file.at|date(full) }}">{{ ui.day(file.at, today, yesterday) }}, {{ file.at|date('g:i A') }}</time>{% endif %}</td>
 								<td class="backups-size">{{ file.size }}</td>
 								<td>{{ file.trash ? '<span class="dash-badge sm muted">trash</span>' }}</td>

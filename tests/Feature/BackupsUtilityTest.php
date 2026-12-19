@@ -7,10 +7,12 @@ use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\AccessGroup\Repository\AccessGroupRepository;
 use TotalCMS\Domain\Backup\Service\ObjectHistory;
 use TotalCMS\Domain\Cache\CacheManager;
+use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\get;
 use function TotalCMS\Slim\Pest\post;
 use function TotalCMS\Slim\Pest\postJson;
+use function TotalCMS\Slim\Pest\postUpload;
 use function TotalCMS\Slim\Pest\putJson;
 
 /*
@@ -239,6 +241,82 @@ describe('restoring', function (): void {
 
 		expect(post('/admin/utils/backups/restore', ['collection' => 'articles', 'id' => 'one', 'snapshot' => ($this->snapshot)('articles', 'one', 1)])->getStatusCode())->toBe(403)
 			->and(($this->stored)('articles', 'one')['title'])->toBe('Winter Sale');
+	});
+});
+
+describe('pictures', function (): void {
+	beforeEach(function (): void {
+		$config          = $this->app->getContainer()->get(Config::class);
+		$config->backups = ['keepImages' => 1] + $config->backups;
+
+		postJson('/api/schemas', ['id' => 'photos', 'description' => 'Photos', 'properties' => [
+			'id'    => ['$ref' => 'https://www.totalcms.co/schemas/properties/slug.json', 'label' => 'ID', 'help' => 'Slug', 'field' => 'id'],
+			'cover' => ['$ref' => 'https://www.totalcms.co/schemas/properties/image.json', 'label' => 'Cover', 'help' => 'Cover', 'field' => 'image'],
+		], 'required' => ['id'], 'index' => ['id']])->assertOk();
+		postJson('/api/collections', ['id' => 'photos', 'schema' => 'photos', 'name' => 'Photos'])->assertOk();
+		postJson('/api/collections/photos', ['id' => 'one'])->assertOk();
+
+		// The first picture is replaced by the second, and kept.
+		postUpload('/api/collections/photos/one/cover', testData('test-image.jpg'), 'image/jpeg', 'cover')->assertOk();
+		postUpload('/api/collections/photos/one/cover', testData('image-exif.jpg'), 'image/jpeg', 'cover')->assertOk();
+
+		/** The address of one side's picture. */
+		$this->picture = fn (array $query): string => '/admin/utils/backups/picture?' . http_build_query($query + ['collection' => 'photos', 'id' => 'one', 'property' => 'cover']);
+	});
+
+	test('comparing a replaced image shows both pictures, each opening in full', function (): void {
+		$file = ($this->snapshot)('photos', 'one');
+		$html = ($this->page)('collection=photos&id=one&snapshot=' . urlencode($file));
+
+		expect($html)->toContain('test-image.jpg')
+			->toMatch('~<a [^>]*href="utils/backups/picture\?[^"]*name=test-image\.jpg[^"]*"[^>]*>\s*<img [^>]*src="utils/backups/picture\?[^"]*name=test-image\.jpg~')
+			->toMatch('~<img [^>]*src="utils/backups/picture\?[^"]*name=image-exif\.jpg~');
+	});
+
+	test('the restore preview shows them too', function (): void {
+		$file = ($this->snapshot)('photos', 'one');
+		$html = ($this->page)('collection=photos&id=one&restore=' . urlencode($file));
+
+		expect($html)->toMatch('~<img [^>]*src="utils/backups/picture\?[^"]*name=test-image\.jpg~');
+	});
+
+	test('the kept picture and the one in the field are each served as they are', function (string $name): void {
+		$response = get(($this->picture)(['name' => $name, 'size' => filesize(testData($name))]));
+
+		$response->assertOk();
+		expect($response->getHeaderLine('Content-Type'))->toBe('image/jpeg')
+			->and($response->getHeaderLine('X-Content-Type-Options'))->toBe('nosniff')
+			// A kept file is one member's view: no cache may hold a copy.
+			->and($response->getHeaderLine('Cache-Control'))->toContain('no-store')
+			->and(md5((string)$response->getBody()))->toBe(md5_file(testData($name)));
+	})->with(['kept' => 'test-image.jpg', 'in the field' => 'image-exif.jpg']);
+
+	test('nothing else is served: not a file that is not there, not another kind of file, not a path', function (array $query): void {
+		expect(get(($this->picture)($query))->getStatusCode())->toBe(404);
+	})->with([
+		'no such file'      => [['name' => 'nothing.jpg']],
+		'not a picture'     => [['name' => 'one.json']],
+		'a path as a name'  => [['name' => '../../one.json']],
+		'a path as a field' => [['name' => 'test-image.jpg', 'property' => '../../auth']],
+		'no name'           => [['name' => '']],
+	]);
+
+	test('it is behind the utility grant', function (): void {
+		backupsSignIn($this->app, 'editor-user-test-com', 'editor', ['activity']);
+
+		expect(get(($this->picture)(['name' => 'test-image.jpg']))->getStatusCode())->toBe(403);
+	});
+
+	test('and behind the right to edit the object', function (): void {
+		backupsSignIn($this->app, 'blogger-user-test-com', 'blogger', ['backups']);
+
+		expect(get(($this->picture)(['name' => 'test-image.jpg']))->getStatusCode())->toBe(403);
+	});
+
+	test('a member with both sees it', function (): void {
+		backupsSignIn($this->app, 'editor-user-test-com', 'editor', ['backups']);
+
+		get(($this->picture)(['name' => 'test-image.jpg']))->assertOk();
 	});
 });
 

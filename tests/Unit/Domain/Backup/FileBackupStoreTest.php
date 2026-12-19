@@ -437,6 +437,66 @@ describe('FileBackupStore', function (): void {
 		});
 	});
 
+	describe('picture: where an image a record names can be read from, to show it', function (): void {
+		beforeEach(function (): void {
+			$this->store = ($this->make)(['keepImages' => 5, 'maxAgeDays' => 0]);
+			$this->read  = fn (?string $path): ?string => $path === null ? null : (string)file_get_contents("{$this->root}/{$path}");
+		});
+
+		test('the file in the field, when it is the one named', function (): void {
+			($this->live)('image/hero.jpg', 'in the field');
+
+			expect(($this->read)($this->store->picture('blog', 'post-1', 'image', '', 'hero.jpg', strlen('in the field'))))->toBe('in the field')
+				// A record that names no size is taken at its word.
+				->and(($this->read)($this->store->picture('blog', 'post-1', 'image', '', 'hero.jpg', null)))->toBe('in the field');
+		});
+
+		test('the kept copy, when the field holds something else', function (): void {
+			($this->live)('image/banner.jpg', 'the new one');
+			($this->keep)('image', ($this->ago)(60), 'hero.jpg', 'the old one');
+
+			expect(($this->read)($this->store->picture('blog', 'post-1', 'image', '', 'hero.jpg', strlen('the old one'))))->toBe('the old one');
+		});
+
+		test('a picture replaced by one of the same name: the size tells them apart', function (): void {
+			($this->live)('image/hero.jpg', 'the retouched one');
+			($this->keep)('image', ($this->ago)(60), 'hero.jpg', 'original');
+
+			expect(($this->read)($this->store->picture('blog', 'post-1', 'image', '', 'hero.jpg', strlen('original'))))->toBe('original')
+				->and(($this->read)($this->store->picture('blog', 'post-1', 'image', '', 'hero.jpg', strlen('the retouched one'))))->toBe('the retouched one');
+		});
+
+		test('never another picture under the same name: with no copy of that size there is nothing to show', function (): void {
+			($this->live)('image/hero.jpg', 'the retouched one');
+			($this->keep)('image', ($this->ago)(60), 'hero.jpg', 'some other version');
+
+			expect($this->store->picture('blog', 'post-1', 'image', '', 'hero.jpg', 3))->toBeNull();
+		});
+
+		test('nothing for a file that is gone, a file that is not an image, or a name that is a path', function (string $property, string $name): void {
+			($this->live)('pdf/brochure.pdf', 'a document');
+			($this->live)('image/hero.jpg', 'in the field');
+
+			expect($this->store->picture('blog', 'post-1', $property, '', $name, null))->toBeNull();
+		})->with([
+			'gone'             => ['image', 'missing.jpg'],
+			'not an image'     => ['pdf', 'brochure.pdf'],
+			'a path as a name' => ['image', '../image/hero.jpg'],
+			'no such field'    => ['nowhere', 'hero.jpg'],
+		]);
+
+		test('the type sent comes from the extension', function (string $name, ?string $type): void {
+			expect(FileBackupStore::pictureType($name))->toBe($type);
+		})->with([
+			['hero.JPG', 'image/jpeg'],
+			['logo.svg', 'image/svg+xml'],
+			['shot.webp', 'image/webp'],
+			['page.html', null],
+			['photo.heic', null],
+			['noextension', null],
+		]);
+	});
+
 	describe('reconcile: after a record is restored, make a field\'s file the one it names', function (): void {
 		beforeEach(function (): void {
 			$this->liveNames = fn (string $dir): array => array_map(basename(...), array_filter(glob("{$this->root}/blog/post-1/{$dir}/*") ?: [], is_file(...)));

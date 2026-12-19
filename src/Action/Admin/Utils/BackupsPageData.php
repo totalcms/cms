@@ -118,7 +118,11 @@ final readonly class BackupsPageData implements UtilsPageData
 			'view'       => 'object',
 			'live'       => $live,
 			'entries'    => $entries,
-			'files'      => array_map(fn (array $file): array => ['size' => $this->bytes($file['size'])] + $file, $this->files->versions($collection, $id)),
+			'files'      => array_map(fn (array $file): array => [
+				'size'    => $this->bytes($file['size']),
+				'bytes'   => $file['size'],
+				'picture' => $this->files->picture($collection, $id, $file['property'], $file['path'], $file['name'], $file['size']) !== null,
+			] + $file, $this->files->versions($collection, $id)),
 			'canRestore' => $can,
 			'open'       => null,
 			'restoring'  => null,

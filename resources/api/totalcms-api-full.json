@@ -5641,6 +5641,46 @@
                 ]
             }
         },
+        "/admin/utils/{page}/picture": {
+            "get": {
+                "operationId": "admin-utils-backups-picture",
+                "tags": [
+                    "admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^(?:backups)$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "x-tcms-route": "/admin/utils/{page:backups}/picture",
+                "x-tcms-action": "BackupPictureAction",
+                "x-tcms-middleware": [
+                    "UtilsAccessMiddleware",
+                    "UserLocaleMiddleware",
+                    "VersionCheckMiddleware",
+                    "CSRFProtectionMiddleware",
+                    "AuthMiddleware",
+                    "NoCacheMiddleware",
+                    "SecurityHeadersMiddleware"
+                ]
+            }
+        },
         "/admin/utils/{page}/restore": {
             "post": {
                 "operationId": "admin-utils-backups-restore",

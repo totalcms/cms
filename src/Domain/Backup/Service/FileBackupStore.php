@@ -56,6 +56,23 @@ class FileBackupStore
 	/** Setting that says how many earlier files a slot of each kind keeps. */
 	private const array KEEP_SETTING = [FileKindResolver::IMAGE => 'keepImages', FileKindResolver::FILE => 'keepFiles'];
 
+	/**
+	 * The files a browser shows as an image, by extension, with the content
+	 * type each is sent as. The type comes from this list and never from the
+	 * file, so nothing kept under a picture's name is ever sent as a page.
+	 *
+	 * @var array<string,string>
+	 */
+	private const array PICTURE_TYPES = [
+		'jpg'  => 'image/jpeg',
+		'jpeg' => 'image/jpeg',
+		'png'  => 'image/png',
+		'gif'  => 'image/gif',
+		'webp' => 'image/webp',
+		'avif' => 'image/avif',
+		'svg'  => 'image/svg+xml',
+	];
+
 	/** Holds the time of the last age sweep; a dotfile, so no listing shows it. */
 	private const string SWEEP_MARKER = '.files-swept';
 
@@ -208,8 +225,43 @@ class FileBackupStore
 	 */
 	public function state(string $collection, string $id, string $property, string $dir, string $name, ?int $size): string
 	{
+		return $this->whereabouts($collection, $id, $property, $dir, $name, $size)['state'];
+	}
+
+	/**
+	 * Where a picture a record names can be read from, to show it: the file in
+	 * the property when it is the one named, else the kept copy a restore would
+	 * bring back. Null when there is neither, and for a file a browser cannot
+	 * show as an image.
+	 *
+	 * A file in the property with the same name and another size is another
+	 * picture, so it is not offered in place of one that was not kept.
+	 *
+	 * @param string   $dir  the folder under the property the file sits in, `''` for the property's own
+	 * @param int|null $size the size the record names
+	 */
+	public function picture(string $collection, string $id, string $property, string $dir, string $name, ?int $size): ?string
+	{
+		if (self::pictureType($name) === null) {
+			return null;
+		}
+
+		return $this->whereabouts($collection, $id, $property, $dir, $name, $size)['path'];
+	}
+
+	/** The content type of a file name a browser shows as an image, or null. */
+	public static function pictureType(string $name): ?string
+	{
+		return self::PICTURE_TYPES[strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? null;
+	}
+
+	/**
+	 * @return array{state:'live'|'kept'|'gone'|'none', path:string|null} `path` is the exact file named, where there is one to read
+	 */
+	private function whereabouts(string $collection, string $id, string $property, string $dir, string $name, ?int $size): array
+	{
 		if ($name === '' || !$this->safe($collection, $id, $property)) {
-			return 'none';
+			return ['state' => 'none', 'path' => null];
 		}
 
 		try {
@@ -218,26 +270,29 @@ class FileBackupStore
 			$dir     = trim(substr($liveDir, strlen($base)), '/');
 			$kind    = $this->kinds->kind($collection, $property, $dir);
 			if ($kind === null) {
-				return 'none';
+				return ['state' => 'none', 'path' => null];
 			}
 			if (!$this->safeSegment($name)) {
-				return 'gone';
+				return ['state' => 'gone', 'path' => null];
 			}
 
 			$trash = $this->isTrash($kind);
 			$path  = $liveDir . '/' . $name;
 			$live  = $this->filesystem->fileExists($path);
 			if ($live && ($trash || $size === null || $this->filesystem->fileSize($path) === $size)) {
-				return 'live';
+				return ['state' => 'live', 'path' => $path];
 			}
 
 			$kept = $this->tree->find($this->tree->propertyDir($collection, $id, $property, $trash), $dir, $name, $size, exact: $live);
+			if ($kept !== null) {
+				return ['state' => 'kept', 'path' => $kept['path']];
+			}
 
-			return $kept !== null ? 'kept' : ($live ? 'live' : 'gone');
+			return ['state' => $live ? 'live' : 'gone', 'path' => null];
 		} catch (\Throwable $e) {
 			$this->logger->warning('File history could not be read', ['collection' => $collection, 'id' => $id, 'property' => $property, 'error' => $e->getMessage()]);
 
-			return 'gone';
+			return ['state' => 'gone', 'path' => null];
 		}
 	}
 

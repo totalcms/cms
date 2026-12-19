@@ -113,6 +113,7 @@ readonly class OperationDetector
 		'admin-utils-logs-download',
 		'admin-utils-activity-export',
 		'admin-utils-backups-restore', // a utility page's own grant is a yes or no; the restore's write is checked by BackupAccess and the write gate
+		'admin-utils-backups-picture', // the page's own grant; BackupAccess checks the right to edit the object
 		'admin-utils-share-cards-cards',
 		'admin-builder',
 		'admin-builder-preview',

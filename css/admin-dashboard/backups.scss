@@ -482,6 +482,51 @@
 		margin-top : 0.25rem;
 	}
 
+	// A picture a change names, small beside its name; the link opens the file.
+	a.backups-picture {
+		display        : inline-block;
+		vertical-align : middle;
+		margin         : 0 0.5rem 0.25rem 0;
+		line-height    : 0;
+		border         : 1px solid oklch(var(--totalform-border-color));
+		border-radius  : var(--totalform-radius);
+		background     : oklch(var(--totalform-nearwhite));
+		overflow       : hidden;
+
+		img {
+			display    : block;
+			width      : auto;
+			height     : auto;
+			max-width  : 100%;
+			max-height : 6rem;
+			object-fit : contain;
+		}
+
+		&:hover,
+		&:focus-visible {
+			border-color : oklch(var(--totalform-accent));
+		}
+	}
+
+	// In the comparison there is room: the picture gets a line of its own.
+	table.backups-changes td > a.backups-picture {
+		display   : block;
+		width     : fit-content;
+		max-width : 100%;
+		margin    : 0 0 0.35rem;
+
+		img {
+			max-height : 9rem;
+		}
+	}
+
+	// In a list of files, pictures stay small and sit beside the name.
+	.backups-file > a.backups-picture img,
+	table.backups-kept td > a.backups-picture img {
+		max-height : 3rem;
+		max-width  : 5rem;
+	}
+
 	// A long value in full, where there is room for it.
 	pre.backups-whole {
 		margin        : 0;

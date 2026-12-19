@@ -25,6 +25,7 @@ use TotalCMS\Action\Admin\AdminSchemaAction;
 use TotalCMS\Action\Admin\AdminSettingsAction;
 use TotalCMS\Action\Admin\AdminSettingsSaveSectionAction;
 use TotalCMS\Action\Admin\AdminUtilsAction;
+use TotalCMS\Action\Admin\BackupPictureAction;
 use TotalCMS\Action\Admin\BackupRestoreAction;
 use TotalCMS\Action\Admin\Builder\BuilderPreviewAction;
 use TotalCMS\Action\Admin\Builder\BuilderReorderAction;
@@ -171,6 +172,8 @@ return function (App $app): void {
 
 		// Utilities → Backups: restore an object from a snapshot. A plain form POST, answered with a redirect.
 		$group->post('/utils/{page:backups}/restore', BackupRestoreAction::class)->setName('admin-utils-backups-restore')->add(UtilsAccessMiddleware::class);
+		// A picture a snapshot names, for the comparison: the one in the field or a kept copy.
+		$group->get('/utils/{page:backups}/picture', BackupPictureAction::class)->setName('admin-utils-backups-picture')->add(UtilsAccessMiddleware::class);
 
 		// Writes the site's .htaccess: super admins only, whoever has the page's grant.
 		$group->post('/utils/{page:rewrite-rules}/save', RewriteRulesSaveAction::class)->setName('admin-utils-rewrite-rules-save')->add(AdminOnlyMiddleware::class);

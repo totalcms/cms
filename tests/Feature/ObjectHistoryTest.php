@@ -111,6 +111,37 @@ test('a replaced image says whether the old one can still be had', function (boo
 	'not kept' => [false, 'gone'],
 ]);
 
+test('a replaced image says which side has a picture to show', function (bool $kept, bool $before): void {
+	if ($kept) {
+		$config          = $this->c->get(Config::class);
+		$config->backups = ['keepImages' => 1] + $config->backups;
+	}
+	($this->upload)('hero.jpg');
+	($this->upload)('banner.jpg', 'image-exif.jpg');
+
+	$entries = $this->history->entries('articles', 'one');
+	$change  = $this->history->changes('articles', 'one', $entries[0]['file'])[0];
+
+	// The new picture is the one in the field. The old one can only be shown
+	// when it was kept.
+	expect($change)->toMatchArray(['before' => 'hero.jpg', 'beforePicture' => $before, 'after' => 'banner.jpg', 'afterPicture' => true]);
+})->with([
+	'kept'     => [true, true],
+	'not kept' => [false, false],
+]);
+
+test('the restore preview has the pictures too: the one in the field now and the kept one coming back', function (): void {
+	$config          = $this->c->get(Config::class);
+	$config->backups = ['keepImages' => 1] + $config->backups;
+	($this->upload)('hero.jpg');
+	($this->upload)('banner.jpg', 'image-exif.jpg');
+	$file = $this->history->entries('articles', 'one')[0]['file'];
+
+	$change = $this->history->preview('articles', 'one', $file)['changes'][0];
+
+	expect($change)->toMatchArray(['before' => 'banner.jpg', 'beforePicture' => true, 'after' => 'hero.jpg', 'afterPicture' => true]);
+});
+
 describe('preview', function (): void {
 	test('says what a restore would change, from now to the snapshot', function (): void {
 		($this->update)(['title' => 'Winter Sale']);
