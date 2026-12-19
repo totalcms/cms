@@ -175,6 +175,12 @@
 			.select-clear-button:not(dialog *) {
 				right : 0;
 			}
+
+			// The group icon is hidden here, not gone, so the date field's own
+			// rule still leaves room for it and the button lands on the date.
+			.date-clear:not(dialog *) {
+				--date-clear-right : 1.75rem;
+			}
 		}
 	}
 
@@ -228,6 +234,17 @@
 .deck-table-header-cell,
 .deck-table-cell {
 	min-width : 8rem;
+}
+
+// A date needs room for its clear button between the date and the browser's
+// calendar button: at 8rem the button sits on the year.
+.deck-table-header-cell[data-field-type="date"],
+.deck-table-cell[data-field-type="date"] {
+	min-width : 9.5rem;
+}
+.deck-table-header-cell[data-field-type="datetime"],
+.deck-table-cell[data-field-type="datetime"] {
+	min-width : 14rem;
 }
 
 //--------------------------------

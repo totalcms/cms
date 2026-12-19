@@ -51,6 +51,7 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Fixed
 
+- **A date's clear button in a table deck sits beside the date.** It was drawn on top of the year. Date columns in a table deck are a little wider to make room for it.
 - **A file dropped beside an upload field no longer opens in place of the page.** Miss the dropzone by a few pixels and the browser used to leave the form to show the file, and everything typed was gone. A file dropped anywhere that does not take files is now ignored, in the admin and on public forms.
 - **A sign-up form with email verification finishes.** With Require Email Verification on, a public registration form created the account and sent the email, but the page kept showing "processing" and never showed the `data-verification-message` element when it was placed after the form, as the docs show it. The form now ends in its success state and reveals the nearest message, inside the form or around it. A file or image field in such a form is not uploaded: nobody is signed in until the email is confirmed, so the upload was refused. Collect the photo on a profile form after sign-in.
 - **Old `cms` names no longer fill the logs.** A template that calls a name from before 3.2, such as `cms.isAdmin()` or `cms.imagePath()`, wrote a warning to the Twig log and the main log on every call, and one site's logs grew to 12 GB. The old names stay for good and now log nothing. The new names are `cms.auth.isAdmin()` and `cms.media.imagePath()`.
