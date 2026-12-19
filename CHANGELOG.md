@@ -74,6 +74,7 @@ All notable changes to Total CMS will be documented in this file.
 - **Sentence case gets German ß right.** The `sentencecase` and `smart-sentencecase` text transforms turned "ß" at the start of a value into "SS"; it is now "Ss"
 - **A request with an unusual header name gets an answer.** A header whose name held a space or a bracket, or had no name at all, ended the request with a blank error page before Total CMS could handle it. Such a header is now ignored and the request goes on
 - **A list field refuses values it cannot hold.** A list given objects or nested lists, through the API, the CLI or an import, saved the word "Array" in their place. The save is now refused with a message that names the value
+- **Hidden fields no longer leave a blank block in a form.** A row of a form grid whose fields were all hidden shrank to nothing but kept the space before it, so a form that hid eight rows showed eight rows' worth of empty space. The space between rows is now a bottom margin on each field, not a `row-gap` on the grid, so a hidden field takes its space with it. It applies to fields hidden by a visibility rule and to `hidden` fields, in the admin and on public forms. If your own CSS sets `gap` or `row-gap` on `.formgrid`, set `--formgrid-row-gap` on it instead
 
 ### Documentation
 

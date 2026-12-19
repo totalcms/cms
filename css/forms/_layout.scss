@@ -72,8 +72,29 @@
 
 .formgrid {
 	display       : grid;
-	gap           : 1rem;
+	column-gap    : 1rem;
 	align-content : start;
+
+	// The space between rows is a bottom margin on each child, not a row-gap.
+	// The rows come from grid-template-areas, so a row whose fields are all
+	// hidden is still there, 0px tall, and a row-gap would stay before it: a
+	// form that hides eight rows showed eight gaps as one blank block. A
+	// hidden field takes its margin with it. The grid's own negative margin
+	// takes the last row's back off.
+	row-gap       : 0;
+	margin-bottom : calc(var(--formgrid-row-gap) * -1);
+
+	--formgrid-row-gap : 1rem;
+
+	> * {
+		margin-bottom : var(--formgrid-row-gap);
+	}
+
+	// A grid placed straight in a grid: one row's space below, less its own
+	// last row's.
+	> .formgrid {
+		margin-bottom : 0;
+	}
 
 	// Fields only opt into grid placement inside a formgrid; the field itself
 	// emits `--grid-area` as an inline style (see FormField::createFormField).
@@ -107,6 +128,11 @@
 	border-radius : var(--totalform-radius);
 	padding       : 1.5rem;
 	margin-block  : 0.5rem;
+
+	// Its own 0.5rem and the row's space (see .formgrid)
+	.formgrid > & {
+		margin-bottom : calc(0.5rem + var(--formgrid-row-gap));
+	}
 
 	> legend {
 		font-weight    : bold;
@@ -399,11 +425,11 @@ button.cms-add {
 		transparent 85%
   	);
 	border-radius    : var(--totalform-radius);
-}
 
-// Gaps before hidden rows at the end of a grid (field-visibility.js)
-.formgrid {
-	margin-bottom : calc(var(--collapsed-row-gap, 0px) * -1);
+	// Its own 1rem and the row's space (see .formgrid)
+	.formgrid > & {
+		margin-bottom : calc(1rem + var(--formgrid-row-gap));
+	}
 }
 
 // Every field the marker introduces, or the group holds, is hidden
@@ -422,4 +448,9 @@ button.cms-add {
 	background-color : oklch(var(--totalform-lightgray) / 70%);
 	margin           : 2.5rem;
 	border           : none;
+
+	// Its own 2.5rem and the row's space (see .formgrid)
+	.formgrid > & {
+		margin-bottom : calc(2.5rem + var(--formgrid-row-gap));
+	}
 }

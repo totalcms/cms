@@ -2,9 +2,6 @@
 // Field Visibility Manager
 // Handles conditional field visibility for forms
 //-----------------------------------------------
-// HTMLElement's own `style` getter, immune to a form field named "style".
-const STYLE_GETTER = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style').get;
-
 export default class FieldVisibility {
 
 	constructor(formElement, fields) {
@@ -82,10 +79,7 @@ export default class FieldVisibility {
 		// A divider or header with nothing visible under it goes too. Every
 		// show/hide dispatches a bubbling `visibility-change`, so one listener
 		// on the container covers all of its fields.
-		const tidy = () => {
-			this.updateSections(container);
-			this.collapseTrailingRows(container);
-		};
+		const tidy = () => this.updateSections(container);
 		container.addEventListener('visibility-change', tidy, listenerOpts);
 		tidy();
 	}
@@ -211,39 +205,6 @@ export default class FieldVisibility {
 		if (wasVisible !== isActive) {
 			field.container.dispatchEvent(new Event('visibility-change', { bubbles: true }));
 		}
-	}
-
-	//-------------------------
-	// Close up the space left by hidden rows at the end of a grid
-	//
-	// A row whose fields are all hidden collapses to 0px, but the grid still
-	// puts a row-gap before it. One or two go unnoticed; a card that hides a
-	// dozen rows behind a toggle is left with a tall blank block. Only the
-	// trailing run is closed up — a negative margin can take space off the
-	// end of the grid, not out of its middle.
-	//-------------------------
-	collapseTrailingRows(container) {
-		const grids = Array.from(container.querySelectorAll('.formgrid'));
-		if (container.matches?.('.formgrid')) grids.push(container);
-
-		grids.forEach(grid => {
-			const style = getComputedStyle(grid);
-			const rows  = (style.gridTemplateRows || '').split(' ').filter(Boolean);
-			const gap   = parseFloat(style.rowGap) || 0;
-
-			let empty = 0;
-			while (empty < rows.length - 1 && parseFloat(rows[rows.length - 1 - empty]) === 0) empty++;
-
-			// The grid is often the <form> itself, and a form's named fields
-			// shadow its properties: a field called "style" makes grid.style
-			// that input. Read the declaration through the prototype instead.
-			const inline = STYLE_GETTER.call(grid);
-			if (empty > 0 && gap > 0) {
-				inline.setProperty('--collapsed-row-gap', `${empty * gap}px`);
-			} else {
-				inline.removeProperty('--collapsed-row-gap');
-			}
-		});
 	}
 
 	//-------------------------
