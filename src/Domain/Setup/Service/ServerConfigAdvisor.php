@@ -201,7 +201,7 @@ class ServerConfigAdvisor
 
 		return match (true) {
 			$public === $docRoot                                      => 'docroot',
-			str_starts_with($public, $docRoot . DIRECTORY_SEPARATOR) => 'subfolder',
+			str_starts_with($public, $docRoot . DIRECTORY_SEPARATOR)  => 'subfolder',
 			default                                                   => 'unknown',
 		};
 	}

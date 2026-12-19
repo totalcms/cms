@@ -42,13 +42,13 @@ final class TextDifference
 			return $plain;
 		}
 
-		[$head, $tail] = self::shared($old, $new);
-		$oldMiddle     = array_slice($old, $head, count($old) - $head - $tail);
-		$newMiddle     = array_slice($new, $head, count($new) - $head - $tail);
+		[$head, $tail]       = self::shared($old, $new);
+		$oldMiddle           = array_slice($old, $head, count($old) - $head - $tail);
+		$newMiddle           = array_slice($new, $head, count($new) - $head - $tail);
 		[$oldKept, $newKept] = self::common($oldMiddle, $newMiddle);
 
 		// What both start and end with did not change; of the middle, what they do not share did.
-		$flags = fn (array $kept): array => array_values([...array_fill(0, $head, false), ...array_map(fn (bool $same): bool => !$same, $kept), ...array_fill(0, $tail, false)]);
+		$flags      = fn (array $kept): array => array_values([...array_fill(0, $head, false), ...array_map(fn (bool $same): bool => !$same, $kept), ...array_fill(0, $tail, false)]);
 		$oldChanged = self::tidy($old, $flags($oldKept));
 		$newChanged = self::tidy($new, $flags($newKept));
 
@@ -92,8 +92,8 @@ final class TextDifference
 		// What is around the change is cut once, for both sides: it reads the same on each.
 		$longest = min(self::CHANGE + 1, max(mb_strlen(trim($oldMiddle)), mb_strlen(trim($newMiddle))));
 		$room    = max(self::AROUND, self::LINE - $longest);
-		$lead    = $end === '' ? $room : (int)max(intdiv($room, 2), $room - mb_strlen($end));
-		$trail   = $start === '' ? $room : (int)max(intdiv($room, 2), $room - mb_strlen($start));
+		$lead    = $end === '' ? $room : max(intdiv($room, 2), $room - mb_strlen($end));
+		$trail   = $start === '' ? $room : max(intdiv($room, 2), $room - mb_strlen($start));
 
 		if (mb_strlen($start) > $lead) {
 			// From the start of a word.
@@ -119,9 +119,9 @@ final class TextDifference
 	{
 		// Spaces at the edge of what differs belong to what is around it.
 		$trimmed = trim($middle);
-		$lead    = $trimmed === '' ? $middle : (string)substr($middle, 0, (int)strpos($middle, $trimmed));
-		$start  .= $lead;
-		$end     = (string)substr($middle, strlen($lead) + strlen($trimmed)) . $end;
+		$lead    = $trimmed === '' ? $middle : substr($middle, 0, (int)strpos($middle, $trimmed));
+		$start .= $lead;
+		$end     = substr($middle, strlen($lead) + strlen($trimmed)) . $end;
 		$middle  = mb_strlen($trimmed) > self::CHANGE ? mb_substr($trimmed, 0, self::CHANGE) . '…' : $trimmed;
 
 		if ($middle === '') {
@@ -272,14 +272,7 @@ final class TextDifference
 	 */
 	private static function shares(array $tokens, array $changed): bool
 	{
-		foreach ($tokens as $index => $token) {
-			// A comma both have is not a word both have.
-			if (!$changed[$index] && preg_match('/[^\s,.;:!?]/', $token) === 1) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any($tokens, fn (string $token, $index): bool => !$changed[$index] && preg_match('/[^\s,.;:!?]/', $token) === 1);
 	}
 
 	/**

@@ -169,15 +169,15 @@ final readonly class SnapshotComparison
 
 			return $date === false ? null : $date;
 		};
-		$old   = $read($before);
-		$new   = $read($after);
-		$timed = ($old?->format('His') ?? '000000') !== '000000' || ($new?->format('His') ?? '000000') !== '000000';
+		$old    = $read($before);
+		$new    = $read($after);
+		$timed  = ($old?->format('His') ?? '000000') !== '000000' || ($new?->format('His') ?? '000000') !== '000000';
 		$format = $timed ? 'j M Y, g:i A' : 'j M Y';
-		if ($old !== null && $new !== null && $old->format($format) === $new->format($format)) {
+		if ($old instanceof \DateTimeImmutable && $new instanceof \DateTimeImmutable && $old->format($format) === $new->format($format)) {
 			// They differ where that does not show: in the seconds, or in the zone.
 			$format = 'j M Y, g:i:s A P';
 		}
-		$shown = fn (?\DateTimeImmutable $date, mixed $value): string => $date === null ? $this->display($value) : $date->format($format);
+		$shown = fn (?\DateTimeImmutable $date, mixed $value): string => $date?->format($format) ?? $this->display($value);
 
 		return $this->value($base, $shown($old, $before), $shown($new, $after));
 	}

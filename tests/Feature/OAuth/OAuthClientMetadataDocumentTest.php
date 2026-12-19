@@ -157,8 +157,15 @@ it('connects claude.ai without a registration', function (): void {
 it('sweeps dead registrations once an app with a document connects', function (): void {
 	$clients = $this->app->getContainer()->get(OAuthClientRepository::class);
 	$clients->save(new OAuthClientData(
-		id: 'dead-registration', name: 'Dead', secretHash: 'x', redirectUris: ['https://app.example/cb'], scopes: ['cms:read'],
-		isDynamic: true, isConfidential: true, createdAt: '2026-01-01T00:00:00+00:00', createdBy: 'rfc7591-self-registered',
+		id: 'dead-registration',
+		name: 'Dead',
+		secretHash: 'x',
+		redirectUris: ['https://app.example/cb'],
+		scopes: ['cms:read'],
+		isDynamic: true,
+		isConfidential: true,
+		createdAt: '2026-01-01T00:00:00+00:00',
+		createdBy: 'rfc7591-self-registered',
 	));
 
 	// The sweep runs once a day; an earlier test may have had today's.
@@ -179,17 +186,24 @@ it('refuses a redirect the document does not list', function (string $redirectUr
 
 	expect(cimdAuthorize($this->app, CLAUDE_CODE, $redirectUri)->getStatusCode())->toBe(401);
 })->with([
-	'another host'        => 'https://evil.test/callback',
-	'another path'        => 'http://localhost:54321/other',
-	'another scheme'      => 'https://localhost:54321/callback',
+	'another host'                           => 'https://evil.test/callback',
+	'another path'                           => 'http://localhost:54321/other',
+	'another scheme'                         => 'https://localhost:54321/callback',
 	'a host that only starts like localhost' => 'http://localhost.evil.test/callback',
-	'localhost as a user' => 'http://localhost:80@evil.test/callback',
+	'localhost as a user'                    => 'http://localhost:80@evil.test/callback',
 ]);
 
 it('still matches the port for an app that registered itself', function (): void {
 	$this->app->getContainer()->get(OAuthClientRepository::class)->save(new OAuthClientData(
-		id: 'registered-app', name: 'App', secretHash: '', redirectUris: ['http://localhost:3000/callback'], scopes: ['cms:read'],
-		isDynamic: true, isConfidential: false, createdAt: gmdate('c'), createdBy: 'test',
+		id: 'registered-app',
+		name: 'App',
+		secretHash: '',
+		redirectUris: ['http://localhost:3000/callback'],
+		scopes: ['cms:read'],
+		isDynamic: true,
+		isConfidential: false,
+		createdAt: gmdate('c'),
+		createdBy: 'test',
 	));
 	cimdSession($this->app);
 

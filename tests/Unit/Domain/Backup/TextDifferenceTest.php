@@ -31,7 +31,7 @@ describe('TextDifference', function (): void {
 		expect($diff['after'])->toBe([['text' => 'a ', 'changed' => false], ['text' => 'quick red fox', 'changed' => true], ['text' => ' here', 'changed' => false]]);
 	});
 
-	test('a comma or a full stop after a word is not part of the word: an item added to a list leaves the others unmarked', function () use ($join): void {
+	test('a comma or a full stop after a word is not part of the word: an item added to a list leaves the others unmarked', function (): void {
 		$diff = TextDifference::words('roasting', 'roasting, news, sourcing');
 
 		expect($diff['before'])->toBe([['text' => 'roasting', 'changed' => false]])

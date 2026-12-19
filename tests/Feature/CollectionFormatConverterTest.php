@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Psr\Log\NullLogger;
+use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionFormatConverter;
@@ -15,7 +16,6 @@ use TotalCMS\Domain\Object\Repository\ObjectFiles;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
-use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Schema\Exception\MissingParentSchemaException;
 use TotalCMS\Domain\Schema\Repository\SchemaRepository;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
@@ -292,4 +292,3 @@ it('refuses to convert while the schema has lost a parent, and leaves every file
 	expect(file_get_contents($file))->toBe($before)->toContain('"severity"');
 	expect($c->get(CollectionFetcher::class)->fetchCollection('releases')->format)->toBe('json');
 })->with(['sqlite', 'markdown']);
-

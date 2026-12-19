@@ -22,7 +22,7 @@ use TotalCMS\Support\HttpResponse;
  * The web server, as the installer's test requests see it. `rewrite` is what
  * a rewritten URL in the test folder answers; `file` what a plain file does.
  */
-final class RewriteTestServer implements HttpClientInterface
+final class RewriteRulesInstallerTest implements HttpClientInterface
 {
 	/** @var list<string> */
 	public array $requests = [];
@@ -71,7 +71,7 @@ final class RewriteTestServer implements HttpClientInterface
 
 beforeEach(function (): void {
 	$this->savedServer = $_SERVER;
-	$made = tcmsTestTempDir('rewrite-rules');
+	$made              = tcmsTestTempDir('rewrite-rules');
 	is_dir($made) || mkdir($made, 0o777, true);
 	// The real path: on macOS the temp folder is behind a link.
 	$this->docroot = (string)realpath($made);
@@ -91,9 +91,9 @@ beforeEach(function (): void {
 	$this->builder   = new RewriteRuleBuilder($advisor);
 	$this->installer = new RewriteRulesInstaller($advisor, $this->builder, new RewriteProbe($this->server), new NullLogger());
 
-	$this->site    = new RewriteBlock(siteRules: true);
-	$this->save    = fn (RewriteBlock $block, bool $skipTest = false) => $this->installer->save($block, 'https://example.test', $skipTest);
-	$this->backups = fn (): array => glob($this->docroot . '/.htaccess.tcms-backup-*') ?: [];
+	$this->site      = new RewriteBlock(siteRules: true);
+	$this->save      = fn (RewriteBlock $block, bool $skipTest = false) => $this->installer->save($block, 'https://example.test', $skipTest);
+	$this->backups   = fn (): array => glob($this->docroot . '/.htaccess.tcms-backup-*') ?: [];
 	$this->leftovers = fn (): array => glob($this->docroot . '/tcms-rewrite-test-*') ?: [];
 });
 

@@ -219,6 +219,7 @@ final class SentryMiddlewareTest extends TestCase
 		// Only fatals: a thrown exception has a trace, and the file rules decide.
 		$this->assertInstanceOf(Event::class, $this->filter(new \LogicException('a fault in the code'), tags: [SentryMiddleware::COMMAND_SOURCE_TAG => 'extension']));
 	}
+
 	public function testDropsAnExceptionThrownInAComposerExtension(): void
 	{
 		// An extension installed by Composer is in vendor/, or wherever a path

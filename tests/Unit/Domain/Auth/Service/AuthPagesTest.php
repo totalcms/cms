@@ -16,10 +16,10 @@ function authPagesWith(string $loginPage, string $api = '', ?Throwable $failure 
 	$config->api  = $api;
 	$config->auth = ['collection' => 'auth'];
 
-	$collection            = new CollectionData();
-	$collection->id        = 'clients';
-	$collection->schema    = 'auth';
-	$collection->loginPage = $loginPage;
+	$collection                     = new CollectionData();
+	$collection->id                 = 'clients';
+	$collection->schema             = 'auth';
+	$collection->loginPage          = $loginPage;
 	$collection->forgotPasswordPage = '/portal/forgot';
 	$collection->resetPasswordPage  = '/portal/reset';
 

@@ -43,12 +43,12 @@ final readonly class RewriteRulesInstaller
 
 		$site = match (true) {
 			$block?->siteRules === true                         => HtaccessFile::block($contents) === $this->builder->block($block) ? 'installed' : 'outdated',
-			$catchAll !== null && $this->isTotalCms($catchAll) => 'manual',
+			$catchAll !== null && $this->isTotalCms($catchAll)  => 'manual',
 			default                                             => 'missing',
 		};
 
 		$reason = match (true) {
-			$this->advisor->detectServer() === 'nginx'                                      => 'nginx',
+			$this->advisor->detectServer() === 'nginx'                                       => 'nginx',
 			$file === null || $this->advisor->layout() === 'unknown' || !$this->plainPaths() => 'layout',
 			// What cannot be read cannot be kept, so it is never written.
 			$read === null                                                                  => 'not_readable',
@@ -62,7 +62,7 @@ final readonly class RewriteRulesInstaller
 			file: $file,
 			exists: $exists,
 			site: $site,
-			prettyUrls: $block === null ? [] : $block->prettyUrls,
+			prettyUrls: $block->prettyUrls ?? [],
 			blockedBy: $catchAll,
 			canInstall: $reason === '',
 			reason: $reason,

@@ -116,14 +116,14 @@ final readonly class BackupsPageData implements UtilsPageData
 			return ['view' => 'denied'];
 		}
 
-		$live    = $this->history->isLive($collection, $id);
-		$entries = $this->history->entries($collection, $id);
+		$live     = $this->history->isLive($collection, $id);
+		$entries  = $this->history->entries($collection, $id);
 		$known    = array_column($entries, null, 'file');
 		$versions = $this->history->versions($collection, $id, $entries);
-		$open    = $this->text($query['snapshot'] ?? '');
-		$restore = $this->text($query['restore'] ?? '');
-		$field   = $this->text($query['property'] ?? '');
-		$can     = $this->access->restore($collection, $id, $live);
+		$open     = $this->text($query['snapshot'] ?? '');
+		$restore  = $this->text($query['restore'] ?? '');
+		$field    = $this->text($query['property'] ?? '');
+		$can      = $this->access->restore($collection, $id, $live);
 
 		$data = [
 			'view'       => 'object',

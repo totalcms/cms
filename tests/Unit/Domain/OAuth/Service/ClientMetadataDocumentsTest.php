@@ -60,7 +60,7 @@ beforeEach(function (): void {
 		new OAuthScopeRegistry(),
 		new PublicHttpClient(
 			fn (string $host): array => $this->dns,
-			function (string $url) : array {
+			function (string $url): array {
 				$this->requests[] = $url;
 
 				return $this->answer;
