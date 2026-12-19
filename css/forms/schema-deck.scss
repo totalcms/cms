@@ -240,11 +240,59 @@
 	}
 }
 .deck-item {
-	padding               : 0.5rem 1rem;
-	grid-template-columns : auto max-content max-content max-content;
+	padding               : 0.5rem 1rem 0.5rem 0.5rem;
+	grid-template-columns : max-content auto max-content max-content max-content;
 
 	&:before, &:after {
 		display : none;
+	}
+
+	// ▲ over ▼: moves the item one place (deck.js moveItem). On the left,
+	// apart from Edit / Duplicate / Delete, so it reads as the item's position.
+	.deck-item-move {
+		display            : grid;
+		grid-template-rows : 1fr 1fr;
+		align-self         : stretch;
+		margin-right       : 0.5rem;
+
+		button {
+			appearance       : none;
+			border           : none;
+			cursor           : pointer;
+			margin           : 0;
+			padding          : 0;
+			width            : 1.5rem;
+			min-height       : 1rem;
+			background-color : oklch(var(--totalform-darkgray));
+			mask-image       : var(--icon-ste-caret-down);
+			mask-repeat      : no-repeat;
+			mask-position    : center;
+			mask-size        : 0.8rem;
+			opacity          : 0.6;
+			transition       : opacity 200ms ease-in-out, mask-size 200ms ease-in-out;
+
+			&.move-up {
+				rotate : 180deg;
+			}
+			&:hover,
+			&:focus-visible {
+				opacity   : 1;
+				mask-size : 0.95rem;
+			}
+			&:focus-visible {
+				background-color : oklch(var(--totalform-accent));
+			}
+			&:disabled {
+				opacity   : 0.15;
+				mask-size : 0.8rem;
+				cursor    : default;
+			}
+		}
+	}
+
+	// The item moved away from under the pointer: show where it went.
+	&.moved {
+		animation : deck-item-moved 700ms ease-out;
 	}
 
 	.deck-item-label {
@@ -643,5 +691,12 @@
 	&.json-type:after,
 	&.object-type:after {
 		display : none;
+	}
+}
+
+@keyframes deck-item-moved {
+	from {
+		background-color : oklch(var(--totalform-accent) / 0.3);
+		border-color     : oklch(var(--totalform-accent));
 	}
 }

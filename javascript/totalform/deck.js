@@ -26,6 +26,7 @@ export default class DeckField extends TotalField {
         for (const item of deckItems) {
             this.newItem(item);
         }
+        this.updateMoveButtons();
         this.initSortable();
 
         // Initialize oid counter based on existing items (never decreases)
@@ -83,7 +84,10 @@ export default class DeckField extends TotalField {
         // Create sortable instance once - it will automatically handle new items
         this.sortable = new TotalSortable(formGroup, {
 			handle : '.sort-handle',
-			onEnd  : () => this.changed(),
+			onEnd  : () => {
+				this.updateMoveButtons();
+				this.changed();
+			},
         });
     }
 
@@ -148,7 +152,10 @@ export default class DeckField extends TotalField {
         itemElement.classList.add('unsaved');
 
         // Initialize the new item
-        return this.newItem(itemElement);
+        const item = this.newItem(itemElement);
+        this.updateMoveButtons();
+
+        return item;
     }
 
 
@@ -177,6 +184,64 @@ export default class DeckField extends TotalField {
 
         trash?.addEventListener("click", () => this.removeItem(itemElement));
         duplicate?.addEventListener("click", () => this.duplicateItem(itemElement));
+
+        itemElement.querySelector(":scope > .deck-item-move > .move-up")
+            ?.addEventListener("click", event => this.moveItem(itemElement, -1, event.currentTarget));
+        itemElement.querySelector(":scope > .deck-item-move > .move-down")
+            ?.addEventListener("click", event => this.moveItem(itemElement, 1, event.currentTarget));
+    }
+
+    // Move an item one place: -1 is up, 1 is down. Dragging the label is the
+    // other way to reorder, and it cannot be done from the keyboard.
+    moveItem(itemElement, direction, button = null) {
+        const isItem  = element => element?.classList.contains(this.fieldClass);
+        const sibling = direction < 0 ? itemElement.previousElementSibling : itemElement.nextElementSibling;
+        if (!isItem(sibling)) return;
+
+        if (direction < 0) {
+            sibling.before(itemElement);
+        } else {
+            sibling.after(itemElement);
+        }
+
+        this.updateMoveButtons();
+        this.flashMoved(itemElement);
+
+        // Moving an element drops its focus. Put it back, so pressing again
+        // moves the same item again; an item that reached an end has its
+        // button switched off, so the other arrow takes the focus.
+        if (button) {
+            const next = button.disabled
+                ? Array.from(button.parentElement.children).find(other => other !== button && !other.disabled)
+                : button;
+            next?.focus();
+        }
+
+        this.changed();
+    }
+
+    // The item moved away from under the pointer: show where it went. A
+    // timer takes the class off, not animationend, which never fires where
+    // the animation does not run (a hidden tab, reduced motion).
+    flashMoved(itemElement) {
+        clearTimeout(itemElement.movedTimer);
+        itemElement.classList.remove("moved");
+        void itemElement.offsetWidth; // restart the animation on a second move
+        itemElement.classList.add("moved");
+        itemElement.movedTimer = setTimeout(() => itemElement.classList.remove("moved"), 800);
+    }
+
+    // The first item cannot go up and the last cannot go down.
+    updateMoveButtons() {
+        const items = Array.from(this.container.getElementsByClassName(this.fieldClass));
+        const last  = items.length - 1;
+
+        items.forEach((itemElement, index) => {
+            const up   = itemElement.querySelector(":scope > .deck-item-move > .move-up");
+            const down = itemElement.querySelector(":scope > .deck-item-move > .move-down");
+            if (up) up.disabled = index === 0;
+            if (down) down.disabled = index === last;
+        });
     }
 
     removeItem(itemElement) {
@@ -186,6 +251,7 @@ export default class DeckField extends TotalField {
         }
         itemElement.remove();
 		this.items = this.items.filter(item => item.container !== itemElement);
+		this.updateMoveButtons();
 		this.changed();
         this.updateAddButton();
     }
@@ -242,6 +308,7 @@ export default class DeckField extends TotalField {
 
         // Initialize the duplicated item (this will properly initialize all form fields)
         this.newItem(clone);
+        this.updateMoveButtons();
 
         // Reset image and file fields — the clone shouldn't carry the original's
         // uploaded media. Mirrors the delete-button pattern: clear subfield values
@@ -335,6 +402,7 @@ export default class DeckField extends TotalField {
             restored.forEach(item => this.addButton.parentNode.insertBefore(item.container, this.addButton));
         }
 
+        this.updateMoveButtons();
         this.changed();
         this.updateAddButton();
     }

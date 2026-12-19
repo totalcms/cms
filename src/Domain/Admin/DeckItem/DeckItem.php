@@ -56,10 +56,27 @@ class DeckItem
 		$buttons .= HTMLUtils::button('', ['class' => 'duplicate', 'title' => "Duplicate {$this->itemId} item"]);
 		$buttons .= HTMLUtils::button('', ['class' => 'trash', 'title' => "Delete {$this->itemId} item"]);
 
-		return HTMLUtils::element('div', $label . $buttons . $dialog, [
+		return HTMLUtils::element('div', $this->buildMoveButtons() . $label . $buttons . $dialog, [
 			'class'                   => "deck-item deck-item-{$this->itemId}",
 			'data-deck-label-pattern' => $this->deckItemLabel,
 		]);
+	}
+
+	/**
+	 * A stacked pair that moves the item one place up or down. Dragging the
+	 * label is the other way to reorder: nothing on the page shows it, and a
+	 * keyboard cannot do it. The pair sits before the label, apart from the
+	 * item's other buttons, so it reads as the item's position.
+	 */
+	protected function buildMoveButtons(): string
+	{
+		$up   = "Move {$this->itemId} item up";
+		$down = "Move {$this->itemId} item down";
+
+		$buttons  = HTMLUtils::button('', ['class' => 'move-up', 'title' => $up, 'aria-label' => $up]);
+		$buttons .= HTMLUtils::button('', ['class' => 'move-down', 'title' => $down, 'aria-label' => $down]);
+
+		return HTMLUtils::element('div', $buttons, ['class' => 'deck-item-move']);
 	}
 
 	protected function buildDialog(): string
