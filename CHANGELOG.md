@@ -72,6 +72,8 @@ All notable changes to Total CMS will be documented in this file.
 - **A Livid video starts with sound on the first click in Safari.** `cms.render.video()` built the player after the click, and Safari kept it paused. The player now loads behind the poster when the pointer rests on it or the play button takes keyboard focus, and the click starts it. It also starts sooner in every browser. See [Video](https://docs.totalcms.co/fields/video)
 - **The `humanize` filter capitalizes a first letter such as é or ü.** `"élan-vital"|humanize` gave "élan vital"; it now gives "Élan vital". The alt text Stock Photos takes from Pixabay's tags is capitalized the same way
 - **Sentence case gets German ß right.** The `sentencecase` and `smart-sentencecase` text transforms turned "ß" at the start of a value into "SS"; it is now "Ss"
+- **A request with an unusual header name gets an answer.** A header whose name held a space or a bracket, or had no name at all, ended the request with a blank error page before Total CMS could handle it. Such a header is now ignored and the request goes on
+- **A list field refuses values it cannot hold.** A list given objects or nested lists, through the API, the CLI or an import, saved the word "Array" in their place. The save is now refused with a message that names the value
 
 ### Documentation
 

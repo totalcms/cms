@@ -161,4 +161,16 @@ describe('ListData', function (): void {
 
 		expect((string)$list)->toBe('item,with,comma,item with spaces,item-with-dashes');
 	});
+
+	// A list given objects (a deck's items, say) saved the word "Array" for
+	// them, with a warning and no error (TOTAL-CMS-SJ, -SH).
+	test('ListData → refuses items that are not text or numbers', function (): void {
+		expect(fn (): ListData => new ListData([['label' => 'one'], ['label' => 'two']]))
+			->toThrow(InvalidArgumentException::class, 'A list item must be text or a number');
+	});
+
+	test('ListData → refuses one nested item among valid ones', function (): void {
+		expect(fn (): ListData => new ListData(['apple', ['banana']]))
+			->toThrow(InvalidArgumentException::class);
+	});
 });

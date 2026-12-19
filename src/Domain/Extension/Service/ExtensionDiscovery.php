@@ -286,6 +286,18 @@ final class ExtensionDiscovery
 			return ($this->composerPackages)();
 		}
 
+		return self::composerInstalledExtensions();
+	}
+
+	/**
+	 * The same list straight from Composer, for code that has no discovery to
+	 * ask: the error reporter needs these folders to tell an extension's fault
+	 * from one of Total CMS's own.
+	 *
+	 * @return array<string,array{path:string,version:string}>
+	 */
+	public static function composerInstalledExtensions(): array
+	{
 		if (!class_exists(InstalledVersions::class)) {
 			return [];
 		}

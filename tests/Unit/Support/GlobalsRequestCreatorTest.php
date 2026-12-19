@@ -37,6 +37,15 @@ test('headers named only with digits are dropped and the rest kept', function ()
 		->and($request->getServerParams()['REQUEST_METHOD'])->toBe('GET');
 });
 
+// A name can be a string and still not be one slim/psr7 accepts: a space, a
+// bracket or no name at all. The fallback kept those and threw the same
+// exception a second time, so the blank 500 came back (TOTAL-CMS-QP, -SF).
+test('headers whose name is not a valid token are dropped and the rest kept', function (): void {
+	$request = rebuildRequest(['Bad Name' => 'x', '' => 'y', 'X(1)' => 'z', 'Host' => 'example.test', 'X-Api-Key' => 'k']);
+
+	expect(array_keys($request->getHeaders()))->toBe(['Host', 'X-Api-Key']);
+});
+
 test('a form POST keeps its parsed body, as slim/psr7 gives it', function (): void {
 	$_SERVER['REQUEST_METHOD'] = 'POST';
 	$_POST                     = ['email' => 'a@example.test'];

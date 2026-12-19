@@ -31,25 +31,18 @@ class ListData extends PropertyData implements \Stringable
 	private function repairList(array $list): array
 	{
 		$list = array_filter($list);
+
+		// Checked before anything turns an item into a string: array_unique()
+		// and strval() both make the word "Array" of a nested value, with a
+		// warning and no error, and that word was what got saved.
+		if (!array_all($list, static fn (mixed $item): bool => is_scalar($item))) {
+			throw new \InvalidArgumentException('A list item must be text or a number: ' . json_encode($list));
+		}
+
 		$list = array_unique($list);
 		$list = array_values($list);
-		$list = array_map(strval(...), $list);
 
-		if (!$this->verifyList($list)) {
-			throw new \InvalidArgumentException('List must be a list:' . json_encode($list));
-		}
-
-		return $list;
-	}
-
-	/** @param array<mixed> $list */
-	private function verifyList(array $list): bool
-	{
-		if (!array_is_list($list)) {
-			return false;
-		}
-
-		return array_all($list, fn ($item): bool => is_scalar($item));
+		return array_map(strval(...), $list);
 	}
 
 	/** @return array<string> */

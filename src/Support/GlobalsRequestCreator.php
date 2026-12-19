@@ -17,7 +17,7 @@ use Slim\Psr7\UploadedFile;
 
 /**
  * Builds the request App::run() handles, as slim/psr7 does, but survives a
- * header whose name is all digits.
+ * header whose name slim/psr7 refuses.
  *
  * `0: x` is a valid header, but PHP turns the `"0"` key from getallheaders()
  * into the integer 0 and slim/psr7 rejects any name that is not a string. That
@@ -26,9 +26,16 @@ use Slim\Psr7\UploadedFile;
  * The fallback drops those headers — nothing reads a header named `0` — and
  * builds the request the same way slim/psr7 does. Header-reading cannot be
  * filtered through $_SERVER: under Apache getallheaders() comes from Apache.
+ *
+ * A name can also be a string slim/psr7 refuses: one with a space or a
+ * bracket, or an empty one. Those are dropped too. Keeping them made the
+ * fallback throw the exception it exists to survive (TOTAL-CMS-QP, -SF).
  */
 final readonly class GlobalsRequestCreator implements ServerRequestCreatorInterface
 {
+	/** The names slim/psr7 accepts: the pattern in its Headers::validateHeaderName(). */
+	private const string HEADER_NAME = "@^[!#$%&'*+.^_`|~0-9A-Za-z-]+$@D";
+
 	/** @var \Closure(): array<int|string,string> */
 	private \Closure $headers;
 
@@ -50,14 +57,18 @@ final readonly class GlobalsRequestCreator implements ServerRequestCreatorInterf
 
 	/**
 	 * slim/psr7's ServerRequestFactory::createFromGlobals(), minus headers
-	 * with integer names. Building a request from globals is the point here.
+	 * whose names it refuses. Building a request from globals is the point here.
 	 *
 	 * @SuppressWarnings("PHPMD.Superglobals")
 	 */
 	private function createWithStringNamedHeaders(): ServerRequestInterface
 	{
 		$method  = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
-		$headers = new Headers(array_filter(($this->headers)(), is_string(...), ARRAY_FILTER_USE_KEY));
+		$headers = new Headers(array_filter(
+			($this->headers)(),
+			static fn (int|string $name): bool => is_string($name) && preg_match(self::HEADER_NAME, $name) === 1,
+			ARRAY_FILTER_USE_KEY,
+		));
 		$cookies = Cookies::parseHeader($headers->getHeader('Cookie', []));
 
 		// php://input cannot be re-read, so slim/psr7 caches it the same way

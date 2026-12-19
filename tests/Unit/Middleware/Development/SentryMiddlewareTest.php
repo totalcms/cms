@@ -219,4 +219,49 @@ final class SentryMiddlewareTest extends TestCase
 		// Only fatals: a thrown exception has a trace, and the file rules decide.
 		$this->assertInstanceOf(Event::class, $this->filter(new \LogicException('a fault in the code'), tags: [SentryMiddleware::COMMAND_SOURCE_TAG => 'extension']));
 	}
+	public function testDropsAnExceptionThrownInAComposerExtension(): void
+	{
+		// An extension installed by Composer is in vendor/, or wherever a path
+		// repository points: neither folder the other rules know (TOTAL-CMS-SM, -SN).
+		$this->composerExtensionRoots(['/Users/dev/Repos/Extensions/acme/dispatch/']);
+
+		$exception = new \RuntimeException('Another request is changing this record.');
+		(new \ReflectionProperty($exception, 'file'))->setValue($exception, '/Users/dev/Repos/Extensions/acme/dispatch/src/Store/ObjectLock.php');
+
+		$this->assertNull($this->filter($exception, fromTotalCms: false));
+	}
+
+	public function testReportsAnExceptionThrownBesideAComposerExtension(): void
+	{
+		// A folder whose name only starts the same is not the extension's.
+		$this->composerExtensionRoots(['/Users/dev/Repos/Extensions/acme/dispatch/']);
+
+		$exception = new \RuntimeException('a fault in the code');
+		(new \ReflectionProperty($exception, 'file'))->setValue($exception, '/Users/dev/Repos/Extensions/acme/dispatch-tools/src/Thing.php');
+		(new \ReflectionProperty(\Exception::class, 'trace'))->setValue($exception, [['file' => PathResolver::packageRoot() . '/src/CLI/CliApplication.php', 'line' => 1]]);
+
+		$this->assertInstanceOf(Event::class, $this->filter($exception, fromTotalCms: false));
+	}
+
+	public function testReportsTotalCmsWhenTheProjectItselfIsTheExtensionPackage(): void
+	{
+		// An extension developed as the root package, with Total CMS in its
+		// vendor/: its folder holds Total CMS too, and must not hide it.
+		$this->composerExtensionRoots([PathResolver::packageRoot() . DIRECTORY_SEPARATOR]);
+
+		$this->assertInstanceOf(Event::class, $this->filter(new \RuntimeException('a fault in the code')));
+	}
+
+	/** @param list<string> $roots what Composer would report, each ending in a separator */
+	private function composerExtensionRoots(array $roots): void
+	{
+		(new \ReflectionProperty(SentryMiddleware::class, 'composerExtensionRoots'))->setValue(null, $roots);
+	}
+
+	#[\Override]
+	protected function tearDown(): void
+	{
+		// Read once and kept: put back, so the next test asks Composer again.
+		(new \ReflectionProperty(SentryMiddleware::class, 'composerExtensionRoots'))->setValue(null, null);
+	}
 }

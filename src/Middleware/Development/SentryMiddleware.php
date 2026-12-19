@@ -28,6 +28,7 @@ use Slim\Exception\HttpNotFoundException;
 use Slim\Exception\HttpUnauthorizedException;
 use Symfony\Component\Console\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
+use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
 use TotalCMS\Domain\License\Exception\LicenseException;
 use TotalCMS\Domain\Security\Encryption\Cipher;
 use TotalCMS\Infrastructure\Filesystem\UnsafePathException;
@@ -326,6 +327,9 @@ class SentryMiddleware implements MiddlewareInterface
 	/** @var array<string,mixed> */
 	private static array $filterConfig = [];
 
+	/** @var list<string>|null where Composer installed each extension; null until first asked */
+	private static ?array $composerExtensionRoots = null;
+
 	/** @SuppressWarnings("PHPMD.BooleanArgumentFlag") */
 	public function __construct(private readonly bool $enabled = true)
 	{
@@ -531,11 +535,39 @@ class SentryMiddleware implements MiddlewareInterface
 			return true;
 		}
 
+		// An extension installed by Composer is in vendor/, or wherever a path
+		// repository points, so no folder name gives it away: Composer knows
+		// where each one is (TOTAL-CMS-SM, -SN). A bundled extension is not a
+		// Composer package, so it still reports. An extension developed as the
+		// root package has Total CMS inside its own folder, in vendor/: that
+		// folder says nothing about whose file it is, so it is skipped.
+		$totalCms = PathResolver::packageRoot() . DIRECTORY_SEPARATOR;
+		foreach (self::composerExtensionRoots() as $root) {
+			if (str_starts_with($file, $root) && !str_starts_with($totalCms, $root)) {
+				return true;
+			}
+		}
+
 		// A fatal error (memory, time limit) while an extension's CLI command ran.
 		// A fatal carries no trace, so the file rules above can't place it, but
 		// the extension chose the workload (TOTAL-CMS-RW: a site command copying
 		// its data into T3 ran out of 3 GB). CliApplication tags the command.
 		return $exception instanceof \ErrorException && ($event->getTags()[self::COMMAND_SOURCE_TAG] ?? null) === 'extension';
+	}
+
+	/**
+	 * The folder of every extension Composer installed, each ending in a
+	 * separator so that `acme/thing` does not also match `acme/thing-tools`.
+	 * Read once: a request can filter several events.
+	 *
+	 * @return list<string>
+	 */
+	private static function composerExtensionRoots(): array
+	{
+		return self::$composerExtensionRoots ??= array_values(array_map(
+			static fn (array $installed): string => rtrim($installed['path'], '/\\') . DIRECTORY_SEPARATOR,
+			ExtensionDiscovery::composerInstalledExtensions(),
+		));
 	}
 
 	/**
