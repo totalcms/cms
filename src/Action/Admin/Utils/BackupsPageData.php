@@ -29,6 +29,9 @@ final readonly class BackupsPageData implements UtilsPageData
 {
 	public const int PAGE_SIZE = 50;
 
+	/** How many recently changed objects a collection's page lists. */
+	public const int RECENT = 12;
+
 	/** Where the restore action leaves its result for the next page view. */
 	public const string FLASH = 'backups';
 
@@ -78,7 +81,8 @@ final readonly class BackupsPageData implements UtilsPageData
 			return ['view' => 'owned'];
 		}
 
-		$all   = $this->history->deleted($collection);
+		$lists = $this->history->overview($collection);
+		$all   = $lists['deleted'];
 		$pages = max(1, (int)ceil(count($all) / self::PAGE_SIZE));
 		$page  = min(max(1, $page), $pages);
 		$rows  = [];
@@ -92,7 +96,13 @@ final readonly class BackupsPageData implements UtilsPageData
 			];
 		}
 
-		return ['view' => 'collection', 'deleted' => $rows, 'total' => count($all), 'page' => $page, 'pages' => $pages];
+		// The way to an object without its ID: the ones changed last.
+		$recent = [];
+		foreach (array_slice($lists['changed'], 0, self::RECENT) as $row) {
+			$recent[] = $row + $this->history->describe($collection, $row['id'], $row['file'], $row['at'], false);
+		}
+
+		return ['view' => 'collection', 'recent' => $recent, 'changedTotal' => count($lists['changed']), 'deleted' => $rows, 'total' => count($all), 'page' => $page, 'pages' => $pages];
 	}
 
 	/**
@@ -108,7 +118,8 @@ final readonly class BackupsPageData implements UtilsPageData
 
 		$live    = $this->history->isLive($collection, $id);
 		$entries = $this->history->entries($collection, $id);
-		$known   = array_column($entries, null, 'file');
+		$known    = array_column($entries, null, 'file');
+		$versions = $this->history->versions($collection, $id, $entries);
 		$open    = $this->text($query['snapshot'] ?? '');
 		$restore = $this->text($query['restore'] ?? '');
 		$field   = $this->text($query['property'] ?? '');
@@ -117,7 +128,8 @@ final readonly class BackupsPageData implements UtilsPageData
 		$data = [
 			'view'       => 'object',
 			'live'       => $live,
-			'entries'    => $entries,
+			'title'      => $this->history->title($collection, $id),
+			'versions'   => $versions,
 			'files'      => array_map(fn (array $file): array => [
 				'size'    => $this->bytes($file['size']),
 				'bytes'   => $file['size'],
@@ -136,7 +148,9 @@ final readonly class BackupsPageData implements UtilsPageData
 			$field   = $live ? $field : '';
 			$preview = $this->history->preview($collection, $id, $restore, $field === '' ? null : $field);
 			if ($preview !== null) {
-				$data['restoring'] = $known[$restore] + $preview + ['property' => $field];
+				// The version that snapshot holds: the row the restore is for.
+				$held              = array_values(array_filter($versions, fn (array $version): bool => $version['file'] === $restore));
+				$data['restoring'] = $known[$restore] + $preview + ['property' => $field, 'version' => $held[0] ?? null];
 			}
 		}
 

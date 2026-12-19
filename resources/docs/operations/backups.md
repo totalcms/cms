@@ -117,35 +117,45 @@ tcms-data/.system/backups/objects/{collection}/{id}/trash/{property}/{YYYYMMDD-H
 **Utilities → Backups** shows an object's history and puts a version back. There are three ways to it:
 
 - On an object's edit form, open the **⋯** menu and choose **Restore from Backup**. It opens that object's history.
-- On a collection, open the **⋯** menu and choose **Deleted Objects**. It lists the objects of that collection that were deleted and still have snapshots.
-- Open **Utilities → Backups** and pick a collection. Add an object ID to open one object's history.
+- On a collection, open the **⋯** menu and choose **Deleted Objects**. It opens that collection's page in Backups.
+- Open **Utilities → Backups** and pick a collection. You do not need an object's ID: the collection's page lists the objects changed most recently and the ones that were deleted. Add an object ID to go straight to one object's history.
+
+### A collection's page
+
+**Recently changed** lists the objects of the collection that were changed last, by title, with when, by whom, and how many versions each has. Click one to open its history. An object that is not in the list opens by its ID, from **Open another**.
+
+**Deleted objects** lists the objects that were deleted and still have snapshots. See [Deleted objects](#deleted-objects).
 
 ### An object's history
 
-The history is newest first, under a heading for each day. Each row is one change: when it happened, who made it, and which fields it touched. **Compare** opens the change in a dialog and shows each field's value before and after, side by side. Long text shows both versions in full. A password only says that it changed; its value is never shown.
+The page is headed by a panel with the object's title, its ID, how many versions and files are kept, when it was last saved and by whom, and how far back the history goes.
 
-An image shows as a picture on both sides, with its file name: the one in the field now, and the earlier one when it was kept. Click a picture to open the file in full. An earlier image that was not kept shows its name only, marked *not kept*, because there is no file left to show. Turn on [Keeping Images and Files](#keeping-images-and-files) to have them from then on. Pictures removed from a gallery, and the ones added, show the same way.
+The history is a timeline, newest first, under a heading for each day. Each dot on it is a **version**: the object as one save left it. The top one is the current version. A version shows when it was saved and who saved it, and under it a table of what that save changed: one row per field, with the value **before** and **after**, such as `449` and `399` for a price or the old and the new picture for an image. The words that were removed are struck through, and the words that were added are underlined. A long value is cut around the words that changed, so you see the change and not just the start of the text. A date reads as a date, rich text reads as its text, and a password only says that it changed; its value is never shown. A field the system fills in, such as a creation date, is named in a line under the table instead of taking a row. The last version is the **earliest version kept**: the object as it was before the first change that has a snapshot.
 
-"Who" comes from the [Activity Log](docs/operations/activity). It reads *unknown* when the log is off, or when the entry is older than the log keeps.
+**Compare in full**, in the corner of a save's table, opens that save in a dialog: each field's value before and after, side by side, in full, with the words that differ marked.
 
-Below the history is a list of the files kept for the object: earlier images and files, and anything in the trash. Kept images show as small pictures. It answers "where did my file go".
+An image shows as a picture on both sides, with its file name: the one in the field now, and the earlier one when it was kept. Click a picture to open the file in full. An earlier image that was not kept shows its name only, marked *not kept*, because there is no file left to show. Turn on [Keeping Images and Files](#keeping-images-and-files) to have them from then on. Pictures removed from a gallery, and the ones added, show the same way. When only an image's details changed, such as its alt text or focal point, each detail is listed with its two values.
+
+"Who" comes from the [Activity Log](docs/operations/activity). It reads *Unknown* when the log is off, or when the entry is older than the log keeps.
+
+Below the history are the files kept for the object: earlier images and files, and anything in the trash. Each one shows its picture (or its file type), its name, the field it came from, when it was kept and its size. It answers "where did my file go".
 
 ### Putting a version back
 
-A snapshot holds the object as it was *before* a change. So **Restore** on a row puts the object back to how it was before that change.
+**Restore this version**, beside a version, puts the object back as that version left it. That undoes every change above it in the timeline: to undo a save, restore the version below it. When the object already matches the version you picked, the preview says so and offers the version before it.
 
-- **Restore** restores the whole object.
-- **Restore this field**, beside a field in the Compare dialog, restores one field and leaves the rest of the object as it is now. Use it to get an old image back without losing newer text. Inside a deck, the unit is the whole deck.
+- **Restore this version** restores the whole object.
+- **Restore this field**, beside a field in the Compare in full dialog, restores one field to the value in the Before column and leaves the rest of the object as it is now. Use it to get an old image back without losing newer text. Inside a deck, the unit is the whole deck. A field the system fills in, such as a creation date, is not offered on its own.
 
-Either one first shows what it will do: the fields that will change, the files that will come back, and the files that cannot come back because they were not kept. Nothing changes until you confirm.
+Either one first shows what it will do: each field as it is now and as it will be after the restore, in full, the files that will come back, and the files that cannot come back because they were not kept. Nothing changes until you confirm.
 
-The version you replace is saved first, so a restore can be undone: it is the newest row afterwards.
+The current version is saved first, so a restore can be undone. Afterwards the page offers **Undo this restore**, and the version you replaced is the second row of the history.
 
 Restoring a user from the admin keeps the password that user has now. A snapshot holds the old one, and bringing it back would make an old password work again. (The CLI restores exactly what the snapshot holds.)
 
 ### Deleted objects
 
-The list shows when each object was deleted, by whom, and how many snapshots and kept files it has. **Restore** brings the object back as it was when it was deleted. **History** opens its full history, so you can bring back an earlier version instead.
+The list shows when each object was deleted, by whom, and how many versions and kept files it has. **Restore** shows every field the object held when it was deleted, and then brings it back as it was. Click the object's name to open its full history, so you can bring back an earlier version instead.
 
 ### Who can use it
 

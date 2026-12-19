@@ -53,9 +53,11 @@ final readonly class ObjectHistory
 	 *
 	 * `event` is `deleted` for the final state of a deleted object and
 	 * `changed` otherwise. `changed` lists the top-level fields that differ,
-	 * by label; it is empty when nothing a person would see differs.
+	 * by label; it is empty when nothing a person would see differs. `summary`
+	 * is the same change field by field, as `changes()` gives it without the
+	 * file states: what a list needs to say what each change did.
 	 *
-	 * @return list<array{file:string, at:string, format:string, bytes:int, event:'changed'|'deleted', who:string, changed:list<string>}>
+	 * @return list<array{file:string, at:string, format:string, bytes:int, event:'changed'|'deleted', who:string, changed:list<string>, summary:list<array<string,mixed>>}>
 	 */
 	public function entries(string $collection, string $id): array
 	{
@@ -74,9 +76,11 @@ final readonly class ObjectHistory
 			$before  = $this->decoded($collection, $id, $snapshot['file']);
 			$deleted = $after === null;
 			$changed = [];
+			$summary = [];
 
 			if (!$deleted && $before !== null) {
-				foreach ($comparison->compare($properties, $before, $after) as $change) {
+				$summary = $comparison->compare($properties, $before, $after);
+				foreach ($summary as $change) {
 					$changed[$change['property']] = $this->label($properties, $change['property']);
 				}
 			}
@@ -89,6 +93,7 @@ final readonly class ObjectHistory
 				'event'   => $deleted ? 'deleted' : 'changed',
 				'who'     => $this->who($recorded, $snapshot['at'], $deleted),
 				'changed' => array_values($changed),
+				'summary' => $this->marked($this->withPictures($collection, $id, $summary), true),
 			];
 
 			// The state before this change is the state after the one before it.
@@ -96,6 +101,57 @@ final readonly class ObjectHistory
 		}
 
 		return $entries;
+	}
+
+	/**
+	 * The states the object has been in, newest first: the one it is in now
+	 * (`current`, which nothing restores), then each earlier one with the
+	 * snapshot `file` that restores it.
+	 *
+	 * A snapshot holds the state before a change, so the change recorded just
+	 * before it is the save that made that state: `savedAt`, `who`, `changed`
+	 * and `summary` come from that change, and `compare` is the snapshot that
+	 * opens it. The earliest kept version has none of them: nothing recorded
+	 * the save that made it. `until` is when the version was replaced or the
+	 * object deleted (`ended`), and `endedBy` who did that.
+	 *
+	 * @param list<array<string,mixed>>|null $entries what entries() returned, when the caller has it already
+	 *
+	 * @return list<array{file:string|null, current:bool, savedAt:string|null, who:string, compare:string|null, changed:list<string>, summary:list<array<string,mixed>>, until:string|null, ended:string|null, endedBy:string}>
+	 */
+	public function versions(string $collection, string $id, ?array $entries = null): array
+	{
+		$entries ??= $this->entries($collection, $id);
+		if ($entries === []) {
+			return [];
+		}
+
+		$unknown  = ['at' => null, 'who' => '', 'file' => null, 'changed' => [], 'summary' => []];
+		$versions = [];
+		// The save that made a version, and the change that ended it.
+		$version = fn (?array $made, ?array $ended): array => [
+			'file'    => $ended['file'] ?? null,
+			'current' => $ended === null,
+			'savedAt' => ($made ?? $unknown)['at'],
+			'who'     => ($made ?? $unknown)['who'],
+			'compare' => ($made ?? $unknown)['file'],
+			'changed' => ($made ?? $unknown)['changed'],
+			'summary' => ($made ?? $unknown)['summary'],
+			'until'   => $ended['at'] ?? null,
+			'ended'   => $ended === null ? null : ($ended['event'] === 'deleted' ? 'deleted' : 'replaced'),
+			'endedBy' => $ended['who'] ?? '',
+		];
+
+		if ($entries[0]['event'] !== 'deleted') {
+			$versions[] = $version($entries[0], null);
+		}
+		foreach ($entries as $index => $entry) {
+			$made = $entries[$index + 1] ?? null;
+			// A delete made no version: the one it ended was made by the change before.
+			$versions[] = $version($made, $entry);
+		}
+
+		return $versions;
 	}
 
 	/**
@@ -137,7 +193,7 @@ final readonly class ObjectHistory
 		}
 		unset($change);
 
-		return $this->withPictures($collection, $id, $changes);
+		return $this->marked($this->withPictures($collection, $id, $changes));
 	}
 
 	/**
@@ -163,7 +219,7 @@ final readonly class ObjectHistory
 
 		$current = $this->current($collection, $id);
 		$changes = $this->comparison()->compare($this->properties($collection), $current ?? [], $snapshot);
-		$preview = ['live' => $current !== null, 'changes' => [], 'back' => [], 'lost' => [], 'passwordKept' => false];
+		$preview = ['live' => $current !== null, 'changes' => [], 'values' => [], 'back' => [], 'lost' => [], 'passwordKept' => false];
 
 		foreach ($changes as $change) {
 			if ($property !== null && $change['property'] !== $property) {
@@ -187,12 +243,12 @@ final readonly class ObjectHistory
 				}
 			}
 
-			if ($current !== null) {
-				$preview['changes'][] = $change;
-			}
+			// A deleted object has nothing to compare with: what it held comes back as it is.
+			$preview[$current !== null ? 'changes' : 'values'][] = $change;
 		}
 
-		$preview['changes'] = $this->withPictures($collection, $id, $preview['changes']);
+		$preview['changes'] = $this->marked($this->withPictures($collection, $id, $preview['changes']));
+		$preview['values']  = $this->withPictures($collection, $id, $preview['values']);
 
 		return $preview;
 	}
@@ -229,6 +285,35 @@ final readonly class ObjectHistory
 	}
 
 	/**
+	 * Says which words of a changed text differ. In full, as `beforeParts`
+	 * and `afterParts`; or, for one line of the history, as `brief`, cut
+	 * around the change so the words that differ are in view.
+	 *
+	 * @param list<array<string,mixed>> $changes
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private function marked(array $changes, bool $line = false): array
+	{
+		foreach ($changes as &$change) {
+			if (!in_array($change['kind'], ['text', 'long'], true)) {
+				continue;
+			}
+			if ($line) {
+				$change['brief'] = TextDifference::brief($change['before'], $change['after']);
+
+				continue;
+			}
+			$words                 = TextDifference::words($change['before'], $change['after']);
+			$change['beforeParts'] = $words['before'];
+			$change['afterParts']  = $words['after'];
+		}
+		unset($change);
+
+		return $changes;
+	}
+
+	/**
 	 * The objects of a collection that were deleted and still have snapshots,
 	 * most recently deleted first.
 	 *
@@ -236,41 +321,86 @@ final readonly class ObjectHistory
 	 */
 	public function deleted(string $collection): array
 	{
-		$deleted = [];
+		return $this->overview($collection)['deleted'];
+	}
+
+	/**
+	 * The objects of a collection that are still there and have snapshots,
+	 * most recently changed first.
+	 *
+	 * @return list<array{id:string, at:string, file:string, snapshots:int}>
+	 */
+	public function changed(string $collection): array
+	{
+		return $this->overview($collection)['changed'];
+	}
+
+	/**
+	 * Every object of a collection that has snapshots, in one pass over its
+	 * history folders: those still there, and those deleted. Each list has
+	 * its newest snapshot first.
+	 *
+	 * @return array{changed:list<array{id:string, at:string, file:string, snapshots:int}>, deleted:list<array{id:string, at:string, file:string, snapshots:int}>}
+	 */
+	public function overview(string $collection): array
+	{
+		$lists = ['changed' => [], 'deleted' => []];
 		foreach ($this->store->listObjectIds($collection) as $id) {
-			if ($this->objects->existsObject($collection, $id)) {
-				continue;
-			}
 			$snapshots = $this->store->listObjectSnapshots($collection, $id);
 			if ($snapshots === []) {
 				continue;
 			}
-			$deleted[] = ['id' => $id, 'at' => $snapshots[0]['at'], 'file' => $snapshots[0]['file'], 'snapshots' => count($snapshots)];
+			$lists[$this->objects->existsObject($collection, $id) ? 'changed' : 'deleted'][] = ['id' => $id, 'at' => $snapshots[0]['at'], 'file' => $snapshots[0]['file'], 'snapshots' => count($snapshots)];
 		}
 
-		usort($deleted, fn (array $a, array $b): int => $b['at'] <=> $a['at']);
+		// Two saved in the same second keep the order of their IDs.
+		$newestFirst = fn (array $a, array $b): int => [$b['at'], $a['id']] <=> [$a['at'], $b['id']];
+		usort($lists['changed'], $newestFirst);
+		usort($lists['deleted'], $newestFirst);
 
-		return $deleted;
+		return $lists;
 	}
 
 	/**
-	 * A name for a deleted object and who deleted it, from its final state.
+	 * A name for a listed object and who made its newest snapshot: the one
+	 * who deleted it, with the name from its final state, or the one who
+	 * last changed it, with the name it has now.
 	 *
 	 * @return array{title:string, who:string}
 	 */
-	public function describe(string $collection, string $id, string $file, string $at): array
+	public function describe(string $collection, string $id, string $file, string $at, bool $deleted = true): array
 	{
-		$record = $this->decoded($collection, $id, $file) ?? [];
-		$title  = '';
+		return [
+			'title' => $deleted ? $this->titleOf($this->decoded($collection, $id, $file) ?? []) : $this->title($collection, $id),
+			'who'   => $this->who($this->activity->forObject($collection, $id, 20), $at, $deleted),
+		];
+	}
+
+	/**
+	 * What to call an object: its title now, or the one in its newest snapshot
+	 * when it was deleted. `''` when it has none, or there is no such object.
+	 */
+	public function title(string $collection, string $id): string
+	{
+		$record = $this->current($collection, $id);
+		if ($record === null) {
+			$newest = $this->store->listObjectSnapshots($collection, $id)[0]['file'] ?? null;
+			$record = $newest === null ? [] : ($this->decoded($collection, $id, $newest) ?? []);
+		}
+
+		return $this->titleOf($record);
+	}
+
+	/** @param array<string,mixed> $record */
+	private function titleOf(array $record): string
+	{
 		foreach (['title', 'name', 'label'] as $key) {
 			if (is_string($record[$key] ?? null) && $record[$key] !== '') {
-				$title = $record[$key];
-
-				break;
+				return $record[$key];
 			}
 		}
 
-		return ['title' => $title, 'who' => $this->who($this->activity->forObject($collection, $id, 20), $at, true)];
+		return '';
 	}
 
 	/** @return array<string,mixed>|null the live record, or null when the object does not exist */

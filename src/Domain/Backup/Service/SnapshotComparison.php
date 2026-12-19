@@ -14,7 +14,8 @@ use TotalCMS\Domain\Schema\Data\PropertyDefinition;
  * is restored by), a label built from the schema ("Team › alice › Photo"), a
  * kind, and the values for that kind:
  *
- * - `text`: a short value, before and after.
+ * - `text`: a short value, before and after. A date reads as a date, and
+ *   rich text as the text it shows.
  * - `long`: a long value, or one with line breaks; both versions in full.
  * - `secret`: a password or a server-only field. Only that it changed: the
  *   values are never put in the result, so they cannot reach a browser.
@@ -22,8 +23,13 @@ use TotalCMS\Domain\Schema\Data\PropertyDefinition;
  * - `file`: an image or a file. The names and sizes, and `path`, the folder
  *   under the property the file sits in (a card child, a deck item's child,
  *   a video's poster), so the caller can ask whether it can be brought back.
+ *   The same file with other details is no `file` change: each detail an
+ *   editor sets (alt text, focal point) is its own `text` change.
  * - `files`: a gallery or a depot. The files `added` and `removed`, each
  *   with its folder.
+ *
+ * A change to a field the system fills in (a creation date) carries
+ * `system`, and is listed after what an editor changed.
  *
  * A card and a deck are compared child by child with their own schema. A deck
  * item that was added or removed shows as its children coming or going.
@@ -34,6 +40,21 @@ final readonly class SnapshotComparison
 {
 	/** A value longer than this, or one with a line break, is shown whole instead of on one line. */
 	private const int LONG_AFTER = 120;
+
+	/** The details of a file an editor sets, in the order they are listed. Every other one is the system's. */
+	private const array DETAILS = [
+		'alt'         => 'Alt text',
+		'title'       => 'Title',
+		'caption'     => 'Caption',
+		'description' => 'Description',
+		'link'        => 'Link',
+		'tags'        => 'Tags',
+		'featured'    => 'Featured',
+		'focalpoint'  => 'Focal point',
+	];
+
+	/** A date as it is stored: a day, with or without a time and its zone. */
+	private const string STORED_DATE = '/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/';
 
 	/**
 	 * @param \Closure(array<string,mixed>): array<string,array<string,mixed>> $children the child properties of a card or deck definition, from its schema
@@ -52,17 +73,25 @@ final readonly class SnapshotComparison
 	public function compare(array $properties, array $before, array $after): array
 	{
 		$changes = [];
+		$system  = [];
 		$names   = array_unique([...array_keys($properties), ...array_keys($before), ...array_keys($after)]);
 
 		foreach ($names as $name) {
 			$name       = (string)$name;
 			$definition = is_array($properties[$name] ?? null) ? $properties[$name] : [];
 			$label      = is_string($definition['label'] ?? null) && $definition['label'] !== '' ? $definition['label'] : $name;
+			$found      = $this->field($name, '', $label, $definition, $before[$name] ?? null, $after[$name] ?? null);
 
-			array_push($changes, ...$this->field($name, '', $label, $definition, $before[$name] ?? null, $after[$name] ?? null));
+			if (($definition['settings']['onCreate'] ?? false) === true) {
+				// Stamped once by the system: nothing an editor changed, but a restore does move it.
+				array_push($system, ...array_map(fn (array $change): array => $change + ['system' => true], $found));
+
+				continue;
+			}
+			array_push($changes, ...$found);
 		}
 
-		return $changes;
+		return [...$changes, ...$system];
 	}
 
 	/**
@@ -89,8 +118,13 @@ final readonly class SnapshotComparison
 			return [];
 		}
 
+		if (($definition['field'] ?? '') === 'styledtext') {
+			return [$this->richText($base, $before, $after)];
+		}
+
 		return match ($type) {
-			'image', 'file' => [$this->file($base, $path, $before, $after)],
+			'image', 'file' => $this->file($base, $path, $before, $after),
+			'date'          => [$this->date($base, $before, $after)],
 			'gallery'       => [$base + ['kind' => 'files'] + $this->listed($this->pictures($before), $this->pictures($after))],
 			'depot'         => [$base + ['kind' => 'files'] + $this->listed($this->depotFiles($before), $this->depotFiles($after))],
 			'card'          => $this->children($property, $path, $label, $definition, $this->record($before), $this->record($after)),
@@ -121,21 +155,92 @@ final readonly class SnapshotComparison
 	}
 
 	/**
+	 * A date, read as one: the day, and the time when either side has one. In
+	 * the zone it was written in. What is not a stored date stays as it is.
+	 *
 	 * @param array<string,mixed> $base
 	 *
 	 * @return array<string,mixed>
+	 */
+	private function date(array $base, mixed $before, mixed $after): array
+	{
+		$read = function (mixed $value): ?\DateTimeImmutable {
+			$date = is_string($value) && preg_match(self::STORED_DATE, $value) === 1 ? date_create_immutable($value) : false;
+
+			return $date === false ? null : $date;
+		};
+		$old   = $read($before);
+		$new   = $read($after);
+		$timed = ($old?->format('His') ?? '000000') !== '000000' || ($new?->format('His') ?? '000000') !== '000000';
+		$format = $timed ? 'j M Y, g:i A' : 'j M Y';
+		if ($old !== null && $new !== null && $old->format($format) === $new->format($format)) {
+			// They differ where that does not show: in the seconds, or in the zone.
+			$format = 'j M Y, g:i:s A P';
+		}
+		$shown = fn (?\DateTimeImmutable $date, mixed $value): string => $date === null ? $this->display($value) : $date->format($format);
+
+		return $this->value($base, $shown($old, $before), $shown($new, $after));
+	}
+
+	/**
+	 * Rich text, as the text it shows: its paragraphs without their tags. As
+	 * its source when nothing but the markup changed, or there would be no
+	 * difference to see.
+	 *
+	 * @param array<string,mixed> $base
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function richText(array $base, mixed $before, mixed $after): array
+	{
+		$text = function (mixed $html): string {
+			$html = (string)preg_replace(['~<br\s*/?>~i', '~</(?:p|div|h[1-6]|li|blockquote|pre|tr|ul|ol|table)>~i'], ["\n", "\n\n"], $this->display($html));
+
+			return trim((string)preg_replace("/\n{3,}/", "\n\n", html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5)));
+		};
+		$old = $text($before);
+		$new = $text($after);
+
+		return $old === $new ? $this->value($base, $before, $after) : $this->value($base, $old, $new);
+	}
+
+	/**
+	 * @param array<string,mixed> $base
+	 *
+	 * @return list<array<string,mixed>>
 	 */
 	private function file(array $base, string $path, mixed $before, mixed $after): array
 	{
 		[$oldName, $oldSize] = $this->named($before);
 		[$newName, $newSize] = $this->named($after);
 
-		// The same file with other details (alt text, a focal point) moved no file.
-		if ($oldName === $newName && $oldSize === $newSize) {
-			return $base + ['kind' => 'text', 'before' => $oldName, 'after' => $newName . ' (details changed)'];
+		if ($oldName !== $newName || $oldSize !== $newSize) {
+			return [['path' => $path] + $base + ['kind' => 'file', 'before' => $oldName, 'beforeSize' => $oldSize, 'after' => $newName, 'afterSize' => $newSize]];
 		}
 
-		return ['path' => $path] + $base + ['kind' => 'file', 'before' => $oldName, 'beforeSize' => $oldSize, 'after' => $newName, 'afterSize' => $newSize];
+		// The same file with other details moved no file. Each detail an editor
+		// sets is a change of its own, under the field that is restored.
+		$old     = $this->record($before);
+		$new     = $this->record($after);
+		$changes = [];
+		foreach (self::DETAILS as $detail => $label) {
+			if (($old[$detail] ?? null) != ($new[$detail] ?? null)) {
+				$changes[] = $this->value(['label' => $base['label'] . ' › ' . $label] + $base, $this->detail($old[$detail] ?? null), $this->detail($new[$detail] ?? null));
+			}
+		}
+
+		// Only what the system keeps about it differs: its colors, its checksum.
+		return $changes !== [] ? $changes : [$base + ['kind' => 'text', 'before' => $oldName, 'after' => $newName . ' (file details updated)']];
+	}
+
+	/** A file detail as text. A few named numbers (a focal point) on one line. */
+	private function detail(mixed $value): mixed
+	{
+		if (is_array($value) && !array_is_list($value) && array_filter($value, is_scalar(...)) === $value) {
+			return implode(', ', array_map(fn (string|int $key, mixed $part): string => $key . ': ' . $this->display($part), array_keys($value), $value));
+		}
+
+		return $value;
 	}
 
 	/**
@@ -216,7 +321,7 @@ final readonly class SnapshotComparison
 			$changes[] = $base + ['kind' => 'text', 'before' => $this->display($before['url'] ?? ''), 'after' => $this->display($after['url'] ?? '')];
 		}
 		if (($before['poster'] ?? null) != ($after['poster'] ?? null)) {
-			$changes[] = $this->file(['label' => $label . ' › Poster'] + $base, ltrim($path . '/poster', '/'), $before['poster'] ?? null, $after['poster'] ?? null);
+			array_push($changes, ...$this->file(['label' => $label . ' › Poster'] + $base, ltrim($path . '/poster', '/'), $before['poster'] ?? null, $after['poster'] ?? null));
 		}
 
 		return $changes;

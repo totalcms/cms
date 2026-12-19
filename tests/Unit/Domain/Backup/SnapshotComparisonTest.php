@@ -26,6 +26,8 @@ describe('SnapshotComparison', function (): void {
 			'tags'      => ['$ref' => 'https://www.totalcms.co/schemas/properties/list.json', 'field' => 'list', 'label' => 'Tags'],
 			'content'   => ['field' => 'styledtext', 'type' => 'string', 'label' => 'Content'],
 			'updated'   => ['$ref' => 'https://www.totalcms.co/schemas/properties/date.json', 'field' => 'date', 'label' => 'Updated', 'settings' => ['onUpdate' => true]],
+			'published' => ['$ref' => 'https://www.totalcms.co/schemas/properties/date.json', 'field' => 'date', 'label' => 'Published'],
+			'created'   => ['$ref' => 'https://www.totalcms.co/schemas/properties/date.json', 'field' => 'datetime', 'label' => 'Created', 'settings' => ['onCreate' => true, 'readonly' => true]],
 			'password'  => ['$ref' => 'https://www.totalcms.co/schemas/properties/password.json', 'field' => 'password', 'label' => 'Password'],
 			'apikey'    => ['field' => 'text', 'type' => 'string', 'label' => 'API Key', 'serverOnly' => true],
 			'cover'     => ['$ref' => 'https://www.totalcms.co/schemas/properties/image.json', 'field' => 'image', 'label' => 'Cover'],
@@ -89,8 +91,8 @@ describe('SnapshotComparison', function (): void {
 
 		expect(($this->pick)($changes, 'kind', 'before'))->toBe([
 			'Title'   => ['kind' => 'long', 'before' => str_repeat('a', 121)],
-			// Short rich text reads fine on one line.
-			'Content' => ['kind' => 'text', 'before' => '<p>One</p>'],
+			// Short rich text reads fine on one line, as the text it shows.
+			'Content' => ['kind' => 'text', 'before' => 'One'],
 			'legacy'  => ['kind' => 'long', 'before' => 'one line'],
 		]);
 	});
@@ -134,10 +136,56 @@ describe('SnapshotComparison', function (): void {
 			->and($changes[0])->toMatchArray(['kind' => 'file', 'before' => 'hero.jpg', 'beforeSize' => 412, 'after' => 'hero.jpg', 'afterSize' => 500]);
 	});
 
-	test('the same file with other details (alt text, focal point) is a note, not a file change', function (): void {
-		$changes = ($this->compare)(['cover' => ($this->image)('hero.jpg', 412, 'Old alt')], ['cover' => ($this->image)('hero.jpg', 412, 'New alt')]);
+	test('the same file with other details is no file change: each detail an editor sets is named, with its two values', function (): void {
+		$old = ['focalpoint' => ['x' => 50, 'y' => 50]] + ($this->image)('hero.jpg', 412, 'Old alt');
+		$new = ['focalpoint' => ['x' => 20, 'y' => 65]] + ($this->image)('hero.jpg', 412, 'New alt');
 
-		expect(($this->pick)($changes, 'kind', 'before', 'after'))->toBe(['Cover' => ['kind' => 'text', 'before' => 'hero.jpg', 'after' => 'hero.jpg (details changed)']]);
+		expect(($this->pick)(($this->compare)(['cover' => $old], ['cover' => $new]), 'kind', 'property', 'before', 'after'))->toBe([
+			'Cover › Alt text'    => ['kind' => 'text', 'property' => 'cover', 'before' => 'Old alt', 'after' => 'New alt'],
+			'Cover › Focal point' => ['kind' => 'text', 'property' => 'cover', 'before' => 'x: 50, y: 50', 'after' => 'x: 20, y: 65'],
+		]);
+	});
+
+	test('details the system keeps about a file (its colors, its checksum) are one note, not a list', function (): void {
+		$old = ['hash' => 'aaa', 'palette' => ['#000']] + ($this->image)('hero.jpg', 412);
+		$new = ['hash' => 'bbb', 'palette' => ['#fff']] + ($this->image)('hero.jpg', 412);
+
+		expect(($this->pick)(($this->compare)(['cover' => $old], ['cover' => $new]), 'kind', 'before', 'after'))->toBe([
+			'Cover' => ['kind' => 'text', 'before' => 'hero.jpg', 'after' => 'hero.jpg (file details updated)'],
+		]);
+	});
+
+	test('a date reads as a date, with the time only when one side has one', function (): void {
+		$date = fn (string $before, string $after): array => array_intersect_key(($this->compare)(['published' => $before], ['published' => $after])[0], ['before' => 1, 'after' => 1]);
+
+		expect($date('2026-05-12T00:00:00-07:00', '2026-05-13T00:00:00-07:00'))->toBe(['before' => '12 May 2026', 'after' => '13 May 2026'])
+			// In the time zone it was written in, not the server's.
+			->and($date('2026-05-12T08:00:00-07:00', '2026-05-12T00:00:00-07:00'))->toBe(['before' => '12 May 2026, 8:00 AM', 'after' => '12 May 2026, 12:00 AM'])
+			->and($date('2026-05-12', ''))->toBe(['before' => '12 May 2026', 'after' => ''])
+			// What is not a date stays as it was written.
+			->and($date('next spring', '2026-05-12'))->toBe(['before' => 'next spring', 'after' => '12 May 2026']);
+	});
+
+	test('two dates that would read the same are told apart by their seconds and their zone', function (): void {
+		$change = ($this->compare)(['published' => '2026-10-24T07:43:14+00:00'], ['published' => '2026-10-24T07:43:00-07:00'])[0];
+
+		expect($change)->toMatchArray(['before' => '24 Oct 2026, 7:43:14 AM +00:00', 'after' => '24 Oct 2026, 7:43:00 AM -07:00']);
+	});
+
+	test('a field the system fills in (the creation date) is marked as the system\'s, and listed after what an editor changed', function (): void {
+		$changes = ($this->compare)(
+			['created' => '2026-10-24T07:43:14+00:00', 'title' => 'One', 'price' => 1],
+			['created' => '2026-10-25T07:43:14+00:00', 'title' => 'Two', 'price' => 2],
+		);
+
+		expect(array_map(fn (array $change): array => [$change['label'], $change['system'] ?? false], $changes))->toBe([['Title', false], ['Price', false], ['Created', true]]);
+	});
+
+	test('rich text reads as the text it shows, and as its source only when nothing but the markup changed', function (): void {
+		$text = fn (string $before, string $after): array => array_intersect_key(($this->compare)(['content' => $before], ['content' => $after])[0], ['kind' => 1, 'before' => 1, 'after' => 1]);
+
+		expect($text('<p>Hello <strong>world</strong> &amp; all</p><p>Second</p>', '<p>Hello there</p><ul><li>Second</li></ul>'))->toBe(['kind' => 'long', 'before' => "Hello world & all\n\nSecond", 'after' => "Hello there\n\nSecond"])
+			->and($text('<p>Hello</p>', '<p><em>Hello</em></p>'))->toBe(['kind' => 'text', 'before' => '<p>Hello</p>', 'after' => '<p><em>Hello</em></p>']);
 	});
 
 	test('a gallery shows the pictures added and removed', function (): void {

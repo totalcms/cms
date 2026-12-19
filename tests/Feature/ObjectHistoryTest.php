@@ -70,6 +70,94 @@ test('each entry says which fields the change touched, newest first', function (
 		->and($entries[0]['at'])->toMatch('/^\d{4}-\d\d-\d\dT/');
 });
 
+test('each entry carries what its change did, for a list that can be read without opening it', function (): void {
+	($this->update)(['title' => 'Winter Sale']);
+	($this->update)(['price' => 39, 'secret' => 'second password']);
+
+	$entries = $this->history->entries('articles', 'one');
+	$line    = fn (array $c): string => "{$c['label']} ({$c['kind']}): {$c['before']} → {$c['after']}";
+
+	expect(array_map($line, $entries[1]['summary']))->toBe(['Title (text): Autumn Sale → Winter Sale'])
+		// A password is named and never shown, here as anywhere.
+		->and(array_map($line, $entries[0]['summary']))->toBe(['Price (text): 49 → 39', 'Password (secret):  → '])
+		->and(json_encode($entries))->not->toContain('$2y$');
+});
+
+test('an entry that replaced an image says which of its pictures can be shown', function (): void {
+	$config          = $this->c->get(Config::class);
+	$config->backups = ['keepImages' => 1] + $config->backups;
+	($this->upload)('hero.jpg');
+	($this->upload)('banner.jpg', 'image-exif.jpg');
+
+	$change = $this->history->entries('articles', 'one')[0]['summary'][0];
+
+	expect($change)->toMatchArray(['kind' => 'file', 'label' => 'Cover', 'before' => 'hero.jpg', 'beforePicture' => true, 'after' => 'banner.jpg', 'afterPicture' => true]);
+});
+
+test('a changed text carries its marked words: cut around the change for the history, in full for the comparison and the preview', function (): void {
+	($this->update)(['title' => 'The annual report for the northern region was approved by the board']);
+	($this->update)(['title' => 'The annual report for the southern region was approved by the board']);
+
+	$entry   = $this->history->entries('articles', 'one')[0];
+	$change  = $this->history->changes('articles', 'one', $entry['file'])[0];
+	$preview = $this->history->preview('articles', 'one', $entry['file'])['changes'][0];
+	$whole   = fn (array $parts): string => implode('', array_column($parts, 'text'));
+
+	expect($entry['summary'][0]['brief']['after'])->toContain(['text' => 'southern', 'changed' => true])
+		->and($whole($entry['summary'][0]['brief']['after']))->toStartWith('…')
+		->and($change['beforeParts'])->toContain(['text' => 'northern', 'changed' => true])
+		->and($change['afterParts'])->toContain(['text' => 'southern', 'changed' => true])
+		->and($whole($change['afterParts']))->toBe($change['after'])
+		// The preview runs the other way: from now to the snapshot.
+		->and($preview['afterParts'])->toContain(['text' => 'northern', 'changed' => true]);
+});
+
+describe('versions', function (): void {
+	test('an object that was never changed has none to show', function (): void {
+		expect($this->history->versions('articles', 'one'))->toBe([]);
+	});
+
+	test('are the states the object has been in, newest first: the current one, then each earlier one with the snapshot that restores it', function (): void {
+		($this->update)(['title' => 'Winter Sale']);
+		($this->update)(['price' => 39]);
+
+		$entries  = $this->history->entries('articles', 'one');
+		$versions = $this->history->versions('articles', 'one');
+
+		expect($versions)->toHaveCount(3)
+			// The current version: made by the newest change, and nothing restores it.
+			->and($versions[0])->toMatchArray(['current' => true, 'file' => null, 'savedAt' => $entries[0]['at'], 'compare' => $entries[0]['file'], 'changed' => ['Price'], 'until' => null, 'ended' => null])
+			// The one before: the newest snapshot holds it, and the change before made it.
+			->and($versions[1])->toMatchArray(['current' => false, 'file' => $entries[0]['file'], 'savedAt' => $entries[1]['at'], 'compare' => $entries[1]['file'], 'changed' => ['Title'], 'until' => $entries[0]['at'], 'ended' => 'replaced'])
+			// The earliest kept: nothing says when it was saved or what that save did.
+			->and($versions[2])->toMatchArray(['current' => false, 'file' => $entries[1]['file'], 'savedAt' => null, 'compare' => null, 'changed' => [], 'summary' => [], 'until' => $entries[1]['at'], 'ended' => 'replaced'])
+			->and($versions[1]['summary'][0])->toMatchArray(['label' => 'Title', 'before' => 'Autumn Sale', 'after' => 'Winter Sale']);
+	});
+
+	test('a deleted object has no current version: the newest is its final state, and says it ended in a delete', function (): void {
+		($this->update)(['title' => 'Winter Sale']);
+		$this->c->get(ObjectRemover::class)->deleteObject('articles', 'one');
+
+		$entries  = $this->history->entries('articles', 'one');
+		$versions = $this->history->versions('articles', 'one');
+
+		expect($versions)->toHaveCount(2)
+			->and($versions[0])->toMatchArray(['current' => false, 'file' => $entries[0]['file'], 'savedAt' => $entries[1]['at'], 'compare' => $entries[1]['file'], 'changed' => ['Title'], 'until' => $entries[0]['at'], 'ended' => 'deleted'])
+			->and($versions[1])->toMatchArray(['file' => $entries[1]['file'], 'savedAt' => null, 'ended' => 'replaced']);
+	});
+});
+
+test('an object is called by its title: the one it has now, or the one it had when it was deleted', function (): void {
+	expect($this->history->title('articles', 'one'))->toBe('Autumn Sale');
+
+	($this->update)(['title' => 'Winter Sale']);
+	expect($this->history->title('articles', 'one'))->toBe('Winter Sale');
+
+	$this->c->get(ObjectRemover::class)->deleteObject('articles', 'one');
+	expect($this->history->title('articles', 'one'))->toBe('Winter Sale')
+		->and($this->history->title('articles', 'nobody'))->toBe('');
+});
+
 test('opening an entry shows each field before and after that change', function (): void {
 	($this->update)(['title' => 'Winter Sale']);
 	($this->update)(['price' => 39]);
@@ -189,9 +277,39 @@ describe('preview', function (): void {
 			->and(array_column($preview['changes'], 'label'))->toBe(['Title']);
 	});
 
+	test('for a deleted object it lists what comes back: every field the snapshot holds, and never a secret', function (): void {
+		($this->update)(['title' => 'Winter Sale']);
+		$this->c->get(ObjectRemover::class)->deleteObject('articles', 'one');
+		$file = $this->history->entries('articles', 'one')[0]['file'];
+
+		$preview = $this->history->preview('articles', 'one', $file);
+		$values  = array_column($preview['values'], 'after', 'label');
+
+		expect($preview['live'])->toBeFalse()
+			->and($preview['changes'])->toBe([])
+			->and($values)->toMatchArray(['Title' => 'Winter Sale', 'Price' => '49'])
+			->and(array_filter($preview['values'], fn (array $value): bool => $value['kind'] === 'secret' && $value['after'] !== ''))->toBe([]);
+	});
+
 	test('a snapshot that cannot be read has no preview', function (): void {
 		expect($this->history->preview('articles', 'one', 'one-19990101-000000.json'))->toBeNull();
 	});
+});
+
+test('a collection lists its changed objects that are still there: the newest change first, never a deleted or an untouched one', function (): void {
+	$save = $this->c->get(ObjectSaver::class);
+	$save->saveObject('articles', ['id' => 'untouched', 'title' => 'Never edited']);
+	$save->saveObject('articles', ['id' => 'gone', 'title' => 'To delete']);
+	$this->c->get(ObjectRemover::class)->deleteObject('articles', 'gone');
+	($this->update)(['title' => 'Winter Sale']);
+	($this->update)(['price' => 39]);
+
+	$changed = $this->history->changed('articles');
+	$entries = $this->history->entries('articles', 'one');
+
+	expect($changed)->toBe([['id' => 'one', 'at' => $entries[0]['at'], 'file' => $entries[0]['file'], 'snapshots' => 2]])
+		->and($this->history->describe('articles', 'one', $changed[0]['file'], $changed[0]['at'], false)['title'])->toBe('Winter Sale')
+		->and($this->history->changed('nothing-here'))->toBe([]);
 });
 
 describe('a deleted object', function (): void {

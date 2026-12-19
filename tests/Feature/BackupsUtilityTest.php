@@ -84,13 +84,54 @@ describe('the page', function (): void {
 	test('for an object, lists its history with what each change touched', function (): void {
 		$html = ($this->page)('collection=articles&id=one');
 
-		expect($html)->toContain('<h2>one</h2>')
+		// Called by its title, with the ID beside it.
+		expect($html)->toContain('<h2>Winter Sale</h2>')
+			->toMatch('~<dt>ID</dt>\\s*<dd><code>one</code></dd>~')
+			->toMatch('~<dt>Versions kept</dt>\\s*<dd>3</dd>~')
+			->toContain('<dt>Last saved</dt>')
 			->toContain('utils/backups?collection=articles">Articles</a>')
 			->toContain('Edit object')
-			->toContain('What changed')
+			->toContain('<h3>History</h3>')
 			->toContain('Price')
 			->toContain('Title')
 			->toContain('restore=' . urlencode(($this->snapshot)('articles', 'one')));
+	});
+
+	test('each version in the history says what its save changed, so the right one can be found without opening them all', function (): void {
+		$html = ($this->page)('collection=articles&id=one');
+
+		// The newest save changed the price, the one before it the title.
+		expect($html)->toMatch('~<th scope="row">Price</th>\s*<td class="backups-was" data-label="Before">\s*49\s*</td>\s*<td class="backups-now-is" data-label="After">\s*39\s*</td>~')
+			// The words that went are struck, the ones that came are underlined: not by color alone.
+			->toMatch('~<td class="backups-was" data-label="Before">\s*<del>Autumn</del> Sale\s*</td>\s*<td class="backups-now-is" data-label="After">\s*<ins>Winter</ins> Sale\s*</td>~')
+			->not->toContain('<dialog id="backups-compare"');
+	});
+
+	test('each save\'s changes are a table under its version, headed by how many fields it changed', function (): void {
+		$html = ($this->page)('collection=articles&id=one');
+
+		expect($html)->toMatch('~<table class="backups-diff">\s*<caption>\s*This save changed 1 field\s*</caption>\s*<thead>\s*<tr>\s*<th scope="col">Field</th>\s*<th scope="col">Before</th>\s*<th scope="col">After</th>~')
+			->and(substr_count($html, '<table class="backups-diff">'))->toBe(2)
+			// What a link is called out loud starts with what it shows.
+			->and($html)->toContain('aria-label="Restore this version: ')
+			->toContain('undoes every change above it');
+	});
+
+	test('a row is a version, and Restore on it brings back that version: what the row shows, not what came before it', function (): void {
+		$html   = ($this->page)('collection=articles&id=one');
+		$newest = preg_quote(urlencode(($this->snapshot)('articles', 'one', 0)), '~');
+		$oldest = preg_quote(urlencode(($this->snapshot)('articles', 'one', 1)), '~');
+		$row    = '(?:(?!</li>).)*?';
+
+		expect($html)->toContain('Restore this version')
+			// The version the title change made (Winter Sale at 49) is what the newest snapshot holds.
+			->toMatch('~<li class="backups-entry">' . $row . 'restore=' . $newest . '#restore' . $row . '<ins>Winter</ins> Sale~s')
+			// The current version is marked, and nothing restores it.
+			->toMatch('~<li class="backups-entry backups-current[^"]*">' . $row . 'Current' . $row . 'data-label="After">\s*39\s*</td>~s')
+			->not->toMatch('~<li class="backups-entry backups-current[^"]*">' . $row . 'restore=~s')
+			// The earliest version kept has no save to describe, and can be restored.
+			->toMatch('~Earliest version kept' . $row . 'restore=' . $oldest . '#restore~s')
+			->and(substr_count($html, '#restore"'))->toBe(2);
 	});
 
 	test('comparing a change shows before and after in a dialog, and offers that one field', function (): void {
@@ -100,12 +141,13 @@ describe('the page', function (): void {
 		// Rendered open, so it shows without scripts; the page's script makes it modal.
 		expect($html)->toContain('<dialog id="backups-compare"')
 			->toContain('data-close="utils/backups?collection=articles&id=one"')
-			->toContain('Autumn Sale')
-			->toContain('Winter Sale')
+			->toContain('<del>Autumn</del> Sale')
+			->toContain('<ins>Winter</ins> Sale')
 			->toContain('Restore brings this back')
 			->toContain('Restore this field')
+			->toContain('aria-label="Restore this field: Title"')
 			->toContain('property=title')
-			->toContain('Restore everything to before this change')
+			->toContain('Restore the earlier version')
 			// Every Compare link is a plain link to this same view.
 			->toContain('snapshot=' . urlencode($file) . '" data-compare')
 			->and(($this->page)('collection=articles&id=one'))->not->toContain('<dialog id="backups-compare"');
@@ -120,7 +162,47 @@ describe('the page', function (): void {
 			->toContain('action="utils/backups/restore"')
 			->toContain('name="csrf_token"')
 			->toContain('value="' . $file . '"')
-			->toContain('The current version is saved first');
+			->toContain('The current version is saved first')
+			// The earliest snapshot: nothing says when that version was saved.
+			->toContain('Restore the earliest version kept?')
+			// The newest snapshot holds the version the title change made.
+			->and(($this->page)('collection=articles&id=one&restore=' . urlencode(($this->snapshot)('articles', 'one', 0))))->toMatch('~Restore the version from [A-Z][a-z]+ \\d+ [A-Z][a-z]+ \\d{4}, \\d+:\\d\\d [AP]M\\?~');
+	});
+
+	test('a version the object already matches says so, and offers the version before it', function (): void {
+		putJson('/api/collections/articles/one', ['id' => 'one', 'title' => 'Winter Sale', 'price' => 49])->assertOk();
+		putJson('/api/collections/articles/one', ['id' => 'one', 'title' => 'Winter Sale', 'price' => 39])->assertOk();
+
+		// Newest first: the price is 39 now, was 49, and was 39 before that.
+		$same   = ($this->snapshot)('articles', 'one', 1);
+		$before = ($this->snapshot)('articles', 'one', 2);
+		$html   = ($this->page)('collection=articles&id=one&restore=' . urlencode($same));
+
+		expect($html)->toContain('Nothing would change')
+			->toMatch('~restore=' . preg_quote(urlencode($before), '~') . '#restore">Restore the version before it</a>~');
+	});
+
+	test('a field the system fills in is named under a save\'s changes, not shown as one', function (): void {
+		postJson('/api/schemas', ['id' => 'stamped', 'description' => 'Stamped', 'properties' => [
+			'id'      => ['$ref' => 'https://www.totalcms.co/schemas/properties/slug.json', 'label' => 'ID', 'help' => 'Slug', 'field' => 'id'],
+			'title'   => ['type' => 'string', 'label' => 'Title', 'help' => 'Title', 'field' => 'input'],
+			'created' => ['$ref' => 'https://www.totalcms.co/schemas/properties/date.json', 'label' => 'Creation Date', 'help' => 'Created', 'field' => 'datetime', 'settings' => ['onCreate' => true, 'readonly' => true]],
+		], 'required' => ['id'], 'index' => ['id', 'title']])->assertOk();
+		postJson('/api/collections', ['id' => 'stamped', 'schema' => 'stamped', 'name' => 'Stamped'])->assertOk();
+		postJson('/api/collections/stamped', ['id' => 'one', 'title' => 'First'])->assertOk();
+
+		// The stamp moves on disk, as an admin save has been seen to move it.
+		$path = cmsDataDir() . 'stamped/one.json';
+		file_put_contents($path, json_encode(['created' => '2020-01-01T00:00:00+00:00'] + (array)json_decode((string)file_get_contents($path), true)));
+		$this->app->getContainer()->get(CacheManager::class)->clearCollectionObjects('stamped');
+		putJson('/api/collections/stamped/one', ['id' => 'one', 'title' => 'Second', 'created' => '2021-06-01T00:00:00+00:00'])->assertOk();
+
+		$html = ($this->page)('collection=stamped&id=one');
+
+		expect($html)->toMatch('~<caption>\s*This save changed 1 field\s*</caption>~')
+			->toMatch('~data-label="After">\s*Second\s*</td>~')
+			->toMatch('~Also set by the system: Creation Date~')
+			->not->toMatch('~<th scope="row">Creation Date~');
 	});
 
 	test('a password is never on the page, in any view', function (): void {
@@ -177,9 +259,21 @@ describe('restoring', function (): void {
 			->and($response->getHeaderLine('Location'))->toContain('/admin/utils/backups?collection=articles&id=one')
 			->and(($this->stored)('articles', 'one'))->toMatchArray(['title' => 'Autumn Sale', 'price' => 49]);
 
-		// The result is shown once, on the page it returns to.
-		expect(($this->page)('collection=articles&id=one'))->toContain('The object was restored.')
+		// The result is shown once, on the page it returns to, with the way back and the way on.
+		$after = ($this->page)('collection=articles&id=one');
+
+		expect($after)->toContain('The object was restored.')
+			->toMatch('~backups-notice(?:(?!</div>).)*?restore=' . preg_quote(urlencode(($this->snapshot)('articles', 'one')), '~') . '#restore">Undo this restore</a>~s')
+			->toMatch('~backups-notice(?:(?!</div>).)*?href="collections/articles/one"[^>]*>Edit object</a>~s')
 			->and(($this->page)('collection=articles&id=one'))->not->toContain('The object was restored.');
+	});
+
+	test('the restore preview is a labeled region that takes the focus, and says it can be undone before its buttons', function (): void {
+		$html = ($this->page)('collection=articles&id=one&restore=' . urlencode(($this->snapshot)('articles', 'one', 1)));
+
+		expect($html)->toMatch('~<div class="backups-confirm" id="restore" role="region" aria-labelledby="restore-title" tabindex="-1">\s*<h3 id="restore-title">~')
+			->and(strpos($html, 'The current version is saved first'))->toBeLessThan(strpos($html, '<form class="backups-confirm-actions"'))
+			->and($html)->toContain('document.getElementById(\'restore\')');
 	});
 
 	test('one field puts only that field back', function (): void {
@@ -202,6 +296,25 @@ describe('restoring', function (): void {
 			->and(password_verify('Second-Password-2', $restored['secret']))->toBeTrue();
 	});
 
+	test('a collection\'s page lists the objects that changed most recently, so one can be opened without knowing its ID', function (): void {
+		$html = ($this->page)('collection=articles');
+
+		expect($html)->toContain('<h2>Recently changed</h2>')
+			->toMatch('~<table class="admin-table backups-recent">(?:(?!</table>).)*?href="utils/backups\?collection=articles&id=one">Winter Sale</a>(?:(?!</table>).)*?3 versions~s')
+			->toContain('<h2>Deleted objects</h2>');
+	});
+
+	test('an ID that matches nothing says so, and leads back to the collection\'s lists', function (): void {
+		$html = ($this->page)('collection=articles&id=nope');
+
+		expect($html)->toContain('No object in Articles has the ID')
+			->toContain('<code>nope</code>')
+			->toMatch('~<a class="dash-button[^"]*" href="utils/backups\?collection=articles">~')
+			->not->toContain('<h2>nope</h2>')
+			->not->toContain('<h3>Kept files</h3>')
+			->not->toContain('<h3>History</h3>');
+	});
+
 	test('a deleted object is listed for its collection and comes back whole', function (): void {
 		TotalCMS\Slim\Pest\deleteJson('/api/collections/articles/one')->assertOk();
 
@@ -211,7 +324,13 @@ describe('restoring', function (): void {
 		expect($list)->toContain('<h2>Deleted objects</h2>')
 			->toContain('Winter Sale')
 			->toContain('restore=' . urlencode($file))
-			->and(($this->page)('collection=articles&id=one&restore=' . urlencode($file)))->toContain('Bring one back as it was when it was deleted?');
+			// Its history opens with the version it had when it was deleted.
+			->and(($this->page)('collection=articles&id=one'))->toMatch('~<li class="backups-entry[^"]*">(?:(?!</li>).)*?Last version(?:(?!</li>).)*?restore=' . preg_quote(urlencode($file), '~') . '#restore~s')
+			->and(($this->page)('collection=articles&id=one&restore=' . urlencode($file)))->toContain('Bring “Winter Sale” back as it was when it was deleted?')
+			// What comes back is there to read before it does.
+			->toContain('What comes back')
+			->toMatch('~<th scope="row">Title</th>\s*<td[^>]*>\s*Winter Sale~')
+			->toMatch('~<th scope="row">Price</th>\s*<td[^>]*>\s*39~');
 
 		post('/admin/utils/backups/restore', ['collection' => 'articles', 'id' => 'one', 'snapshot' => $file]);
 
@@ -271,6 +390,14 @@ describe('pictures', function (): void {
 		expect($html)->toContain('test-image.jpg')
 			->toMatch('~<a [^>]*href="utils/backups/picture\?[^"]*name=test-image\.jpg[^"]*"[^>]*>\s*<img [^>]*src="utils/backups/picture\?[^"]*name=test-image\.jpg~')
 			->toMatch('~<img [^>]*src="utils/backups/picture\?[^"]*name=image-exif\.jpg~');
+	});
+
+	test('the files kept for an object are listed with their pictures', function (): void {
+		$html = ($this->page)('collection=photos&id=one');
+
+		expect($html)->toMatch('~<ul class="backups-kept">(?:(?!</ul>).)*?<img [^>]*src="utils/backups/picture\?[^"]*name=test-image\.jpg(?:(?!</ul>).)*?<strong>test-image\.jpg</strong>~s')
+			->toContain('<dt>Kept files</dt>')
+			->not->toContain('<table class="admin-table backups-kept">');
 	});
 
 	test('the restore preview shows them too', function (): void {
@@ -337,7 +464,7 @@ describe('who may use it', function (): void {
 		$file = ($this->snapshot)('articles', 'one', 1);
 		backupsSignIn($this->app, 'editor-user-test-com', 'editor', ['backups']);
 
-		expect(($this->page)('collection=articles&id=one'))->toContain('What changed');
+		expect(($this->page)('collection=articles&id=one'))->toContain('<h3>History</h3>');
 
 		post('/admin/utils/backups/restore', ['collection' => 'articles', 'id' => 'one', 'snapshot' => $file])->assertStatus(302);
 
@@ -351,7 +478,7 @@ describe('who may use it', function (): void {
 		$html = ($this->page)('collection=articles&id=one&snapshot=' . urlencode($file));
 
 		expect($html)->toContain('There is no history here that you can open')
-			->not->toContain('Autumn Sale')
+			->not->toContain('Autumn')
 			->not->toContain('<option value="articles"')
 			->and(($this->page)('collection=articles'))->toContain('There is no history here that you can open')
 			->and(post('/admin/utils/backups/restore', ['collection' => 'articles', 'id' => 'one', 'snapshot' => $file])->getStatusCode())->toBe(403)
@@ -372,7 +499,7 @@ describe('who may use it', function (): void {
 		test('a member sees and restores the history of their own object', function (): void {
 			backupsSignIn($this->app, 'editor-user-test-com', 'editor', ['backups']);
 
-			expect(($this->page)('collection=owned&id=mine&snapshot=' . urlencode($this->mine)))->toContain('Mine v1');
+			expect(($this->page)('collection=owned&id=mine&snapshot=' . urlencode($this->mine)))->toContain('Mine <del>v1</del>');
 
 			post('/admin/utils/backups/restore', ['collection' => 'owned', 'id' => 'mine', 'snapshot' => $this->mine])->assertStatus(302);
 
@@ -382,7 +509,7 @@ describe('who may use it', function (): void {
 		test('but not another member\'s', function (): void {
 			backupsSignIn($this->app, 'editor-user-test-com', 'editor', ['backups']);
 
-			expect(($this->page)('collection=owned&id=theirs&snapshot=' . urlencode($this->theirs)))->toContain('There is no history here that you can open')->not->toContain('Theirs v1')
+			expect(($this->page)('collection=owned&id=theirs&snapshot=' . urlencode($this->theirs)))->toContain('There is no history here that you can open')->not->toContain('Theirs')
 				->and(post('/admin/utils/backups/restore', ['collection' => 'owned', 'id' => 'theirs', 'snapshot' => $this->theirs])->getStatusCode())->toBe(403)
 				->and(($this->stored)('owned', 'theirs')['title'])->toBe('Theirs v2');
 		});

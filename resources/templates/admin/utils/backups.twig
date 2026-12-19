@@ -3,6 +3,7 @@
 {% set b = backups %}
 {% set here = 'utils/backups?collection=' ~ (b.collection|url_encode) ~ '&id=' ~ (b.id|url_encode) %}
 {% set full = 'D j M Y, g:i:s A' %}
+{% set plain = 'l j F Y, g:i A' %}
 {% set today = 'now'|date('Y-m-d') %}
 {% set yesterday = '-1 day'|date('Y-m-d') %}
 
@@ -14,7 +15,7 @@
 
 {# Who made a change: the user's id, with their collection on hover. #}
 {% macro who(name) %}
-	{%- if name == '' -%}<span class="backups-muted">unknown</span>
+	{%- if name == '' -%}<span class="backups-muted">Unknown</span>
 	{%- else -%}<span title="{{ name|e }}">{{ (name|split('/')|last)|e }}</span>
 	{%- endif -%}
 {% endmacro %}
@@ -26,17 +27,29 @@
 	{%- endif -%}
 {% endmacro %}
 
-{# One side of a changed value. A long one shows its start and opens in full;
-   with room (`whole`), it is shown in full straight away. #}
-{% macro side(text, long, whole) %}
+{# A text as its parts, with the words that differ from the other side marked:
+   `del` for what went, `ins` for what came. The browser strikes one and
+   underlines the other, so the difference is not said by color alone. #}
+{% macro parts(list, tag) %}
+	{%- for part in list -%}
+		{%- if part.changed -%}<{{ tag }}>{{ part.text|e }}</{{ tag }}>{%- else -%}{{ part.text|e }}{%- endif -%}
+	{%- endfor -%}
+{% endmacro %}
+
+{# One side of a changed value, with its changed words marked when `parts`
+   has them. A long one shows its start and opens in full; with room
+   (`whole`), it is shown in full straight away. #}
+{% macro side(text, long, whole, parts, tag) %}
+	{% import _self as ui %}
+	{%- set marked = parts is not empty ? ui.parts(parts, tag) : text|e -%}
 	{%- if text == '' -%}<span class="backups-empty">empty</span>
-	{%- elseif long and whole -%}<pre class="backups-whole">{{ text|e }}</pre>
+	{%- elseif long and whole -%}<pre class="backups-whole">{{ marked }}</pre>
 	{%- elseif long -%}
 		<details class="backups-long">
 			<summary>{{ text|slice(0, 110)|e }}{{ text|length > 110 ? '…' }}</summary>
-			<pre>{{ text|e }}</pre>
+			<pre>{{ marked }}</pre>
 		</details>
-	{%- else -%}{{ text|e }}
+	{%- else -%}{{ marked }}
 	{%- endif -%}
 {% endmacro %}
 
@@ -46,7 +59,51 @@
    tab. `base` is the picture route with the collection and the id. #}
 {% macro picture(base, property, path, name, size) %}
 	{%- set src = base ~ '&property=' ~ (property|url_encode) ~ '&path=' ~ (path|url_encode) ~ '&name=' ~ (name|url_encode) ~ (size ? '&size=' ~ (size|url_encode)) -%}
-	<a class="backups-picture" href="{{ src }}" target="_blank" rel="noopener" title="Open {{ name|e }} in full"><img src="{{ src }}" alt="{{ name|e }}" loading="lazy" decoding="async"></a>
+	<a class="backups-picture" href="{{ src }}" target="_blank" rel="noopener" title="Open {{ name|e }} in full" aria-label="Open {{ name|e }} in full, in a new tab"><img src="{{ src }}" alt="" loading="lazy" decoding="async"></a>
+{% endmacro %}
+
+{#
+   One change as a row of a save's table, for the history: the field, what it
+   held, and what it held after. Pictures are small; a password only says
+   that it changed.
+#}
+{% macro diff(c, pictures) %}
+	{% import _self as ui %}
+	<tr>
+		<th scope="row">{{ c.label|e }}</th>
+		{% if c.kind == 'secret' %}
+			<td class="backups-note" colspan="2">Changed. The value is never shown.</td>
+		{% elseif c.kind == 'files' and c.removed is empty and c.added is empty %}
+			<td class="backups-note" colspan="2">The same files, in another order or with other details.</td>
+		{% elseif c.kind == 'files' %}
+			<td class="backups-was" data-label="Before">
+				{%- if c.removed is empty -%}<em>nothing removed</em>
+				{%- else -%}<span class="backups-media">{% for file in c.removed|slice(0, 4) %}{{ file.picture|default(false) ? ui.picture(pictures, c.property, file.path, file.name, file.size) }}{% endfor %}<span>{{ c.removed|length }} removed</span></span>
+				{%- endif -%}
+			</td>
+			<td class="backups-now-is" data-label="After">
+				{%- if c.added is empty -%}<em>nothing added</em>
+				{%- else -%}<span class="backups-media">{% for file in c.added|slice(0, 4) %}{{ file.picture|default(false) ? ui.picture(pictures, c.property, file.path, file.name, file.size) }}{% endfor %}<span>{{ c.added|length }} added</span></span>
+				{%- endif -%}
+			</td>
+		{% else %}
+			{%- set isFile = c.kind == 'file' -%}
+			<td class="backups-was" data-label="Before">
+				{%- if c.before == '' -%}<em>empty</em>
+				{%- elseif isFile -%}<span class="backups-media">{{ c.beforePicture|default(false) ? ui.picture(pictures, c.property, c.path, c.before, c.beforeSize) }}<span>{{ c.before|e }}</span></span>
+				{%- elseif c.brief is defined -%}{{ ui.parts(c.brief.before, 'del') }}
+				{%- else -%}{{ c.before|e }}
+				{%- endif -%}
+			</td>
+			<td class="backups-now-is" data-label="After">
+				{%- if c.after == '' -%}<em>empty</em>
+				{%- elseif isFile -%}<span class="backups-media">{{ c.afterPicture|default(false) ? ui.picture(pictures, c.property, c.path, c.after, c.afterSize) }}<span>{{ c.after|e }}</span></span>
+				{%- elseif c.brief is defined -%}{{ ui.parts(c.brief.after, 'ins') }}
+				{%- else -%}{{ c.after|e }}
+				{%- endif -%}
+			</td>
+		{% endif %}
+	</tr>
 {% endmacro %}
 
 {#
@@ -60,35 +117,35 @@
 	{% import _self as ui %}
 	<table class="backups-changes">
 		<thead>
-			<tr><th>Field</th><th>{{ left|e }}{% if hint %} <span class="backups-hint">{{ hint|e }}</span>{% endif %}</th><th>{{ right|e }}</th>{% if link %}<th></th>{% endif %}</tr>
+			<tr><th>Field</th><th>{{ left|e }}{% if hint %} <span class="backups-hint">{{ hint|e }}</span>{% endif %}</th><th>{{ right|e }}</th>{% if link %}<th><span class="backups-sr">Restore one field</span></th>{% endif %}</tr>
 		</thead>
 		<tbody>
 			{% set offered = [] %}
 			{% for c in list %}
 				<tr>
-					<th scope="row">{{ c.label|e }}</th>
+					<th scope="row">{{ c.label|e }}{% if c.system|default(false) %} <span class="backups-system">set by the system</span>{% endif %}</th>
 					{% if c.kind == 'secret' %}
 						<td colspan="2"><span class="backups-muted">Changed. The value is never shown.</span></td>
 					{% elseif c.kind == 'files' %}
 						{% if c.removed is empty and c.added is empty %}
 							<td colspan="2"><span class="backups-muted">The same files, in another order or with other details.</span></td>
 						{% else %}
-							<td data-label="{{ left|e }}">
+							<td class="backups-was" data-label="{{ left|e }}">
 								{% for file in c.removed %}<div class="backups-file">{{ file.picture|default(false) ? ui.picture(pictures, c.property, file.path, file.name, file.size) }}{{ ui.filename(file) }} {{ ui.state(file.state|default('')) }}</div>{% else %}<span class="backups-empty">nothing removed</span>{% endfor %}
 							</td>
-							<td data-label="{{ right|e }}">
+							<td class="backups-now-is" data-label="{{ right|e }}">
 								{% for file in c.added %}<div class="backups-file">{{ file.picture|default(false) ? ui.picture(pictures, c.property, file.path, file.name, file.size) }}{{ ui.filename(file) }}</div>{% else %}<span class="backups-empty">nothing added</span>{% endfor %}
 							</td>
 						{% endif %}
 					{% else %}
-						<td data-label="{{ left|e }}">{{ c.kind == 'file' and c.beforePicture|default(false) ? ui.picture(pictures, c.property, c.path, c.before, c.beforeSize) }}{{ ui.side(c.before, c.kind == 'long', whole) }} {{ c.kind == 'file' and c.before ? ui.state(c.beforeState|default('')) }}</td>
-						<td data-label="{{ right|e }}">{{ c.kind == 'file' and c.afterPicture|default(false) ? ui.picture(pictures, c.property, c.path, c.after, c.afterSize) }}{{ ui.side(c.after, c.kind == 'long', whole) }}</td>
+						<td class="backups-was" data-label="{{ left|e }}">{{ c.kind == 'file' and c.beforePicture|default(false) ? ui.picture(pictures, c.property, c.path, c.before, c.beforeSize) }}{{ ui.side(c.before, c.kind == 'long', whole, c.beforeParts|default([]), 'del') }} {{ c.kind == 'file' and c.before ? ui.state(c.beforeState|default('')) }}</td>
+						<td class="backups-now-is" data-label="{{ right|e }}">{{ c.kind == 'file' and c.afterPicture|default(false) ? ui.picture(pictures, c.property, c.path, c.after, c.afterSize) }}{{ ui.side(c.after, c.kind == 'long', whole, c.afterParts|default([]), 'ins') }}</td>
 					{% endif %}
 					{% if link %}
 						<td class="backups-actions">
-							{% if c.property not in offered %}
+							{% if c.property not in offered and not c.system|default(false) %}
 								{% set offered = offered|merge([c.property]) %}
-								<a class="backups-link" href="{{ link }}&property={{ c.property|url_encode }}#restore">Restore this field</a>
+								<a class="dash-button transparent backups-quiet" href="{{ link }}&property={{ c.property|url_encode }}#restore" aria-label="Restore this field: {{ (c.label|split(' › ')|first)|e }}">Restore this field</a>
 							{% endif %}
 						</td>
 					{% endif %}
@@ -117,7 +174,7 @@
 				</select>
 			</label>
 			<label><span>Object ID <span class="backups-optional">(optional)</span></span>
-				<input type="text" name="id" value="{{ b.id|e }}" placeholder="leave blank to list deleted objects" autocomplete="off">
+				<input type="text" name="id" value="{{ b.id|e }}" placeholder="leave blank to list changed and deleted objects" autocomplete="off">
 			</label>
 			<button class="dash-button transparent" type="submit">Open</button>
 		</form>
@@ -140,7 +197,7 @@
 			</details>
 		</nav>
 	{% else %}
-		<p>Every save keeps the version it replaced, and every delete keeps the final state. Open an object to see what changed and to put a version, or one field, back.</p>
+		<p>Every save keeps the version it replaced, and every delete keeps the final state. Open an object to see what changed and to put a version, or one field, back. <a href="docs/operations/backups">How backups work</a></p>
 		{{ picker }}
 	{% endif %}
 
@@ -149,8 +206,16 @@
 			<div class="info-box backups-notice">
 				<p>
 					<strong>{{ b.notice.created ? 'The object is back.' : (b.notice.property ? 'The field was restored.' : 'The object was restored.') }}</strong>
-					{% if not b.notice.created %}The version it replaced is the newest change below, so this can be undone.{% endif %}
+					{% if not b.notice.created %}The version it replaced is kept in the history below.{% endif %}
 				</p>
+				{% if b.view == 'object' and b.live %}
+					<p class="backups-notice-actions">
+						{% if not b.notice.created and b.versions|length > 1 %}
+							<a class="dash-button transparent" href="{{ here }}&restore={{ b.versions[1].file|url_encode }}#restore">Undo this restore</a>
+						{% endif %}
+						<a class="dash-button transparent" href="collections/{{ b.collection|url_encode }}/{{ b.id|url_encode }}">Edit object</a>
+					</p>
+				{% endif %}
 				{% for file in b.notice.files %}
 					<p class="backups-file-result {{ file.outcome == 'missing' ? 'backups-missing' }}">
 						{{ file.property|e }}{{ file.path ? ('/' ~ file.path)|e }}: {{ file.file|e }}
@@ -173,6 +238,36 @@
 
 	{% elseif b.view == 'collection' %}
 
+		{# ── The way to an object without its ID ── #}
+		<header class="backups-heading">
+			<h2>Recently changed</h2>
+			{% if b.changedTotal > b.recent|length %}<span class="backups-count">The {{ b.recent|length }} changed last, of {{ b.changedTotal|number_format }} with history. Open any other by its ID.</span>{% endif %}
+		</header>
+		{% if b.recent is empty %}
+			<p class="backups-none">No object of this collection has been changed since history was turned on.</p>
+		{% else %}
+			<div class="backups-table-wrap">
+				<table class="admin-table backups-recent">
+					<thead>
+						<tr><th>Object</th><th>Last change</th><th>By</th><th>History</th></tr>
+					</thead>
+					<tbody>
+						{% for row in b.recent %}
+							<tr>
+								<td>
+									<a class="backups-name" href="utils/backups?collection={{ b.collection|url_encode }}&id={{ row.id|url_encode }}">{{ (row.title ?: row.id)|e }}</a>
+									{% if row.title %}<span class="backups-meta">{{ row.id|e }}</span>{% endif %}
+								</td>
+								<td class="backups-when" data-label="Last change"><time datetime="{{ row.at|e }}" title="{{ row.at|date(full) }}">{{ ui.day(row.at, today, yesterday) }}, {{ row.at|date('g:i A') }}</time></td>
+								<td data-label="By">{{ ui.who(row.who) }}</td>
+								<td data-label="History">{{ row.snapshots + 1 }} versions</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		{% endif %}
+
 		<header class="backups-heading">
 			<h2>Deleted objects</h2>
 			{% if b.total %}<span class="backups-count">{{ b.total|number_format }}{% if b.pages > 1 %} · page {{ b.page }} of {{ b.pages }}{% endif %}</span>{% endif %}
@@ -184,7 +279,7 @@
 			<div class="backups-table-wrap">
 				<table class="admin-table backups-deleted">
 					<thead>
-						<tr><th>Object</th><th>Deleted</th><th>By</th><th>History</th><th>Kept files</th><th></th></tr>
+						<tr><th>Object</th><th>Deleted</th><th>By</th><th>History</th><th>Kept files</th><th><span class="backups-sr">Restore</span></th></tr>
 					</thead>
 					<tbody>
 						{% for row in b.deleted %}
@@ -194,13 +289,13 @@
 									<a class="backups-name" href="{{ link }}">{{ (row.title ?: row.id)|e }}</a>
 									{% if row.title %}<span class="backups-meta">{{ row.id|e }}</span>{% endif %}
 								</td>
-								<td class="backups-when"><time datetime="{{ row.at|e }}" title="{{ row.at|date(full) }}">{{ ui.day(row.at, today, yesterday) }}, {{ row.at|date('g:i A') }}</time></td>
-								<td>{{ ui.who(row.who) }}</td>
-								<td>{{ row.snapshots }} {{ row.snapshots == 1 ? 'version' : 'versions' }}</td>
-								<td>{{ row.files ? row.files ~ ' (' ~ row.size ~ ')' : '<span class="backups-muted">none</span>' }}</td>
+								<td class="backups-when" data-label="Deleted"><time datetime="{{ row.at|e }}" title="{{ row.at|date(full) }}">{{ ui.day(row.at, today, yesterday) }}, {{ row.at|date('g:i A') }}</time></td>
+								<td data-label="By">{{ ui.who(row.who) }}</td>
+								<td data-label="History">{{ row.snapshots }} {{ row.snapshots == 1 ? 'version' : 'versions' }}</td>
+								<td data-label="Kept files">{{ row.files ? row.files ~ ' (' ~ row.size ~ ')' : '<span class="backups-muted">none</span>' }}</td>
 								<td class="backups-actions">
 									{% if row.canRestore %}
-										<a class="dash-button" href="{{ link }}&restore={{ row.file|url_encode }}#restore">Restore</a>
+										<a class="dash-button transparent" href="{{ link }}&restore={{ row.file|url_encode }}#restore" aria-label="Restore {{ (row.title ?: row.id)|e }}">Restore</a>
 									{% endif %}
 								</td>
 							</tr>
@@ -216,38 +311,102 @@
 			{% endif %}
 		{% endif %}
 
+	{% elseif b.view == 'object' and not b.live and b.versions is empty %}
+
+		<div class="dash-empty-state backups-nothing">
+			<p><strong>No object in {{ b.collections[b.collection]|e }} has the ID <code>{{ b.id|e }}</code>, and no history is kept for one.</strong></p>
+			<p>An ID has to match exactly. Find the object in the collection's lists instead:</p>
+			<a class="dash-button transparent" href="utils/backups?collection={{ b.collection|url_encode }}">Changed and deleted objects in {{ b.collections[b.collection]|e }}</a>
+		</div>
+
 	{% elseif b.view == 'object' %}
 
-		<header class="backups-heading">
-			<h2>{{ b.id|e }}</h2>
+		{# ── What this is: its name, its ID, and how much history it has ── #}
+		{% set count = b.versions|length %}
+		<header class="backups-object">
+			<div class="backups-object-name">
+				<h2>{{ (b.title ?: b.id)|e }}</h2>
+				{% if not b.live and count %}<span class="dash-badge warning">Deleted</span>{% endif %}
+			</div>
 			{% if b.live %}
 				<a class="dash-button transparent" href="collections/{{ b.collection|url_encode }}/{{ b.id|url_encode }}">Edit object</a>
-			{% else %}
-				<span class="dash-badge warning">Deleted</span>
 			{% endif %}
+			{% set newest = b.versions|first %}
+			<dl class="backups-facts">
+				<div><dt>ID</dt><dd><code>{{ b.id|e }}</code></dd></div>
+				{% if count %}
+					<div><dt>Versions kept</dt><dd>{{ count }}</dd></div>
+				{% endif %}
+				{% if b.files is not empty %}
+					<div><dt>Kept files</dt><dd>{{ b.files|length }}</dd></div>
+				{% endif %}
+				{% if count and b.live and newest.savedAt %}
+					<div><dt>Last saved</dt><dd><time datetime="{{ newest.savedAt|e }}" title="{{ newest.savedAt|date(full) }}">{{ newest.savedAt|date('D j M Y, g:i A') }}</time>{% if newest.who %} by {{ (newest.who|split('/')|last)|e }}{% endif %}</dd></div>
+				{% elseif count and not b.live %}
+					<div><dt>Deleted</dt><dd><time datetime="{{ newest.until|e }}" title="{{ newest.until|date(full) }}">{{ newest.until|date('D j M Y, g:i A') }}</time>{% if newest.endedBy %} by {{ (newest.endedBy|split('/')|last)|e }}{% endif %}</dd></div>
+				{% endif %}
+				{% if count > 1 %}
+					<div><dt>Oldest version</dt><dd>from before <time datetime="{{ (b.versions|last).until|e }}">{{ (b.versions|last).until|date('D j M Y') }}</time></dd></div>
+				{% endif %}
+			</dl>
 		</header>
 
 		{# ── The confirmation: what a restore would do, and the button that does it ── #}
 		{% if b.restoring %}
 			{% set r = b.restoring %}
+			{% set v = r.version %}
 			{% set nothing = r.live and r.changes is empty and r.back is empty %}
-			<div class="backups-confirm" id="restore">
-				<h3>
+			{% set fieldLabel = r.property ? (r.changes is not empty ? (r.changes|first).label|split(' › ')|first : r.property) : '' %}
+			<div class="backups-confirm" id="restore" role="region" aria-labelledby="restore-title" tabindex="-1">
+				<h3 id="restore-title">
 					{% if not r.live %}
-						Bring {{ b.id|e }} back as it was {{ r.event == 'deleted' ? 'when it was deleted' : 'before ' ~ r.at|date(full) }}?
+						Bring {{ b.title ? '“' ~ (b.title|e) ~ '”' : b.id|e }} back as it was {{ r.event == 'deleted' ? 'when it was deleted' : (v and v.savedAt ? 'on ' ~ v.savedAt|date(plain) : 'in the earliest version kept') }}?
 					{% elseif r.property %}
-						Restore {{ (r.changes is not empty ? (r.changes|first).label|split(' › ')|first : r.property)|e }} to how it was before {{ r.at|date(full) }}?
+						Restore {{ fieldLabel|e }} from {{ v and v.savedAt ? 'the version of ' ~ v.savedAt|date(plain) : 'the earliest version kept' }}?
 					{% else %}
-						Restore {{ b.id|e }} to how it was before {{ r.at|date(full) }}?
+						{{ v and v.savedAt ? 'Restore the version from ' ~ v.savedAt|date(plain) : 'Restore the earliest version kept' }}?
 					{% endif %}
 				</h3>
 
+				{# The version before the one asked for: where to go when this one changes nothing. #}
+				{% set older = null %}
+				{% set past = false %}
+				{% for x in b.versions %}
+					{% if past and older is null %}{% set older = x %}{% endif %}
+					{% if x.file == r.file %}{% set past = true %}{% endif %}
+				{% endfor %}
+
 				{% if nothing %}
-					<p>Nothing would change: the object already matches this version.</p>
+					<p>Nothing would change: the object already matches this version.{% if older and not r.property %} If the change you want to undo is in it, restore the version before it.{% endif %}</p>
+				{% endif %}
+
+				{% if r.live and not nothing %}
+					<p class="backups-undo">The current version is saved first, so this can be undone.</p>
 				{% endif %}
 
 				{% if r.changes is not empty %}
-					{{ ui.changes(r.changes, 'Now', 'After the restore', '', '', false, pictures) }}
+					{{ ui.changes(r.changes, 'Now', 'After the restore', '', '', true, pictures) }}
+				{% endif %}
+				{% if r.values is not empty %}
+					{# A deleted object: nothing to compare with, so what it held. #}
+					<table class="backups-changes backups-values">
+						<caption>What comes back</caption>
+						<thead><tr><th>Field</th><th>Value</th></tr></thead>
+						<tbody>
+							{% for c in r.values %}
+								<tr>
+									<th scope="row">{{ c.label|e }}</th>
+									<td>
+										{%- if c.kind == 'secret' -%}<span class="backups-muted">Comes back as it was. The value is never shown.</span>
+										{%- elseif c.kind == 'files' -%}
+											{% for file in c.added %}<div class="backups-file">{{ file.picture|default(false) ? ui.picture(pictures, c.property, file.path, file.name, file.size) }}{{ ui.filename(file) }}</div>{% endfor %}
+										{%- else -%}{{ c.kind == 'file' and c.afterPicture|default(false) ? ui.picture(pictures, c.property, c.path, c.after, c.afterSize) }}{{ ui.side(c.after, c.kind == 'long', true, [], 'ins') }}
+										{%- endif -%}
+									</td>
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
 				{% endif %}
 				{% if r.back is not empty %}
 					<p class="backups-confirm-label">{{ r.back|length == 1 ? 'This file will come back' : 'These files will come back' }}</p>
@@ -268,19 +427,19 @@
 					<input type="hidden" name="id" value="{{ b.id|e }}">
 					<input type="hidden" name="snapshot" value="{{ r.file|e }}">
 					<input type="hidden" name="property" value="{{ r.property|e }}">
+					{% if nothing and older and not r.property %}
+						<a class="dash-button" href="{{ here }}&restore={{ older.file|url_encode }}#restore">Restore the version before it</a>
+					{% endif %}
 					{% if not nothing %}
-						<button class="dash-button" type="submit">{{ r.live ? 'Restore' : 'Bring it back' }}</button>
+						<button class="dash-button" type="submit">{{ not r.live ? 'Bring it back' : (r.property ? 'Restore ' ~ (fieldLabel|e) : 'Restore this version') }}</button>
 					{% endif %}
 					<a class="dash-button transparent" href="{{ here }}">Cancel</a>
-					{% if r.live and not nothing %}
-						<span class="backups-muted">The current version is saved first, so this can be undone.</span>
-					{% endif %}
 				</form>
 			</div>
 		{% endif %}
 
 		{# ── The history: newest first, a heading for each day ── #}
-		{% if b.entries is empty %}
+		{% if b.versions is empty %}
 			<div class="dash-empty-state">
 				<em>{{ b.live ? 'This object has no history yet. A snapshot is taken each time it is saved.' : 'There is no object with this ID, and no history of one.' }}</em>
 			</div>
@@ -289,53 +448,113 @@
 				<div class="warning-box"><p>Keep Object History is off in <a href="settings/backups">Settings → Backups</a>, so no new snapshots are being taken. The ones below were taken before it was turned off.</p></div>
 			{% endif %}
 
-			<p class="backups-lead">{{ b.entries|length }} {{ b.entries|length == 1 ? 'change' : 'changes' }}, newest first. <strong>Restore</strong> takes the object back to just before that change.</p>
+			<header class="backups-heading">
+				<h3>History</h3>
+				<span class="backups-count">Each dot is a version, with what its save changed under it. <strong>Restore this version</strong> undoes every change above it, and shows you what it will do first.</span>
+			</header>
 
-			<div class="backups-table-wrap">
-				<table class="admin-table backups-history">
-					<thead class="backups-sr">
-						<tr><th>When</th><th>Who</th><th>What changed</th><th>Actions</th></tr>
-					</thead>
-					<tbody>
-						{% if b.live %}
-							<tr class="backups-now">
-								<td class="backups-when">Now</td>
-								<td colspan="3">The current version</td>
-							</tr>
+			{# A dot on the rail is a version: the object as one save left it. Under
+			   it is what that save changed, which is the step from the version
+			   below. Restore brings a version back; Compare shows a save in full. #}
+			<div class="backups-timeline">
+				{% if not b.live %}
+					{% set gone = b.versions|first %}
+					<div class="backups-now">
+						<span class="dash-badge sm warning">Deleted</span>
+						<span><time datetime="{{ gone.until|e }}" title="{{ gone.until|date(full) }}">{{ ui.day(gone.until, today, yesterday) }}, {{ gone.until|date('g:i A') }}</time>{% if gone.endedBy %} by {{ (gone.endedBy|split('/')|last)|e }}{% endif %}. Restore a version below to bring it back.</span>
+					</div>
+				{% endif %}
+				{% set seen = [] %}
+				{% set crowded = [] %}
+				{% for v in b.versions %}
+					{% if v.savedAt %}
+						{% set minute = v.savedAt|date('Y-m-d H:i') %}
+						{% if minute in seen %}{% set crowded = crowded|merge([minute]) %}{% else %}{% set seen = seen|merge([minute]) %}{% endif %}
+					{% endif %}
+				{% endfor %}
+				{% set lastDay = '' %}
+				{% for v in b.versions %}
+					{% set clock = v.savedAt and v.savedAt|date('Y-m-d H:i') in crowded ? 'g:i:s A' : 'g:i A' %}
+					{% set isOpen = b.open and v.compare and b.open.file == v.compare %}
+					{% set isChosen = b.restoring and b.restoring.file == v.file %}
+					{% set canView = v.compare and v.changed is not empty %}
+					{% set vDay = v.savedAt ? v.savedAt|date('Y-m-d') : 'earlier' %}
+					{% if vDay != lastDay %}
+						{% if lastDay != '' %}</ol>{% endif %}
+						{% set lastDay = vDay %}
+						<h4 class="backups-day">{{ v.savedAt ? ui.day(v.savedAt, today, yesterday) : 'Earlier' }}</h4>
+						<ol class="backups-entries">
+					{% endif %}
+					{% set vWhen = v.savedAt ? (ui.day(v.savedAt, today, yesterday)|trim) ~ ', ' ~ v.savedAt|date(clock) : 'the earliest version kept' %}
+					{% set shown = v.summary|filter(c => not c.system|default(false)) %}
+					{% set system = [] %}
+					{% set fields = [] %}
+					{% for c in v.summary %}
+						{% set name = c.label|split(' › ')|first %}
+						{% if c.system|default(false) %}
+							{% if name not in system %}{% set system = system|merge([name]) %}{% endif %}
+						{% elseif c.property not in fields %}
+							{% set fields = fields|merge([c.property]) %}
 						{% endif %}
-						{% set lastDay = '' %}
-						{% for entry in b.entries %}
-							{% set isOpen = b.open and b.open.file == entry.file %}
-							{% set canView = entry.event != 'deleted' and entry.changed is not empty %}
-							{% set entryDay = entry.at|date('Y-m-d') %}
-							{% if entryDay != lastDay %}
-								{% set lastDay = entryDay %}
-								<tr class="backups-day"><th colspan="4" scope="colgroup">{{ ui.day(entry.at, today, yesterday) }}</th></tr>
+					{% endfor %}
+					<li class="backups-entry{{ v.current ? ' backups-current' }}{{ isOpen or isChosen ? ' backups-open' }}">
+						<div class="backups-version">
+							<div class="backups-entry-when">
+								{% if v.savedAt %}
+									<span class="backups-entry-time">
+										<time datetime="{{ v.savedAt|e }}" title="{{ v.savedAt|date(full) }}">{{ v.savedAt|date(clock) }}</time>
+										{% if v.current %}<span class="dash-badge sm success">Current</span>{% endif %}
+										{% if v.ended == 'deleted' %}<span class="dash-badge sm muted">Last version</span>{% endif %}
+									</span>
+									<span class="backups-who">saved by {{ ui.who(v.who) }}</span>
+								{% else %}
+									<span class="backups-entry-time">
+										{{ v.ended == 'deleted' ? 'The only version kept' : 'Earliest version kept' }}
+										{% if v.ended == 'deleted' %}<span class="dash-badge sm muted">Last version</span>{% endif %}
+									</span>
+									{% if v.ended != 'deleted' %}
+										<span class="backups-who">replaced <time datetime="{{ v.until|e }}" title="{{ v.until|date(full) }}">{{ ui.day(v.until, today, yesterday)|trim|replace({'Today': 'today', 'Yesterday': 'yesterday'}) }}</time></span>
+									{% endif %}
+								{% endif %}
+							</div>
+							{% if b.canRestore and not v.current %}
+								<div class="backups-actions">
+									<a class="dash-button transparent" href="{{ here }}&restore={{ v.file|url_encode }}#restore" aria-label="Restore this version: {{ vWhen|e }}">Restore this version</a>
+								</div>
 							{% endif %}
-							<tr class="{{ isOpen ? 'backups-open' }}">
-								<td class="backups-when"><time datetime="{{ entry.at|e }}" title="{{ entry.at|date(full) }}">{{ entry.at|date('g:i A') }}</time></td>
-								<td class="backups-who">{{ ui.who(entry.who) }}</td>
-								<td class="backups-what">
-									{% if entry.event == 'deleted' %}
-										<span class="dash-badge sm warning">Deleted</span>
-									{% elseif entry.changed is empty %}
-										<span class="backups-muted">Saved with no change you would see</span>
-									{% else %}
-										{% for label in entry.changed %}<span class="dash-badge sm muted">{{ label|e }}</span>{% endfor %}
-									{% endif %}
-								</td>
-								<td class="backups-actions">
-									{% if canView %}
-										<a class="dash-button transparent" href="{{ here }}&snapshot={{ entry.file|url_encode }}" data-compare aria-haspopup="dialog">Compare</a>
-									{% endif %}
-									{% if b.canRestore %}
-										<a class="dash-button" href="{{ here }}&restore={{ entry.file|url_encode }}#restore" title="{{ entry.event == 'deleted' ? 'Bring the object back as it was when it was deleted' : 'Take the object back to just before this change' }}">Restore</a>
-									{% endif %}
-								</td>
-							</tr>
-						{% endfor %}
-					</tbody>
-				</table>
+						</div>
+						{% if not v.savedAt %}
+							<p class="backups-save-note">{{ v.ended == 'deleted' ? 'The object as it was when it was deleted.' : 'The object as it was before the first change kept.' }}</p>
+						{% elseif shown is empty %}
+							<p class="backups-save-note">{{ system is empty ? 'Saved with no change you would see.' : 'Saved with no change of yours. Set by the system: ' ~ (system|join(', ')|e) ~ '.' }}</p>
+						{% else %}
+							{% set more = shown|length > 5 ? shown|length - 5 : 0 %}
+							<div class="backups-save">
+								{% if canView %}
+									<a class="backups-name backups-save-open" href="{{ here }}&snapshot={{ v.compare|url_encode }}" data-compare aria-haspopup="dialog" aria-label="Compare in full: {{ vWhen|e }} with the version before">Compare in full</a>
+								{% endif %}
+								{% if shown is not empty %}
+									<table class="backups-diff">
+										<caption>This save changed {{ fields|length }} {{ fields|length == 1 ? 'field' : 'fields' }}</caption>
+										<thead>
+											<tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr>
+										</thead>
+										<tbody>
+											{% for c in shown|slice(0, 5) %}{{ ui.diff(c, pictures) }}{% endfor %}
+										</tbody>
+									</table>
+								{% endif %}
+								{% if more or system is not empty %}
+									<div class="backups-save-foot">
+										{%- if more %}{{ more }} more {{ more == 1 ? 'change is' : 'changes are' }} in the full comparison. {% endif -%}
+										{%- if system is not empty %}Also set by the system: {{ system|join(', ')|e }}.{% endif -%}
+									</div>
+								{% endif %}
+							</div>
+						{% endif %}
+					</li>
+				{% endfor %}
+				</ol>
 			</div>
 		{% endif %}
 
@@ -356,8 +575,8 @@
 				</div>
 				{% if b.canRestore %}
 					<footer class="backups-dialog-foot">
-						<a class="dash-button" href="{{ here }}&restore={{ o.file|url_encode }}#restore">Restore everything to before this change</a>
-						<span class="backups-muted">You will see what it does before anything changes.</span>
+						<a class="dash-button" href="{{ here }}&restore={{ o.file|url_encode }}#restore">Restore the earlier version</a>
+						<span class="backups-muted">That is the Before column, as a whole. You will see what it does before anything changes.</span>
 					</footer>
 				{% endif %}
 			</dialog>
@@ -369,38 +588,38 @@
 			{% if b.files is not empty %}<span class="backups-count">They come back when you restore the version or the field that named them.</span>{% endif %}
 		</header>
 		{% if b.files is empty %}
-			<div class="dash-empty-state">
-				<em>
-					No image or file of this object is kept.
-					{% if not b.keeping.images and not b.keeping.files and not b.keeping.trash %}
-						Replaced and removed files are not being kept at all: turn that on in <a href="settings/backups">Settings → Backups</a>.
-					{% endif %}
-				</em>
-			</div>
+			<p class="backups-none">
+				No image or file of this object is kept.
+				{% if not b.keeping.images and not b.keeping.files and not b.keeping.trash %}
+					Replaced and removed files are not being kept at all: turn that on in <a href="settings/backups">Settings → Backups</a>.
+				{% endif %}
+			</p>
 		{% else %}
-			<div class="backups-table-wrap">
-				<table class="admin-table backups-kept">
-					<thead>
-						<tr><th>Field</th><th>File</th><th>Set aside</th><th>Size</th><th></th></tr>
-					</thead>
-					<tbody>
-						{% for file in b.files %}
-							<tr>
-								<td>{{ file.property|e }}{{ file.path ? ('/' ~ file.path)|e }}</td>
-								<td>{{ file.picture ? ui.picture(pictures, file.property, file.path, file.name, file.bytes) }}{{ file.name|e }}</td>
-								<td class="backups-when">{% if file.at %}<time datetime="{{ file.at|e }}" title="{{ file.at|date(full) }}">{{ ui.day(file.at, today, yesterday) }}, {{ file.at|date('g:i A') }}</time>{% endif %}</td>
-								<td class="backups-size">{{ file.size }}</td>
-								<td>{{ file.trash ? '<span class="dash-badge sm muted">trash</span>' }}</td>
-							</tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
+			<ul class="backups-kept">
+				{% for file in b.files %}
+					<li>
+						{% if file.picture %}
+							{{ ui.picture(pictures, file.property, file.path, file.name, file.bytes) }}
+						{% else %}
+							<span class="backups-ext" aria-hidden="true">{{ (file.name|split('.')|last|slice(0, 4))|e }}</span>
+						{% endif %}
+						<div class="backups-kept-what">
+							<strong>{{ file.name|e }}</strong>
+							<span>From the field <code>{{ file.property|e }}{{ file.path ? ('/' ~ file.path)|e }}</code></span>
+							{% if file.at %}<span>Kept on <time datetime="{{ file.at|e }}" title="{{ file.at|date(full) }}">{{ ui.day(file.at, today, yesterday) }}, {{ file.at|date('g:i A') }}</time></span>{% endif %}
+						</div>
+						<div class="backups-kept-size">
+							{{ file.size }}
+							{{ file.trash ? '<span class="dash-badge sm muted">trash</span>' }}
+						</div>
+					</li>
+				{% endfor %}
+			</ul>
 		{% endif %}
 
 	{% else %}
 
-		<p class="backups-muted">Choose a collection to list its deleted objects, or add an object ID to open one object's history. On an object's edit form, <strong>Restore from Backup</strong> in the ⋯ menu brings you straight here.</p>
+		<p class="backups-muted">Choose a collection to list its recently changed and its deleted objects, or add an object ID to open one object's history. On an object's edit form, <strong>Restore from Backup</strong> in the ⋯ menu brings you straight here.</p>
 
 	{% endif %}
 
@@ -424,7 +643,7 @@
 
 		dialog.addEventListener('close', () => {
 			history.replaceState(null, '', new URL(dialog.dataset.close, document.baseURI));
-			root.querySelector('tr.backups-open')?.classList.remove('backups-open');
+			root.querySelector('.backups-entry.backups-open')?.classList.remove('backups-open');
 			dialog.remove();
 		}, { once: true });
 		dialog.querySelector('.backups-dialog-close')?.addEventListener('click', event => {
@@ -440,6 +659,9 @@
 	const present = document.getElementById('backups-compare');
 	if (present) show(present);
 
+	// The restore preview is what the page was opened for: reading starts there.
+	document.getElementById('restore')?.focus();
+
 	root.addEventListener('click', async event => {
 		const link = event.target.closest('a[data-compare]');
 		if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -454,7 +676,7 @@
 			document.getElementById('backups-compare')?.remove();
 			root.append(document.adoptNode(dialog));
 			history.replaceState(null, '', link.href);
-			link.closest('tr')?.classList.add('backups-open');
+			link.closest('.backups-entry')?.classList.add('backups-open');
 			show(dialog);
 		} catch {
 			// Whatever went wrong, the plain link still shows it.

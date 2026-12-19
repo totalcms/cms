@@ -5,19 +5,44 @@
 	min-width : 0;
 	max-width : 100%;
 
+	// The rail's column: a version's dot sits in it, the line runs through it.
+	--backups-rail  : 1.75rem;
+	// Secondary text. The theme's dark gray is as bright as the text itself
+	// on the dark theme, so there it is the gray one step back.
+	--backups-quiet : var(--totalform-darkgray);
+
+	@media (prefers-color-scheme: dark) {
+		:root:not(.theme-light) & {
+			--backups-quiet : var(--totalform-gray);
+		}
+	}
+
+	:root.theme-dark & {
+		--backups-quiet : var(--totalform-gray);
+	}
+
+	// The layout follows the room this page has, not the window: the admin's
+	// sidebar takes a third of a tablet.
+	container-type : inline-size;
+	container-name : backups;
+
 	// The admin gives prose a 65ch measure and block margins. These are
 	// labels and controls; each sets its own spacing.
 	p,
-	ul {
+	ul,
+	ol,
+	li,
+	dl,
+	dd,
+	h4 {
 		max-width : none;
 	}
 
 	.backups-muted,
 	.backups-count,
 	.backups-meta,
-	.backups-empty,
-	.backups-lead {
-		color     : oklch(var(--totalform-darkgray));
+	.backups-empty {
+		color     : oklch(var(--backups-quiet));
 		font-size : 0.85rem;
 	}
 
@@ -29,8 +54,19 @@
 		display : block;
 	}
 
-	.backups-link {
-		font-size : 0.85rem;
+	// A name that opens something: the text's own color, underlined, and the
+	// accent when pointed at. Never the browser's blue and purple.
+	.backups-name {
+		color                     : oklch(var(--totalform-text-color));
+		text-decoration-color     : oklch(var(--totalform-border-color));
+		text-decoration-thickness : 1px;
+		text-underline-offset     : 0.2em;
+
+		&:hover,
+		&:focus-visible {
+			color                 : oklch(var(--totalform-accent));
+			text-decoration-color : currentColor;
+		}
 	}
 
 	// Read by a screen reader, not shown: the history has day headings instead.
@@ -50,9 +86,9 @@
 		align-items  : center;
 		flex-wrap    : wrap;
 		gap          : 0.5rem;
-		margin-block : 0 1.5rem;
+		margin-block : 0;
 		font-size    : 0.9rem;
-		color        : oklch(var(--totalform-darkgray));
+		color        : oklch(var(--backups-quiet));
 
 		[aria-current] {
 			color       : oklch(var(--totalform-text-color));
@@ -65,9 +101,13 @@
 		margin-left : auto;
 
 		summary {
-			cursor     : pointer;
-			list-style : none;
-			color      : oklch(var(--totalform-accent));
+			cursor                    : pointer;
+			list-style                : none;
+			color                     : oklch(var(--totalform-text-color));
+			text-decoration           : underline;
+			text-decoration-color     : oklch(var(--totalform-accent));
+			text-decoration-thickness : 2px;
+			text-underline-offset     : 0.25em;
 
 			&::-webkit-details-marker {
 				display : none;
@@ -116,7 +156,7 @@
 			gap         : 0.35rem;
 			font-size   : 0.8rem;
 			font-weight : 600;
-			color       : oklch(var(--totalform-darkgray));
+			color       : oklch(var(--backups-quiet));
 		}
 
 		select,
@@ -151,17 +191,90 @@
 		font-weight : normal;
 	}
 
+	// ── What this is ───────────────────────────────────────────────────
+	// A panel: the object's name with its one action beside it, and under
+	// them what there is to know before reading its history.
+
+	.backups-object {
+		display               : grid;
+		grid-template-columns : minmax(0, 1fr) auto;
+		align-items           : center;
+		gap                   : 1rem;
+		margin-block          : 0;
+		padding               : 1.25rem 1.5rem;
+		background            : oklch(var(--totalform-nearwhite));
+		border                : 1px solid oklch(var(--totalform-border-color));
+		border-radius         : var(--totalform-radius);
+
+		h2 {
+			margin        : 0;
+			overflow-wrap : anywhere;
+			text-wrap     : balance;
+		}
+
+		.dash-button {
+			margin    : 0;
+			padding   : 0.35rem 0.8rem;
+			font-size : 0.85rem;
+		}
+	}
+
+	.backups-object-name {
+		display     : flex;
+		align-items : center;
+		flex-wrap   : wrap;
+		gap         : 0.75rem;
+		min-width   : 0;
+	}
+
+	dl.backups-facts {
+		grid-column : 1 / -1;
+		display     : flex;
+		flex-wrap   : wrap;
+		gap         : 0.75rem 2.5rem;
+		margin      : 0;
+		padding-top : 1rem;
+		border-top  : 1px solid oklch(var(--totalform-border-color));
+
+		> div {
+			display   : grid;
+			gap       : 0.15rem;
+			min-width : 0;
+		}
+
+		dt {
+			margin      : 0;
+			font-size   : 0.75rem;
+			font-weight : normal;
+			color       : oklch(var(--backups-quiet));
+		}
+
+		dd {
+			margin               : 0;
+			font-size            : 0.95rem;
+			font-weight          : 600;
+			font-variant-numeric : tabular-nums;
+			overflow-wrap        : anywhere;
+		}
+
+		code {
+			padding     : 0;
+			font-size   : 0.85rem;
+			font-weight : normal;
+			color       : inherit;
+			background  : none;
+		}
+	}
+
 	// A heading with what belongs beside it: a button, a badge, a count.
+	// The section spaces its blocks 2rem apart. A heading takes more above,
+	// and gives most of the gap below back, so it sits with what it heads.
 	.backups-heading {
 		display      : flex;
-		align-items  : center;
+		align-items  : baseline;
 		flex-wrap    : wrap;
-		gap          : 0.75rem;
-		margin-block : 2rem 0.75rem;
-
-		&:first-of-type {
-			margin-top : 0;
-		}
+		gap          : 0.25rem 0.75rem;
+		margin-block : 0.75rem -1.25rem;
 
 		h2,
 		h3 {
@@ -175,12 +288,27 @@
 		}
 	}
 
-	.backups-lead {
-		margin : 0 0 0.75rem;
+	.backups-notice {
+		margin-bottom : 0;
 	}
 
-	.backups-notice {
-		margin-bottom : 1.5rem;
+	// After a restore: the way back, and the way on.
+	.backups-notice-actions {
+		display    : flex;
+		flex-wrap  : wrap;
+		gap        : 0.5rem;
+		margin-top : 0.75rem;
+
+		.dash-button {
+			margin : 0;
+		}
+	}
+
+	// Nothing here, said in a line: the page's subject is the history above.
+	.backups-none {
+		margin    : 0;
+		font-size : 0.9rem;
+		color     : oklch(var(--backups-quiet));
 	}
 
 	.backups-file-result {
@@ -188,8 +316,44 @@
 		font-size : 0.9em;
 	}
 
+	// Said in words and in weight: the error color is too faint for small
+	// text on the light theme.
 	.backups-missing {
-		color : oklch(var(--totalform-error));
+		font-weight : 600;
+	}
+
+	// An ID that matched nothing.
+	.backups-nothing {
+		margin-top : 0;
+
+		p {
+			margin : 0 auto 0.75rem;
+		}
+
+		code {
+			color : inherit;
+		}
+
+		.dash-button {
+			margin : 0.5rem 0 0;
+		}
+	}
+
+	// The outlined button's own ring is faint: the page gives every control
+	// the same one.
+	.dash-button:focus-visible {
+		outline        : 2px solid oklch(var(--totalform-accent));
+		outline-offset : 2px;
+	}
+
+	// A finger needs more to hit than a pointer does.
+	@media (pointer: coarse) {
+		.dash-button,
+		.backups-switch summary {
+			min-height  : 2.75rem;
+			display     : inline-flex;
+			align-items : center;
+		}
 	}
 
 	// ── Tables ─────────────────────────────────────────────────────────
@@ -204,6 +368,18 @@
 	table.admin-table {
 		width      : 100%;
 		max-height : none;
+
+		thead th {
+			font-size      : 0.75rem;
+			font-weight    : 600;
+			letter-spacing : 0.04em;
+			text-transform : uppercase;
+			color          : oklch(var(--backups-quiet));
+		}
+
+		tbody td {
+			font-size : 0.9rem;
+		}
 
 		td {
 			white-space    : normal;
@@ -243,64 +419,405 @@
 	}
 
 	// ── The history ────────────────────────────────────────────────────
+	// A rail. A dot on it is a version; under a version is what its save
+	// changed, which is the step up from the version below it.
 
-	table.backups-history {
-		.backups-when {
-			width : 6.5rem;
-			color : oklch(var(--totalform-darkgray));
+	.backups-timeline {
+		padding-top  : 0.5rem;
+		padding-left : var(--backups-rail);
+	}
+
+	ol.backups-entries {
+		margin     : 0;
+		padding    : 0;
+		list-style : none;
+	}
+
+	.backups-day,
+	.backups-entry,
+	.backups-now {
+		position : relative;
+	}
+
+	// The line: a piece beside each block, so it starts at the first dot and
+	// stops at the last.
+	.backups-day::after,
+	.backups-entry::after,
+	.backups-now::after {
+		content    : "";
+		position   : absolute;
+		left       : calc(0.375rem - 1px - var(--backups-rail));
+		top        : 0;
+		bottom     : 0;
+		width      : 2px;
+		background : oklch(var(--totalform-border-color));
+	}
+
+	// The dot: a ring for a version that was, filled for the one that is.
+	.backups-entry::before,
+	.backups-now::before {
+		content       : "";
+		position      : absolute;
+		z-index       : 1;
+		left          : calc(-1 * var(--backups-rail));
+		top           : 0.625rem;
+		box-sizing    : border-box;
+		width         : 0.75rem;
+		height        : 0.75rem;
+		border        : 2px solid oklch(var(--totalform-gray));
+		border-radius : 50%;
+		background    : oklch(var(--totalform-white));
+		transition    : border-color 150ms ease;
+	}
+
+	.backups-entry.backups-current::before {
+		border-color : oklch(var(--totalform-accent));
+		background   : oklch(var(--totalform-accent));
+	}
+
+	// The version the comparison or the restore preview is about.
+	.backups-entry.backups-open::before {
+		border-color : oklch(var(--totalform-accent));
+	}
+
+	// Nothing above the first block, nothing below the last dot.
+	.backups-timeline > :first-child::after {
+		top : 1rem;
+	}
+
+	.backups-timeline > .backups-day:first-child::after {
+		content : none;
+	}
+
+	.backups-timeline > .backups-day:first-child + ol > .backups-entry:first-child::after {
+		top : 1rem;
+	}
+
+	ol.backups-entries:last-child > .backups-entry:last-child::after {
+		bottom : auto;
+		height : 1rem;
+	}
+
+	// The only version there is: a dot, and no line.
+	.backups-timeline > .backups-day:first-child + ol:last-child > .backups-entry:only-child::after {
+		content : none;
+	}
+
+	.backups-day {
+		margin      : 0;
+		padding     : 0.25rem 0 0.75rem;
+		font-size   : 0.95rem;
+		font-weight : 600;
+		color       : oklch(var(--totalform-text-color));
+	}
+
+	// A deleted object has no current version: the rail opens with when it
+	// was deleted and by whom.
+	.backups-now {
+		display     : flex;
+		flex-wrap   : wrap;
+		align-items : baseline;
+		gap         : 0.4rem 0.75rem;
+		min-height  : 2rem;
+		margin      : 0;
+		padding     : 0 0 1.25rem;
+		font-size   : 0.9rem;
+
+		&::before {
+			border-color : oklch(var(--totalform-warning));
+		}
+	}
+
+	.backups-entry {
+		margin         : 0;
+		padding-bottom : 1.5rem;
+	}
+
+	// A version: when it was saved and by whom, and the way back to it.
+	.backups-version {
+		display     : flex;
+		align-items : center;
+		flex-wrap   : wrap;
+		gap         : 0.35rem 1rem;
+		min-height  : 2rem;
+	}
+
+	.backups-entry-when {
+		display     : flex;
+		flex        : 1 1 auto;
+		flex-wrap   : wrap;
+		align-items : baseline;
+		gap         : 0.15rem 0.75rem;
+		min-width   : 0;
+
+		time {
+			white-space          : nowrap;
+			font-variant-numeric : tabular-nums;
+		}
+
+		// The shared green badge text is too faint on the light theme: here
+		// it marks the one version that matters most, so it reads as text.
+		.dash-badge.success {
+			color : oklch(var(--totalform-text-color));
+		}
+
+		// The time, with what marks the version beside it.
+		.backups-entry-time {
+			display     : inline-flex;
+			flex-wrap   : wrap;
+			align-items : center;
+			gap         : 0.25rem 0.5rem;
+			font-size   : 1rem;
+			font-weight : 600;
 		}
 
 		.backups-who {
-			width : 11rem;
+			font-size     : 0.85rem;
+			color         : oklch(var(--backups-quiet));
+			overflow-wrap : anywhere;
 		}
+	}
 
-		// The fields a change touched, as chips that wrap. Outlined, so they
-		// still read as chips on the opened row's own background.
-		.backups-what .dash-badge {
-			margin : 0.125rem 0.25rem 0.125rem 0;
-			border : 1px solid oklch(var(--totalform-border-color));
-		}
+	.backups-entry .backups-actions {
+		margin-left : auto;
+	}
 
-		// A day's heading, across the row.
-		tr.backups-day {
+	// A version with no save to show: said in a line.
+	.backups-save-note {
+		margin    : 0.15rem 0 0;
+		font-size : 0.9rem;
+		color     : oklch(var(--backups-quiet));
+	}
+
+	// What a save changed: a card between two versions.
+	.backups-save {
+		position      : relative;
+		margin-top    : 0.5rem;
+		background    : oklch(var(--totalform-nearwhite));
+		border        : 1px solid oklch(var(--totalform-border-color));
+		border-radius : var(--totalform-radius);
+		overflow      : hidden;
+		transition    : border-color 150ms ease;
+	}
+
+	.backups-entry.backups-open .backups-save {
+		border-color : oklch(var(--totalform-accent));
+	}
+
+	table.backups-diff {
+		width           : 100%;
+		table-layout    : fixed;
+		border-collapse : collapse;
+
+		// The admin colors every table's rows and header; this one sits on a card.
+		tr,
+		thead,
+		thead th {
 			background : transparent !important;
+		}
 
-			th {
-				padding        : 1rem 1rem 0.4rem;
-				text-align     : left;
-				font-size      : 0.75rem;
-				font-weight    : 600;
-				letter-spacing : 0.04em;
-				text-transform : uppercase;
-				color          : oklch(var(--totalform-darkgray));
-				border-top     : 1px solid oklch(var(--totalform-border-color));
+		caption {
+			position  : absolute;
+			width     : 1px;
+			height    : 1px;
+			overflow  : hidden;
+			clip-path : inset(50%);
+		}
+
+		th,
+		td {
+			padding        : 0.55rem 1rem;
+			border-top     : 1px solid oklch(var(--totalform-border-color) / 0.6);
+			text-align     : left;
+			vertical-align : middle;
+			font-size      : 0.9rem;
+			font-weight    : normal;
+			overflow-wrap  : anywhere;
+		}
+
+		thead th {
+			border-top     : 0;
+			padding-block  : 0.6rem 0.4rem;
+			font-size      : 0.7rem;
+			font-weight    : 600;
+			letter-spacing : 0.04em;
+			text-transform : uppercase;
+			color          : oklch(var(--backups-quiet));
+		}
+
+		// Fixed layout takes its widths from the header row.
+		thead th:first-child {
+			width : 22%;
+		}
+
+		tbody th {
+			font-weight : 600;
+		}
+
+		em {
+			font-style : italic;
+		}
+	}
+
+	// What a field held is one step back from what it holds after.
+	.backups-was,
+	.backups-note,
+	td em {
+		color : oklch(var(--backups-quiet));
+	}
+
+	// A picture with its name beside it.
+	.backups-media {
+		display     : flex;
+		align-items : center;
+		flex-wrap   : wrap;
+		gap         : 0.4rem 0.6rem;
+		min-width   : 0;
+
+		a.backups-picture {
+			flex   : none;
+			margin : 0;
+
+			img {
+				max-height : 2.75rem;
+				max-width  : 4rem;
 			}
 		}
 
-		// "Now": where the object stands, so "before this change" has a start.
-		tr.backups-now {
-			background : transparent !important;
+		> span {
+			min-width     : 0;
+			overflow-wrap : anywhere;
+		}
+	}
 
-			td {
-				padding-block : 0.75rem;
-				font-size     : 0.85rem;
-				color         : oklch(var(--totalform-darkgray));
-			}
+	// The words that differ from the other side: struck where they went,
+	// underlined where they came. The tint only helps the eye find them.
+	del,
+	ins {
+		padding                   : 0 0.15em;
+		border-radius             : 0.2em;
+		color                     : inherit;
+		text-decoration-thickness : 1px;
+	}
 
-			.backups-when {
-				font-weight : 600;
-				color       : oklch(var(--totalform-accent));
+	del {
+		background      : oklch(var(--totalform-error) / 0.2);
+		text-decoration : line-through;
+	}
+
+	ins {
+		background            : oklch(var(--totalform-success) / 0.24);
+		text-decoration       : underline;
+		text-decoration-color : oklch(var(--totalform-success));
+		text-underline-offset : 0.2em;
+	}
+
+	// The way to a save in full: in the corner of its card, on the line of
+	// the column headings.
+	.backups-save-open {
+		position  : absolute;
+		z-index   : 1;
+		top       : 0.5rem;
+		right     : 1rem;
+		font-size : 0.8rem;
+
+		&:focus-visible {
+			outline        : 2px solid oklch(var(--totalform-accent));
+			outline-offset : 2px;
+			border-radius  : var(--totalform-radius);
+		}
+	}
+
+	// Under a save's table: what it does not show.
+	.backups-save-foot {
+		padding    : 0.5rem 1rem 0.6rem;
+		border-top : 1px solid oklch(var(--totalform-border-color) / 0.6);
+		font-size  : 0.8rem;
+		color      : oklch(var(--backups-quiet));
+	}
+
+	.dash-button.transparent.backups-quiet:not(:hover):not(:focus-visible) {
+		border-color : transparent;
+	}
+
+	// ── The files kept for it ──────────────────────────────────────────
+
+	ul.backups-kept {
+		display               : grid;
+		grid-template-columns : repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+		gap                   : 0.75rem;
+		margin                : 0;
+		padding               : 0;
+		list-style            : none;
+
+		li {
+			display       : flex;
+			align-items   : center;
+			gap           : 0.9rem;
+			min-width     : 0;
+			margin        : 0;
+			padding       : 0.75rem 1rem;
+			background    : oklch(var(--totalform-nearwhite));
+			border        : 1px solid oklch(var(--totalform-border-color));
+			border-radius : var(--totalform-radius);
+		}
+
+		a.backups-picture {
+			flex   : none;
+			margin : 0;
+
+			img {
+				max-height : 3.5rem;
+				max-width  : 5rem;
 			}
 		}
 
-		tr.backups-now + tr.backups-day th {
-			border-top : 0;
-			padding-top : 0.25rem;
+		// A file that is no picture: its kind, where the picture would be.
+		.backups-ext {
+			display        : grid;
+			place-items    : center;
+			flex           : none;
+			width          : 3.5rem;
+			height         : 3.5rem;
+			font-size      : 0.7rem;
+			font-weight    : 600;
+			letter-spacing : 0.04em;
+			text-transform : uppercase;
+			color          : oklch(var(--backups-quiet));
+			background     : oklch(var(--totalform-white));
+			border         : 1px solid oklch(var(--totalform-border-color));
+			border-radius  : var(--totalform-radius);
 		}
 
-		// The change the dialog is showing.
-		tr.backups-open > td {
-			background : oklch(var(--totalform-nearwhite));
+		.backups-kept-what {
+			display   : grid;
+			flex      : 1 1 auto;
+			gap       : 0.1rem;
+			min-width : 0;
+			font-size : 0.8rem;
+			color     : oklch(var(--backups-quiet));
+
+			strong {
+				font-size     : 0.95rem;
+				color         : oklch(var(--totalform-text-color));
+				overflow-wrap : anywhere;
+			}
+
+			code {
+				padding    : 0;
+				color      : inherit;
+				background : none;
+			}
+		}
+
+		.backups-kept-size {
+			display              : grid;
+			flex                 : none;
+			justify-items        : end;
+			gap                  : 0.25rem;
+			font-size            : 0.85rem;
+			font-variant-numeric : tabular-nums;
+			white-space          : nowrap;
 		}
 	}
 
@@ -319,6 +836,9 @@
 		max-height : 88vh;
 		padding    : 0;
 		color      : oklch(var(--totalform-text-color));
+		// Its own room decides its layout, not the page's behind it.
+		container-type : inline-size;
+		container-name : backups;
 
 		// The shared modal aligns its children to the top of their rows, which
 		// leaves each as tall as its content. A long comparison then ran out of
@@ -357,9 +877,14 @@
 	}
 
 	.backups-dialog-head {
+		// The X keeps its corner when the title takes two lines.
+		flex-wrap     : nowrap;
+		align-items   : flex-start;
 		border-bottom : 1px solid oklch(var(--totalform-border-color));
 
 		h2 {
+			flex      : 1 1 auto;
+			min-width : 0;
 			margin    : 0;
 			font-size : 1.15rem;
 		}
@@ -380,7 +905,7 @@
 			height          : 2rem;
 			margin-left     : auto;
 			border-radius   : var(--totalform-radius);
-			color           : oklch(var(--totalform-darkgray));
+			color           : oklch(var(--backups-quiet));
 			transition      : background-color 150ms ease, color 150ms ease;
 
 			&::before {
@@ -433,7 +958,7 @@
 
 		th,
 		td {
-			padding        : 0.5rem 1rem 0.5rem 0;
+			padding        : 0.75rem 1rem 0.75rem 0;
 			border-top     : 1px solid oklch(var(--totalform-border-color));
 			text-align     : left;
 			vertical-align : top;
@@ -448,7 +973,7 @@
 			font-weight    : 600;
 			letter-spacing : 0.04em;
 			text-transform : uppercase;
-			color          : oklch(var(--totalform-darkgray));
+			color          : oklch(var(--backups-quiet));
 		}
 
 		// Fixed layout takes its widths from the header row.
@@ -457,15 +982,16 @@
 		}
 
 		thead th:nth-child(4) {
-			width : 8.5rem;
+			width : 10rem;
 		}
 
 		tbody th {
 			font-weight : 600;
-			color       : oklch(var(--totalform-darkgray));
 		}
 
+		// The button's own padding lines its label up with the row's text.
 		.backups-actions {
+			padding-block : 0.4rem;
 			padding-right : 0;
 		}
 	}
@@ -475,7 +1001,7 @@
 		font-weight    : normal;
 		letter-spacing : 0;
 		text-transform : none;
-		color          : oklch(var(--totalform-accent));
+		color          : oklch(var(--backups-quiet));
 	}
 
 	.backups-file + .backups-file {
@@ -521,8 +1047,7 @@
 	}
 
 	// In a list of files, pictures stay small and sit beside the name.
-	.backups-file > a.backups-picture img,
-	table.backups-kept td > a.backups-picture img {
+	.backups-file > a.backups-picture img {
 		max-height : 3rem;
 		max-width  : 5rem;
 	}
@@ -533,7 +1058,9 @@
 		padding       : 0.75rem;
 		max-height    : 55vh;
 		overflow      : auto;
-		font-size     : 0.8rem;
+		font-family   : inherit;
+		font-size     : 0.9rem;
+		line-height   : 1.55;
 		white-space   : pre-wrap;
 		word-break    : break-word;
 		background    : oklch(var(--totalform-nearwhite));
@@ -553,7 +1080,7 @@
 		}
 
 		&[open] summary {
-			color : oklch(var(--totalform-darkgray));
+			color : oklch(var(--backups-quiet));
 		}
 
 		pre {
@@ -574,7 +1101,7 @@
 	// What a restore would do, above the history it acts on.
 
 	.backups-confirm {
-		margin-block  : 0 1.5rem;
+		margin-block  : 0;
 		padding       : 1.25rem;
 		background    : oklch(var(--totalform-nearwhite));
 		border        : 1px solid oklch(var(--totalform-accent));
@@ -597,6 +1124,35 @@
 		table.backups-changes {
 			margin-bottom : 1rem;
 		}
+
+		// The page opens on it and gives it the focus, for reading: no ring.
+		&:focus {
+			outline : none;
+		}
+	}
+
+	// It can be undone: said before the changes, where a decision starts.
+	p.backups-undo {
+		margin    : -0.5rem 0 1rem;
+		font-size : 0.95rem;
+	}
+
+	// What a deleted object held.
+	table.backups-values {
+		caption {
+			padding-bottom : 0.5rem;
+			text-align     : left;
+			font-size      : 0.85rem;
+			font-weight    : 600;
+		}
+	}
+
+	// A field nobody edits, such as a creation date.
+	.backups-system {
+		display     : block;
+		font-size   : 0.75rem;
+		font-weight : normal;
+		color       : oklch(var(--backups-quiet));
 	}
 
 	.backups-confirm-label {
@@ -623,77 +1179,133 @@
 	}
 
 	// ── Narrow ─────────────────────────────────────────────────────────
-	// A change becomes two lines: when and what, then who and the buttons.
+	// By the room the page has, which the sidebar and the dialog each change.
 
-	@media (max-width: 760px) {
-		// Only the history's own rows and cells: the comparison inside an
-		// opened row stays a table.
-		table.backups-history {
+	@container backups (max-width: 760px) {
+		.backups-object {
+			padding : 1rem;
+		}
+
+		dl.backups-facts {
+			gap : 0.6rem 1.5rem;
+		}
+
+		// The way back to a version goes under it, at the text's edge.
+		.backups-entry .backups-actions {
+			flex        : 1 0 100%;
+			margin-left : 0;
+			text-align  : left;
+		}
+
+		.backups-save-open {
+			position   : static;
+			display    : block;
+			padding    : 0.6rem 1rem 0;
+			text-align : right;
+		}
+
+		// A save's table: the field over its two values, which stay side by
+		// side. Each value is headed by its column's name, so the heading row goes.
+		table.backups-diff {
 			display : block;
 
-			> tbody,
-			> tbody > tr,
-			> tbody > tr > td,
-			> tbody > tr > th {
+			thead {
+				display : none;
+			}
+
+			tbody {
 				display : block;
 			}
 
-			> tbody > tr:not(.backups-day):not(.backups-now) {
+			tbody tr {
 				display               : grid;
-				grid-template-columns : 5.5rem minmax(0, 1fr);
-				grid-template-areas   : "when what" "who who" "actions actions";
-				gap                   : 0.35rem 0.5rem;
-				padding               : 0.75rem 1rem;
-				border-top            : 1px solid oklch(var(--totalform-border-color));
+				grid-template-columns : minmax(0, 1fr) minmax(0, 1fr);
+				gap                   : 0.15rem 1rem;
+				padding               : 0.6rem 1rem;
+				border-top            : 1px solid oklch(var(--totalform-border-color) / 0.6);
 
-				> td {
-					padding    : 0;
-					border     : 0;
-					width      : auto;
-					background : transparent;
-				}
-
-				> .backups-when {
-					grid-area : when;
-				}
-
-				> .backups-what {
-					grid-area : what;
-				}
-
-				> .backups-who {
-					grid-area : who;
-					font-size : 0.85rem;
-					color     : oklch(var(--totalform-darkgray));
-				}
-
-				> .backups-actions {
-					grid-area  : actions;
-					text-align : left;
+				&:first-child {
+					border-top : 0;
 				}
 			}
 
-			> tbody > tr.backups-open {
-				background : oklch(var(--totalform-nearwhite));
+			th,
+			td {
+				display : block;
+				width   : auto;
+				padding : 0;
+				border  : 0;
 			}
 
-			> tbody > tr.backups-now {
-				display : flex;
-				gap     : 0.75rem;
+			tbody th,
+			td[colspan] {
+				grid-column : 1 / -1;
+			}
+
+			td[data-label]::before {
+				content        : attr(data-label);
+				display        : block;
+				font-size      : 0.7rem;
+				font-weight    : 600;
+				letter-spacing : 0.04em;
+				text-transform : uppercase;
+				color          : oklch(var(--backups-quiet));
+			}
+		}
+
+		// A row of a list becomes a block: the name, then each fact with
+		// its heading before it. Nothing scrolls sideways.
+		table.admin-table {
+			display : block;
+
+			thead {
+				position  : absolute;
+				width     : 1px;
+				height    : 1px;
+				overflow  : hidden;
+				clip-path : inset(50%);
+			}
+
+			tbody,
+			tr,
+			td {
+				display : block;
+				width   : auto;
+			}
+
+			tr {
 				padding : 0.75rem 1rem;
-
-				> td {
-					padding : 0;
-					width   : auto;
-				}
 			}
 
+			td {
+				padding      : 0.1rem 0;
+				border       : 0;
+				white-space  : normal !important;
+				text-align   : left;
+			}
+
+			td:empty {
+				display : none;
+			}
+
+			td[data-label]::before {
+				content      : attr(data-label) ": ";
+				color        : oklch(var(--backups-quiet));
+			}
+
+			td.backups-actions {
+				padding-top : 0.5rem;
+			}
 		}
 
 		// Two sides do not fit side by side: each change becomes a block,
 		// with "Before" and "After" written over its two values.
 		table.backups-changes {
 			display : block;
+
+			caption {
+				display : block;
+			}
 
 			thead {
 				position  : absolute;
@@ -733,12 +1345,19 @@
 				font-weight    : 600;
 				letter-spacing : 0.04em;
 				text-transform : uppercase;
-				color          : oklch(var(--totalform-darkgray));
+				color          : oklch(var(--backups-quiet));
 			}
 
 			.backups-actions {
 				text-align : left;
 			}
+		}
+	}
+
+	// Narrower still, a save's two values stack as well.
+	@container backups (max-width: 420px) {
+		table.backups-diff tbody tr {
+			grid-template-columns : minmax(0, 1fr);
 		}
 	}
 }
