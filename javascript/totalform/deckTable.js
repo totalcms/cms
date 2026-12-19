@@ -1,7 +1,8 @@
 import TotalField from "./totalfield";
 import { regenerateIds } from "./regenerateIds.mjs";
 import TotalSortable from "./total-sortable";
-import { collectScopedFieldValues } from "./fieldCollection.mjs";
+import { collectScopedFieldValues, scopedFields } from "./fieldCollection.mjs";
+import { draftValues, restoreDraftValues } from "./draft-values.mjs";
 import { missingIdPropertyMessage } from "./deckItem";
 import { t } from "../i18n";
 
@@ -124,10 +125,20 @@ export default class DeckTableField extends TotalField {
     }
 
     addRow() {
-        if (!this.template || !this.tableBody) return;
+        if (!this.appendRow()) return;
+
+        this.changed();
+        this.updateAddButton();
+    }
+
+    // Add a blank row from the template and return it. Null when there is no
+    // template or the deck is full. Shared by the add button and a draft
+    // restore (restoreDraft).
+    appendRow() {
+        if (!this.template || !this.tableBody) return null;
 
         const rowCount = this.tableBody.querySelectorAll('.deck-table-row').length;
-        if (this.maxItems > -1 && rowCount >= this.maxItems) return;
+        if (this.maxItems > -1 && rowCount >= this.maxItems) return null;
 
         const clone = this.template.content.cloneNode(true);
         this.regenerateIds(clone);
@@ -151,8 +162,7 @@ export default class DeckTableField extends TotalField {
         // Auto-populate ID if autogen pattern exists
         this.autoPopulateId(newRow);
 
-        this.changed();
-        this.updateAddButton();
+        return newRow;
     }
 
     autoPopulateId(row) {
@@ -226,6 +236,48 @@ export default class DeckTableField extends TotalField {
 
     setValue(value) {
         console.warn("DeckTableField.setValue() is not implemented", value);
+    }
+
+    // A form draft keeps a list of rows, not the id-keyed object getValue()
+    // returns, which drops a row whose id is still blank.
+    draftValue() {
+        if (!this.tableBody) return [];
+        return Array.from(this.tableBody.querySelectorAll('.deck-table-row'))
+            .map(row => draftValues(scopedFields(row)));
+    }
+
+    // Same matching as DeckField.restoreDraft: reuse the row with the draft's
+    // id, add a row for a draft with none, remove the rows no draft names.
+    restoreDraft(drafts) {
+        if (!Array.isArray(drafts) || !this.tableBody) return;
+
+        const draftId = draft => String(draft?.id ?? '');
+        const rowId   = row => String(scopedFields(row).find(field => field.property === 'id')?.getValue() ?? '');
+        const wanted  = new Set(drafts.map(draftId));
+        const spare   = new Map();
+
+        // Removed first, so a full deck has room for the rows to add.
+        for (const row of Array.from(this.tableBody.querySelectorAll('.deck-table-row'))) {
+            const id = rowId(row);
+            if (wanted.has(id) && !spare.has(id)) {
+                spare.set(id, row);
+            } else {
+                row.remove();
+            }
+        }
+
+        for (const draft of drafts) {
+            const id  = draftId(draft);
+            const row = spare.get(id) ?? this.appendRow();
+            spare.delete(id);
+            if (!row) continue;
+
+            restoreDraftValues(scopedFields(row), draft);
+            this.tableBody.appendChild(row);
+        }
+
+        this.changed();
+        this.updateAddButton();
     }
 
     clearValue() {

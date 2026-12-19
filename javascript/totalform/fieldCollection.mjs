@@ -32,6 +32,22 @@ export function isNestedField(container, scopeEl) {
 }
 
 /**
+ * The TotalField instances of a scope's own top-level fields, in page order,
+ * skipping composite sub-fields.
+ *
+ * @param {Element} scopeEl
+ * @returns {object[]}
+ */
+export function scopedFields(scopeEl) {
+	const fields = [];
+	for (const container of scopeEl.querySelectorAll('.form-field')) {
+		if (isNestedField(container, scopeEl)) continue;
+		if (container.totalfield) fields.push(container.totalfield);
+	}
+	return fields;
+}
+
+/**
  * Collect a scope's own top-level field values via their TotalField instances,
  * skipping composite sub-fields. Falls back to raw input values for any
  * top-level input that has no TotalField instance yet.

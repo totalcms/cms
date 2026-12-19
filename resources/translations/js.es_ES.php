@@ -82,6 +82,12 @@ return [
 	'form.invalid_json'         => 'Formato JSON no válido.',
 	'form.id_exists'            => 'El ID ya existe',
 
+	// ── Form drafts (a new object's form, restored after a reload) ──────────
+	'draft.restored'            => 'Su trabajo sin guardar ha vuelto.',
+	'draft.restored_detail'     => 'El formulario está como lo dejó.',
+	'draft.files_not_kept'      => 'Los archivos y las imágenes no se han podido conservar. Añádalos de nuevo antes de guardar.',
+	'draft.start_over'          => 'Empezar de nuevo',
+
 	// ── Share image overlay designer ────────────────────────────────────────
 	'overlay.none'                     => 'Sin superposición. Al compartir se usa la imagen sin más.',
 	'overlay.summary'                  => '{count} capas · {names}',

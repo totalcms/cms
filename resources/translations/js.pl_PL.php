@@ -82,6 +82,12 @@ return [
 	'form.invalid_json'         => 'Nieprawidłowy format JSON.',
 	'form.id_exists'            => 'Ten identyfikator już istnieje',
 
+	// ── Form drafts (a new object's form, restored after a reload) ──────────
+	'draft.restored'            => 'Niezapisana praca została przywrócona.',
+	'draft.restored_detail'     => 'Formularz wygląda tak, jak przed opuszczeniem strony.',
+	'draft.files_not_kept'      => 'Nie udało się zachować plików i obrazów. Dodaj je ponownie przed zapisaniem.',
+	'draft.start_over'          => 'Zacznij od nowa',
+
 	// ── Share image overlay designer ────────────────────────────────────────
 	'overlay.none'                     => 'Brak nakładki. Udostępnienia używają zwykłego obrazu.',
 	'overlay.summary'                  => 'Warstwy: {count} · {names}',

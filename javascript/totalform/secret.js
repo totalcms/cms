@@ -17,6 +17,11 @@ export default class SecretField extends TotalField {
 		}
 	}
 
+	// A secret is never kept in a form draft.
+	draftValue() {
+		return undefined;
+	}
+
 	toggle() {
 		const isPassword = this.input.type === 'password';
 		this.input.type = isPassword ? 'text' : 'password';

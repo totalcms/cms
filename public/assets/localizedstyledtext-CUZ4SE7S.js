@@ -1,0 +1,2 @@
+import{a}from"./chunk-6T4X4CRJ.js";import"./chunk-HJOQIBGB.js";import"./chunk-RTDHKMJF.js";import"./chunk-4EVD2TWN.js";import"./chunk-PK7HA5OZ.js";import"./chunk-3FSDR6NA.js";import"./chunk-IBJB2YFP.js";import"./chunk-COSB2ZMG.js";import"./chunk-WKJYEEBM.js";import"./chunk-WZP5M4ZB.js";import"./chunk-NC52C2BS.js";import"./chunk-N5O52Q2M.js";export{a as default};
+//# sourceMappingURL=localizedstyledtext-CUZ4SE7S.js.map

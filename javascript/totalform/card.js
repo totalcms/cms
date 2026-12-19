@@ -1,5 +1,6 @@
 import TotalField from "./totalfield";
 import { isNestedField } from "./fieldCollection.mjs";
+import { draftValues, restoreDraftValues } from "./draft-values.mjs";
 
 //-----------------------------------------------
 // Total CMS Card Field
@@ -113,6 +114,20 @@ export default class CardField extends TotalField {
             if (!sub.property || !(sub.property in value)) return;
             sub.setValue(value[sub.property]);
         });
+        this.changed();
+    }
+
+    //-------------------------
+    // A form draft keeps what each sub-field keeps, so an image inside a
+    // card is left out the same way a top-level image is.
+    //-------------------------
+    draftValue() {
+        return draftValues(this.subFields());
+    }
+
+    restoreDraft(value) {
+        if (!value || typeof value !== 'object') return;
+        restoreDraftValues(this.subFields(), value);
         this.changed();
     }
 

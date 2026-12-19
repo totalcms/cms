@@ -6,6 +6,11 @@ import { t } from "../i18n";
 //-----------------------------------------------
 export default class PasswordField extends TotalField {
 
+	// A password is never kept in a form draft.
+	draftValue() {
+		return undefined;
+	}
+
     validate() {
 		if (!this.isVisible()) return true;
         const confirm = document.getElementById(this.input.id+"-confirm");

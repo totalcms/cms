@@ -3,6 +3,7 @@ import TotalField from './totalfield';
 import TotalDispatcher from './dispatcher';
 import FieldVisibility from './field-visibility';
 import FormAccordions from './accordions';
+import FormDraft from './form-draft';
 import tcmsConfirm from '../confirm-dialog';
 import { t } from '../i18n';
 import { csrfHeadersFor } from '../csrf';
@@ -128,6 +129,10 @@ export default class TotalForm {
 				}
 			};
 		}
+
+		// A new object keeps a draft of what is typed, so a reload or a trip
+		// away and back does not lose it. Null for every form that keeps none.
+		this.draft = FormDraft.attach(this);
     }
 
     //-------------------------
@@ -738,6 +743,9 @@ export default class TotalForm {
 
     afterSave(response) {
         if (!response) return;
+
+		// The object exists on the server now, whatever happens to its uploads.
+		this.draft?.clear();
 
 		// Adopt the saved id BEFORE flushing deferred uploads. Add-only forms with
 		// an autogen id have no id field, so queued file/image droplets would post

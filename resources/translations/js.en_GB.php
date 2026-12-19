@@ -82,6 +82,12 @@ return [
 	'form.invalid_json'         => 'Invalid JSON format.',
 	'form.id_exists'            => 'ID already exists',
 
+	// ── Form drafts (a new object's form, restored after a reload) ──────────
+	'draft.restored'            => 'Your unsaved work is back.',
+	'draft.restored_detail'     => 'The form is as you left it.',
+	'draft.files_not_kept'      => 'Files and images could not be kept, so add them again before you save.',
+	'draft.start_over'          => 'Start over',
+
 	// ── Share image overlay designer ────────────────────────────────────────
 	'overlay.none'                     => 'No overlay. Shares use the plain image.',
 	'overlay.summary'                  => '{count} layers · {names}',

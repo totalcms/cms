@@ -1111,6 +1111,35 @@ pre {
 	}
 }
 
+// A restored form draft (form-draft.js): the text on the left, a quiet
+// "Start over" on the right, which drops under the text when there is no room.
+.form-draft-notice {
+	> div {
+		display     : flex;
+		flex-wrap   : wrap;
+		align-items : center;
+		gap         : 0.5rem 1.5rem;
+	}
+
+	p {
+		flex   : 1 1 22rem;
+		margin : 0;
+
+		&:not(:last-child) {
+			margin-bottom : 0;
+		}
+	}
+
+	strong {
+		display : block;
+	}
+
+	.dash-button {
+		flex-shrink : 0;
+		margin      : 0;
+	}
+}
+
 // License Status Sidebar Icon
 @keyframes license-attention {
 	0% {

@@ -187,6 +187,18 @@ export default class VideoField extends CardField {
         this.changed();
     }
 
+    // A form draft keeps the URL and what was derived from it. The poster is
+    // an upload, and an upload cannot be stored. The value is the video's own
+    // shape, not a card's sub-fields, so it goes back through setValue().
+    draftValue() {
+        const { poster, ...kept } = this.getValue();
+        return kept;
+    }
+
+    restoreDraft(value) {
+        this.setValue(value);
+    }
+
     schema() {
         return {
             type     : "video",

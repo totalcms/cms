@@ -1,5 +1,6 @@
 import TotalFormManager from './totalform/totalform-manager';
 import TotalForm from './totalform/totalform';
+import FormDraft from './totalform/form-draft';
 import { allFieldTypes } from './totalform/field-types-all';
 import TotalCMS from './totalcms';
 import QuickAction from './quickaction';
@@ -28,6 +29,10 @@ import './codemirror-bundle'; // Include CodeMirror functionality in admin
 
 // Every field class, up front: the dashboard builds each field synchronously.
 TotalForm.registerBuiltInFieldTypes(allFieldTypes);
+
+// A new object keeps a draft of what is typed (form-draft.js). Admin only:
+// forms.js leaves it off, because a public form may sit on a shared computer.
+FormDraft.enabled = true;
 
 globalThis.TotalCMS = TotalCMS;
 globalThis.QuickAction = QuickAction;

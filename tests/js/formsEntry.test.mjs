@@ -29,6 +29,13 @@ describe('forms.js', () => {
 		expect(window.TotalCMS.extendFieldType).toBeTypeOf('function');
 	});
 
+	test('leaves form drafts off: a public form may sit on a shared computer', async () => {
+		await loadEntry();
+		const FormDraft = (await import('../../javascript/totalform/form-draft.js')).default;
+
+		expect(FormDraft.enabled).toBe(false);
+	});
+
 	test('registers the light classes and a loader for every heavy type', async () => {
 		const TotalForm = await loadEntry();
 

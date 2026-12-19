@@ -1,6 +1,7 @@
 import DOMPurify from "dompurify";
 import Dialog from "./dialog";
-import { collectScopedFieldValues } from "./fieldCollection.mjs";
+import { collectScopedFieldValues, scopedFields } from "./fieldCollection.mjs";
+import { draftValues, restoreDraftValues } from "./draft-values.mjs";
 
 //-----------------------------------------------
 // Total CMS Deck Item
@@ -224,6 +225,18 @@ export default class DeckItem {
             }
         }
 
+    }
+
+    // A form draft goes through the item's field objects, not its raw inputs
+    // as setValue() does: a rich-text or list field shows a kept value only
+    // when its own editor is told about it.
+    draftValue() {
+        return draftValues(scopedFields(this.dialog.dialog));
+    }
+
+    restoreDraft(value) {
+        restoreDraftValues(scopedFields(this.dialog.dialog), value);
+        this.updateLabel();
     }
 
     clearValue() {

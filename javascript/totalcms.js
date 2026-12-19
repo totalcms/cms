@@ -18,6 +18,7 @@
 import { getCsrfToken as readCsrfToken } from "./csrf";
 import { localeHeadersFor } from "./request-locale";
 import { rejectNonOk } from "./api-error";
+import { DRAFT_PREFIX } from "./totalform/form-draft";
 
 export default class TotalCMS {
 
@@ -127,8 +128,13 @@ export default class TotalCMS {
         this.cache = false;
     }
 
+	// Cached API responses share sessionStorage with form drafts
+	// (totalform/form-draft.js), which are not a cache: clearing it must not
+	// cost an author a half-written object.
 	clearCache() {
-        sessionStorage.clear();
+		Object.keys(sessionStorage)
+			.filter(key => !key.startsWith(DRAFT_PREFIX))
+			.forEach(key => sessionStorage.removeItem(key));
     }
 
 	// Read the CSRF token from the admin layout's <meta name="csrf-token"> tag,

@@ -102,12 +102,33 @@ export default class DeckField extends TotalField {
     }
 
     addItem() {
-        if (!this.template) {
-            console.error('No deck template found');
-            return;
+        const item = this.appendItem();
+        if (!item) return;
+
+        // Focus on the edit button to open the dialog
+        const editButton = item.container.querySelector("button.edit");
+        if (editButton) {
+            // Small delay to allow DOM to settle
+            setTimeout(() => {
+                editButton.click();
+                this.focusFirstInput(item.container);
+            }, 100);
         }
 
-        if (this.maxItems > -1 && this.items.length >= this.maxItems) return;
+		this.changed();
+        this.updateAddButton();
+    }
+
+    // Add a blank item from the template and return it, without opening its
+    // dialog: addItem() opens it for the author, a draft restore does not.
+    // Null when there is no template or the deck is full.
+    appendItem() {
+        if (!this.template) {
+            console.error('No deck template found');
+            return null;
+        }
+
+        if (this.maxItems > -1 && this.items.length >= this.maxItems) return null;
 
         // Clone the template
         const clone = this.template.content.cloneNode(true);
@@ -126,20 +147,8 @@ export default class DeckField extends TotalField {
         // DeckField.saved() clears `.unsaved` from descendants after save.
         itemElement.classList.add('unsaved');
 
-        // Focus on the edit button to open the dialog
-        const editButton = itemElement.querySelector("button.edit");
-        if (editButton) {
-            // Small delay to allow DOM to settle
-            setTimeout(() => {
-                editButton.click();
-                this.focusFirstInput(itemElement);
-            }, 100);
-        }
-
         // Initialize the new item
-        this.newItem(itemElement);
-		this.changed();
-        this.updateAddButton();
+        return this.newItem(itemElement);
     }
 
 
@@ -276,6 +285,58 @@ export default class DeckField extends TotalField {
 
     setValue(value) {
 		console.warn("DeckField.setValue() is not implemented", value);
+    }
+
+    // The deck's items, in page order (this.items is in creation order).
+    itemsInOrder() {
+        return Array.from(this.container.getElementsByClassName(this.fieldClass))
+            .map(element => element.deckitem)
+            .filter(Boolean);
+    }
+
+    // A form draft keeps a list, not the id-keyed object getValue() returns:
+    // an item whose id is still blank must not be lost, and order is kept.
+    draftValue() {
+        return this.itemsInOrder().map(item => item.draftValue());
+    }
+
+    // Match each draft to the item with its id, add an item for a draft with
+    // none, and remove the items the draft no longer lists. A duplicated
+    // object opens with its items in place, so they are reused, not doubled.
+    restoreDraft(drafts) {
+        if (!Array.isArray(drafts)) return;
+
+        const draftId = draft => String(draft?.id ?? '');
+        const wanted  = new Set(drafts.map(draftId));
+        const spare   = new Map();
+
+        // Removed first, so a full deck has room for the items to add.
+        for (const item of this.itemsInOrder()) {
+            const id = String(item.getItemId());
+            if (wanted.has(id) && !spare.has(id)) {
+                spare.set(id, item);
+            } else {
+                this.removeItem(item.container);
+            }
+        }
+
+        const restored = [];
+        for (const draft of drafts) {
+            const id   = draftId(draft);
+            const item = spare.get(id) ?? this.appendItem();
+            spare.delete(id);
+            if (!item) continue;
+
+            item.restoreDraft(draft);
+            restored.push(item);
+        }
+
+        if (this.addButton) {
+            restored.forEach(item => this.addButton.parentNode.insertBefore(item.container, this.addButton));
+        }
+
+        this.changed();
+        this.updateAddButton();
     }
 
     clearValue() {

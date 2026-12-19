@@ -1,4 +1,5 @@
 import TotalForm from './totalform';
+import { installDropGuard } from '../drop-guard';
 
 //-----------------------------------------------
 // Total CMS Form constructor
@@ -17,6 +18,9 @@ export default class TotalFormManager {
 		this.formListeners();
 
 		this.statusBanner = this.createStatusBanner();
+
+		// A file dropped beside a dropzone must not open in place of the page.
+		installDropGuard();
     }
 
 	createStatusBanner() {

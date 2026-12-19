@@ -82,6 +82,12 @@ return [
 	'form.invalid_json'         => 'Ungültiges JSON-Format.',
 	'form.id_exists'            => 'Diese ID existiert bereits',
 
+	// ── Form drafts (a new object's form, restored after a reload) ──────────
+	'draft.restored'            => 'Ihre ungespeicherte Arbeit ist wieder da.',
+	'draft.restored_detail'     => 'Das Formular ist so, wie Sie es verlassen haben.',
+	'draft.files_not_kept'      => 'Dateien und Bilder konnten nicht aufbewahrt werden. Fügen Sie sie vor dem Speichern erneut hinzu.',
+	'draft.start_over'          => 'Neu beginnen',
+
 	// ── Share image overlay designer ────────────────────────────────────────
 	'overlay.none'                     => 'Kein Overlay. Shares nutzen das einfache Bild.',
 	'overlay.summary'                  => '{count} Ebenen · {names}',

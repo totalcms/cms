@@ -82,6 +82,12 @@ return [
 	'form.invalid_json'         => 'Ongeldig JSON-formaat.',
 	'form.id_exists'            => 'Dit ID bestaat al',
 
+	// ── Form drafts (a new object's form, restored after a reload) ──────────
+	'draft.restored'            => 'Uw niet-opgeslagen werk is terug.',
+	'draft.restored_detail'     => 'Het formulier is zoals u het achterliet.',
+	'draft.files_not_kept'      => 'Bestanden en afbeeldingen konden niet worden bewaard. Voeg ze opnieuw toe voordat u opslaat.',
+	'draft.start_over'          => 'Opnieuw beginnen',
+
 	// ── Share image overlay designer ────────────────────────────────────────
 	'overlay.none'                     => 'Geen overlay. Bij delen wordt de gewone afbeelding gebruikt.',
 	'overlay.summary'                  => '{count} lagen · {names}',

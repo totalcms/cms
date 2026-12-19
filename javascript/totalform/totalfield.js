@@ -381,6 +381,25 @@ export default class TotalField {
 		this.setValue("");
 	}
 
+	/**
+	 * What a form draft keeps for this field (form-draft.js): by default its
+	 * value. `undefined` means keep nothing — an upload field does that,
+	 * because a queued file cannot be put in storage. A field type whose value
+	 * must never sit in the browser (password, secret) overrides this.
+	 */
+	draftValue() {
+		if (this.isDroplet()) return undefined;
+		return this.getValue();
+	}
+
+	/**
+	 * Take a kept value back. It is an edit like any other — nothing is on
+	 * disk yet — so it goes through setValue() and leaves the field unsaved.
+	 */
+	restoreDraft(value) {
+		this.setValue(value);
+	}
+
 	isUnsaved() {
 		// Hidden fields don't count as unsaved — the visibility cascade
 		// dispatches a synthetic `change` event on a dependent field's
