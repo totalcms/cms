@@ -1167,8 +1167,13 @@
 		gap         : 0.5rem 0.75rem;
 		margin-top  : 1rem;
 
+		// One is a <button> and one a link: a button brings its own font and
+		// line height, so both are told the same and come out the same size.
 		.dash-button {
-			margin : 0;
+			margin      : 0;
+			font        : inherit;
+			font-weight : bold;
+			line-height : 1.5;
 		}
 	}
 
