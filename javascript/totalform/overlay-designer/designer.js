@@ -230,52 +230,66 @@ export default class OverlayDesigner {
 
 	buildDialog() {
 		const node = element('dialog', { className: 'cms-modal large overlay-designer', 'aria-label': this.field.label });
+		const uid  = `overlay-${Math.random().toString(36).slice(2, 8)}`;
+		this.node  = node;
 
-		// Header: the title, the fit, a close button (which cancels).
-		this.fitSelect = element('select', { className: 'overlay-fit' });
+		// Header: the title and a close button (which cancels).
+		const closeButton = element('button', { type: 'button', className: 'overlay-close', 'aria-label': t('confirm.cancel', {}, 'Cancel') });
+		closeButton.addEventListener('click', () => this.cancel());
+		const header = element('header', { className: 'overlay-header' }, [element('h2', { text: this.field.label }), closeButton]);
+
+		// The share image itself, under the layers: how it is cropped to the card.
+		this.fitSelect = element('select', { className: 'overlay-fit', id: `${uid}-fit` });
 		this.fitSelect.addEventListener('change', () => {
 			this.working = withFit(this.working, this.fitSelect.value);
 			this.changed();
 		});
-		const closeButton = element('button', { type: 'button', className: 'overlay-close', 'aria-label': t('confirm.cancel', {}, 'Cancel'), text: '×' });
-		closeButton.addEventListener('click', () => this.cancel());
-
-		const header = element('header', { className: 'overlay-header' }, [
-			element('h2', { text: this.field.label }),
-			element('label', { className: 'overlay-fit-label' }, [element('span', { text: t('overlay.fit', {}, 'Crop') }), this.fitSelect]),
-			closeButton,
+		const base = element('div', { className: 'overlay-base' }, [
+			element('span', { className: 'overlay-layer-icon kind-image', 'aria-hidden': 'true' }),
+			element('span', { className: 'overlay-base-name', text: t('overlay.base', {}, 'Share image') }),
+			element('label', { for: `${uid}-fit`, text: t('overlay.fit', {}, 'Crop') }),
+			this.fitSelect,
 		]);
 
-		// Tabs.
+		// Tabs: what the side column shows.
 		this.tabs = {};
-		const tabList = element('nav', { className: 'overlay-tabs', role: 'tablist' });
+		const tabList = element('div', { className: 'overlay-tabs', role: 'tablist', 'aria-label': this.field.label });
 		for (const [name, label] of [['presets', t('overlay.tab.presets', {}, 'Presets')], ['layers', t('overlay.tab.layers', {}, 'Layers')], ['json', t('overlay.tab.json', {}, 'JSON')]]) {
-			const tab = element('button', { type: 'button', role: 'tab', className: 'overlay-tab', text: label });
+			const tab = element('button', { type: 'button', role: 'tab', className: 'overlay-tab', id: `${uid}-tab-${name}`, 'aria-controls': `${uid}-pane-${name}`, text: label });
 			tab.addEventListener('click', () => this.showTab(name));
 			this.tabs[name] = tab;
 			tabList.append(tab);
 		}
+		tabList.addEventListener('keydown', event => this.onTabKey(event));
 
 		// Panes.
+		const pane = (name, children = []) => element('div', { className: `overlay-pane overlay-pane-${name}`, role: 'tabpanel', id: `${uid}-pane-${name}`, 'aria-labelledby': `${uid}-tab-${name}` }, children);
 		this.presetGrid = element('div', { className: 'overlay-presets' });
 		this.jsonHolder = element('div', { className: 'overlay-json-editor' });
 		this.jsonError  = element('p', { className: 'overlay-json-error', hidden: true });
 		this.panes = {
-			presets : element('section', { className: 'overlay-pane', role: 'tabpanel' }, [this.presetGrid]),
-			layers  : element('section', { className: 'overlay-pane overlay-layers', role: 'tabpanel' }),
-			json    : element('section', { className: 'overlay-pane', role: 'tabpanel' }, [this.jsonHolder, this.jsonError]),
+			presets : pane('presets', [this.presetGrid]),
+			layers  : pane('layers'),
+			json    : pane('json', [this.jsonHolder, this.jsonError]),
 		};
-		this.layers = new LayersPanel(this.panes.layers, this);
+		this.layers = new LayersPanel(this.panes.layers, this, { base });
 
-		// Preview.
-		this.collectionSelect = element('select', { className: 'overlay-collection', hidden: this.scope === 'collection' });
+		// The form's field styles are scoped to .totalform, and this dialog
+		// sits outside the form: the class brings them in.
+		const side = element('aside', { className: 'overlay-side totalform custom-layout' }, [
+			tabList,
+			element('div', { className: 'overlay-panes' }, Object.values(this.panes)),
+		]);
+
+		// Preview: the record it is drawn with, and the card.
+		this.collectionSelect = element('select', { className: 'overlay-collection', hidden: this.scope === 'collection', 'aria-label': t('overlay.ctl.photo_collection', {}, 'Collection') });
 		this.collectionSelect.addEventListener('change', () => this.onCollection());
-		this.search = element('input', { type: 'search', className: 'overlay-search', placeholder: t('overlay.search', {}, 'Search records') });
+		this.search = element('input', { type: 'search', className: 'overlay-search', placeholder: t('overlay.search', {}, 'Search records'), 'aria-label': t('overlay.search', {}, 'Search records') });
 		this.search.addEventListener('input', () => {
 			clearTimeout(this.searchTimer);
 			this.searchTimer = setTimeout(() => this.onSearch(), 300);
 		});
-		this.objectSelect = element('select', { className: 'overlay-object' });
+		this.objectSelect = element('select', { className: 'overlay-object', 'aria-label': t('overlay.record', {}, 'Record') });
 		this.objectSelect.addEventListener('change', () => this.onObject());
 
 		this.stage       = element('div', { className: 'overlay-stage' });
@@ -284,14 +298,14 @@ export default class OverlayDesigner {
 		this.status      = element('p', { className: 'overlay-status' });
 		this.previewNote = element('p', { className: 'overlay-note', hidden: true });
 
-		const preview = element('aside', { className: 'overlay-preview' }, [
-			element('div', { className: 'overlay-picker' }, [
-				element('span', { className: 'overlay-picker-label', text: t('overlay.preview_with', {}, 'Preview with') }),
+		const preview = element('section', { className: 'overlay-preview' }, [
+			element('div', { className: 'overlay-picker totalform custom-layout', role: 'group', 'aria-labelledby': `${uid}-with` }, [
+				element('span', { className: 'overlay-picker-label', id: `${uid}-with`, text: t('overlay.preview_with', {}, 'Preview with') }),
 				this.collectionSelect,
-				this.search,
 				this.objectSelect,
+				this.search,
 			]),
-			this.stage,
+			element('div', { className: 'overlay-canvas' }, [this.stage]),
 			this.status,
 			this.previewNote,
 		]);
@@ -309,8 +323,7 @@ export default class OverlayDesigner {
 
 		node.append(
 			header,
-			tabList,
-			element('div', { className: 'overlay-body' }, [element('div', { className: 'overlay-panes' }, Object.values(this.panes)), preview]),
+			element('div', { className: 'overlay-body' }, [preview, side]),
 			element('footer', { className: 'overlay-actions' }, [remove, element('span', { className: 'overlay-spacer' }), cancel, this.applyButton]),
 		);
 		document.body.append(node);
@@ -340,10 +353,26 @@ export default class OverlayDesigner {
 		for (const [tab, button] of Object.entries(this.tabs)) {
 			const active = tab === name;
 			button.setAttribute('aria-selected', active ? 'true' : 'false');
+			button.tabIndex        = active ? 0 : -1;
 			this.panes[tab].hidden = !active;
 		}
-		this.activeTab = name;
+		this.activeTab        = name;
+		this.node.dataset.tab = name;
 		if (name === 'json') this.ensureJsonEditor();
+	}
+
+	/** Left and right move between the tabs, as a tab list should. */
+	onTabKey(event) {
+		if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+
+		const names = Object.keys(this.tabs).filter(name => !this.tabs[name].disabled);
+		const at    = names.indexOf(this.activeTab);
+		const next  = names[(at + (event.key === 'ArrowRight' ? 1 : -1) + names.length) % names.length];
+		if (!next) return;
+
+		event.preventDefault();
+		this.showTab(next);
+		this.tabs[next].focus();
 	}
 
 	/**

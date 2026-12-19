@@ -292,11 +292,9 @@ describe('OverlayDesigner', () => {
 		const { designer } = build(JSON.stringify({ marks: [TITLE] }));
 		await designer.open();
 
-		const add = document.querySelector('.overlay-layer-add');
-		add.value = 'fill';
-		add.dispatchEvent(new Event('change'));
-		add.value = 'logo';
-		add.dispatchEvent(new Event('change'));
+		// One click on a kind adds it: no menu to open first.
+		document.querySelector('.overlay-layer-add button[data-kind="fill"]').click();
+		document.querySelector('.overlay-layer-add button[data-kind="logo"]').click();
 
 		expect(marksOf(designer.working).map(editorKind)).toEqual(['fill', 'text', 'logo']);
 		expect(marksOf(designer.working)[2].mark).toBe('logo.png');
@@ -306,7 +304,89 @@ describe('OverlayDesigner', () => {
 		const { designer } = build(JSON.stringify({ marks: Array.from({ length: MAX_LAYERS }, () => TITLE) }));
 		await designer.open();
 
-		expect(document.querySelector('.overlay-layer-add').disabled).toBe(true);
+		const buttons = [...document.querySelectorAll('.overlay-layer-add button')];
+		expect(buttons).toHaveLength(4);
+		expect(buttons.every(button => button.disabled)).toBe(true);
+		expect(document.querySelector('.overlay-layer-max').hidden).toBe(false);
+	});
+
+	test('the controls are the admin\'s own fields: a label tied to its control', async () => {
+		const { designer } = build(JSON.stringify({ marks: [TITLE] }));
+		await designer.open();
+
+		// The form's field styles are scoped to .totalform, and the dialog sits outside the form.
+		expect(document.querySelector('.overlay-side').classList.contains('totalform')).toBe(true);
+		expect(document.querySelector('.overlay-picker').classList.contains('totalform')).toBe(true);
+
+		const fields = [...document.querySelectorAll('.overlay-layer-controls .form-field')];
+		expect(fields.length).toBeGreaterThan(5);
+		for (const field of fields) {
+			const label = field.querySelector('label');
+			expect(label.htmlFor).not.toBe('');
+			expect(field.querySelector(`#${label.htmlFor}`)).not.toBeNull();
+		}
+	});
+
+	test('a layer\'s settings are grouped, and a group closed stays closed', async () => {
+		const { designer } = build(stored);
+		await designer.open();
+
+		const names = () => [...document.querySelectorAll('.overlay-group > summary')].map(node => node.textContent);
+		expect(names()).toEqual(['Text', 'Color', 'Position']);
+
+		const color = document.querySelectorAll('.overlay-group')[1];
+		color.open = false;
+		color.dispatchEvent(new Event('toggle'));
+
+		// The fade is the bottom row: select it, then the title again.
+		document.querySelectorAll('.overlay-layer')[1].click();
+		expect(names()).toEqual(['Fill', 'Size and position']);
+		document.querySelectorAll('.overlay-layer')[0].click();
+
+		expect([...document.querySelectorAll('.overlay-group')].map(group => group.open)).toEqual([true, false, true]);
+	});
+
+	test('a layer with nothing else set in JSON shows only its groups', async () => {
+		const { designer } = build(JSON.stringify({ marks: [{ marktext: 'Hello' }] }));
+		await designer.open();
+
+		const controls = document.querySelector('.overlay-layer-controls');
+		expect(controls.querySelector('.overlay-layer-other')).toBeNull();
+		expect([...controls.childNodes].every(node => node.nodeType === Node.ELEMENT_NODE)).toBe(true);
+	});
+
+	test('the photo under the layers carries the crop', async () => {
+		const { field, designer } = build(stored);
+		await designer.open();
+
+		const crop = document.querySelector('.overlay-pane-layers .overlay-base select.overlay-fit');
+		crop.value = 'crop-top';
+		crop.dispatchEvent(new Event('change'));
+		designer.applyButton.click();
+
+		expect(fitOf(JSON.parse(field.input.value))).toBe('crop-top');
+	});
+
+	test('the dialog says which tab is open, and a tab names its panel', async () => {
+		const { designer } = build(stored);
+		await designer.open();
+
+		const dialog = document.querySelector('dialog.overlay-designer');
+		expect(dialog.dataset.tab).toBe('layers');
+
+		designer.tabs.presets.click();
+		expect(dialog.dataset.tab).toBe('presets');
+		expect(document.getElementById(designer.tabs.presets.getAttribute('aria-controls')).hidden).toBe(false);
+		expect(document.getElementById(designer.tabs.layers.getAttribute('aria-controls')).hidden).toBe(true);
+	});
+
+	test('the close button is an icon with a name, not a character', async () => {
+		const { designer } = build(stored);
+		await designer.open();
+
+		const close = document.querySelector('.overlay-close');
+		expect(close.textContent).toBe('');
+		expect(close.getAttribute('aria-label')).toBe('Cancel');
 	});
 
 	test('a hidden layer leaves the preview but stays in Apply', async () => {

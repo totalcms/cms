@@ -57,65 +57,271 @@
 	flex-shrink : 0;
 }
 
+// The dialog: the card being designed on the left, on a canvas of its own,
+// and a side column that holds the presets, the layers or the JSON.
 dialog.cms-modal.overlay-designer {
-	max-width : 1240px;
-	height    : 90vh;
+	--overlay-quiet : var(--totalform-darkgray);
+
+	width      : min(96vw, 1680px);
+	max-width  : none;
+	height     : 92vh;
+	max-height : none;
+	padding    : 0;
+	overflow   : hidden;
+	color      : oklch(var(--totalform-text-color));
+	// The layout follows the dialog's own width, whatever the window is.
+	container-type : inline-size;
+	container-name : overlay;
 
 	&[open] {
-		grid-template-rows : auto auto minmax(0, 1fr) auto;
+		grid-template-rows : auto minmax(0, 1fr) auto;
+		gap                : 0;
 		align-items        : stretch;
 	}
 
+	@media screen and (max-width: 45em) {
+		width  : 100%;
+		height : 96svh;
+	}
+
+	// ── Header and footer ──────────────────────────────────────────────
+
 	.overlay-header {
-		display     : flex;
-		align-items : center;
-		gap         : 1rem;
+		display       : flex;
+		align-items   : center;
+		gap           : 1rem;
+		padding       : 0.75rem 1rem 0.75rem 1.25rem;
+		border-bottom : 1px solid oklch(var(--totalform-border-color));
 
 		h2 {
-			margin    : 0;
 			flex      : 1;
-			font-size : 1.25rem;
+			margin    : 0;
+			font-size : 1.15rem;
 		}
 	}
 
-	.overlay-fit-label {
+	.overlay-close {
+		display       : grid;
+		place-items   : center;
+		width         : 2.25rem;
+		height        : 2.25rem;
+		padding       : 0;
+		border        : 0;
+		border-radius : var(--totalform-radius);
+		background    : none;
+		cursor        : pointer;
+		transition    : background-color 150ms ease;
+
+		&::before {
+			content    : "";
+			width      : 1.1rem;
+			height     : 1.1rem;
+			background : oklch(var(--totalform-darkgray));
+			mask       : var(--icon-close) center / contain no-repeat;
+		}
+
+		&:hover { background-color : oklch(var(--totalform-icon-bg)); }
+
+		&:focus-visible {
+			outline        : 2px solid oklch(var(--totalform-accent));
+			outline-offset : 1px;
+		}
+	}
+
+	.overlay-actions {
 		display     : flex;
 		align-items : center;
+		gap         : 0.75rem;
+		padding     : 0.75rem 1.25rem;
+		border-top  : 1px solid oklch(var(--totalform-border-color));
+
+		.dash-button {
+			margin      : 0;
+			font        : inherit;
+			font-weight : bold;
+			line-height : 1.5;
+		}
+	}
+
+	.overlay-spacer { flex : 1; }
+
+	.overlay-remove {
+		padding         : 0.4rem 0;
+		border          : 0;
+		background      : none;
+		font            : inherit;
+		font-size       : 0.9rem;
+		color           : oklch(var(--overlay-quiet));
+		text-decoration : underline;
+		text-underline-offset : 0.2em;
+		cursor          : pointer;
+
+		&:hover { color : oklch(var(--totalform-error)); }
+	}
+
+	// ── Body ───────────────────────────────────────────────────────────
+
+	.overlay-body {
+		display               : grid;
+		grid-template-columns : minmax(0, 1fr) clamp(22rem, 32%, 28rem);
+		min-height            : 0;
+	}
+
+	// ── The preview ────────────────────────────────────────────────────
+
+	.overlay-preview {
+		display          : flex;
+		flex-direction   : column;
+		gap              : 0.75rem;
+		min-width        : 0;
+		min-height       : 0;
+		padding          : 1rem 1.25rem;
+		background-color : oklch(var(--totalform-nearwhite));
+	}
+
+	.overlay-picker {
+		display     : flex;
+		flex-wrap   : wrap;
+		align-items : center;
 		gap         : 0.5rem;
-		font-size   : 0.9rem;
-		color       : oklch(var(--totalform-label-color));
+
+		select,
+		input {
+			flex      : 1 1 9rem;
+			min-width : 0;
+		}
+
+		select[hidden] { display : none; }
 	}
 
-	.overlay-close {
-		background : none;
-		border     : none;
-		font-size  : 1.75rem;
-		line-height: 1;
-		cursor     : pointer;
-		color      : oklch(var(--totalform-darkgray));
-
-		&:hover { color : oklch(var(--totalform-accent)); }
+	.overlay-picker-label {
+		flex      : none;
+		font-size : 0.9rem;
+		color     : oklch(var(--overlay-quiet));
 	}
 
+	// The card is as large as the room allows, at the shape it is shared in.
+	.overlay-canvas {
+		display        : grid;
+		place-items    : center;
+		flex           : 1 1 auto;
+		min-height     : 0;
+		container-type : size;
+	}
+
+	.overlay-stage {
+		position         : relative;
+		width            : min(100cqw, 100cqh * 1200 / 630);
+		aspect-ratio     : 1200 / 630;
+		border-radius    : var(--totalform-radius);
+		background-color : oklch(var(--totalform-lightgray));
+		box-shadow       : 0 1px 2px oklch(var(--totalform-shadow)), 0 8px 24px oklch(var(--totalform-shadow));
+		overflow         : hidden;
+
+		img {
+			display    : block;
+			width      : 100%;
+			height     : 100%;
+			// The server always draws the card at 1.91:1 (a crop keeps its
+			// shape on a small image), so contain fills the stage and never
+			// cuts off a layer.
+			object-fit : contain;
+			transition : opacity 150ms ease;
+		}
+
+		&.loading img { opacity : 0.6; }
+	}
+
+	.overlay-status,
+	.overlay-note {
+		margin        : 0;
+		padding       : 0.4rem 0.6rem;
+		border-radius : var(--totalform-radius);
+		font-size     : 0.85rem;
+	}
+
+	.overlay-status {
+		&:empty { display : none; }
+
+		// Drawn as it will be shared: said quietly, it is the usual case.
+		&.ok {
+			display     : flex;
+			align-items : center;
+			gap         : 0.5rem;
+			padding     : 0;
+			color       : oklch(var(--overlay-quiet));
+
+			&::before {
+				content       : "";
+				flex          : none;
+				width         : 0.5rem;
+				height        : 0.5rem;
+				border-radius : 50%;
+				background    : oklch(var(--totalform-success));
+			}
+		}
+
+		&.info {
+			background : oklch(var(--totalform-info) / 0.12);
+			color      : oklch(var(--totalform-text-color));
+		}
+
+		&.warning {
+			background : oklch(var(--totalform-warning) / 0.16);
+			color      : oklch(var(--totalform-text-color));
+		}
+	}
+
+	.overlay-note {
+		background : oklch(var(--totalform-info) / 0.12);
+		color      : oklch(var(--totalform-text-color));
+	}
+
+	// ── The side column ────────────────────────────────────────────────
+
+	.overlay-side {
+		display        : flex;
+		flex-direction : column;
+		min-width      : 0;
+		min-height     : 0;
+		margin         : 0;
+		border-left    : 1px solid oklch(var(--totalform-border-color));
+	}
+
+	// A switch between three views of the same overlay.
 	.overlay-tabs {
-		display       : flex;
-		gap           : 0.25rem;
-		border-bottom : 1px solid oklch(var(--totalform-border-color));
+		display               : grid;
+		grid-template-columns : repeat(3, minmax(0, 1fr));
+		gap                   : 2px;
+		margin                : 0.75rem 1rem 0;
+		padding               : 2px;
+		border-radius         : var(--totalform-radius);
+		background-color      : oklch(var(--totalform-icon-bg));
 	}
 
 	.overlay-tab {
+		padding       : 0.4rem 0.5rem;
+		border        : 1px solid transparent;
+		border-radius : calc(var(--totalform-radius) - 1px);
 		background    : none;
-		border        : none;
-		border-bottom : 2px solid transparent;
-		padding       : 0.5rem 0.9rem;
-		margin-bottom : -1px;
-		cursor        : pointer;
+		font          : inherit;
+		font-size     : 0.9rem;
 		font-weight   : 600;
-		color         : oklch(var(--totalform-darkgray));
+		color         : oklch(var(--overlay-quiet));
+		cursor        : pointer;
+		transition    : background-color 150ms ease, color 150ms ease;
+
+		&:hover:not(:disabled) { color : oklch(var(--totalform-text-color)); }
 
 		&[aria-selected="true"] {
-			color        : oklch(var(--totalform-accent));
-			border-color : oklch(var(--totalform-accent));
+			border-color     : oklch(var(--totalform-border-color));
+			background-color : oklch(var(--totalform-background));
+			color            : oklch(var(--totalform-text-color));
+		}
+
+		&:focus-visible {
+			outline        : 2px solid oklch(var(--totalform-accent));
+			outline-offset : 1px;
 		}
 
 		&:disabled {
@@ -124,34 +330,20 @@ dialog.cms-modal.overlay-designer {
 		}
 	}
 
-	.overlay-body {
-		display               : grid;
-		grid-template-columns : minmax(0, 2fr) minmax(0, 3fr);
-		gap                   : 1.25rem;
-		min-height            : 0;
-
-		@media screen and (max-width: 60em) {
-			grid-template-columns : 1fr;
-			overflow-y            : auto;
-			padding               : 4px;
-			margin                : -4px;
-		}
-	}
-
 	.overlay-panes {
+		flex       : 1 1 auto;
 		min-height : 0;
+		padding    : 0.75rem 1rem 1rem;
 		overflow-y : auto;
-		// Room inside the scroller for focus outlines, which it would clip;
-		// the negative margin keeps the content where it was.
-		padding    : 4px;
-		margin     : -4px;
 	}
 
 	.overlay-pane[hidden] { display : none; }
 
+	// ── Presets ────────────────────────────────────────────────────────
+
 	.overlay-presets {
 		display               : grid;
-		grid-template-columns : repeat(auto-fill, minmax(170px, 1fr));
+		grid-template-columns : repeat(auto-fill, minmax(9.5rem, 1fr));
 		gap                   : 0.75rem;
 	}
 
@@ -161,17 +353,27 @@ dialog.cms-modal.overlay-designer {
 		align-content    : start;
 		padding          : 0.5rem;
 		text-align       : left;
-		cursor           : pointer;
+		font             : inherit;
 		color            : oklch(var(--totalform-text-color));
 		background-color : oklch(var(--totalform-background));
-		border           : 2px solid oklch(var(--totalform-border-color));
+		border           : 1px solid oklch(var(--totalform-border-color));
 		border-radius    : var(--totalform-radius);
+		cursor           : pointer;
+		transition       : border-color 150ms ease;
 
-		&:hover { border-color : oklch(var(--totalform-accent) / 0.6); }
+		&:hover { border-color : oklch(var(--totalform-gray)); }
 
-		&[aria-pressed="true"] { border-color : oklch(var(--totalform-accent)); }
+		&[aria-pressed="true"] {
+			border-color : oklch(var(--totalform-accent));
+			outline      : 1px solid oklch(var(--totalform-accent));
+		}
 
-		strong { font-size : 0.95rem; }
+		&:focus-visible {
+			outline        : 2px solid oklch(var(--totalform-accent));
+			outline-offset : 1px;
+		}
+
+		strong { font-size : 0.9rem; }
 	}
 
 	.overlay-preset-thumb {
@@ -190,15 +392,25 @@ dialog.cms-modal.overlay-designer {
 	}
 
 	.overlay-preset-desc {
-		font-size : 0.8rem;
-		color     : oklch(var(--totalform-help-color));
+		font-size   : 0.8rem;
+		line-height : 1.4;
+		color       : oklch(var(--overlay-quiet));
+	}
+
+	// ── JSON ───────────────────────────────────────────────────────────
+
+	.overlay-pane-json:not([hidden]) {
+		display        : flex;
+		flex-direction : column;
+		height         : 100%;
 	}
 
 	.overlay-json-editor {
-		height : 100%;
-		min-height : 20rem;
-		border     : 1px solid oklch(var(--totalform-border-color));
+		flex          : 1 1 auto;
+		min-height    : 20rem;
+		border        : 1px solid oklch(var(--totalform-border-color));
 		border-radius : var(--totalform-radius);
+		overflow      : hidden;
 
 		> * { height : 100%; }
 	}
@@ -209,100 +421,51 @@ dialog.cms-modal.overlay-designer {
 		font-size : 0.85rem;
 	}
 
-	.overlay-preview {
-		display       : flex;
-		flex-direction: column;
-		gap           : 0.75rem;
-		min-width     : 0;
-	}
+	// ── Narrow: the card on top, the column under it, one scroll ───────
 
-	.overlay-picker {
-		display     : flex;
-		flex-wrap   : wrap;
-		align-items : center;
-		gap         : 0.5rem;
-
-		select, input {
-			flex      : 1 1 10rem;
-			min-width : 0;
+	@container overlay (max-width: 56rem) {
+		.overlay-body {
+			grid-template-columns : minmax(0, 1fr);
+			overflow-y            : auto;
 		}
 
-		select[hidden] { display : none; }
-	}
-
-	.overlay-picker-label {
-		font-size : 0.9rem;
-		color     : oklch(var(--totalform-label-color));
-	}
-
-	.overlay-stage {
-		position         : relative;
-		aspect-ratio     : 1200 / 630;
-		border-radius    : var(--totalform-radius);
-		background-color : oklch(var(--totalform-icon-bg));
-		overflow         : hidden;
-
-		img {
-			display    : block;
-			width      : 100%;
-			height     : 100%;
-			// The server always draws the card at 1.91:1 (a crop keeps its
-			// shape on a small image), so contain fills the stage and never
-			// cuts off a layer.
-			object-fit : contain;
-			transition : opacity 0.15s;
+		.overlay-preview {
+			min-height : auto;
 		}
 
-		&.loading img { opacity : 0.6; }
-	}
-
-	.overlay-status, .overlay-note {
-		margin        : 0;
-		padding       : 0.4rem 0.6rem;
-		border-radius : var(--totalform-radius);
-		font-size     : 0.85rem;
-	}
-
-	.overlay-status {
-		&:empty { display : none; }
-
-		&.ok {
-			background : oklch(var(--totalform-success) / 0.1);
-			color      : oklch(var(--totalform-success));
+		.overlay-canvas {
+			flex           : none;
+			container-type : normal;
 		}
 
-		&.info {
-			background : oklch(var(--totalform-info) / 0.1);
-			color      : oklch(var(--totalform-info));
+		.overlay-stage {
+			width : 100%;
 		}
 
-		&.warning {
-			background : oklch(var(--totalform-warning) / 0.1);
-			color      : oklch(var(--totalform-warning));
+		.overlay-side {
+			border-left : 0;
+			border-top  : 1px solid oklch(var(--totalform-border-color));
+		}
+
+		.overlay-panes {
+			overflow-y : visible;
+		}
+
+		.overlay-pane-json:not([hidden]) {
+			height : auto;
 		}
 	}
+}
 
-	.overlay-note {
-		background : oklch(var(--totalform-info) / 0.1);
-		color      : oklch(var(--totalform-info));
+// On the dark theme the label gray is as bright as the text: one step back.
+@media (prefers-color-scheme: dark) {
+	:root:not(.theme-light) dialog.cms-modal.overlay-designer {
+		--overlay-quiet : var(--totalform-gray);
 	}
+}
 
-	.overlay-actions {
-		display     : flex;
-		align-items : center;
-		gap         : 0.75rem;
-	}
-
-	.overlay-spacer { flex : 1; }
-
-	.overlay-remove {
-		background : none;
-		border     : none;
-		padding    : 0;
-		cursor     : pointer;
-		color      : oklch(var(--totalform-error));
-		text-decoration : underline;
-	}
+:root.theme-dark dialog.cms-modal.overlay-designer {
+	--overlay-quiet : var(--totalform-gray);
 }
 
 //--------------------------------
@@ -311,61 +474,104 @@ dialog.cms-modal.overlay-designer {
 
 dialog.cms-modal.overlay-designer {
 
-	.overlay-layers {
+	.overlay-pane-layers:not([hidden]) {
 		display        : flex;
 		flex-direction : column;
 		gap            : 0.75rem;
 	}
 
-	.overlay-layer-bar {
-		display     : flex;
-		align-items : center;
-		gap         : 0.75rem;
-
-		select { max-width : 14rem; }
+	.overlay-layer-max,
+	.overlay-layer-empty,
+	.overlay-layer-other {
+		margin      : 0;
+		font-size   : 0.85rem;
+		line-height : 1.4;
+		color       : oklch(var(--overlay-quiet));
 	}
 
-	.overlay-layer-max, .overlay-layer-empty, .overlay-layer-other {
-		margin    : 0;
-		font-size : 0.85rem;
-		color     : oklch(var(--totalform-help-color));
-	}
-
-	.overlay-layer-list {
-		list-style    : none;
-		margin        : 0;
-		padding       : 0;
+	// The stack: the layers, and under them the image they are drawn on.
+	.overlay-stack {
 		border        : 1px solid oklch(var(--totalform-border-color));
 		border-radius : var(--totalform-radius);
 		overflow      : hidden;
+	}
+
+	.overlay-layer-list {
+		list-style : none;
+		margin     : 0;
+		padding    : 0;
 
 		&:empty { display : none; }
 	}
 
+	.overlay-layer-empty {
+		padding : 0.75rem;
+	}
+
+	.overlay-layer,
+	.overlay-base {
+		display     : flex;
+		align-items : center;
+		gap         : 0.6rem;
+		min-height  : 2.75rem;
+		padding     : 0.35rem 0.6rem;
+	}
+
 	.overlay-layer {
-		display          : flex;
-		align-items      : center;
-		gap              : 0.6rem;
-		padding          : 0.45rem 0.6rem;
 		cursor           : pointer;
 		background-color : oklch(var(--totalform-background));
-
-		& + & { border-top : 1px solid oklch(var(--totalform-border-color)); }
+		border-bottom    : 1px solid oklch(var(--totalform-border-color));
+		transition       : background-color 150ms ease;
 
 		&:hover { background-color : oklch(var(--totalform-icon-bg)); }
 
 		&.selected {
-			background-color : oklch(var(--totalform-accent) / 0.15);
-			box-shadow       : inset 3px 0 0 oklch(var(--totalform-accent));
+			background-color : oklch(var(--totalform-accent) / 0.16);
+
+			.overlay-layer-name { font-weight : 600; }
 		}
 
-		&.hidden-layer .overlay-layer-name { opacity : 0.5; }
+		&.hidden-layer .overlay-layer-name { opacity : 0.55; }
 
-		&:focus-visible { outline : 2px solid oklch(var(--totalform-accent)); outline-offset : -2px; }
+		&:focus-visible {
+			outline        : 2px solid oklch(var(--totalform-accent));
+			outline-offset : -2px;
+		}
+	}
+
+	// The share image is not a layer: it cannot move, hide or go.
+	.overlay-base {
+		background-color : oklch(var(--totalform-icon-bg));
+
+		// As far in as a layer's icon, which has a handle before it.
+		.overlay-layer-icon { margin-left : 1.6rem; }
+
+		.overlay-base-name {
+			flex        : 1 0 auto;
+			white-space : nowrap;
+		}
+
+		label {
+			width     : auto;
+			font-size : 0.85rem;
+			color     : oklch(var(--overlay-quiet));
+		}
+
+		select {
+			flex          : 0 1 auto;
+			width         : auto;
+			min-width     : 0;
+			height        : 2rem;
+			padding-block : 0.2rem;
+			text-overflow : ellipsis;
+		}
 	}
 
 	// Mask icons share one recipe; each sets --overlay-icon.
-	.overlay-layer-handle, .overlay-layer-icon, .overlay-layer-eye, .overlay-layer-delete {
+	.overlay-layer-handle,
+	.overlay-layer-icon,
+	.overlay-layer-eye,
+	.overlay-layer-delete {
 		flex-shrink : 0;
 		width       : 1rem;
 		height      : 1rem;
@@ -393,15 +599,25 @@ dialog.cms-modal.overlay-designer {
 		overflow      : hidden;
 		text-overflow : ellipsis;
 		white-space   : nowrap;
-		color         : oklch(var(--totalform-text-color));
 	}
 
-	.overlay-layer-eye, .overlay-layer-delete {
-		border : none;
-		padding: 0;
-		cursor : pointer;
+	// A larger target than the icon it shows.
+	.overlay-layer-eye,
+	.overlay-layer-delete {
+		box-sizing : content-box;
+		padding    : 0.5rem 0.3rem;
+		border     : 0;
+		mask-clip  : content-box;
+		mask-origin: content-box;
+		cursor     : pointer;
+		transition : background-color 150ms ease;
 
 		&:hover { background : oklch(var(--totalform-accent)); }
+
+		&:focus-visible {
+			outline        : 2px solid oklch(var(--totalform-accent));
+			outline-offset : 1px;
+		}
 	}
 
 	.overlay-layer-eye {
@@ -416,29 +632,114 @@ dialog.cms-modal.overlay-designer {
 		&:hover { background : oklch(var(--totalform-error)); }
 	}
 
-	.overlay-layer-controls {
-		display        : flex;
-		flex-direction : column;
-		gap            : 0.75rem;
+	// Add a layer: one button per kind.
+	.overlay-layer-add {
+		display               : grid;
+		grid-template-columns : repeat(4, minmax(0, 1fr));
+		gap                   : 0.4rem;
+	}
 
-		&:empty { display : none; }
+	.overlay-layer-add-label {
+		grid-column : 1 / -1;
+		font-size   : 0.85rem;
+		color       : oklch(var(--overlay-quiet));
+	}
 
-		h3 {
-			margin    : 0.25rem 0 0;
-			font-size : 1rem;
+	.overlay-add-button {
+		display          : flex;
+		align-items      : center;
+		justify-content  : center;
+		gap              : 0.4rem;
+		min-width        : 0;
+		padding          : 0.45rem 0.4rem;
+		border           : 1px solid oklch(var(--totalform-border-color));
+		border-radius    : var(--totalform-radius);
+		background-color : oklch(var(--totalform-background));
+		font             : inherit;
+		font-size        : 0.85rem;
+		color            : oklch(var(--totalform-text-color));
+		cursor           : pointer;
+		transition       : border-color 150ms ease, background-color 150ms ease;
+
+		&:hover:not(:disabled) {
+			border-color     : oklch(var(--totalform-gray));
+			background-color : oklch(var(--totalform-icon-bg));
+		}
+
+		&:focus-visible {
+			outline        : 2px solid oklch(var(--totalform-accent));
+			outline-offset : 1px;
+		}
+
+		&:disabled {
+			opacity : 0.45;
+			cursor  : not-allowed;
 		}
 	}
 
+	// ── The selected layer's settings ──────────────────────────────────
+
+	.overlay-layer-controls {
+		&:empty { display : none; }
+	}
+
+	details.overlay-group {
+		border-top : 1px solid oklch(var(--totalform-border-color));
+
+		> summary {
+			display         : flex;
+			align-items     : center;
+			justify-content : space-between;
+			gap             : 0.5rem;
+			padding         : 0.7rem 0;
+			list-style      : none;
+			font-size       : 0.95rem;
+			font-weight     : 600;
+			cursor          : pointer;
+			user-select     : none;
+
+			&::-webkit-details-marker { display : none; }
+
+			&::after {
+				content    : "";
+				flex       : none;
+				width      : 0.7rem;
+				height     : 0.7rem;
+				background : oklch(var(--overlay-quiet));
+				mask       : var(--icon-ste-caret-down) center / contain no-repeat;
+				transform  : rotate(-90deg);
+				transition : transform 150ms ease;
+			}
+
+			&:focus-visible {
+				outline        : 2px solid oklch(var(--totalform-accent));
+				outline-offset : 2px;
+				border-radius  : var(--totalform-radius);
+			}
+		}
+
+		&[open] > summary::after { transform : none; }
+	}
+
+	.overlay-group-body {
+		display        : grid;
+		gap            : 0.75rem;
+		padding-bottom : 1.1rem;
+	}
+
+	// The admin's field, in a grid that sets its own gaps.
+	.form-field.overlay-control {
+		margin-top : 0;
+	}
+
 	.overlay-control {
-		display        : flex;
-		flex-direction : column;
-		gap            : 0.3rem;
-		min-width      : 0;
+		min-width : 0;
 	}
 
 	.overlay-control-label {
-		font-size   : 0.85rem;
-		font-weight : 600;
+		display     : block;
+		font-size   : var(--totalform-label-size);
+		line-height : 1.8;
 		color       : oklch(var(--totalform-label-color));
 	}
 
@@ -448,32 +749,57 @@ dialog.cms-modal.overlay-designer {
 		gap                   : 0.75rem;
 	}
 
-	.overlay-control-check {
-		flex-direction : row;
-		align-items    : center;
-		gap            : 0.5rem;
+	.checkbox-field.overlay-control .form-group {
+		align-items : center;
+
+		label { width : auto; }
 	}
 
-	.overlay-size, .overlay-color, .overlay-range, .overlay-text-row {
+	.overlay-size,
+	.overlay-color,
+	.overlay-range,
+	.overlay-text-row {
 		display     : flex;
 		align-items : center;
-		gap         : 0.5rem;
+		flex        : 1 1 auto;
 		min-width   : 0;
 	}
 
-	.overlay-size {
-		input  { flex : 1; min-width : 0; }
-		select { flex : 0 0 auto; width : auto; }
+	// A number and its unit, and the text and its Insert menu: one control.
+	.overlay-size,
+	.overlay-text-row {
+		input {
+			flex          : 1 1 auto;
+			min-width     : 0;
+			border-radius : var(--totalform-radius) 0 0 var(--totalform-radius);
+		}
+
+		select {
+			flex              : 0 0 auto;
+			width             : auto;
+			border-left-width : 0;
+			border-radius     : 0 var(--totalform-radius) var(--totalform-radius) 0;
+			background-color  : oklch(var(--totalform-icon-bg));
+		}
+	}
+
+	.overlay-text-row select {
+		max-width : 9.5rem;
 	}
 
 	.overlay-color {
-		select { flex : 1; min-width : 0; }
+		gap : 0.5rem;
+
+		select {
+			flex      : 1 1 auto;
+			min-width : 0;
+		}
 
 		// A round swatch: the browser's own inner frame and padding removed.
 		input[type="color"] {
-			flex          : 0 0 2rem;
-			width         : 2rem;
-			height        : 2rem;
+			flex          : 0 0 2.25rem;
+			width         : 2.25rem;
+			height        : 2.25rem;
 			padding       : 0;
 			border        : 1px solid oklch(var(--totalform-border-color));
 			border-radius : 50%;
@@ -481,6 +807,8 @@ dialog.cms-modal.overlay-designer {
 			overflow      : hidden;
 			cursor        : pointer;
 			appearance    : none;
+
+			&[hidden] { display : none; }
 
 			&::-webkit-color-swatch-wrapper { padding : 0; }
 
@@ -497,49 +825,66 @@ dialog.cms-modal.overlay-designer {
 	}
 
 	.overlay-range {
-		input  { flex : 1; }
+		gap : 0.5rem;
+
+		input  { flex : 1 1 auto; min-width : 0; }
 		output { min-width : 3em; text-align : right; font-variant-numeric : tabular-nums; }
 	}
 
-	.overlay-text-row {
-		.overlay-text   { flex : 1; min-width : 0; }
-		.overlay-insert { flex : 0 0 auto; width : auto; max-width : 12rem; }
-	}
-
-	// The nine ImageWorks positions as a 3×3 grid.
+	// The nine ImageWorks positions, laid out on a small card.
 	.overlay-position {
 		display               : grid;
-		grid-template-columns : repeat(3, 1.75rem);
+		grid-template-columns : repeat(3, minmax(0, 1fr));
+		grid-template-rows    : repeat(3, minmax(0, 1fr));
 		gap                   : 3px;
+		width                 : 10.5rem;
+		aspect-ratio          : 1200 / 630;
+		padding               : 3px;
+		border                : 1px solid oklch(var(--totalform-border-color));
+		border-radius         : var(--totalform-radius);
+		background-color      : oklch(var(--totalform-icon-bg));
 	}
 
 	.overlay-position-cell {
-		width            : 1.75rem;
-		aspect-ratio     : 1200 / 630;
-		height           : auto;
-		padding          : 0;
-		border           : 1px solid oklch(var(--totalform-border-color));
-		border-radius    : 3px;
-		background-color : oklch(var(--totalform-icon-bg));
-		cursor           : pointer;
+		display       : grid;
+		place-items   : center;
+		min-width     : 0;
+		min-height    : 0;
+		padding       : 0;
+		border        : 0;
+		border-radius : 2px;
+		background    : none;
+		cursor        : pointer;
+		transition    : background-color 150ms ease;
 
-		&:hover { border-color : oklch(var(--totalform-accent)); }
+		// Where a layer would sit.
+		&::after {
+			content       : "";
+			width         : 0.3rem;
+			height        : 0.3rem;
+			border-radius : 50%;
+			background    : oklch(var(--totalform-gray));
+		}
+
+		&:hover { background-color : oklch(var(--totalform-lightgray)); }
 
 		&[aria-pressed="true"] {
 			background-color : oklch(var(--totalform-accent));
-			border-color     : oklch(var(--totalform-accent));
+
+			&::after { background : oklch(var(--totalform-purewhite)); }
+		}
+
+		&:focus-visible {
+			outline        : 2px solid oklch(var(--totalform-accent));
+			outline-offset : 1px;
 		}
 	}
 
 	.overlay-photo {
 		display               : grid;
-		grid-template-columns : repeat(3, minmax(0, 1fr));
+		grid-template-columns : repeat(2, minmax(0, 1fr));
 		gap                   : 0.75rem;
 
 		.overlay-control-wide { grid-column : 1 / -1; }
-
-		@media screen and (max-width: 40em) {
-			grid-template-columns : 1fr;
-		}
 	}
 }

@@ -23,10 +23,15 @@ import {
 } from './layers';
 
 //-----------------------------------------------
-// The overlay designer's Layers tab: the list of layers, top of the list
-// drawn last (on top) as in an image editor, and the controls for the
-// selected one. Every edit goes through the designer's working copy, so the
-// JSON tab, the preview and Apply all see it.
+// The overlay designer's Layers tab: the stack of layers, top of the list
+// drawn last (on top) as in an image editor, with the share image itself as
+// the fixed bottom row; the buttons that add a layer; and the selected
+// layer's settings, in groups that open and close. Every edit goes through
+// the designer's working copy, so the JSON tab, the preview and Apply all
+// see it.
+//
+// The controls are built as the admin's own fields (.form-field, a label
+// tied to its control, .form-group), so they look like the form they sit in.
 //-----------------------------------------------
 
 function element(tag, attributes = {}, children = []) {
@@ -50,28 +55,54 @@ function option(value, text, selected = false) {
 	return element('option', { value, text, selected });
 }
 
+let serial = 0;
+
+/** An id for a control, so its label can name it. */
+function controlId() {
+	serial += 1;
+
+	return `overlay-ctl-${serial}`;
+}
+
+/** The kinds a layer can be added as, in the order they are offered. */
+const KINDS = ['fill', 'text', 'image', 'logo'];
+
 export default class LayersPanel {
 
 	/**
 	 * @param {HTMLElement} host the tab's pane
 	 * @param {object} designer the OverlayDesigner: working, options, hidden, changed()
+	 * @param {{base?: HTMLElement}} parts the share image's row, shown under the layers
 	 */
-	constructor(host, designer) {
+	constructor(host, designer, { base = null } = {}) {
 		this.designer = designer;
 		this.selected = -1;
+		// The groups the user closed: they stay closed from layer to layer.
+		this.closed   = new Set();
 
-		this.addSelect = element('select', { className: 'overlay-layer-add' });
-		this.addSelect.addEventListener('change', () => this.add(this.addSelect.value));
-		this.addNote   = element('span', { className: 'overlay-layer-max', hidden: true, text: t('overlay.layers.max', {}, 'Six layers is the most a card can draw.') });
+		this.list  = element('ol', { className: 'overlay-layer-list' });
+		this.empty = element('p', { className: 'overlay-layer-empty', text: t('overlay.layers.empty', {}, 'No layers yet. Add one, or start from a preset.') });
 
-		this.list     = element('ol', { className: 'overlay-layer-list' });
-		this.empty    = element('p', { className: 'overlay-layer-empty', text: t('overlay.layers.empty', {}, 'No layers yet. Add one, or start from a preset.') });
+		this.addButtons = KINDS.map(kind => {
+			const name   = t(`overlay.layer.kind.${kind}`, {}, kind);
+			const button = element('button', { type: 'button', className: 'overlay-add-button', 'data-kind': kind, title: name }, [
+				element('span', { className: `overlay-layer-icon kind-${kind}`, 'aria-hidden': 'true' }),
+				element('span', { text: kind === 'image' ? t('overlay.layer.short.image', {}, 'Photo') : name }),
+			]);
+			button.addEventListener('click', () => this.add(kind));
+
+			return button;
+		});
+		const addLabel = element('span', { className: 'overlay-layer-add-label', id: controlId(), text: t('overlay.layers.add', {}, 'Add a layer') });
+		this.addBar    = element('div', { className: 'overlay-layer-add', role: 'group', 'aria-labelledby': addLabel.id }, [addLabel, ...this.addButtons]);
+		this.addNote   = element('p', { className: 'overlay-layer-max', hidden: true, text: t('overlay.layers.max', {}, 'Six layers is the most a card can draw.') });
+
 		this.controls = element('div', { className: 'overlay-layer-controls' });
 
 		host.append(
-			element('div', { className: 'overlay-layer-bar' }, [this.addSelect, this.addNote]),
-			this.list,
-			this.empty,
+			element('div', { className: 'overlay-stack' }, [this.list, this.empty, ...(base ? [base] : [])]),
+			this.addBar,
+			this.addNote,
 			this.controls,
 		);
 
@@ -108,12 +139,8 @@ export default class LayersPanel {
 
 	renderAdd() {
 		const full = this.marks.length >= MAX_LAYERS;
-		this.addSelect.replaceChildren(
-			option('', t('overlay.layers.add', {}, 'Add layer…'), true),
-			...['fill', 'text', 'image', 'logo'].map(kind => option(kind, t(`overlay.layer.kind.${kind}`, {}, kind))),
-		);
-		this.addSelect.disabled = full;
-		this.addNote.hidden     = !full;
+		for (const button of this.addButtons) button.disabled = full;
+		this.addNote.hidden = !full;
 	}
 
 	row(layer, index) {
@@ -178,7 +205,6 @@ export default class LayersPanel {
 
 	add(kind) {
 		const layer = newLayer(kind, { logo: this.designer.options?.logos?.[0] ?? '' });
-		this.addSelect.value = '';
 		if (!layer || this.marks.length >= MAX_LAYERS) return;
 
 		// A fill goes underneath, where it darkens the photo behind the text;
@@ -257,88 +283,131 @@ export default class LayersPanel {
 
 		const kind   = editorKind(layer);
 		const groups = {
-			fill  : () => this.fillControls(layer),
-			text  : () => this.textControls(layer),
-			image : () => this.imageControls(layer),
-			logo  : () => this.logoControls(layer),
+			fill  : () => this.fillGroups(layer),
+			text  : () => this.textGroups(layer),
+			image : () => this.imageGroups(layer),
+			logo  : () => this.logoGroups(layer),
 		}[kind]?.() ?? [];
 
 		const other = otherKeys(layer);
-		this.controls.replaceChildren(
-			element('h3', { text: t(`overlay.layer.kind.${kind}`, {}, kind ?? '') }),
-			...groups,
-			other.length > 0
-				? element('p', { className: 'overlay-layer-other', text: t('overlay.ctl.also_json', { keys: other.join(', ') }, `Also set in JSON: ${other.join(', ')}`) })
-				: null,
-		);
+		if (other.length > 0) {
+			groups.push(element('p', { className: 'overlay-layer-other', text: t('overlay.ctl.also_json', { keys: other.join(', ') }, `Also set in JSON: ${other.join(', ')}`) }));
+		}
+		this.controls.replaceChildren(...groups);
 	}
 
-	fillControls(layer) {
+	/**
+	 * A set of controls under a heading that opens and closes it. Closing
+	 * one is remembered by its key, so it is still closed on the next layer.
+	 */
+	group(key, title, children) {
+		const details = element('details', { className: 'overlay-group', open: !this.closed.has(key) }, [
+			element('summary', { text: title }),
+			element('div', { className: 'overlay-group-body' }, children),
+		]);
+		details.addEventListener('toggle', () => {
+			if (details.open) {
+				this.closed.delete(key);
+			} else {
+				this.closed.add(key);
+			}
+		});
+
+		return details;
+	}
+
+	pair(...controls) {
+		return element('div', { className: 'overlay-control-pair' }, controls);
+	}
+
+	fillGroups(layer) {
 		return [
-			this.colorControl(t('overlay.ctl.color', {}, 'Color'), 'markfill', layer.markfill, { required: true }),
-			this.alphaControl('markalpha', layer.markalpha, 100),
-			this.selectControl(t('overlay.ctl.fade', {}, 'Fade'), 'markgradient', layer.markgradient ?? '',
-				GRADIENTS.map(value => [value, t(`overlay.fade.${value || 'none'}`, {}, value || 'None')])),
-			element('div', { className: 'overlay-control-pair' }, [
-				this.sizeControl(t('overlay.ctl.width', {}, 'Width'), 'markw', layer.markw),
-				this.sizeControl(t('overlay.ctl.height', {}, 'Height'), 'markh', layer.markh),
+			this.group('fill', t('overlay.layer.kind.fill', {}, 'Fill'), [
+				this.colorControl(t('overlay.ctl.color', {}, 'Color'), 'markfill', layer.markfill, { required: true }),
+				this.alphaControl('markalpha', layer.markalpha, 100),
+				this.selectControl(t('overlay.ctl.fade', {}, 'Fade'), 'markgradient', layer.markgradient ?? '',
+					GRADIENTS.map(value => [value, t(`overlay.fade.${value || 'none'}`, {}, value || 'None')])),
 			]),
-			this.positionControl('markpos', layer.markpos),
+			this.group('place', t('overlay.group.place', {}, 'Size and position'), [
+				this.pair(
+					this.sizeControl(t('overlay.ctl.width', {}, 'Width'), 'markw', layer.markw),
+					this.sizeControl(t('overlay.ctl.height', {}, 'Height'), 'markh', layer.markh),
+				),
+				this.positionControl('markpos', layer.markpos),
+			]),
 		];
 	}
 
-	textControls(layer) {
+	textGroups(layer) {
 		const fonts = this.designer.options?.fonts ?? [];
 		const font  = layer.marktextfont ?? '';
 
 		return [
-			this.textControl(layer.marktext),
-			element('div', { className: 'overlay-control-pair' }, [
-				this.sizeControl(t('overlay.ctl.size', {}, 'Text size'), 'marktextsize', layer.marktextsize),
-				this.sizeControl(t('overlay.ctl.wrap', {}, 'Wrap width'), 'marktextw', layer.marktextw),
+			this.group('text', t('overlay.layer.kind.text', {}, 'Text'), [
+				this.textControl(layer.marktext),
+				this.selectControl(t('overlay.ctl.font', {}, 'Font'), 'marktextfont', font, [
+					['', t('overlay.font.default', {}, 'Default (Roboto)')],
+					...(fonts.includes(font) || font === '' ? fonts : [font, ...fonts]).map(name => [name, name]),
+				]),
+				this.pair(
+					this.sizeControl(t('overlay.ctl.size', {}, 'Text size'), 'marktextsize', layer.marktextsize),
+					this.sizeControl(t('overlay.ctl.wrap', {}, 'Wrap width'), 'marktextw', layer.marktextw),
+				),
+				this.pair(
+					this.numberControl(t('overlay.ctl.lines', {}, 'Max lines'), 'marktextlines', layer.marktextlines, 1, 6),
+					this.selectControl(t('overlay.ctl.align', {}, 'Alignment'), 'marktextalign', layer.marktextalign ?? 'left',
+						ALIGNMENTS.map(value => [value, t(`overlay.align.${value}`, {}, value)])),
+				),
 			]),
-			element('div', { className: 'overlay-control-pair' }, [
-				this.numberControl(t('overlay.ctl.lines', {}, 'Max lines'), 'marktextlines', layer.marktextlines, 1, 6),
-				this.selectControl(t('overlay.ctl.align', {}, 'Alignment'), 'marktextalign', layer.marktextalign ?? 'left',
-					ALIGNMENTS.map(value => [value, t(`overlay.align.${value}`, {}, value)])),
+			this.group('color', t('overlay.ctl.color', {}, 'Color'), [
+				this.colorControl(t('overlay.ctl.color', {}, 'Color'), 'marktextcolor', layer.marktextcolor ?? 'ffffff', { fallback: 'ffffff' }),
+				this.colorControl(t('overlay.ctl.background', {}, 'Background'), 'marktextbg', layer.marktextbg, { allowNone: true }),
 			]),
-			this.colorControl(t('overlay.ctl.color', {}, 'Color'), 'marktextcolor', layer.marktextcolor ?? 'ffffff', { fallback: 'ffffff' }),
-			this.colorControl(t('overlay.ctl.background', {}, 'Background'), 'marktextbg', layer.marktextbg, { allowNone: true }),
-			this.selectControl(t('overlay.ctl.font', {}, 'Font'), 'marktextfont', font, [
-				['', t('overlay.font.default', {}, 'Default (Roboto)')],
-				...(fonts.includes(font) || font === '' ? fonts : [font, ...fonts]).map(name => [name, name]),
-			]),
-			this.positionControl('marktextpos', layer.marktextpos),
-			element('div', { className: 'overlay-control-pair' }, [
-				this.sizeControl(t('overlay.ctl.padding', {}, 'Padding'), 'marktextpad', layer.marktextpad),
-				this.sizeControl(t('overlay.ctl.offset', {}, 'Lift'), 'marktexty', layer.marktexty),
+			this.group('place', t('overlay.ctl.position', {}, 'Position'), [
+				this.positionControl('marktextpos', layer.marktextpos),
+				this.pair(
+					this.sizeControl(t('overlay.ctl.padding', {}, 'Padding'), 'marktextpad', layer.marktextpad),
+					this.sizeControl(t('overlay.ctl.offset', {}, 'Lift'), 'marktexty', layer.marktexty),
+				),
 			]),
 		];
 	}
 
-	imageControls(layer) {
+	imageGroups(layer) {
 		return [
-			this.photoBuilder(layer.markimage ?? ''),
-			this.checkboxControl(t('overlay.ctl.circle', {}, 'Cut to a circle'), 'markshape', layer.markshape === 'circle', 'circle'),
-			this.sizeControl(t('overlay.ctl.width', {}, 'Width'), 'markw', layer.markw),
-			this.positionControl('markpos', layer.markpos),
-			this.sizeControl(t('overlay.ctl.padding', {}, 'Padding'), 'markpad', layer.markpad),
+			this.group('image', t('overlay.layer.kind.image', {}, 'Photo from a record'), [
+				this.photoBuilder(layer.markimage ?? ''),
+				this.checkboxControl(t('overlay.ctl.circle', {}, 'Cut to a circle'), 'markshape', layer.markshape === 'circle', 'circle'),
+			]),
+			this.group('place', t('overlay.group.place', {}, 'Size and position'), [
+				this.pair(
+					this.sizeControl(t('overlay.ctl.width', {}, 'Width'), 'markw', layer.markw),
+					this.sizeControl(t('overlay.ctl.padding', {}, 'Padding'), 'markpad', layer.markpad),
+				),
+				this.positionControl('markpos', layer.markpos),
+			]),
 		];
 	}
 
-	logoControls(layer) {
+	logoGroups(layer) {
 		const logos = this.designer.options?.logos ?? [];
 		const mark  = layer.mark ?? '';
 		const list  = mark === '' || logos.includes(mark) ? logos : [mark, ...logos];
 
 		return [
-			list.length > 0
-				? this.selectControl(t('overlay.ctl.logo', {}, 'Logo'), 'mark', mark, list.map(name => [name, name]), { required: true })
-				: element('p', { className: 'overlay-layer-other', text: t('overlay.logo.none', {}, 'Add a file to the watermarks gallery to use a logo.') }),
-			this.sizeControl(t('overlay.ctl.width', {}, 'Width'), 'markw', layer.markw),
-			this.alphaControl('markalpha', layer.markalpha, 100),
-			this.positionControl('markpos', layer.markpos),
-			this.sizeControl(t('overlay.ctl.padding', {}, 'Padding'), 'markpad', layer.markpad),
+			this.group('logo', t('overlay.layer.kind.logo', {}, 'Logo'), [
+				list.length > 0
+					? this.selectControl(t('overlay.ctl.logo', {}, 'Logo'), 'mark', mark, list.map(name => [name, name]), { required: true })
+					: element('p', { className: 'overlay-layer-other', text: t('overlay.logo.none', {}, 'Add a file to the watermarks gallery to use a logo.') }),
+				this.alphaControl('markalpha', layer.markalpha, 100),
+			]),
+			this.group('place', t('overlay.group.place', {}, 'Size and position'), [
+				this.pair(
+					this.sizeControl(t('overlay.ctl.width', {}, 'Width'), 'markw', layer.markw),
+					this.sizeControl(t('overlay.ctl.padding', {}, 'Padding'), 'markpad', layer.markpad),
+				),
+				this.positionControl('markpos', layer.markpos),
+			]),
 		];
 	}
 
@@ -346,8 +415,18 @@ export default class LayersPanel {
 	// Control builders
 	//-------------------------
 
-	labelled(label, control, className = '') {
-		return element('label', { className: `overlay-control ${className}`.trim() }, [element('span', { className: 'overlay-control-label', text: label }), control]);
+	/**
+	 * One of the admin's fields: a label tied to its control, and the group
+	 * that holds the control. `target` is the control the label names, when
+	 * `control` wraps more than one.
+	 */
+	labelled(label, control, className = '', target = control) {
+		target.id = target.id || controlId();
+
+		return element('div', { className: `form-field overlay-control ${className}`.trim() }, [
+			element('label', { for: target.id, text: label }),
+			element('div', { className: 'form-group' }, [control]),
+		]);
 	}
 
 	selectControl(label, key, value, choices, { required = false } = {}) {
@@ -370,10 +449,12 @@ export default class LayersPanel {
 	}
 
 	checkboxControl(label, key, checked, onValue) {
-		const input = element('input', { type: 'checkbox', checked });
+		const input = element('input', { type: 'checkbox', checked, id: controlId() });
 		input.addEventListener('change', () => this.update(key, input.checked ? onValue : null));
 
-		return element('label', { className: 'overlay-control overlay-control-check' }, [input, element('span', { text: label })]);
+		return element('div', { className: 'form-field checkbox-field overlay-control' }, [
+			element('div', { className: 'form-group' }, [input, element('label', { for: input.id, text: label })]),
+		]);
 	}
 
 	alphaControl(key, value, fallback) {
@@ -385,13 +466,13 @@ export default class LayersPanel {
 			this.update(key, Number(input.value));
 		});
 
-		return this.labelled(t('overlay.ctl.alpha', {}, 'Opacity'), element('span', { className: 'overlay-range' }, [input, output]));
+		return this.labelled(t('overlay.ctl.alpha', {}, 'Opacity'), element('span', { className: 'overlay-range' }, [input, output]), '', input);
 	}
 
 	sizeControl(label, key, value) {
 		const size   = parseSize(value);
 		const number = element('input', { type: 'number', min: '0', step: 'any', value: size.value, placeholder: '—' });
-		const unit   = element('select', { 'aria-label': label });
+		const unit   = element('select', { 'aria-label': `${label}: ${t('overlay.unit.label', {}, 'unit')}` });
 		unit.replaceChildren(...['w', 'h', 'px'].map(u => option(u, t(`overlay.unit.${u}`, {}, u), u === size.unit)));
 		unit.value = size.unit;
 
@@ -399,14 +480,14 @@ export default class LayersPanel {
 		number.addEventListener('input', write);
 		unit.addEventListener('change', write);
 
-		return this.labelled(label, element('span', { className: 'overlay-size' }, [number, unit]));
+		return this.labelled(label, element('span', { className: 'overlay-size' }, [number, unit]), '', number);
 	}
 
 	colorControl(label, key, value, { required = false, allowNone = false, fallback = '000000' } = {}) {
 		const current  = String(value ?? '');
 		const palette  = PALETTE.includes(current);
-		const mode     = element('select', { 'aria-label': label });
-		const picker   = element('input', { type: 'color', value: colorInputValue(palette || current === '' ? fallback : current), hidden: palette || (allowNone && current === '') });
+		const mode     = element('select');
+		const picker   = element('input', { type: 'color', 'aria-label': `${label}: ${t('overlay.ctl.color_custom', {}, 'Custom color')}`, value: colorInputValue(palette || current === '' ? fallback : current), hidden: palette || (allowNone && current === '') });
 
 		mode.replaceChildren(
 			...(allowNone ? [option('none', t('overlay.ctl.none', {}, 'None'), current === '')] : []),
@@ -427,11 +508,12 @@ export default class LayersPanel {
 		});
 		picker.addEventListener('input', () => this.update(key, storedColor(picker.value)));
 
-		return this.labelled(label, element('span', { className: 'overlay-color' }, [mode, picker]));
+		return this.labelled(label, element('span', { className: 'overlay-color' }, [mode, picker]), '', mode);
 	}
 
 	positionControl(key, value) {
-		const grid = element('span', { className: 'overlay-position', role: 'group', 'aria-label': t('overlay.ctl.position', {}, 'Position') });
+		const title = element('span', { className: 'overlay-control-label', id: controlId(), text: t('overlay.ctl.position', {}, 'Position') });
+		const grid  = element('span', { className: 'overlay-position', role: 'group', 'aria-labelledby': title.id });
 		for (const position of POSITIONS) {
 			const cell = element('button', {
 				type          : 'button',
@@ -447,7 +529,7 @@ export default class LayersPanel {
 			grid.append(cell);
 		}
 
-		return element('div', { className: 'overlay-control' }, [element('span', { className: 'overlay-control-label', text: t('overlay.ctl.position', {}, 'Position') }), grid]);
+		return element('div', { className: 'overlay-control overlay-control-position' }, [title, grid]);
 	}
 
 	/** The text, with the Insert field menu that puts `${path}` at the cursor. */
@@ -465,7 +547,7 @@ export default class LayersPanel {
 			this.update('marktext', input.value);
 		});
 
-		return this.labelled(t('overlay.ctl.text', {}, 'Text'), element('span', { className: 'overlay-text-row' }, [input, menu]));
+		return this.labelled(t('overlay.ctl.text', {}, 'Text'), element('span', { className: 'overlay-text-row' }, [input, menu]), '', input);
 	}
 
 	insertMenu(onPick) {
@@ -538,7 +620,7 @@ export default class LayersPanel {
 		pathInput.addEventListener('input', () => this.update('markimage', pathInput.value.trim()));
 
 		return element('div', { className: 'overlay-photo' }, [
-			this.labelled(t('overlay.ctl.photo_field', {}, 'Record field with the id'), fieldSelect),
+			this.labelled(t('overlay.ctl.photo_field', {}, 'Record field with the id'), fieldSelect, 'overlay-control-wide'),
 			this.labelled(t('overlay.ctl.photo_collection', {}, 'Collection'), collectionSelect),
 			this.labelled(t('overlay.ctl.photo_image', {}, 'Image'), imageSelect),
 			this.labelled(t('overlay.ctl.photo_path', {}, 'Path'), pathInput, 'overlay-control-wide'),
