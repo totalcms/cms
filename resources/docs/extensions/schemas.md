@@ -10,6 +10,8 @@ Extensions can provide collection schemas in two ways: read-only schemas that li
 
 Both approaches require **Pro edition or higher**.
 
+An extension that keeps records (subscribers, bookings, submissions) keeps them in collections, not in its own files. See [Data](docs/extensions/guidelines#3-data) in the Developer Guidelines.
+
 ## Read-Only Schemas
 
 Place JSON schema files in a `schemas/` directory inside your extension. These schemas are automatically discovered and available throughout Total CMS.

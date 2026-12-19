@@ -215,7 +215,7 @@ user to email it to support@totalcms.co.
 | modeling data — collections, schemas, field choice, descriptions, ordering a list | `references/data-model.md` |
 | letting signed-in members add and edit their own content (ownership, review, account pages) | `references/member-content.md` |
 | wondering whether T3 already does something (SEO, forms, automations, search, feeds, auth…) | `references/features.md` |
-| writing or reviewing an extension | `references/extensions.md` |
+| writing or reviewing an extension | `references/extensions.md` (read its Guidelines section before designing the data or the licensing) |
 | reading/writing content via the site's MCP server | `references/mcp-content.md` |
 | hitting an error, or about to call something a Total CMS bug | `references/troubleshooting.md` |
 | launching, syncing with production (`push`/`pull`) | `references/going-live.md` |

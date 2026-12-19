@@ -73,6 +73,10 @@ All notable changes to Total CMS will be documented in this file.
 - **The `humanize` filter capitalizes a first letter such as é or ü.** `"élan-vital"|humanize` gave "élan vital"; it now gives "Élan vital". The alt text Stock Photos takes from Pixabay's tags is capitalized the same way
 - **Sentence case gets German ß right.** The `sentencecase` and `smart-sentencecase` text transforms turned "ß" at the start of a value into "SS"; it is now "Ss"
 
+### Documentation
+
+- **Extension Developer Guidelines.** A new page under Extensions & CLI gives the rules for extensions sold in the marketplace or listed on totalcms.co: editions and licensing, where an extension keeps its data, privacy and outside services, code, the admin, AI agents, naming, quality, support and review. The agent skill has the same rules, so a coding agent that helps write an extension follows them. See [Developer Guidelines](https://docs.totalcms.co/extensions/guidelines)
+
 ## [3.6.14] - 2026-12-15
 
 This release includes 3.6.13, which was published through Composer only and reports its version as 3.6.12.

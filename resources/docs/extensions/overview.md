@@ -6,6 +6,7 @@ related:
   - extensions/manifest
   - extensions/extension-points
   - extensions/events
+  - extensions/guidelines
 ---
 
 # Extensions Overview
@@ -219,3 +220,4 @@ While developing, you can also clone straight into `tcms-data/extensions/your-ve
 - [Extension Points](docs/extensions/extension-points) -- what extensions can do
 - [Events](docs/extensions/events) -- subscribing to content events
 - [Schemas](docs/extensions/schemas) -- providing schemas from extensions
+- [Developer Guidelines](docs/extensions/guidelines) -- the rules for an extension sold in the marketplace or listed on totalcms.co
