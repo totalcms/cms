@@ -7,8 +7,8 @@ declare(strict_types=1);
 
 $settings['env'] = 'stacks';
 
-// The session name is set in defaults.php, by install path: admin requests
-// never load this file.
+// No session name is set here or in defaults.php: admin requests never load
+// this file, so a name given here would differ from the admin's.
 $settings['api'] = '/site-assets/stacks/tcms3/tcms';
 
 if (str_contains(__DIR__, 'rw_common')) {

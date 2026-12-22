@@ -277,12 +277,15 @@ $settings['extensions'] = [
 // Session
 $settings['session'] = [
 	// 'name'                   => 'tcms_' . md5($settings['domain']), // Domain-specific session name for isolation
-	// Stacks 6 opens every page's session as "Stacks", so a Stacks 6 install
-	// (published to site-assets) names its admin session the same or a login
-	// never reaches Page Lock. Decided by path, not APP_ENV, because admin
-	// requests have no Stacks page in front of them to set it. Stacks 5
-	// (rw_common) and every other install keep PHP's default name.
-	'name'                   => str_contains(__DIR__, '/site-assets/stacks/') ? 'Stacks' : null,
+	// No name: the admin and every page use PHP's own, so a login in the
+	// admin is the session a Stacks page opens. The betas of Stacks 6 opened
+	// a page's session as "Stacks" and an install under site-assets/stacks
+	// was given that name here to match. The released Stacks 6 opens it with
+	// a plain session_start(), and the name then set a second cookie: every
+	// page wrote the page's session id over the signed-in one, and a
+	// protected page looped back to the login page. A site published with
+	// one of those betas needs publishing again.
+	'name'                   => null,
 	'cookie_domain'          => '', // Empty domain for maximum subdomain isolation
 	'cookie_path'            => '/', // Explicit path for cookie isolation
 	'cookie_samesite'        => 'Lax',
