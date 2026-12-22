@@ -74,7 +74,7 @@ class RssImportCommand extends BaseCommand
 		$isDraft    = (bool)$input->getOption('draft');
 
 		if (!$this->totalcms->editionFeatures()->can(EditionFeature::RSS_IMPORT)) {
-			return $this->outputError($input, $output, 'RSS Import is not available on this license edition.');
+			return $this->outputError($input, $output, $this->licenseRefusal('RSS Import is not available on this license edition.'));
 		}
 
 		if (!$this->totalcms->collectionFetcher()->collectionExists($collection)) {

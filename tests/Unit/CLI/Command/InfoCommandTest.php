@@ -155,6 +155,19 @@ it('handles license validation failure gracefully', function (): void {
 	expect($data['license']['valid'])->toBeFalse();
 });
 
+it('says why the edition and license are unknown when the CLI does not know the domain', function (): void {
+	$this->totalcms->config = createTestConfig(['domain' => 'unknown']);
+	$this->tester->execute([]);
+
+	expect($this->tester->getDisplay())->toContain("The site's domain is not known on the command line", "Set 'domain' in config/tcms.php");
+});
+
+it('says nothing about the domain when it is known', function (): void {
+	$this->tester->execute([]);
+
+	expect($this->tester->getDisplay())->not->toContain('domain is not known');
+});
+
 /**
  * A container whose CacheReporter reports the given per-backend status.
  * Called from inside a test, so $test is the TestCase and may create mocks.

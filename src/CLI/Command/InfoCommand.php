@@ -8,6 +8,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\CLI\Formatter\TableHelper;
 use TotalCMS\Domain\Cache\CacheReporter;
+use TotalCMS\Domain\License\Exception\UnknownDomainException;
 use TotalCMS\Support\Version;
 
 class InfoCommand extends BaseCommand
@@ -161,6 +162,13 @@ class InfoCommand extends BaseCommand
 			'Schemas'     => "{$data['schemas']['custom']} custom, {$data['schemas']['reserved']} reserved",
 			'Cache'       => $this->describeBackends($data['cache']['backends']),
 		]);
+
+		// The edition and license above were not looked up: say why, so an
+		// unknown edition is not read as a site without a license.
+		if ($data['domain'] === 'unknown') {
+			$output->writeln('');
+			$output->writeln('<comment>' . UnknownDomainException::HELP . '</comment>');
+		}
 
 		$output->writeln('');
 	}

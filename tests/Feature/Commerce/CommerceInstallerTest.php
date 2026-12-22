@@ -5,19 +5,28 @@ declare(strict_types=1);
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 use TotalCMS\CLI\Command\Commerce\CommerceInstallCommand;
+use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Data\InstallReport;
 use TotalCMS\Domain\Commerce\Service\CommerceGate;
 use TotalCMS\Domain\Commerce\Service\CommerceInstaller;
+use TotalCMS\Domain\Commerce\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Service\LicenseCommerceGate;
+use TotalCMS\Domain\License\Service\EditionFeatureService;
+use TotalCMS\Domain\License\Service\Entitlements;
+use TotalCMS\Domain\License\Service\LicenseEntitlementSource;
+use TotalCMS\Domain\License\Service\LicenseStatus;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Settings\Services\SettingsFetcher;
+use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
+use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\OperationResult;
 use TotalCMS\TotalCMS;
 
@@ -333,6 +342,50 @@ test('an email the operator has edited is never overwritten', function (): void 
 		->and($this->c->get(MailerFetcher::class)->fetchMailer('commerce-payment-failed')->toArray()['subject'])->toBe('Card trouble');
 });
 
+// Settings → Commerce, saved before the install, used to store the first
+// mailer template on the site for both emails. Such a site is told; the
+// setting may also be its own choice, so it is not changed.
+describe('the email settings', function (): void {
+	beforeEach(function (): void {
+		$this->choose = function (array $emails): void {
+			$config           = $this->c->get(Config::class);
+			$config->commerce = $emails + $config->commerce;
+		};
+	});
+
+	test('the report says when a setting names a template other than the one installed', function (): void {
+		($this->choose)(['receiptMailer' => 'welcome', 'paymentFailedMailer' => 'welcome']);
+
+		$report = commerceInstall();
+
+		expect($report->ok())->toBeTrue()
+			->and($report->notes)->toBe([
+				'Receipt Email is set to the mailer template "welcome", not to "commerce-receipt". If nobody chose that, change it in Settings → Commerce.',
+				'Failed Payment Email is set to the mailer template "welcome", not to "commerce-payment-failed". If nobody chose that, change it in Settings → Commerce.',
+			])
+			// A warning only: what the site saved is what it still has.
+			->and($this->c->get(Config::class)->commerce['receiptMailer'])->toBe('welcome')
+			->and($this->c->get(Config::class)->commerce['paymentFailedMailer'])->toBe('welcome');
+	});
+
+	test('it names only the setting that differs', function (): void {
+		($this->choose)(['receiptMailer' => 'my-receipt']);
+
+		expect(commerceInstall()->notes)->toBe([
+			'Receipt Email is set to the mailer template "my-receipt", not to "commerce-receipt". If nobody chose that, change it in Settings → Commerce.',
+		]);
+	});
+
+	test('it says nothing when the settings are the installed templates, by name or left empty', function (array $emails): void {
+		($this->choose)($emails);
+
+		expect(commerceInstall()->notes)->toBe([]);
+	})->with([
+		'by name'    => [['receiptMailer' => 'commerce-receipt', 'paymentFailedMailer' => 'commerce-payment-failed']],
+		'left empty' => [['receiptMailer' => '', 'paymentFailedMailer' => '']],
+	]);
+});
+
 describe('tcms commerce:install', function (): void {
 	beforeEach(function (): void {
 		// The command asks the gate when it runs; the test license has no add-on.
@@ -376,6 +429,16 @@ describe('tcms commerce:install', function (): void {
 			->and($this->command->getDisplay())->toContain('tcms collection:convert carts --to=sqlite');
 	});
 
+	test('prints a note about an email setting that names another template', function (): void {
+		$config           = $this->c->get(Config::class);
+		$config->commerce = ['receiptMailer' => 'welcome'] + $config->commerce;
+
+		$code = $this->command->execute([]);
+
+		expect($code)->toBe(0)
+			->and($this->command->getDisplay())->toContain('Receipt Email is set to the mailer template "welcome", not to "commerce-receipt".');
+	});
+
 	test('fails, and says why, when a collection is in the way', function (): void {
 		$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'carts', 'name' => 'Go-karts', 'schema' => 'blog']);
 
@@ -394,6 +457,37 @@ describe('tcms commerce:install', function (): void {
 			->and($this->command->getDisplay())->toContain('Commerce requires Total CMS Pro and the Commerce add-on.', 'https://totalcms.co/commerce')
 			->and($this->c->get(CollectionFetcher::class)->fetchCollection('products'))->toBeNull()
 			->and($this->c->get(CollectionFetcher::class)->fetchCollection('orders'))->toBeNull();
+	});
+
+	// The command line has no Host header. On a site with no `domain` in
+	// tcms.php that no page request has recorded an address for, the license
+	// is never looked up, and the gate reads that as a site below Pro.
+	test('says the domain is not known, and not what to buy, when the license was never looked up', function (): void {
+		$config         = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->env    = 'prod';
+		$config->domain = 'unknown';
+		$server         = $this->createMock(HttpClientInterface::class);
+		$server->expects($this->never())->method('request');
+		$license = licenseValidatorWith($config, $this->createStub(CacheManager::class), $server);
+
+		$source = new LicenseEntitlementSource($license);
+		$this->c->set(CommerceGate::class, new LicenseCommerceGate(
+			new EditionFeatureService($license, $this->c->get(SettingsFetcher::class)),
+			new Entitlements([$source], $source, new LicenseStatus($license, $this->c->get(LoggerFactory::class))),
+			$this->c->get(CommerceSettings::class),
+		));
+
+		$totalcms = $this->createStub(TotalCMS::class);
+		$totalcms->method('container')->willReturn($this->c);
+		$totalcms->method('licenseValidator')->willReturn($license);
+		$command = new CommandTester(new CommerceInstallCommand($totalcms));
+
+		$code = $command->execute([]);
+
+		expect($code)->toBe(1)
+			->and($command->getDisplay())->toContain("The site's domain is not known on the command line", "Set 'domain' in config/tcms.php", 'load a page of the site in a browser')
+			->and($command->getDisplay())->not->toContain('Commerce requires', 'totalcms.co/commerce')
+			->and($this->c->get(CollectionFetcher::class)->fetchCollection('products'))->toBeNull();
 	});
 
 	test('the refusal is JSON when JSON is asked for', function (): void {

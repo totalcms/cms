@@ -30,10 +30,10 @@ class OAuthSetupCommand extends BaseCommand
 		$editionFeatures = $this->totalcms->container()->get(EditionFeatureService::class);
 		if (!$editionFeatures->can(EditionFeature::OAUTH_SERVER)) {
 			$required = EditionFeature::OAUTH_SERVER->requiredEdition();
-			$output->writeln(sprintf(
-				'<error>OAuth server requires the %s edition or higher. Cannot generate keys on the current edition.</error>',
+			$output->writeln('<error>' . $this->licenseRefusal(sprintf(
+				'OAuth server requires the %s edition or higher. Cannot generate keys on the current edition.',
 				ucfirst($required->value),
-			));
+			)) . '</error>');
 
 			return 1;
 		}

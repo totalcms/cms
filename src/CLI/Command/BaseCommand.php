@@ -12,6 +12,8 @@ use Symfony\Component\Console\Input\StreamableInputInterface;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
+use TotalCMS\Domain\License\Exception\LicenseException;
+use TotalCMS\Domain\License\Exception\UnknownDomainException;
 use TotalCMS\TotalCMS;
 
 abstract class BaseCommand extends Command
@@ -155,6 +157,26 @@ abstract class BaseCommand extends Command
 
 		/** @var array<string,mixed> $data */
 		return $data;
+	}
+
+	/**
+	 * What to say when a license check turned the command away: `$refusal`,
+	 * unless the license was never looked up because the command line does
+	 * not know the site's domain. Every refusal for an edition or a paid
+	 * add-on goes through here, so that a licensed site is told to set its
+	 * domain and is not told to buy what it already has.
+	 */
+	protected function licenseRefusal(string $refusal): string
+	{
+		try {
+			$this->totalcms->licenseValidator()->validateLicense();
+		} catch (UnknownDomainException $e) {
+			return $e->getMessage();
+		} catch (LicenseException) {
+			// Any other failure is what the command's own message is for.
+		}
+
+		return $refusal;
 	}
 
 	/**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Exception\LicenseException;
+use TotalCMS\Domain\License\Exception\UnknownDomainException;
 use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;
@@ -54,11 +55,11 @@ function retryTestCache(ArrayObject $state): CacheManager
 	return $cache;
 }
 
-function retryTestConfig(): Config
+function retryTestConfig(string $domain = 'example.com'): Config
 {
 	$config         = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->env    = 'prod';
-	$config->domain = 'example.com';
+	$config->domain = $domain;
 
 	return $config;
 }
@@ -161,5 +162,43 @@ describe('LicenseValidator waits before it asks the license server again', funct
 		$state = new ArrayObject(['license' => retryTestStored(age: 3600)]);
 
 		expect(retryTestRequest($state, retryTestServer(null, times: 0))->validateLicense()->message)->toBe('stored');
+	});
+});
+
+// The command line has no Host header. With no `domain` in tcms.php and no
+// address recorded by a page request, config/defaults.php leaves the literal
+// 'unknown'. That is not a site: the server has nothing to say about it, and
+// with auto_trial the question alone can start a trial for it.
+describe('LicenseValidator does not ask about a domain it does not know', function (): void {
+	it('does not ask the license server, and says what is missing', function (string $domain): void {
+		$state     = new ArrayObject();
+		$validator = licenseValidatorWith(retryTestConfig($domain), retryTestCache($state), retryTestServer(null, times: 0));
+
+		expect(static fn () => $validator->validateLicense())
+			->toThrow(UnknownDomainException::class, "Set 'domain' in config/tcms.php, or load a page of the site in a browser");
+		// Asked again in the same run, and asked on purpose: still no request.
+		expect(static fn () => $validator->validateLicense())->toThrow(UnknownDomainException::class);
+		expect(static fn () => $validator->validateLicense(forceRefresh: true))->toThrow(UnknownDomainException::class);
+	})->with(['unknown', '']);
+
+	it('sets no wait, so the first run that knows the domain asks at once', function (): void {
+		$state = new ArrayObject();
+
+		expect(static fn () => licenseValidatorWith(retryTestConfig('unknown'), retryTestCache($state), retryTestServer(null, times: 0))->validateLicense())
+			->toThrow(UnknownDomainException::class);
+
+		expect($state['pause'])->toBeNull()
+			->and(retryTestRequest($state, retryTestServer(retryTestAnswer(signedLicenseToken(), 'fresh'), times: 1))->validateLicense()->message)->toBe('fresh');
+	});
+
+	it('uses a stored answer when there is one, as when the server cannot be reached', function (): void {
+		$stored = LicenseData::fromArray(['timestamp' => time() - 2 * 86400] + retryTestAnswer(null, 'stored'));
+		$state  = new ArrayObject(['license' => $stored]);
+
+		expect(licenseValidatorWith(retryTestConfig('unknown'), retryTestCache($state), retryTestServer(null, times: 0))->validateLicense()->message)->toBe('stored');
+	});
+
+	it('is a license failure like any other to code that only asks whether there is a license', function (): void {
+		expect(new UnknownDomainException())->toBeInstanceOf(LicenseException::class);
 	});
 });

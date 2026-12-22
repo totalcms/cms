@@ -52,7 +52,7 @@ class CommerceReconcileCommand extends BaseCommand
 
 		$status = $container->get(CommerceGate::class)->status();
 		if ($status !== CommerceGateStatus::Allowed) {
-			return $this->outputError($input, $output, $status->refusal());
+			return $this->outputError($input, $output, $this->licenseRefusal($status->refusal()));
 		}
 
 		$minutes = $input->getOption('minutes');

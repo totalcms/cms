@@ -79,6 +79,7 @@ final readonly class CommerceInstaller
 			foreach (self::MAILERS as $mailer) {
 				$this->record($done, self::MAILER_COLLECTION . '/' . $mailer, fn (): string => $this->installMailer($mailer));
 			}
+			$this->noteEmailSettings($done);
 
 			return new InstallReport($done['created'], $done['existing'], $done['errors'], $done['notes']);
 		});
@@ -116,6 +117,29 @@ final readonly class CommerceInstaller
 		$collection = $this->collections->fetchCollection($id);
 		if ($collection instanceof CollectionData && $this->roles->serves($role, $collection->schema) && !$collection->isSqlite()) {
 			$done['notes'][] = sprintf('Collection "%s" keeps its records as %s files. To move them into SQLite: tcms collection:convert %s --to=sqlite', $id, $collection->format, $id);
+		}
+	}
+
+	/**
+	 * Says so when the store sends a template other than the one installed
+	 * here. That can be the operator's own choice, so the setting is left as
+	 * it is. It can also be a choice nobody made: Settings → Commerce, saved
+	 * before the templates existed, used to store the first mailer template
+	 * on the site for both emails, and a buyer would get that as a receipt.
+	 *
+	 * @param array{created: list<string>, existing: list<string>, errors: list<string>, notes: list<string>} $done
+	 */
+	private function noteEmailSettings(array &$done): void
+	{
+		$inUse = [
+			'Receipt Email'        => [$this->settings->receiptMailer(), 'commerce-receipt'],
+			'Failed Payment Email' => [$this->settings->paymentFailedMailer(), 'commerce-payment-failed'],
+		];
+
+		foreach ($inUse as $setting => [$chosen, $installed]) {
+			if ($chosen !== $installed) {
+				$done['notes'][] = sprintf('%s is set to the mailer template "%s", not to "%s". If nobody chose that, change it in Settings → Commerce.', $setting, $chosen, $installed);
+			}
 		}
 	}
 

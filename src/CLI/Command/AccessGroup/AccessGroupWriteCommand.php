@@ -42,7 +42,7 @@ abstract class AccessGroupWriteCommand extends BaseCommand
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		if (!$this->totalcms->editionFeatures()->can(EditionFeature::ACCESS_GROUPS)) {
-			return $this->outputError($input, $output, 'Access Groups are not available on this license edition.');
+			return $this->outputError($input, $output, $this->licenseRefusal('Access Groups are not available on this license edition.'));
 		}
 
 		$id   = (string)$input->getArgument('id');

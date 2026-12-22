@@ -13,6 +13,8 @@ namespace TotalCMS\Support;
  * the license API had no record for it, and `tcms info` reported a licensed
  * Pro site as an invalid trial. Web requests now record their origin (same
  * mechanism as the `.docroot` file next to it) and the CLI reads it back.
+ * With nothing on record the CLI still runs as 'unknown', and LicenseValidator
+ * then asks the license server nothing.
  * An operator who needs something else sets `domain` in config/tcms.php,
  * which overrides both.
  */
@@ -20,7 +22,11 @@ final class SiteOrigin
 {
 	public static function remember(string $file, string $domain, bool $https): void
 	{
-		if ($domain === '' || $domain === 'unknown' || Config::isNonRoutableHost($domain) || self::isQuickTunnel($domain)) {
+		if ($domain === '' || $domain === 'unknown' || self::isQuickTunnel($domain)) {
+			return;
+		}
+
+		if (Config::isNonRoutableHost($domain) && !self::mayRememberLocalHost($file, $domain)) {
 			return;
 		}
 
@@ -33,6 +39,32 @@ final class SiteOrigin
 		}
 
 		@file_put_contents($file, $origin);
+	}
+
+	/**
+	 * A site under development is loaded at `localhost`, a `.localhost` name
+	 * or `127.0.0.1`, and is licensed as that domain (the free Development
+	 * license), so the CLI has to run as it too. When none of these was
+	 * remembered, every license check on the command line of a development
+	 * site was made for the domain 'unknown'.
+	 *
+	 * Behind Docker or a proxy that does not forward Host, the same names are
+	 * what a live site's requests look like from the inside. So one is kept
+	 * only while no real domain is on record, and never replaces one. Any
+	 * other address (a bridge or network IP) is not a development domain and
+	 * is never kept: that site has to set `domain` in config/tcms.php.
+	 */
+	private static function mayRememberLocalHost(string $file, string $domain): bool
+	{
+		$host = strtolower((string)preg_replace('/:\d+$/', '', $domain));
+
+		if ($host !== 'localhost' && $host !== '127.0.0.1' && !str_ends_with($host, '.localhost')) {
+			return false;
+		}
+
+		$known = self::recall($file);
+
+		return $known === null || Config::isNonRoutableHost($known['domain']);
 	}
 
 	/**

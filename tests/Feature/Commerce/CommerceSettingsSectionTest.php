@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Admin\Form\FormOptionSources;
 use TotalCMS\Domain\Admin\Form\FormServices;
+use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Data\CommerceGateStatus;
 use TotalCMS\Domain\Commerce\Service\CommerceInstaller;
 use TotalCMS\Domain\Commerce\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Service\LicenseCommerceGate;
 use TotalCMS\Domain\License\Service\Entitlements;
+use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Settings\Services\SettingsSaver;
@@ -404,5 +406,69 @@ describe('the collections a store keeps its records in', function (): void {
 
 	test('a choice for something that is not a kind of store record offers nothing', function (): void {
 		expect((new FormOptionSources($this->c->get(FormServices::class)))->commerceCollectionOptions('customers'))->toBe([]);
+	});
+});
+
+/*
+ * The two emails are chosen from the site's mailer templates, and until
+ * `tcms commerce:install` has run the two Commerce templates are not among
+ * them. The documented order is to save this form first and install second.
+ * With no option selected a browser shows the first template there is, and
+ * the save stored it for both emails: a buyer would have had that as a receipt.
+ */
+describe('the emails a store sends', function (): void {
+	beforeEach(function (): void {
+		signInAs($this->app, 'admin-user-test-com', 'auth');
+		// A template of the site's own, as most sites have before they sell anything.
+		$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('mailer');
+		$this->c->get(ObjectSaver::class)->saveObject('mailer', ['id' => 'contact-notice', 'name' => 'Contact notice', 'to' => 'owner@site.test', 'subject' => 'New message', 'bodyHtml' => '<p>Hello</p>']);
+		$this->select = function (string $name): string {
+			$html = (string)get('/admin/settings/commerce')->assertOk()->getBody();
+			preg_match('/<select[^>]*name="' . $name . '"[^>]*>(.*?)<\/select>/s', $html, $found);
+
+			return $found[1] ?? '';
+		};
+	});
+
+	test('before the install an untouched email is saved as empty, which means the Commerce template', function (string $name, string $template): void {
+		expect(($this->select)($name))
+			->toContain('<option value class="placeholder" disabled selected>' . $template . '</option>', '<option value="contact-notice">Contact notice</option>')
+			->and(substr_count(($this->select)($name), ' selected>'))->toBe(1);
+	})->with([
+		['receiptMailer', 'commerce-receipt'],
+		['paymentFailedMailer', 'commerce-payment-failed'],
+	]);
+
+	test('after the install each email is its Commerce template', function (string $name, string $template): void {
+		$this->c->get(CommerceInstaller::class)->install();
+
+		expect(($this->select)($name))
+			->toMatch('/<option value="' . $template . '" selected>[^<]+<\/option>/')
+			->toContain('<option value class="placeholder" disabled>' . $template . '</option>')
+			->and(substr_count(($this->select)($name), ' selected>'))->toBe(1);
+	})->with([
+		['receiptMailer', 'commerce-receipt'],
+		['paymentFailedMailer', 'commerce-payment-failed'],
+	]);
+
+	test('a template the site chose is still the choice', function (): void {
+		$this->c->get(SettingsSaver::class)->saveSection('commerce', ['receiptMailer' => 'contact-notice']);
+
+		expect(($this->select)('receiptMailer'))->toContain('<option value="contact-notice" selected>Contact notice</option>', '<option value class="placeholder" disabled>commerce-receipt</option>');
+	});
+
+	test('a saved template that has since been deleted is not replaced by the first one there is', function (): void {
+		$this->c->get(SettingsSaver::class)->saveSection('commerce', ['receiptMailer' => 'gone']);
+
+		expect(($this->select)('receiptMailer'))->toContain('<option value class="placeholder" disabled selected>commerce-receipt</option>', '<option value="contact-notice">Contact notice</option>');
+	});
+
+	// What the empty value means, at the place it is read.
+	test('an empty setting is the Commerce template', function (): void {
+		$config           = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->commerce = ['receiptMailer' => '', 'paymentFailedMailer' => ''];
+
+		expect((new CommerceSettings($config))->receiptMailer())->toBe('commerce-receipt')
+			->and((new CommerceSettings($config))->paymentFailedMailer())->toBe('commerce-payment-failed');
 	});
 });

@@ -58,7 +58,9 @@ tcms info --json
 
 `cache.backend` is the backend a web request stores data in; `cache.backends` lists every installed one with its status in the CLI process — `available` means installed but not usable from the command line, which is normal for APCu and OPcache when `apc.enable_cli` and `opcache.enable_cli` are off. The admin's Cache Manager shows the same status for web requests.
 
-The domain, and with it the edition and license, come from the Host header, which the CLI does not have. Web requests record the site's origin in `cache/.siteurl` and the CLI reads it back, so the first `tcms info` on a fresh install (or right after a cache clear) can report `unknown` and a trial until the site has been loaded once in a browser. Setting `domain` in `config/tcms.php` overrides both.
+The domain, and with it the edition and license, come from the Host header, which the CLI does not have. Web requests record the site's origin in `cache/.siteurl` and the CLI reads it back, so the first `tcms info` on a fresh install (or right after a cache clear) reports the domain and edition as `unknown` until the site has been loaded once in a browser. Setting `domain` in `config/tcms.php` overrides both. A [development domain](docs/operations/licenses#development-domains) (`localhost`, a `.localhost` name, `127.0.0.1`) is recorded only while no real domain is, and any other IP address is never recorded: a site that is only reached by one has to set `domain`.
+
+While the domain is unknown the license server is not asked. A command that needs a license, such as `commerce:install` or `rss:import`, then stops and tells you to set `domain` or load a page first. That message does not mean the site lacks the edition or the add-on.
 
 ### `check`
 

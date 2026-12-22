@@ -30,7 +30,9 @@ This adds the `products`, `orders`, `transactions`, `carts`, `discounts` and `su
 
 The four collections the store writes (`orders`, `transactions`, `carts`, `subscriptions`) are created as [SQLite collections](docs/collections/storage-format#the-sqlite-format). Creating one first checks that the data folder can hold a database; if it cannot, the command reports the reason for that collection. A collection of that name that already exists as JSON files is left as it is, and the command prints how to convert it.
 
-The command refuses on a site without the Commerce add-on, and while Commerce is switched off.
+The command refuses on a site without the Commerce add-on, and while Commerce is switched off. If it says the site's domain is not known, the license could not be checked: load any page of the site in a browser and run it again, or set `domain` in `config/tcms.php`. See [`tcms info`](docs/extensions/cli#info).
+
+It also prints a note when **Receipt Email** or **Failed Payment Email** in **Settings → Commerce** names a template other than the one it installs. If you did not choose that template, change the setting: the store sends whatever is named there.
 
 ## 3. Choose your currency
 

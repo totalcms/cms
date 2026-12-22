@@ -9,6 +9,7 @@ use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Data\LicenseTokenClaims;
 use TotalCMS\Domain\License\Exception\LicenseException;
+use TotalCMS\Domain\License\Exception\UnknownDomainException;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -110,6 +111,15 @@ class LicenseValidator
 			}
 		}
 
+		// The command line of a site whose domain is not set and that nobody
+		// has loaded in a browser. The server is not asked about the literal
+		// 'unknown': its answer would be about no site at all, and with
+		// auto_trial the question alone can start a trial. No wait is set
+		// either, since nothing failed.
+		if ($this->domainUnknown()) {
+			return $this->withoutDomain();
+		}
+
 		try {
 			// Make API call for fresh validation. An answer whose token cannot be
 			// trusted is thrown out here, and the stored answer below is used.
@@ -153,6 +163,38 @@ class LicenseValidator
 		}
 
 		$this->failure = new LicenseException('License validation failed and no cached data available: ' . $reason, 0, $previous);
+
+		throw $this->failure;
+	}
+
+	/**
+	 * Whether there is a domain to validate. config/defaults.php falls back
+	 * to the literal 'unknown' when a request has no Host header and no
+	 * SERVER_NAME, which is the command line before a page request has
+	 * recorded the site's address.
+	 */
+	private function domainUnknown(): bool
+	{
+		return in_array($this->config->domain, ['', 'unknown'], true);
+	}
+
+	/**
+	 * The license when the domain is not known: the stored answer if there is
+	 * one, as when the server cannot be reached, and otherwise a failure that
+	 * says what is missing.
+	 *
+	 * @throws UnknownDomainException
+	 */
+	private function withoutDomain(): LicenseData
+	{
+		$stored = $this->getCachedLicense();
+		if ($stored instanceof LicenseData) {
+			$this->cachedResult = $stored;
+
+			return $stored;
+		}
+
+		$this->failure = new UnknownDomainException();
 
 		throw $this->failure;
 	}
