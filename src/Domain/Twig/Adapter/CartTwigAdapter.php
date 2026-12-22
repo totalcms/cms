@@ -19,6 +19,7 @@ use TotalCMS\Domain\Commerce\Payment\PaymentProvider;
 use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Pricing\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Service\CommerceGate;
+use TotalCMS\Domain\Commerce\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Service\MoneyFilter;
 use TotalCMS\Domain\Commerce\Service\ProductCatalog;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
@@ -72,6 +73,7 @@ final readonly class CartTwigAdapter
 		private TaxCalculator $tax,
 		private \Closure $checkout,
 		private AmountField $amount,
+		private CommerceSettings $settings,
 	) {
 	}
 
@@ -353,7 +355,9 @@ final readonly class CartTwigAdapter
 	private function quote(string $provider): ?array
 	{
 		try {
-			$input = CheckoutInput::fromRequest(['provider' => $provider, 'attributes' => $this->store->attributes()], []);
+			// The attributes the cart holds, as the quote route reads them: a
+			// price that goes by one must be the price the cart above shows.
+			$input = CheckoutInput::fromRequest(['provider' => $provider, 'attributes' => $this->store->attributes()], $this->settings->checkoutAttributes());
 
 			return ($this->checkout)()->quote($input, $this->contexts->current($input->attributes))->toArray();
 		} catch (\Throwable) {

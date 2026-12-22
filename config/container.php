@@ -839,6 +839,7 @@ return [
 		// Lazy: checkout is built only when a checkout form is shown.
 		fn (): CheckoutService => $container->get(CheckoutService::class),
 		$container->get(AmountField::class),
+		$container->get(CommerceSettings::class),
 	),
 
 	// Spelled out for the same reason, and so checkout is built only when a pay page asks.

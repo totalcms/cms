@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Commerce\Cart\CartLineView;
 use TotalCMS\Domain\Commerce\Cart\CartService;
+use TotalCMS\Domain\Commerce\Cart\CartStore;
 use TotalCMS\Domain\Commerce\Cart\CartView;
 use TotalCMS\Domain\Commerce\Discount\AppliedDiscount;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
@@ -64,6 +65,7 @@ final readonly class CartResponder
 
 	public function __construct(
 		private CartService $cart,
+		private CartStore $store,
 		private PricingContextFactory $contexts,
 		private JsonRenderer $json,
 		private TwigRenderer $twig,
@@ -187,15 +189,19 @@ final readonly class CartResponder
 		return $this->json->json($response, ['error' => ['code' => $code, 'message' => $message]], $status);
 	}
 
-	/** Who is buying, for a cart action that needs to price the cart. */
+	/**
+	 * Who is buying, for a cart action that needs to price the cart. The
+	 * checkout attributes the cart holds are part of it: a price resolver
+	 * may go by one, and the cart has to come to what checkout will charge.
+	 */
 	public function context(): PricingContext
 	{
-		return $this->contexts->current();
+		return $this->contexts->current($this->store->attributes());
 	}
 
 	private function view(): CartView
 	{
-		return $this->cart->view($this->contexts->current());
+		return $this->cart->view($this->context());
 	}
 
 	/**
