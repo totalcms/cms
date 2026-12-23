@@ -46,8 +46,17 @@ beforeEach(function (): void {
 	$totalcms->method('container')->willReturn($c);
 	$totalcms->config = $c->get(Config::class);
 
+	// The command's own default is 512M. A serial run (each CI shard) already
+	// holds more than that by the time it gets here, so lowering the limit
+	// kills the process inside the test. Run with the limit the process has.
+	$this->withProcessMemory = function (ImageWorksWarmCommand $command): ImageWorksWarmCommand {
+		$command->getDefinition()->getOption('memory')->setDefault($this->memoryLimit);
+
+		return $command;
+	};
+
 	$this->totalcms = $totalcms;
-	$this->tester   = new CommandTester(new ImageWorksWarmCommand($totalcms));
+	$this->tester   = new CommandTester(($this->withProcessMemory)(new ImageWorksWarmCommand($totalcms)));
 
 	// A collection whose photo has a text watermark, and an edition stand-in.
 	$this->watermarked = function () use ($c): void {
@@ -192,7 +201,7 @@ test('running as someone other than the data folder owner warns before the run',
 			return $this->uid;
 		}
 	};
-	$tester = new CommandTester($command);
+	$tester = new CommandTester(($this->withProcessMemory)($command));
 
 	$status = $tester->execute(['collection' => 'snaps', '--id' => 's1', '--params' => ['w=200']]);
 
