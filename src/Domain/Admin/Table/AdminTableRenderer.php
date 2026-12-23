@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Admin\Table;
 
 use Odan\Session\PhpSession;
 use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\ObjectUrlBuilder;
@@ -31,6 +32,7 @@ readonly class AdminTableRenderer
 		private AccessControlService $accessControl,
 		private PhpSession $session,
 		private CardSummary $cardSummary,
+		private ImpersonationServiceInterface $impersonation,
 	) {
 	}
 
@@ -81,6 +83,9 @@ readonly class AdminTableRenderer
 			];
 		}
 
+		// Asked once for the table; each row then answers for its own user.
+		$offersImpersonate = $this->impersonation->offeredIn($collectionData);
+
 		$html = '';
 		foreach ($result->items as $item) {
 			$objectUrl = '';
@@ -95,6 +100,8 @@ readonly class AdminTableRenderer
 				'_labelSingular' => $labelSingular,
 				'_collectionUrl' => $collectionUrl,
 				'_objectUrl'     => $objectUrl,
+				'_impersonate'   => $offersImpersonate
+					&& $this->impersonation->canTarget($collection, (string)($item['id'] ?? ''), $item['groups'] ?? null),
 			]);
 		}
 

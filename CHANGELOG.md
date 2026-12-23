@@ -23,6 +23,7 @@ All notable changes to Total CMS will be documented in this file.
 - **Add pretty URL rules to `.htaccess` from the admin.** The rules the Pretty URL Builder made can now be added with a button, and each collection's rules are listed with a Remove button.
 - **Deck items have up and down arrows.** Each item has a small pair of arrows on its left that move it one place. Dragging an item by its label still works, but nothing showed that it could be dragged, and it could not be done from the keyboard. The first item's up arrow and the last item's down arrow are switched off.
 - **A new object's form keeps what you typed.** Reload the page, swipe back, or follow a link by accident, and the form for a new object comes back as you left it: text, lists, dates, cards, deck items and the rest. A notice says the work was restored and offers **Start over**. The draft is kept in the browser tab until you save or close the tab, and opening the form fresh always starts clean. Files and images waiting to upload are not kept, and neither are password and secret fields. Admin only; add the `no-draft` class to a form that should not keep one.
+- **Impersonate a user from the list.** The **⋯** menu on a row of a users collection has **Impersonate User**, so a super admin no longer opens the user first. It shows only on rows it works for: not your own, not another super admin's, and on none while you are impersonating someone. See [User Impersonation](docs/operations/impersonation).
 
 ### Changed
 

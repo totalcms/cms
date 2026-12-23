@@ -17,9 +17,12 @@ A fixed badge showing the user's name appears at the bottom of every page (admin
 ## Starting Impersonation
 
 1. Open an auth-enabled collection (the `auth` operator collection or any collection that allows public registration) in the admin.
-2. Open the object for the user you want to impersonate.
-3. Click the **⋯** collection-actions menu.
-4. Select **Impersonate User**.
+2. In the list, click the **⋯** menu at the start of the user's row.
+3. Select **Impersonate User**. The word after "Impersonate" is the collection's singular label, so a members collection reads **Impersonate Member**.
+
+The same action is on the user's own page: open the user, click the **⋯** collection-actions menu, and select **Impersonate User**.
+
+The action shows only where it will work. It is missing from your own row, from the rows of other super-admins, and from every row while you are impersonating someone.
 
 Total CMS redirects you automatically based on the target's type:
 

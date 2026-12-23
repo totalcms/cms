@@ -9,6 +9,10 @@
 				{% if _collectionUrl %}
 					<li class="link"><a href="{{ _objectUrl }}" target="_blank">Link to Webpage</a></li>
 				{% endif %}
+				{# A super admin, on a user they may become: AdminTableRenderer asks ImpersonationService. #}
+				{% if _impersonate|default(false) %}
+					<li class="impersonate"><form method="post" action="impersonate/{{ _collection }}/{{ object.id }}">{{ csrf_field() }}<button type="submit">Impersonate {{ _labelSingular }}</button></form></li>
+				{% endif %}
 				<li class="clone"><a href="/collections/{{ _collection }}/{{ object.id }}/clone">Clone {{ _labelSingular }}</a></li>
 				<li class="download"><a href="{{ cms.api }}/export/collections/{{ _collection }}/{{ object.id }}/zip">Download Zip</a></li>
 				<li class="delete">{{ cms.admin.quickActionButton('Delete ' ~ _labelSingular, '/api/collections/' ~ _collection ~ '/' ~ object.id, {method: 'delete', confirm: 'Are you sure you want to delete this ' ~ _labelSingular|lower ~ '?', reload: true, class: 'delete-action'}) }}</li>

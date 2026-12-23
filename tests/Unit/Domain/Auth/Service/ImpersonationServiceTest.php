@@ -148,4 +148,65 @@ test('stop is a no-op when not impersonating', function (): void {
 	expect($sess->all())->toBe([]);
 });
 
+function impersonationCollection(string $id, string $schema = 'auth', bool $registers = false): CollectionData
+{
+	$record                     = new CollectionData();
+	$record->id                 = $id;
+	$record->schema             = $schema;
+	$record->publicRegistration = $registers;
+
+	return $record;
+}
+
+/** Stubs isSuperAdmin(): true for the named users of `auth`, false for everyone else. */
+function impersonationAdmins(string ...$admins): Closure
+{
+	return static fn ($users) => $users->method('isSuperAdmin')->willReturnCallback(
+		static fn (string $id, string $collection = ''): bool => $collection === 'auth' && in_array($id, $admins, true),
+	);
+}
+
+test('the action is offered to a super admin in the default collection and in one that takes registrations', function (): void {
+	$partners = impersonationCollection('partners', 'auth', true);
+	[$svc]    = makeImpersonationService(['totalcms.auth.user' => 'joe', 'totalcms.auth.collection' => 'auth'], impersonationAdmins('joe'), [$partners]);
+
+	expect($svc->offeredIn(impersonationCollection('auth')))->toBeTrue();
+	expect($svc->offeredIn(impersonationCollection('members')))->toBeTrue(); // on the config list
+	expect($svc->offeredIn($partners))->toBeTrue();
+	expect($svc->offeredIn(impersonationCollection('blog', 'blog')))->toBeFalse();
+	expect($svc->offeredIn(impersonationCollection('staff')))->toBeFalse();
+});
+
+test('the action is offered to nobody else: a non-admin, a visitor, an admin who is impersonating', function (array $session): void {
+	[$svc] = makeImpersonationService($session, impersonationAdmins('joe'));
+
+	expect($svc->offeredIn(impersonationCollection('auth')))->toBeFalse();
+})->with([
+	'a non-admin'            => [['totalcms.auth.user' => 'jane', 'totalcms.auth.collection' => 'auth']],
+	'a visitor'              => [[]],
+	'an impersonating admin' => [['totalcms.auth.user' => 'jane', 'totalcms.auth.collection' => 'auth', 'totalcms.auth.impersonator' => ['userId' => 'joe', 'collection' => 'auth']]],
+]);
+
+test('a session that names no collection is read as the default one', function (): void {
+	[$svc] = makeImpersonationService(['totalcms.auth.user' => 'joe', 'totalcms.auth.collection' => ''], impersonationAdmins('joe'));
+
+	expect($svc->offeredIn(impersonationCollection('auth')))->toBeTrue();
+	expect($svc->canTarget('auth', 'joe', []))->toBeFalse();
+});
+
+test('a user can be the target unless they are the admin or another admin', function (): void {
+	[$svc] = makeImpersonationService(['totalcms.auth.user' => 'joe', 'totalcms.auth.collection' => 'auth'], impersonationAdmins('joe', 'boss'));
+
+	expect($svc->canTarget('auth', 'jane', ['editor']))->toBeTrue();
+	expect($svc->canTarget('auth', 'joe', ['admin']))->toBeFalse();
+	expect($svc->canTarget('auth', 'boss', ['editor', 'admin']))->toBeFalse();
+	// Without the groups in hand, the record is read.
+	expect($svc->canTarget('auth', 'boss'))->toBeFalse();
+	expect($svc->canTarget('auth', 'jane'))->toBeTrue();
+	// Admins exist only in the default collection: the same id, or the word
+	// `admin` in a group list, makes nobody one anywhere else.
+	expect($svc->canTarget('members', 'joe', ['admin']))->toBeTrue();
+	expect($svc->canTarget('members', 'boss'))->toBeTrue();
+});
+
 allowMocksWithoutExpectations();

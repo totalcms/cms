@@ -7,8 +7,10 @@ namespace TotalCMS\Domain\Auth\Service;
 use Odan\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Exception\ImpersonationException;
+use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Session\SessionKeys;
+use TotalCMS\Domain\Session\SessionUser;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -49,6 +51,39 @@ final readonly class ImpersonationService implements ImpersonationServiceInterfa
 		return (is_array($data) && isset($data['userId'], $data['collection']))
 			? ['userId' => (string)$data['userId'], 'collection' => (string)$data['collection']]
 			: null;
+	}
+
+	#[\Override]
+	public function offeredIn(CollectionData $collection): bool
+	{
+		$actor = $this->actor();
+
+		// A super admin impersonating someone is signed in as that someone,
+		// who is never a super admin, so this is false until they stop.
+		return $actor instanceof SessionUser
+			&& $this->userValidation->isSuperAdmin($actor->id, $actor->collection)
+			&& ($collection->id === $this->defaultCollection() || $this->registrationCollections->isEnabledFor($collection));
+	}
+
+	#[\Override]
+	public function canTarget(string $collection, string $userId, mixed $groups = null): bool
+	{
+		$actor = $this->actor();
+		if ($actor instanceof SessionUser && $actor->id === $userId && $actor->collection === $collection) {
+			return false;
+		}
+
+		// Super admins exist only in the default auth collection: the same id
+		// in another collection is somebody else.
+		if ($collection !== $this->defaultCollection()) {
+			return true;
+		}
+
+		if (is_array($groups)) {
+			return !in_array(UserValidationService::ADMINGROUP, $groups, true);
+		}
+
+		return !$this->userValidation->isSuperAdmin($userId, $collection);
 	}
 
 	#[\Override]
@@ -106,5 +141,21 @@ final readonly class ImpersonationService implements ImpersonationServiceInterfa
 		$this->session->delete(SessionKeys::IMPERSONATOR);
 
 		$this->logger->info('Impersonation stopped', ['actor' => $real['userId']]);
+	}
+
+	/** Whoever is signed in, with a session that names no collection read as the default one. */
+	private function actor(): ?SessionUser
+	{
+		$user = SessionUser::fromSession($this->session);
+		if (!$user instanceof SessionUser || $user->collection !== '') {
+			return $user;
+		}
+
+		return new SessionUser($user->id, $this->defaultCollection());
+	}
+
+	private function defaultCollection(): string
+	{
+		return (string)($this->config->auth['collection'] ?? 'auth');
 	}
 }
