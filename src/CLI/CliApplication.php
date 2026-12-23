@@ -184,6 +184,10 @@ class CliApplication
 		$app->addCommand(new Command\JumpStartExportCommand($totalcms));
 		$app->addCommand(new Command\JumpStartImportCommand($totalcms));
 
+		// Package commands
+		$app->addCommand(new Command\PackageInstallCommand($totalcms));
+		$app->addCommand(new Command\PackageListCommand($totalcms));
+
 		// Sync commands
 		$app->addCommand(new Command\PushCommand($totalcms));
 		$app->addCommand(new Command\PullCommand($totalcms));

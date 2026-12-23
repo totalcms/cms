@@ -15,12 +15,16 @@ use TotalCMS\Domain\Extension\Service\Install\ExtensionArchive;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
 use TotalCMS\Domain\Extension\Service\ManifestValidator;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
+use TotalCMS\Domain\Package\Service\PackageDownloader;
+use TotalCMS\Domain\Package\Service\PackageHosts;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 use TotalCMS\Support\Config;
+use TotalCMS\Support\HttpResponse;
+use TotalCMS\Support\RemoteFileDownloader;
 use TotalCMS\TotalCMS;
 
 /** @return array{tester: CommandTester, datadir: string} */
-function installCommandHarness(): array
+function installCommandHarness(string $download = ''): array
 {
 	$datadir = tcmsTestTempDir('tcms-ext-installcmd');
 	mkdir($datadir . '/.system', 0755, true);
@@ -37,7 +41,14 @@ function installCommandHarness(): array
 	$installer = new ExtensionInstaller(new ExtensionArchive($validator), $discovery, $states, $config, new NullLogger());
 
 	$totalcms = test()->createStub(TotalCMS::class);
-	$totalcms->method('container')->willReturn(new Container([ExtensionInstaller::class => $installer]));
+	$totalcms->method('container')->willReturn(new Container([
+		ExtensionInstaller::class => $installer,
+		// What `extension:install <address>` downloads: every request answers with $download.
+		PackageDownloader::class => new PackageDownloader(
+			new RemoteFileDownloader($config, stubPublicHttp(createMockHttpClient(new HttpResponse(200, $download)))),
+			new PackageHosts($config),
+		),
+	]));
 
 	$command = new ExtensionInstallCommand($totalcms);
 	(new Application())->addCommand($command);
@@ -144,5 +155,31 @@ describe('extension:install command', function (): void {
 
 		expect($tester->getStatusCode())->toBe(1)
 			->and($tester->getDisplay())->toContain('not a zip');
+	});
+
+	test('an address is downloaded, checked against its SHA-256, installed and deleted', function (): void {
+		$bytes                                       = (string)file_get_contents(installCommandZip());
+		['tester' => $tester, 'datadir' => $datadir] = installCommandHarness($bytes);
+
+		$tester->execute(['zip' => 'https://example.com/thing.zip', '--sha256' => hash('sha256', $bytes)]);
+
+		expect($tester->getStatusCode())->toBe(0)
+			->and($tester->getDisplay())->toContain('Installed acme/thing 1.0.0')
+			->and(is_file($datadir . '/extensions/acme/thing/extension.json'))->toBeTrue()
+			->and(glob($datadir . '/tmp/package-*'))->toBe([]);
+	});
+
+	test('an address without a matching SHA-256 installs nothing', function (): void {
+		$bytes                                       = (string)file_get_contents(installCommandZip());
+		['tester' => $tester, 'datadir' => $datadir] = installCommandHarness($bytes);
+
+		$tester->execute(['zip' => 'https://example.com/thing.zip']);
+		expect($tester->getStatusCode())->toBe(1)
+			->and($tester->getDisplay())->toContain('needs its SHA-256');
+
+		$tester->execute(['zip' => 'https://example.com/thing.zip', '--sha256' => str_repeat('0', 64)]);
+		expect($tester->getStatusCode())->toBe(1)
+			->and($tester->getDisplay())->toContain('SHA-256 does not match')
+			->and(is_dir($datadir . '/extensions/acme'))->toBeFalse();
 	});
 });

@@ -328,6 +328,7 @@ $menu = [
 			['title' => 'Cron URLs',         'path' => 'operations/cron-urls'],
 			['title' => 'Updates',           'path' => 'operations/updates'],
 			['title' => 'JumpStart',         'path' => 'operations/jumpstart'],
+			['title' => 'Packages',          'path' => 'operations/packages'],
 			['title' => 'Search Backends',   'path' => 'operations/search'],
 			['title' => 'Supported Locales', 'path' => 'operations/supported-locales'],
 			['title' => 'Licenses',          'path' => 'operations/licenses'],

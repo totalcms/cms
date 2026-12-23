@@ -1458,6 +1458,61 @@ function testExtensionClass(bool $risky = false): string
 }
 
 /**
+ * Delete the package fixtures this process made. Four test files share the
+ * `tcms-package` prefix and run in different workers at once, so the glob
+ * names this process: a plain `tcms-package-*` deletes a zip another worker
+ * is in the middle of reading.
+ */
+function cleanPackageFixtures(): void
+{
+	foreach (glob(sys_get_temp_dir() . '/tcms-package-*-' . getmypid() . '-*') ?: [] as $dir) {
+		recursiveDelete($dir);
+	}
+}
+
+/**
+ * A custom schema as a package's jumpstart.json carries it.
+ *
+ * @return array<string,mixed>
+ */
+function packageSchema(string $id, string $description = 'From the package'): array
+{
+	return [
+		'id'          => $id,
+		'$id'         => "https://www.totalcms.co/schemas/{$id}.json",
+		'$schema'     => 'https://json-schema.org/draft/2020-12/schema',
+		'type'        => 'object',
+		'description' => $description,
+		'formgrid'    => "id\ntitle",
+		'required'    => ['id'],
+		'properties'  => [
+			'id'    => ['type' => 'string', 'field' => 'id', 'label' => 'ID'],
+			'title' => ['type' => 'string', 'field' => 'text', 'label' => 'Title'],
+		],
+	];
+}
+
+/** @return array<string,mixed> */
+function packageCollection(string $id, string $schema): array
+{
+	return ['id' => $id, 'name' => ucfirst($id), 'schema' => $schema, 'labelSingular' => 'Item', 'labelPlural' => 'Items'];
+}
+
+/**
+ * A JumpStart package zip.
+ *
+ * @param array<string,mixed> $definition
+ * @param array<string,mixed> $manifest
+ */
+function jumpStartPackage(array $definition, array $manifest = []): string
+{
+	return buildTestZip([
+		'manifest.json'  => json_encode(['format' => 1] + $manifest),
+		'jumpstart.json' => json_encode(['name' => 'Fixture kit', 'version' => '1.0.0'] + $definition),
+	], 'tcms-package');
+}
+
+/**
  * A MediaToolAccess with auth switched off, for unit tests of the ImageWorks
  * and file-links actions that are about rendering, not access. The resolver
  * and guard are never reached with auth off.

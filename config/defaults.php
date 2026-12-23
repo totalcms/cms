@@ -667,6 +667,18 @@ $settings['query'] = [
 	'sql' => true,
 ];
 
+// Packages: an extension or a JumpStart installed from a link, with
+// `tcms package:install <url>` or the admin's Install a Package page. The
+// admin page downloads only from totalcms.co and its subdomains, so that a
+// link on some other site cannot walk a signed-in admin into installing a
+// stranger's package. `allowHosts` names more hosts the admin page may
+// download from, such as your agency's own package server
+// ('packages.example.com'). The command line takes any public address: a
+// person with a shell is already trusted. Empty by default.
+$settings['packages'] = [
+	'allowHosts' => [],
+];
+
 // Demo mode: a public, read-only showroom of the admin, such as an online copy
 // of a starter. Sign-in is off, every admin page opens, and every request that
 // would change something (anything but GET, HEAD or OPTIONS) is refused with a

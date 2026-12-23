@@ -72,6 +72,9 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		// Overlay designer: the actions check read access to the previewed record (MediaToolAccess).
 		'admin-overlay-preview',
 		'admin-overlay-preview-options',
+		// Install a Package: super admins only (AdminOnlyMiddleware).
+		'admin-package-install',
+		'admin-package-install-submit',
 		'admin-profile',
 		'admin-sync',
 		'admin-update-apply',

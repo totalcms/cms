@@ -17,6 +17,8 @@ CMS that can be shared, modified, and reused across different projects.
 and depots from your data. Please refer to the Export to Zip in each of your Collections. This will include
 all data from that collection.
 
+> **A JumpStart somebody else made?** Install it as a [package](operations/packages): you see what it would add first, nothing you have is replaced, and it cannot create users.
+
 ## What JumpStart Can Be Used For
 
 ### 🚀 **Quick Project Setup**

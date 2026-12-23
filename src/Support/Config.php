@@ -88,6 +88,8 @@ class Config
 	public array $query = [];
 	/** @var array<string,mixed> Demo mode (`enable`) — see demoEnabled(). */
 	public array $demo = [];
+	/** @var array<string,mixed> Package installs from a link (`allowHosts`) — see PackageHosts. */
+	public array $packages = [];
 	/** @var array<string,mixed> Named public-route rate limits — see PublicRateLimiter. */
 	public array $rateLimits = [];
 	/** @var array<string,mixed> Security check settings (`ignore` list of check ids) — see SecurityAuditor. */
@@ -189,6 +191,7 @@ class Config
 		$this->webhooks           = is_array($this->rawSettings['webhooks'] ?? null) ? $this->rawSettings['webhooks'] : [];
 		$this->query              = is_array($this->rawSettings['query'] ?? null) ? $this->rawSettings['query'] : [];
 		$this->demo               = is_array($this->rawSettings['demo'] ?? null) ? $this->rawSettings['demo'] : [];
+		$this->packages           = is_array($this->rawSettings['packages'] ?? null) ? $this->rawSettings['packages'] : [];
 		$this->rateLimits         = is_array($this->rawSettings['rateLimits'] ?? null) ? $this->rawSettings['rateLimits'] : [];
 		$this->isHttps            = (bool)($this->rawSettings['is_https'] ?? false);
 		$this->security           = is_array($this->rawSettings['security'] ?? null) ? $this->rawSettings['security'] : [];

@@ -1,0 +1,266 @@
+{% extends "admin-dashboard.twig" %}
+
+{% block dashcontent %}
+{% set action = cms.dashboard ~ '/packages/install' %}
+<main class="dash-main-content pkg-install" style="max-width:1000px;">
+	<header>
+		<div>
+			{% if step == 'review' %}
+			<h1>Install {{ preview.package.name|e }}?</h1>
+			<p class="pkg-sub">
+				{{ preview.package.kind == 'extension' ? 'Extension' : 'JumpStart' }}{% if preview.package.version %} · version {{ preview.package.version|e }}{% endif %}{% if preview.package.id %} · <code>{{ preview.package.id|e }}</code>{% endif %}
+				· {% if host %}from {{ host|e }}{% else %}from a file you chose{% endif %}
+			</p>
+			{% elseif step == 'done' %}
+			<h1>{{ result.success ? 'Installed' : 'Installed with errors:' }} {{ result.package.name|e }}</h1>
+			{% else %}
+			<h1>Install a Package</h1>
+			<p class="pkg-sub">An extension, or a JumpStart: schemas, collections and sample content somebody shared.</p>
+			{% endif %}
+		</div>
+	</header>
+
+	<section class="dash-content-section">
+
+		{% if error|default('') %}
+		<div class="warning-box" role="alert">
+			<div>{{ error|e }}</div>
+		</div>
+		{% endif %}
+
+		{# ── Step 1: where the package comes from ─────────────────────── #}
+		{% if step == 'form' %}
+
+		{% if source and not hostAllowed %}
+		<div class="warning-box" role="status">
+			<div>
+				<strong>This link points at {{ host ? host|e : 'an address this page cannot use' }}.</strong>
+				This page downloads packages from {{ store|e }} only{% if addedHosts is not empty %} and from the hosts you added ({{ addedHosts|join(', ')|e }}){% endif %}, so a link on another website cannot hand you a package of its own choosing. If you trust this host, add it to <code>packages.allowHosts</code> in <code>tcms.php</code>, or download the file yourself and choose it below.
+			</div>
+		</div>
+		{% endif %}
+
+		<article class="dash-card">
+			<h2 class="pkg-h2">From a link</h2>
+			<form method="post" action="{{ action|e }}" class="pkg-form">
+				{{ csrf_field() }}
+				<input type="hidden" name="step" value="review">
+				<label for="pkg-url">Package link</label>
+				<input type="url" id="pkg-url" name="url" value="{{ source|e }}" placeholder="https://{{ store|e }}/…" autocomplete="off" spellcheck="false">
+				<label for="pkg-sha256">SHA-256</label>
+				<input type="text" id="pkg-sha256" name="sha256" value="{{ sha256|e }}" autocomplete="off" spellcheck="false" maxlength="64" class="pkg-mono">
+				<p class="pkg-help">The store shows both beside a package. The file is downloaded and checked against the SHA-256; you then see what it would add before anything is installed.</p>
+				<div><button type="submit" class="dash-button">Review Package</button></div>
+			</form>
+		</article>
+
+		<article class="dash-card">
+			<h2 class="pkg-h2">From a file</h2>
+			<form method="post" action="{{ action|e }}" enctype="multipart/form-data" class="pkg-form">
+				{{ csrf_field() }}
+				<input type="hidden" name="step" value="review">
+				<label for="pkg-file">Package file</label>
+				<input type="file" id="pkg-file" name="package" accept=".zip,.json,application/zip,application/json" required>
+				<p class="pkg-help">An extension zip, a JumpStart zip, or a JumpStart <code>.json</code> file.{% if uploadLimit %} This server accepts files up to {{ uploadLimit|e }}.{% endif %}</p>
+				<div><button type="submit" class="dash-button">Review Package</button></div>
+			</form>
+		</article>
+
+		{# ── Step 2: what it would add ────────────────────────────────── #}
+		{% elseif step == 'review' %}
+
+		{% if preview.package.description %}
+		<p class="pkg-description">{{ preview.package.description|e }}</p>
+		{% endif %}
+
+		{% for warning in preview.warnings %}
+		<div class="warning-box" role="status"><div>{{ warning|e }}</div></div>
+		{% endfor %}
+
+		<article class="dash-card">
+			<h2 class="pkg-h2">What this package adds</h2>
+			{% if preview.items is empty %}
+			<p>Nothing. This site already has everything in it.</p>
+			{% else %}
+			<table class="pkg-table">
+				<thead><tr><th></th><th>What</th><th>Name</th><th>Note</th></tr></thead>
+				<tbody>
+				{% for item in preview.items %}
+					<tr>
+						<td>
+							{% if item.state == 'new' %}<span class="dash-badge sm success">Add</span>
+							{% elseif item.state == 'update' %}<span class="dash-badge sm accent">Update</span>
+							{% elseif item.state == 'exists' %}<span class="dash-badge sm muted">Keep yours</span>
+							{% else %}<span class="dash-badge sm warning">Left out</span>{% endif %}
+						</td>
+						<td>{{ item.type|e }}</td>
+						<td><code>{{ item.id|e }}</code></td>
+						<td>{{ item.note|e }}</td>
+					</tr>
+				{% endfor %}
+				</tbody>
+			</table>
+			<p class="pkg-help">A package only adds. Nothing you already have is replaced, and a package cannot create users.</p>
+			{% endif %}
+		</article>
+
+		{% if preview.trust is not empty %}
+		<article class="dash-card">
+			<h2 class="pkg-h2">Read before you install</h2>
+			<ul class="pkg-trust">
+				{% for line in preview.trust %}<li>{{ line|e }}</li>{% endfor %}
+			</ul>
+			{% if not preview.needsTrust %}
+			<p class="pkg-help">An extension arrives switched off. You see what it uses, and any source code worth a look, before you enable it.</p>
+			{% endif %}
+		</article>
+		{% endif %}
+
+		<form method="post" action="{{ action|e }}" class="pkg-confirm">
+			{{ csrf_field() }}
+			<input type="hidden" name="step" value="install">
+			<input type="hidden" name="token" value="{{ token|e }}">
+			<input type="hidden" name="url" value="{{ source|e }}">
+			{% if preview.needsTrust %}
+			<label class="pkg-check"><input type="checkbox" name="trust" value="1" required> I have read what this package adds, and I trust its author.</label>
+			{% endif %}
+			<div class="pkg-actions">
+				<button type="submit" class="dash-button">Install</button>
+				<a href="{{ cms.dashboard }}/extensions">Cancel</a>
+			</div>
+		</form>
+
+		{# ── Step 3: what happened (a JumpStart; an extension goes to its review page) ── #}
+		{% else %}
+
+		<article class="dash-card">
+			{% if result.summary is not empty %}
+			<table class="pkg-table">
+				<tbody>
+				{% for key, value in result.summary %}
+					<tr><td>{{ key|replace({'_': ' '})|capitalize|e }}</td><td>{{ value|e }}</td></tr>
+				{% endfor %}
+				</tbody>
+			</table>
+			{% else %}
+			<p>Nothing was added: this site already had everything in the package.</p>
+			{% endif %}
+		</article>
+
+		{% if result.errors is not empty %}
+		<div class="warning-box" role="alert">
+			<div>
+				<strong>Some parts could not be installed.</strong>
+				<ul class="pkg-trust">{% for line in result.errors %}<li>{{ line|e }}</li>{% endfor %}</ul>
+			</div>
+		</div>
+		{% endif %}
+
+		<footer class="pkg-actions">
+			<a class="dash-button" href="{{ cms.dashboard }}">Go to the Dashboard</a>
+			<a href="{{ action|e }}">Install another package</a>
+		</footer>
+
+		{% endif %}
+	</section>
+</main>
+
+<style>
+	.pkg-install .dash-card {
+		min-width : 0;
+	}
+	.pkg-sub {
+		margin    : 0.25rem 0 0;
+		font-size : 0.85rem;
+		color     : oklch(var(--totalform-darkgray));
+	}
+	.pkg-h2 {
+		margin-top : 0;
+	}
+	.pkg-description {
+		margin : 0;
+	}
+	.pkg-form {
+		display : grid;
+		gap     : 0.5rem;
+		margin  : 0;
+	}
+	.pkg-form label {
+		font-size   : 0.85rem;
+		font-weight : 600;
+		margin-top  : 0.35rem;
+	}
+	.pkg-form input[type="url"],
+	.pkg-form input[type="text"] {
+		width         : 100%;
+		padding       : 0.55rem 0.7rem;
+		font          : inherit;
+		color         : oklch(var(--totalform-text-color));
+		background    : oklch(var(--totalform-nearwhite));
+		border        : 1px solid oklch(var(--totalform-border-color));
+		border-radius : var(--totalform-radius);
+	}
+	.pkg-mono {
+		font-family : 'Fira Code', 'Source Code Pro', monospace;
+		font-size   : 0.85rem !important;
+	}
+	.pkg-help {
+		margin    : 0.35rem 0 0.5rem;
+		font-size : 0.85rem;
+		color     : oklch(var(--totalform-darkgray));
+	}
+	.pkg-table {
+		width           : 100%;
+		border-collapse : collapse;
+		font-size       : 0.875rem;
+		border          : 1px solid oklch(var(--totalform-border-color));
+	}
+	.pkg-table th,
+	.pkg-table td {
+		padding        : 0.5rem 0.85rem;
+		text-align     : left;
+		border         : 1px solid oklch(var(--totalform-border-color));
+		vertical-align : top;
+		overflow-wrap  : anywhere;
+	}
+	.pkg-table th {
+		background  : oklch(var(--totalform-nearwhite));
+		font-weight : 600;
+	}
+	.pkg-table td:first-child {
+		white-space : nowrap;
+	}
+	.pkg-install code {
+		background    : oklch(var(--totalform-nearwhite));
+		border        : 1px solid oklch(var(--totalform-border-color));
+		padding       : 0.05em 0.4em;
+		border-radius : 4px;
+		font-size     : 0.875em;
+		font-family   : 'Fira Code', 'Source Code Pro', monospace;
+		color         : oklch(var(--totalform-accent));
+	}
+	.pkg-trust {
+		margin       : 0;
+		padding-left : 1.2rem;
+	}
+	.pkg-trust li + li {
+		margin-top : 0.35rem;
+	}
+	.pkg-confirm {
+		display : grid;
+		gap     : 1rem;
+		margin  : 0;
+	}
+	.pkg-check {
+		display     : flex;
+		align-items : center;
+		gap         : 0.5rem;
+		font-weight : 600;
+	}
+	.pkg-actions {
+		display     : flex;
+		align-items : center;
+		gap         : 1rem;
+	}
+</style>
+{% endblock %}

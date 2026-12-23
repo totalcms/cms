@@ -774,6 +774,46 @@ tcms jumpstart:import my-site.json --json
 
 ---
 
+## Package Commands
+
+A package is an extension or a JumpStart made elsewhere. See [Packages](operations/packages).
+
+### `package:install`
+
+Install a package from a file or from an https address. The command shows what the package would add, then asks.
+
+```bash
+tcms package:install coffee-shop.zip
+tcms package:install coffee-shop.zip --dry-run
+tcms package:install coffee-shop.zip --force            # install without asking
+tcms package:install https://packages.example.com/coffee-shop.zip --sha256=3f2a…
+tcms package:install automation-kit.zip --trust         # also install what runs code
+```
+
+A package only adds: a schema, collection, template, access group or object the site already has is kept as it is, and a package cannot create users. A package that holds automations, Twig templates, access groups or a collection people sign in to is installed only after a separate yes: answer the prompt, or pass `--trust`. `--force` alone does not say yes to those.
+
+An address needs `--sha256`. The file is downloaded, checked against it, installed and deleted. Unlike the admin's install page, the command takes any public address.
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `source` | Yes | Path to the package, or its https address |
+
+| Option | Description |
+|--------|-------------|
+| `--sha256` | The SHA-256 of the file at the address. Required for an address. |
+| `--trust` | Also install what runs code or decides who gets in |
+| `--dry-run` | Show what the package would add and install nothing |
+| `--force, -f` | Install without the confirmation prompt |
+
+### `package:list`
+
+List the packages installed on this site, newest first, with the version of each and where it came from.
+
+```bash
+tcms package:list
+tcms package:list --json
+```
+
 ## Sync Commands
 
 Push and pull schemas, templates, site-machinery objects, and collection settings between a local development instance and a production server. Configure the production server URL and API key in **Settings > Sync** in the admin dashboard. Full details, including the object-seeding workflow: [Sync guide](docs/operations/sync).
@@ -1189,18 +1229,22 @@ Install an extension from a zip into `tcms-data/extensions/{vendor}/{name}/`, or
 tcms extension:install ~/Downloads/seo-pro-1.2.0.zip
 tcms extension:install seo-pro-1.2.0.zip --force     # replace without asking
 tcms extension:install seo-pro-1.2.0.zip --json
+tcms extension:install https://packages.example.com/seo-pro-1.2.0.zip --sha256=3f2a…
 ```
 
 The zip is the extension folder zipped (a single top-level folder holding `extension.json`), or `extension.json` at the zip root. The install path comes from the manifest id. The archive is checked for unsafe paths and symlinks, the manifest is validated and checked against this site's Total CMS, PHP and edition requirements, and the code is scanned before it lands. A fresh install is **not** enabled; run `extension:enable` when you have reviewed it. Replacing an installed extension keeps its state, permissions and settings and asks for confirmation unless `--force` is given; an enabled extension whose replacement adds risky code is disabled pending review.
 
 An id owned by a bundled, Composer or project extension is refused with the owner named.
 
+The zip may be an https address, given with `--sha256`. The file is downloaded, checked against the SHA-256, installed and deleted. `package:install` does the same for any package and also records where it came from.
+
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `zip` | Yes | Path to the extension zip |
+| `zip` | Yes | Path to the extension zip, or its https address |
 
 | Option | Description |
 |--------|-------------|
+| `--sha256` | The SHA-256 of the zip at the address. Required for an address. |
 | `--force, -f` | Replace an existing copy without the confirmation prompt |
 
 ### `extension:package`

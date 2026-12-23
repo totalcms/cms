@@ -20,6 +20,7 @@ use TotalCMS\Action\Admin\AdminImageworksAction;
 use TotalCMS\Action\Admin\AdminIndexAction;
 use TotalCMS\Action\Admin\AdminMailerAction;
 use TotalCMS\Action\Admin\AdminMcpConnectionTestAction;
+use TotalCMS\Action\Admin\AdminPackageInstallAction;
 use TotalCMS\Action\Admin\AdminPlaygroundAction;
 use TotalCMS\Action\Admin\AdminSchemaAction;
 use TotalCMS\Action\Admin\AdminSettingsAction;
@@ -236,6 +237,12 @@ return function (App $app): void {
 		$group->get('/extensions/{extension:.+}/review', AdminExtensionReviewAction::class)->setName('admin-extension-review')->add(AdminOnlyMiddleware::class);
 		$group->get('/extensions/{extension:.+}/settings', ExtensionSettingsAction::class)->setName('admin-extension-settings')->add(AdminOnlyMiddleware::class);
 		$group->post('/extensions/{extension:.+}/settings', ExtensionSettingsSaveAction::class)->setName('admin-extension-settings-save')->add(AdminOnlyMiddleware::class);
+
+		// Install a package (an extension or a JumpStart) from a link or a
+		// file. A store's "Add to my site" button opens the GET with the
+		// link filled in; only the POST downloads or writes anything.
+		$group->get('/packages/install', AdminPackageInstallAction::class)->setName('admin-package-install')->add(AdminOnlyMiddleware::class);
+		$group->post('/packages/install', AdminPackageInstallAction::class)->setName('admin-package-install-submit')->add(AdminOnlyMiddleware::class);
 
 		// Extension admin pages (routed by extension system)
 		$group->any('/ext/{vendor}/{name}/{path:.+}', ExtensionAdminRouteAction::class)->setName('admin-ext-route')->add(ExtensionAdminAccessMiddleware::class);
