@@ -218,6 +218,17 @@ describe('CollectionAccessMiddleware self-profile carve-out', function (): void 
 		expect($this->logged[0]['context']['operation'])->toBe('update');
 		expect($this->logged[0]['context']['auth_method'])->toBe('session');
 		expect($this->logged[0]['context']['resource'])->toBe('collection');
+		// Another user's record in the default auth collection: no group would
+		// have granted it, and the log says so.
+		expect($this->logged[0]['context']['reason'])->toBe('admin-only');
+	});
+
+	it('logs a group refusal as one, on a collection that is not the default auth collection', function (): void {
+		($this->signInAs)('alex-park', '');
+
+		$this->middleware->process(($this->requestFor)('blog', 'alex-park'), $this->handler);
+
+		expect($this->logged)->toHaveCount(1);
 		expect($this->logged[0]['context']['reason'])->toBe('group');
 	});
 

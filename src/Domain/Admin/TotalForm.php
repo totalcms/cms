@@ -393,6 +393,9 @@ class TotalForm implements \Stringable
 	/** Shown, alone, instead of a form for another member's object. */
 	public const OWNER_REFUSAL = 'You do not have permission to edit this object.';
 
+	/** Shown, alone, instead of a form for a user only an admin may add or change. */
+	public const ADMIN_ONLY_REFUSAL = 'Only an admin can add or change users in this collection.';
+
 	/**
 	 * Set when init() refused the form (the owner check): build() then
 	 * renders only the buildError message — no fields, no save button, no
@@ -623,6 +626,29 @@ class TotalForm implements \Stringable
 		}
 
 		return $guard->ownerDecision($actors->current(), $this->collection, Operation::Update, $this->id) !== Decision::Allow;
+	}
+
+	/**
+	 * True when the form would write a user of the default auth collection
+	 * that the current actor may not write: anyone's but their own, for
+	 * everyone but a trusted actor (see {@see AccessGuard::adminOnlyWrite()}).
+	 * Skipped (false) when the form was built without the access services,
+	 * and for a register form, which posts to the registration endpoint.
+	 *
+	 * @param bool $objectExists whether `$this->id` names a stored object:
+	 *                           the form then updates it, unless it is add-only
+	 */
+	protected function adminOnlyForbids(bool $objectExists): bool
+	{
+		$guard  = $this->services->guard;
+		$actors = $this->services->actors;
+		if ($this->register || !$guard instanceof AccessGuard || !$actors instanceof ActorContext) {
+			return false;
+		}
+
+		$operation = !$this->addOnly && $this->id !== '' && $objectExists ? 'update' : 'create';
+
+		return $guard->adminOnlyWrite($actors->current(), $this->collection, $operation, $this->id);
 	}
 
 	/**

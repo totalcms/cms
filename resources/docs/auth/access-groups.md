@@ -125,7 +125,24 @@ Controls access to objects within collections:
 
 **Owned collections.** A grant on a collection covers every object in it — unless the collection names an [`ownerProperty`](docs/collections/settings#ownerproperty). Then anyone who is not a super admin is limited to the objects they created: the same `read`/`update`/`delete` grant, applied to their own objects only, with the owner stamped on create. Access groups decide *which collections*; the owner property decides *which objects*. Use it for member-submitted content, guest authors, and anything where "yours" matters. The owner property can be a list of user ids for shared ownership, and [`ownerCollection`](docs/collections/settings#ownercollection) limits owners to one auth collection.
 
-A refusal is the same `403` "Access denied" whichever check made it; the access log records which, as `reason: group` (the group did not grant the operation), `reason: owner` (the object belongs to someone else) or `reason: protected` (a non-admin write to a [protected](docs/schemas/validation#protected) property through a property route, or a clone or collection import refused on a collection with protected properties, or a clone whose body names another target collection).
+**User collections.** A collection of users (schema `auth`, or one that inherits it) has rules of its own, because its records decide who can sign in and what they can reach.
+
+**The default auth collection** (the one named in the auth settings) holds the site's admins, so no access group grants a write to it:
+
+- Only a super admin or an API key creates, changes or deletes its users. For anyone else the request is refused with `403`, whatever their group grants, and the admin shows a notice instead of the form.
+- A signed-in user can still save their own record: name, email, password and the other profile fields. They cannot change their own `groups`, `active`, `expiration`, `maxLoginCount`, `passkeys`, `loginCount`, `lastlogin` or `created`: the save succeeds, those fields keep their stored values, and `access.log` records a "Privileged field write neutralized" warning.
+- A grant of `read` still lets a group read the collection.
+- Sign-up, password reset, email verification and passkeys are the site's own writes and work as before.
+
+**Any other auth collection** follows its grants. This is how staff who are not admins manage members:
+
+- A signed-in user whose group grants `update` there may change the account fields (`groups`, `active`, `expiration`, `maxLoginCount`, `passkeys`, `loginCount`, `lastlogin`, `created`) of existing users, and one whose group grants `create` may set them on new users.
+- The `admin` group is never part of this. Only a super admin or an API key adds or removes it, in any collection.
+- Everyone else is held to the stored values of those fields: a member saving their own profile without such a grant, an anonymous visitor, and an OAuth or MCP client.
+
+Treat `update` on such a collection as the right to decide what its users can reach: whoever holds it can put a user of that collection in any group except `admin`. To keep one of these fields admin-only in your own auth schema, mark it [`"protected": true`](docs/schemas/validation#protected).
+
+A refusal is the same `403` "Access denied" whichever check made it; the access log records which, as `reason: group` (the group did not grant the operation), `reason: admin-only` (a write to a user of the default auth collection by someone who is not an admin), `reason: owner` (the object belongs to someone else) or `reason: protected` (a non-admin write to a [protected](docs/schemas/validation#protected) property through a property route, or a clone or collection import refused on a collection with protected properties, or a clone whose body names another target collection).
 
 ### Schemas
 

@@ -55,6 +55,16 @@ class ObjectForm extends TotalForm
 			return;
 		}
 
+		// Users of the default auth collection are written by admins, and by a
+		// user saving their own record. Nobody else is shown a form whose save
+		// would be refused. A register form posts to the registration endpoint,
+		// which has its own rules.
+		if ($this->adminOnlyForbids($objectExists)) {
+			$this->refuse(self::ADMIN_ONLY_REFUSAL);
+
+			return;
+		}
+
 		// For addOnly forms, never load existing objects even if an ID is somehow present
 		if (!$this->addOnly && $this->id !== '' && $objectExists) {
 			// If the form is for editing an existing item, change the method to PUT

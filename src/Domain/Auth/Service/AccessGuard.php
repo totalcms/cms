@@ -37,7 +37,9 @@ use TotalCMS\Support\Config;
  *   3. **Field policy** ({@see applyWrite()}, {@see canWriteProperty()}): which
  *      fields a non-trusted actor may set, from three sources:
  *        - {@see self::PRIVILEGED_FIELDS}, the user-record fields, on auth-type
- *          schemas only (schema `auth` or one inheriting it);
+ *          schemas only (schema `auth` or one inheriting it). On an auth
+ *          collection other than the default one, a signed-in user whose
+ *          groups grant the write may set them ({@see managesUsers()});
  *        - schema `protected` flags: `"protected": true` is admin-only on any
  *          collection; `"protected": {"value": X}` also forces X on every
  *          non-trusted write, sent or not;
@@ -48,6 +50,13 @@ use TotalCMS\Support\Config;
  * Trusted actors (system, API keys, admins) pass every layer. With
  * authentication switched off for the install there is no actor to trust or
  * distrust, so every layer stands down, as the access middleware does.
+ *
+ * One rule comes before the layers: the users of the default auth collection
+ * (`auth.collection`, the one that holds the site's admins) are made, changed
+ * and deleted by trusted actors only, whatever an access group grants. The
+ * one exception is a signed-in user saving their own record, and the field
+ * policy still keeps `groups` and the other user-record fields from them
+ * ({@see adminOnlyWrite()}).
  *
  * One rule sits outside the layers: a property flagged `"serverOnly": true`
  * is written by the site alone, as the system actor ({@see ActorContext::runAs()}).
@@ -111,7 +120,7 @@ final class AccessGuard
 	 * Per-request memo of {@see rulesFor()}, keyed by collection. Cleared by
 	 * {@see forgetRules()} at the start of every request.
 	 *
-	 * @var array<string,array{plain: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool}>
+	 * @var array<string,array{plain: list<string>, privileged: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool}>
 	 */
 	private array $rules = [];
 
@@ -135,6 +144,9 @@ final class AccessGuard
 	 * A session user may always update their own record in their own auth
 	 * collection (a profile save). A bearer may not: the token is the
 	 * credential, and the record it would update holds `groups`.
+	 *
+	 * No grant lets anyone else write a user of the default auth collection
+	 * ({@see adminOnlyWrite()}).
 	 */
 	public function groupAllows(Actor $actor, string $collection, string $operation, string $objectId = ''): bool
 	{
@@ -147,9 +159,12 @@ final class AccessGuard
 			return $actor->reaches($collection, $operation);
 		}
 
-		if (!$actor->isBearer() && $operation === 'update' && $collection !== '' && $objectId !== ''
-			&& $collection === $actor->authCollection && $objectId === $actor->userId) {
+		if ($this->isOwnProfileSave($actor, $collection, $operation, $objectId)) {
 			return true;
+		}
+
+		if ($this->adminOnlyWrite($actor, $collection, $operation, $objectId)) {
+			return false;
 		}
 
 		return $collection !== ''
@@ -166,6 +181,10 @@ final class AccessGuard
 	{
 		if ($operation->changesObjects() && !$this->writableBy($actor, $collection)) {
 			return Decision::DenySystemOnly;
+		}
+
+		if ($this->adminOnlyWrite($actor, $collection, $operation->groupOperation(), $objectId)) {
+			return Decision::DenyAdminOnly;
 		}
 
 		if (!$this->groupAllows($actor, $collection, $operation->groupOperation(), $objectId)) {
@@ -188,6 +207,47 @@ final class AccessGuard
 	public function writableBy(Actor $actor, string $collection): bool
 	{
 		return $this->isSystem($actor) || !$this->rulesFor($collection)['systemOnly'];
+	}
+
+	/**
+	 * Whether $operation (a group operation: create, update, delete) is a
+	 * write to the users of the default auth collection that this actor may
+	 * not make. Only a trusted actor writes there: that collection decides who
+	 * is an admin, and a record's password and email are enough to sign in as
+	 * its user, so an access group's grant does not reach it.
+	 *
+	 * The exception is a session user updating their own record
+	 * ({@see isOwnProfileSave()}). Reading is not decided here, and neither is
+	 * any other auth collection ({@see managesUsers()}).
+	 */
+	public function adminOnlyWrite(Actor $actor, string $collection, string $operation, string $objectId = ''): bool
+	{
+		if ($operation === 'read' || $actor->isTrusted() || $this->authDisabled() || !$this->isDefaultAuthCollection($collection)) {
+			return false;
+		}
+
+		return !$this->isOwnProfileSave($actor, $collection, $operation, $objectId);
+	}
+
+	/**
+	 * Whether the actor is a session user updating their own record in their
+	 * own auth collection.
+	 */
+	private function isOwnProfileSave(Actor $actor, string $collection, string $operation, string $objectId): bool
+	{
+		return !$actor->isBearer() && $operation === 'update' && $collection !== '' && $objectId !== ''
+			&& $collection === $actor->authCollection && $objectId === $actor->userId;
+	}
+
+	/**
+	 * Compared without case: a file system that ignores case would open the
+	 * default collection under another spelling of its name.
+	 */
+	private function isDefaultAuthCollection(string $collection): bool
+	{
+		$default = strtolower($this->defaultCollection());
+
+		return $default !== '' && strtolower($collection) === $default;
 	}
 
 	// ─── Layer 2: ownership ────────────────────────────────────────────────
@@ -313,13 +373,19 @@ final class AccessGuard
 	 * protected fields, forced-value fields and the owner property together.
 	 * Empty for an ordinary content collection (the policy is a no-op there).
 	 *
+	 * Without an actor the answer is for a caller nobody vouches for (public
+	 * registration, a public clone). With one, the user-record fields are left
+	 * out for an actor who manages the users of this collection
+	 * ({@see managesUsers()}).
+	 *
 	 * @return list<string>
 	 */
-	public function protectedFieldsFor(string $collection): array
+	public function protectedFieldsFor(string $collection, ?Actor $actor = null): array
 	{
 		$rules = $this->rulesFor($collection);
 
-		$fields = array_merge($rules['plain'], array_keys($rules['forced']), $rules['serverOnly']);
+		$privileged = $actor instanceof Actor && $this->managesUsers($actor, $collection) ? [] : $rules['privileged'];
+		$fields     = array_merge($rules['plain'], $privileged, array_keys($rules['forced']), $rules['serverOnly']);
 		if ($rules['owner'] !== '') {
 			$fields[] = $rules['owner'];
 		}
@@ -342,7 +408,40 @@ final class AccessGuard
 			return true;
 		}
 
-		return !in_array($property, $this->protectedFieldsFor($collection), true);
+		return !in_array($property, $this->protectedFieldsFor($collection, $actor), true);
+	}
+
+	/**
+	 * Whether the actor may set the user-record fields
+	 * ({@see self::PRIVILEGED_FIELDS}) in $collection without being trusted.
+	 *
+	 * True for a signed-in user whose access groups grant $operation (create
+	 * or update; either when none is named) on an auth collection that is not
+	 * the default one. The default auth collection holds the site's admins,
+	 * so only a trusted actor sets these fields there.
+	 *
+	 * Never true for:
+	 *   - a member whose only right to the write is the profile save
+	 *     {@see groupAllows()} lets through without a grant: they would
+	 *     otherwise choose their own groups;
+	 *   - an anonymous caller, whatever the collection makes public;
+	 *   - a bearer: an OAuth token does not hand out access.
+	 *
+	 * The `admin` group is not part of this ({@see holdAdminGroup()}).
+	 */
+	public function managesUsers(Actor $actor, string $collection, string $operation = ''): bool
+	{
+		if ($actor->isTrusted() || $actor->isBearer() || $actor->userId === '' || $this->rulesFor($collection)['privileged'] === []) {
+			return false;
+		}
+
+		if ($this->defaultCollection() === '' || $this->isDefaultAuthCollection($collection)) {
+			return false;
+		}
+
+		$operations = $operation === '' ? ['create', 'update'] : [$operation];
+
+		return array_any($operations, fn (string $op): bool => $actor->authority()->canCollection($op, $collection));
 	}
 
 	/**
@@ -381,14 +480,7 @@ final class AccessGuard
 		$exists   = $objectId !== '' && $this->objectFetcher->existsObject($collection, $objectId);
 		$existing = $exists ? $this->objectFetcher->fetchObject($collection, $objectId)->toArray() : [];
 
-		// On update the owner behaves exactly like a plain protected field:
-		// whatever the client sent is reverted to what is stored.
-		$plain = $rules['plain'];
-		if ($rules['owner'] !== '' && $exists) {
-			$plain[] = $rules['owner'];
-		}
-
-		[$incoming, $reverted, $stripped] = $this->revertPlain($plain, $incoming, $existing);
+		[$incoming, $reverted, $stripped] = $this->holdProtected($actor, $collection, $rules, $incoming, $exists ? $existing : null);
 
 		// Forced values are the configured outcome of a non-trusted write, not a
 		// neutralised attempt, so they are applied silently — and whether or not
@@ -467,7 +559,7 @@ final class AccessGuard
 	 * `ownerIsList` — whether the owner property is a list of strings.
 	 * `systemOnly` — whether only the site itself writes the collection.
 	 *
-	 * @return array{plain: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool}
+	 * @return array{plain: list<string>, privileged: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool}
 	 */
 	private function rulesFor(string $collection): array
 	{
@@ -475,11 +567,11 @@ final class AccessGuard
 	}
 
 	/**
-	 * @return array{plain: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool}
+	 * @return array{plain: list<string>, privileged: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool}
 	 */
 	private function buildRules(string $collection): array
 	{
-		$none = ['plain' => [], 'forced' => [], 'owner' => '', 'ownerIsList' => false, 'serverOnly' => [], 'systemOnly' => false];
+		$none = ['plain' => [], 'privileged' => [], 'forced' => [], 'owner' => '', 'ownerIsList' => false, 'serverOnly' => [], 'systemOnly' => false];
 
 		try {
 			$schema = $this->schemaFetcher->fetchSchemaForCollection($collection);
@@ -487,14 +579,17 @@ final class AccessGuard
 			return $none;
 		}
 
-		$plain  = [];
-		$forced = [];
+		$plain      = [];
+		$privileged = [];
+		$forced     = [];
 
 		// Only auth-type collections carry the privileged list. A content
 		// collection that merely has a field NAMED `active` or `groups` (very
-		// common) must never have those treated as privileged.
+		// common) must never have those treated as privileged. Kept apart from
+		// the schema's own `protected` flags: an actor who manages the users of
+		// the collection may set these, never a field the schema flags.
 		if ($this->isAuthSchema($schema)) {
-			$plain = array_values(array_intersect(self::PRIVILEGED_FIELDS, array_keys($schema->properties)));
+			$privileged = array_values(array_intersect(self::PRIVILEGED_FIELDS, array_keys($schema->properties)));
 		}
 
 		$serverOnly = [];
@@ -526,6 +621,7 @@ final class AccessGuard
 
 		return [
 			'plain'       => array_values(array_unique($plain)),
+			'privileged'  => $privileged,
 			'forced'      => $forced,
 			'owner'       => $owner,
 			'ownerIsList' => $this->isListProperty($schema, $owner),
@@ -594,7 +690,7 @@ final class AccessGuard
 	 * Whether enforcement does nothing for this write: auth is off, the
 	 * collection has no rules, or the actor is trusted.
 	 *
-	 * @param array{plain: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool} $rules
+	 * @param array{plain: list<string>, privileged: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool} $rules
 	 */
 	private function enforcementSkipped(array $rules, Actor $actor): bool
 	{
@@ -602,7 +698,7 @@ final class AccessGuard
 			return true;
 		}
 
-		return $rules['plain'] === [] && $rules['forced'] === [] && $rules['owner'] === '';
+		return $rules['plain'] === [] && $rules['privileged'] === [] && $rules['forced'] === [] && $rules['owner'] === '';
 	}
 
 	/**
@@ -652,6 +748,92 @@ final class AccessGuard
 		}
 
 		return [$incoming, $reverted, $stripped];
+	}
+
+	/**
+	 * Revert (update) or strip (create) what the actor may not set: the
+	 * schema's protected fields, the owner on update, and the user-record
+	 * fields unless the actor manages this collection's users. Such an actor
+	 * still leaves the `admin` group as it is.
+	 *
+	 * @param array{plain: list<string>, privileged: list<string>, forced: array<string,mixed>, owner: string, ownerIsList: bool, serverOnly: list<string>, systemOnly: bool} $rules
+	 * @param array<string,mixed>                                                                                                                                         $incoming
+	 * @param array<string,mixed>|null                                                                                                                                    $existing the stored object; null on create
+	 *
+	 * @return array{0: array<string,mixed>, 1: list<string>, 2: list<string>} incoming, reverted, stripped
+	 */
+	private function holdProtected(Actor $actor, string $collection, array $rules, array $incoming, ?array $existing): array
+	{
+		$exists       = $existing !== null;
+		$existing ??= [];
+		$managesUsers = $this->managesUsers($actor, $collection, $exists ? 'update' : 'create');
+		$plain        = $managesUsers ? $rules['plain'] : array_merge($rules['plain'], $rules['privileged']);
+
+		// On update the owner behaves exactly like a plain protected field:
+		// whatever the client sent is reverted to what is stored.
+		if ($rules['owner'] !== '' && $exists) {
+			$plain[] = $rules['owner'];
+		}
+
+		[$incoming, $reverted, $stripped] = $this->revertPlain($plain, $incoming, $existing);
+
+		if ($managesUsers && in_array('groups', $rules['privileged'], true)) {
+			[$incoming, $held] = $this->holdAdminGroup($incoming, $existing);
+			if ($held) {
+				$reverted[] = 'groups';
+			}
+		}
+
+		return [$incoming, $reverted, $stripped];
+	}
+
+	/**
+	 * Keep the `admin` group as it is stored, for an actor who manages users
+	 * without being trusted: they neither add it nor take it away. The group
+	 * grants everything on the site, so only a trusted actor hands it out, as
+	 * with registration groups ({@see RegistrationCollections}).
+	 *
+	 * A `groups` value that is not a list is put back to what is stored (or
+	 * dropped on create): its meaning is decided later, by the field.
+	 *
+	 * @param array<string,mixed> $incoming
+	 * @param array<string,mixed> $existing
+	 *
+	 * @return array{0: array<string,mixed>, 1: bool} incoming, whether anything was held
+	 */
+	private function holdAdminGroup(array $incoming, array $existing): array
+	{
+		if (!array_key_exists('groups', $incoming)) {
+			return [$incoming, false];
+		}
+
+		$stored = is_array($existing['groups'] ?? null) ? array_values($existing['groups']) : [];
+
+		if (!is_array($incoming['groups'])) {
+			if (array_key_exists('groups', $existing)) {
+				$incoming['groups'] = $existing['groups'];
+			} else {
+				unset($incoming['groups']);
+			}
+
+			return [$incoming, true];
+		}
+
+		$isAdmin = static fn (mixed $group): bool => is_string($group) && strtolower(trim($group)) === UserValidationService::ADMINGROUP;
+		$wanted  = array_any($incoming['groups'], $isAdmin);
+		$had     = array_any($stored, $isAdmin);
+
+		if ($wanted === $had) {
+			return [$incoming, false];
+		}
+
+		$groups = array_values(array_filter($incoming['groups'], static fn (mixed $group): bool => !$isAdmin($group)));
+		if ($had) {
+			$groups[] = UserValidationService::ADMINGROUP;
+		}
+		$incoming['groups'] = $groups;
+
+		return [$incoming, true];
 	}
 
 	/**

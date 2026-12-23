@@ -25,6 +25,9 @@ enum Decision: string
 	/** A protected, forced or owner field rule refuses it. */
 	case DenyProtected = 'protected';
 
+	/** A user of the default auth collection, which only an admin writes. */
+	case DenyAdminOnly = 'admin-only';
+
 	/** The collection holds records only the site itself writes (an order, a cart). */
 	case DenySystemOnly = 'system-only';
 

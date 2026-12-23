@@ -116,6 +116,10 @@ readonly class CollectionAccessMiddleware extends BaseAccessMiddleware
 		$collection = (string)$route->getArgument('collection', '');
 		$objectId   = (string)$route->getArgument('id', '');
 
+		if ($this->guard->adminOnlyWrite($actor, $collection, $operation, $objectId)) {
+			return Decision::DenyAdminOnly;
+		}
+
 		if (!$this->guard->groupAllows($actor, $collection, $operation, $objectId)) {
 			return Decision::DenyGroup;
 		}

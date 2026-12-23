@@ -311,12 +311,16 @@ class PersonaContext
 	/**
 	 * Whether the current caller may update or delete ($operation) object $id
 	 * of $collection: their own object on an owned collection, any object
-	 * elsewhere. A caller that may not is told the object is not found, the
-	 * way REST answers.
+	 * elsewhere, and never a user of the default auth collection unless the
+	 * caller is trusted. A caller that may not is told the object is not
+	 * found, the way REST answers.
 	 */
 	public function mayChangeObject(string $collection, string $id, Operation $operation = Operation::Update): bool
 	{
-		return $this->guard->ownerDecision($this->actors->current(), $collection, $operation, $id) === Decision::Allow;
+		$actor = $this->actors->current();
+
+		return !$this->guard->adminOnlyWrite($actor, $collection, $operation->groupOperation(), $id)
+			&& $this->guard->ownerDecision($actor, $collection, $operation, $id) === Decision::Allow;
 	}
 
 	/**

@@ -12,6 +12,8 @@ use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyGrants;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Data\ActorKind;
+use TotalCMS\Domain\Auth\Data\Decision;
+use TotalCMS\Domain\Auth\Data\Operation;
 use TotalCMS\Domain\Auth\Data\ReadScope;
 use TotalCMS\Domain\Auth\Data\UserAuthority;
 use TotalCMS\Domain\Auth\Service\AccessGuard;
@@ -342,6 +344,277 @@ final class AccessGuardTest extends TestCase
 
 		expect($out['groups'])->toBe(['member']); // reverted via inheritance
 		expect($out['name'])->toBe('New');
+	}
+
+	// ─── Managing the users of an auth collection that is not the default ───
+
+	/**
+	 * A signed-in member whose group grants $operations on every collection.
+	 *
+	 * @param list<string>      $operations
+	 * @param list<string>|null $scopes     set for a bearer (an OAuth token)
+	 */
+	private function manager(array $operations = ['read', 'create', 'update'], ?array $scopes = null, string $authCollection = 'auth'): Actor
+	{
+		$group = new AccessGroupData(['id' => 'staff', 'permissions' => ['collections' => ['all' => true, 'operations' => $operations]]]);
+
+		return new Actor(
+			kind: ActorKind::Member,
+			userId: 'staff1',
+			authCollection: $authCollection,
+			authority: new UserAuthority(isAdmin: false, groups: [$group]),
+			scopes: $scopes,
+		);
+	}
+
+	private function membersPolicy(?array $existing = ['groups' => ['member'], 'active' => true, 'name' => 'Old']): self
+	{
+		return $this->makePolicy(
+			isSuperAdmin: false,
+			existing: $existing,
+			schemaId: 'members',
+			inheritFrom: ['auth'],
+		);
+	}
+
+	public function testAGrantOnAnotherAuthCollectionSetsItsUserFields(): void
+	{
+		$this->membersPolicy();
+
+		$out = $this->guard->applyWrite($this->manager(), 'members', 'm1', ['groups' => ['gold'], 'active' => false, 'maxLoginCount' => 5, 'name' => 'New']);
+
+		expect($out['groups'])->toBe(['gold']);
+		expect($out['active'])->toBeFalse();
+		expect($out['maxLoginCount'])->toBe(5);
+		expect($out['name'])->toBe('New');
+		expect($this->logRecords())->toBe([]);
+	}
+
+	public function testTheSameGrantDoesNotSetThemOnTheDefaultAuthCollection(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['member'], 'active' => true]);
+
+		$out = $this->guard->applyWrite($this->manager(), 'auth', 'u2', ['groups' => ['gold'], 'active' => false, 'name' => 'New']);
+
+		expect($out['groups'])->toBe(['member']);
+		expect($out['active'])->toBeTrue();
+		expect($out['name'])->toBe('New');
+	}
+
+	public function testTheDefaultAuthCollectionIsNotOpenedByAnotherSpellingOfItsName(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['member']]);
+
+		$out = $this->guard->applyWrite($this->manager(), 'AUTH', 'u2', ['groups' => ['gold']]);
+
+		expect($out['groups'])->toBe(['member']);
+	}
+
+	public function testAProfileSaveWithoutAGrantStillCannotSetThem(): void
+	{
+		$this->membersPolicy();
+
+		// No authority: the member reaches their own record only through the
+		// profile save.
+		$out = $this->enforce('m1', 'members', 'm1', ['groups' => ['gold'], 'name' => 'New'], 'members');
+
+		expect($out['groups'])->toBe(['member']);
+		expect($out['name'])->toBe('New');
+	}
+
+	public function testABearerWithTheGrantStillCannotSetThem(): void
+	{
+		$this->membersPolicy();
+
+		$out = $this->guard->applyWrite($this->manager(scopes: ['collections:write']), 'members', 'm1', ['groups' => ['gold']]);
+
+		expect($out['groups'])->toBe(['member']);
+	}
+
+	public function testAnUpdateGrantAloneDoesNotSetThemOnCreate(): void
+	{
+		$this->membersPolicy(existing: null);
+
+		$out = $this->guard->applyWrite($this->manager(['read', 'update']), 'members', 'm9', ['groups' => ['gold'], 'name' => 'New']);
+
+		expect($out)->toBe(['name' => 'New']);
+	}
+
+	public function testACreateGrantSetsThemOnCreate(): void
+	{
+		$this->membersPolicy(existing: null);
+
+		$out = $this->guard->applyWrite($this->manager(['create']), 'members', 'm9', ['groups' => ['gold'], 'active' => true, 'name' => 'New']);
+
+		expect($out)->toBe(['groups' => ['gold'], 'active' => true, 'name' => 'New']);
+	}
+
+	public function testTheAdminGroupIsNeitherGivenNorTakenByAManager(): void
+	{
+		$this->membersPolicy();
+
+		$given = $this->guard->applyWrite($this->manager(), 'members', 'm1', ['groups' => ['gold', ' Admin ']]);
+		expect($given['groups'])->toBe(['gold']);
+
+		$this->membersPolicy(existing: ['groups' => ['admin', 'member']]);
+
+		$taken = $this->guard->applyWrite($this->manager(), 'members', 'm1', ['groups' => ['gold']]);
+		expect($taken['groups'])->toBe(['gold', 'admin']);
+
+		$kept = $this->guard->applyWrite($this->manager(), 'members', 'm1', ['groups' => ['admin', 'gold']]);
+		expect($kept['groups'])->toBe(['admin', 'gold']);
+
+		$records = $this->logRecords();
+		expect($records)->toHaveCount(2);
+		expect($records[0]['context']['reverted'])->toBe(['groups']);
+	}
+
+	public function testTheAdminGroupIsNotGivenOnCreateEither(): void
+	{
+		$this->membersPolicy(existing: null);
+
+		$out = $this->guard->applyWrite($this->manager(), 'members', 'm9', ['groups' => ['admin', 'gold']]);
+
+		expect($out['groups'])->toBe(['gold']);
+	}
+
+	public function testGroupsThatAreNotAListAreNotTakenFromAManager(): void
+	{
+		$this->membersPolicy();
+
+		$out = $this->guard->applyWrite($this->manager(), 'members', 'm1', ['groups' => 'admin']);
+
+		expect($out['groups'])->toBe(['member']);
+	}
+
+	public function testAFieldTheSchemaProtectsStaysAdminOnlyForAManager(): void
+	{
+		$this->makePolicy(
+			isSuperAdmin: false,
+			existing: ['groups' => ['member'], 'active' => true],
+			schemaId: 'members',
+			inheritFrom: ['auth'],
+			definitions: ['groups' => ['protected' => true]],
+		);
+
+		$out = $this->guard->applyWrite($this->manager(), 'members', 'm1', ['groups' => ['gold'], 'active' => false]);
+
+		expect($out['groups'])->toBe(['member']);
+		expect($out['active'])->toBeFalse();
+	}
+
+	public function testAManagerMayWriteAUserFieldAsASingleProperty(): void
+	{
+		$this->membersPolicy();
+
+		expect($this->guard->canWriteProperty($this->manager(), 'members', 'groups'))->toBeTrue();
+		expect($this->guard->canWriteProperty($this->manager(), 'auth', 'groups'))->toBeFalse();
+		expect($this->canWriteProperty('m1', 'members', 'groups'))->toBeFalse();
+
+		// With no actor the list is for a caller nobody vouches for.
+		expect($this->guard->protectedFieldsFor('members'))->toContain('groups');
+		expect($this->guard->protectedFieldsFor('members', $this->manager()))->not->toContain('groups');
+	}
+
+	// ─── The default auth collection is written by admins ─────────────────
+
+	public function testNoGrantWritesAnotherUserOfTheDefaultAuthCollection(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['member']]);
+		$office = $this->manager(['read', 'create', 'update', 'delete']);
+
+		foreach (['create', 'update', 'delete'] as $operation) {
+			expect($this->guard->adminOnlyWrite($office, 'auth', $operation, 'u2'))->toBeTrue();
+			expect($this->guard->groupAllows($office, 'auth', $operation, 'u2'))->toBeFalse();
+		}
+
+		foreach ([Operation::Create, Operation::Update, Operation::Delete, Operation::BulkDelete, Operation::Clone, Operation::Import] as $operation) {
+			expect($this->guard->can($office, 'auth', $operation, 'u2'))->toBe(Decision::DenyAdminOnly);
+		}
+	}
+
+	public function testReadingTheDefaultAuthCollectionStillFollowsTheGrant(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['member']]);
+
+		expect($this->guard->adminOnlyWrite($this->manager(), 'auth', 'read', 'u2'))->toBeFalse();
+		expect($this->guard->groupAllows($this->manager(), 'auth', 'read', 'u2'))->toBeTrue();
+		expect($this->guard->groupAllows($this->manager(['create']), 'auth', 'read', 'u2'))->toBeFalse();
+	}
+
+	public function testAUserStillSavesTheirOwnRecordThereAndNothingElse(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['member']]);
+		$member = $this->actor('u1');
+
+		expect($this->guard->adminOnlyWrite($member, 'auth', 'update', 'u1'))->toBeFalse();
+		expect($this->guard->groupAllows($member, 'auth', 'update', 'u1'))->toBeTrue();
+		expect($this->guard->can($member, 'auth', Operation::Update, 'u1'))->toBe(Decision::Allow);
+
+		// Their own record is theirs to save, not to delete, and no other id is theirs.
+		expect($this->guard->adminOnlyWrite($member, 'auth', 'delete', 'u1'))->toBeTrue();
+		expect($this->guard->adminOnlyWrite($member, 'auth', 'update', 'u2'))->toBeTrue();
+		expect($this->guard->adminOnlyWrite($member, 'auth', 'update'))->toBeTrue();
+	}
+
+	public function testABearerDoesNotSaveEvenItsOwnRecordThere(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['member']]);
+		$token = $this->manager(['read', 'create', 'update', 'delete'], ['cms:write']);
+
+		expect($this->guard->adminOnlyWrite($token, 'auth', 'update', 'staff1'))->toBeTrue();
+		expect($this->guard->groupAllows($token, 'auth', 'update', 'staff1'))->toBeFalse();
+	}
+
+	public function testAMemberOfAnotherAuthCollectionWithTheSameIdIsNotThatUser(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['admin']]);
+		$member = $this->manager(['read', 'create', 'update', 'delete'], authCollection: 'members');
+
+		expect($this->guard->adminOnlyWrite($member, 'auth', 'update', 'staff1'))->toBeTrue();
+	}
+
+	public function testAnotherSpellingOfTheDefaultCollectionIsAdminOnlyToo(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['member']]);
+
+		expect($this->guard->adminOnlyWrite($this->manager(), 'AUTH', 'update', 'u2'))->toBeTrue();
+		// Their own record under another spelling is not their own record.
+		expect($this->guard->adminOnlyWrite($this->manager(), 'Auth', 'update', 'staff1'))->toBeTrue();
+	}
+
+	public function testNobodySignedInWritesThere(): void
+	{
+		$this->makePolicy(isSuperAdmin: false);
+
+		expect($this->guard->adminOnlyWrite(Actor::anonymous(), 'auth', 'create'))->toBeTrue();
+		expect($this->guard->adminOnlyWrite(Actor::anonymous(), 'auth', 'update', 'u2'))->toBeTrue();
+	}
+
+	public function testAdminsApiKeysAndTheSiteItselfStillWriteThere(): void
+	{
+		$this->makePolicy(isSuperAdmin: true, existing: ['groups' => ['member']]);
+
+		foreach ([$this->actor('boss'), Actor::system(), Actor::apiKey('key1')] as $trusted) {
+			expect($this->guard->adminOnlyWrite($trusted, 'auth', 'update', 'u2'))->toBeFalse();
+			expect($this->guard->groupAllows($trusted, 'auth', 'delete', 'u2'))->toBeTrue();
+		}
+	}
+
+	public function testAnotherAuthCollectionStillFollowsItsGrants(): void
+	{
+		$this->membersPolicy();
+
+		expect($this->guard->adminOnlyWrite($this->manager(), 'members', 'update', 'm1'))->toBeFalse();
+		expect($this->guard->groupAllows($this->manager(), 'members', 'update', 'm1'))->toBeTrue();
+		expect($this->guard->can($this->manager(), 'members', Operation::Update, 'm1'))->toBe(Decision::Allow);
+	}
+
+	public function testTheRuleStandsDownWithAuthenticationOff(): void
+	{
+		$this->makePolicy(isSuperAdmin: false, existing: ['groups' => ['member']], authEnabled: false);
+
+		expect($this->guard->adminOnlyWrite(Actor::anonymous(), 'auth', 'update', 'u2'))->toBeFalse();
 	}
 
 	public function testStripProtectedRemovesOnlySchemaPresentPrivilegedFields(): void

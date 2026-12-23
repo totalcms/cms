@@ -83,20 +83,26 @@ final readonly class ObjectWriteGate
 
 	/**
 	 * Refuse a write to a collection only the site itself writes (an order,
-	 * a cart), for every actor but the system. The three methods above call
+	 * a cart), for every actor but the system, and a write to a user of the
+	 * default auth collection by anyone but a trusted actor or that user
+	 * ({@see AccessGuard::adminOnlyWrite()}). The three methods above call
 	 * it; a writer that stores objects without ObjectSaver (the cloner, the
 	 * factory) calls it itself, so it cannot be the way round.
 	 */
 	public function requireWritable(string $collection, string $id, Operation $operation): void
 	{
 		$actor = $this->actors->current();
-		if ($this->guard->writableBy($actor, $collection)) {
-			return;
+		if (!$this->guard->writableBy($actor, $collection)) {
+			$this->denials->write($actor, $collection, $id, $operation, Decision::DenySystemOnly);
+
+			throw new AccessDeniedException(sprintf('Objects in "%s" are written by the site itself and cannot be changed here.', $collection));
 		}
 
-		$this->denials->write($actor, $collection, $id, $operation, Decision::DenySystemOnly);
+		if ($this->guard->adminOnlyWrite($actor, $collection, $operation->groupOperation(), $id)) {
+			$this->denials->write($actor, $collection, $id, $operation, Decision::DenyAdminOnly);
 
-		throw new AccessDeniedException(sprintf('Objects in "%s" are written by the site itself and cannot be changed here.', $collection));
+			throw new AccessDeniedException(sprintf('Only an admin may %s users in "%s".', $operation->value, $collection));
+		}
 	}
 
 	/**

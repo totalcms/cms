@@ -341,7 +341,7 @@ Fired when the access checks refuse a request, or when the storage layer refuses
 |---|---|---|
 | `resource` | `string` | What was asked for: `collection`, `schema`, `object`, … |
 | `operation` | `string` | `create`, `read`, `update`, `delete`, … |
-| `reason` | `string` | The check that refused: `group`, `owner`, `protected`, or `''` |
+| `reason` | `string` | The check that refused: `group`, `admin-only`, `owner`, `protected`, `system-only`, or `''` |
 | `collection` | `string` | The collection, when the request named one |
 | `id` | `string` | The object ID, when the request named one |
 | `route` | `string` | The route name, or `''` below the HTTP layer |

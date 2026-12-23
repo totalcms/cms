@@ -775,13 +775,14 @@ Only use `$context->get()` in `boot()`, never in `register()`. The container is 
 
 Every object write is made for an actor: whoever is signed in, the API key or AI client that called, or an anonymous visitor. The storage layer applies that actor's rules to every save, whichever code makes it. For anyone but an admin, an API key or the system:
 
-- on a user collection (schema `auth`, or one inheriting it), `groups`, `active`, `expiration` and the other account fields are dropped on create and kept at their stored values on update;
+- a user of the default auth collection is not created, changed or deleted at all: the save throws `AccessDeniedException`. The one exception is a signed-in user saving their own record;
+- on a user collection (schema `auth`, or one inheriting it), `groups`, `active`, `expiration` and the other account fields are dropped on create and kept at their stored values on update. A signed-in user whose group grants the write may set them on an auth collection other than the default one;
 - fields marked `protected` in the schema are admin-only;
 - on an owned collection, the owner field is stamped with the actor.
 
 The refused fields are not an error. The rest of the save goes through, and `access.log` records a "Privileged field write neutralized" warning.
 
-So when your extension writes on a member's behalf, the save follows that member's rules. That is usually right. When the extension itself decides the write is allowed, such as creating a member account once someone in your Leadership group approves an application, run the save as the system actor:
+So when your extension writes on a member's behalf, the save follows that member's rules. That is usually right. When the extension itself decides the write is allowed, such as creating a member account once someone in your Leadership group approves an application, or any write to a user of the default auth collection that an admin did not make, run the save as the system actor:
 
 ```php
 use TotalCMS\Domain\Auth\Data\Actor;
