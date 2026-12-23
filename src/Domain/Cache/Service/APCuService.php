@@ -40,7 +40,12 @@ class APCuService implements CacheInterface
 
 		// Test APCu functionality (only once per request)
 		try {
-			$testKey   = 'tcms_apcu_test';
+			// A key of this check's own. With one key shared by every request,
+			// two that overlapped raced: one deleted the key between the
+			// other's store and fetch, and that request ran with APCu judged
+			// off, so a save in it left the old value in APCu for others to
+			// read. Random, not the process id: threads share one.
+			$testKey   = 'tcms_apcu_test_' . bin2hex(random_bytes(8));
 			$testValue = 'test_value';
 
 			// Test store and retrieve

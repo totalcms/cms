@@ -31,6 +31,43 @@ final class APCuServiceTest extends TestCase
 		$this->assertEquals('APCu', $this->apcuService->getName());
 	}
 
+	/**
+	 * The availability check used to store, fetch and delete one key every
+	 * request shared. Two overlapping requests then raced: one deleted the key
+	 * between the other's store and fetch, and that request decided APCu was
+	 * off, so its save left the old value in APCu. Each check has its own key
+	 * now, so nothing another request does to any one key can fail it.
+	 */
+	public function testTheAvailabilityCheckSharesNoKeyWithAnotherRequest(): void
+	{
+		if (!$this->apcuService->isAvailable()) {
+			$this->markTestSkipped('APCu is not available in this environment');
+		}
+
+		// What another request's check would have in APCu at this moment.
+		apcu_store('tcms_apcu_test', 'another request', 60);
+
+		try {
+			$this->assertTrue(new APCuService($this->config)->isAvailable());
+			$this->assertSame('another request', apcu_fetch('tcms_apcu_test'), 'The check must leave the other request\'s key alone');
+		} finally {
+			apcu_delete('tcms_apcu_test');
+		}
+	}
+
+	public function testTheAvailabilityCheckLeavesNoKeyBehind(): void
+	{
+		if (!$this->apcuService->isAvailable()) {
+			$this->markTestSkipped('APCu is not available in this environment');
+		}
+
+		for ($i = 0; $i < 20; $i++) {
+			$this->assertTrue(new APCuService($this->config)->isAvailable());
+		}
+
+		$this->assertSame(0, new \APCUIterator('/^tcms_apcu_test/')->getTotalCount());
+	}
+
 	public function testBasicCacheOperations(): void
 	{
 		if (!$this->apcuService->isAvailable()) {
