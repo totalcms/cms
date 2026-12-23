@@ -22,6 +22,10 @@ use TotalCMS\Domain\Schema\Data\SchemaData;
  * for the generic write path, so every write surface enforces the same
  * "super-admin only" policy. A sync push with an API key that has the Sync
  * Manager permission counts: only a super-admin can create that key.
+ *
+ * `$files` is where the definition's `files` list is read from, when the
+ * JumpStart came with its files (a package zip, a starter folder). Null for
+ * a definition on its own.
  */
 final readonly class ImportRun
 {
@@ -29,6 +33,7 @@ final readonly class ImportRun
 		public ImportReport $report,
 		public bool $upsert,
 		public bool $allowSystemCollections,
+		public ?FileSource $files = null,
 	) {
 	}
 

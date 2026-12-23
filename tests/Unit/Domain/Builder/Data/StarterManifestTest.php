@@ -56,11 +56,23 @@ final class StarterManifestTest extends TestCase
 		], '/starters/blog');
 
 		$this->assertSame([
+			'id'          => '',
+			'source'      => 'bundled',
 			'name'        => 'Blog',
 			'description' => 'desc',
 			'version'     => '1.2.3',
 			'requires'    => [],
 		], $m->toArray());
+		$this->assertFalse($m->isInstalledTheme());
+	}
+
+	public function testAThemeInstalledOnTheSiteCarriesItsId(): void
+	{
+		$m = new StarterManifest(['name' => 'Aurora'], '/data/themes/acme/aurora', 'acme/aurora');
+
+		$this->assertTrue($m->isInstalledTheme());
+		$this->assertSame('acme/aurora', $m->toArray()['id']);
+		$this->assertSame('installed', $m->toArray()['source']);
 	}
 
 	public function testExtraManifestFieldsAreIgnored(): void

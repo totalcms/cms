@@ -7,9 +7,11 @@ namespace TotalCMS\Domain\Package\Service;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionArchive;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
 use TotalCMS\Domain\Extension\Service\Install\InstallException;
+use TotalCMS\Domain\JumpStart\Service\Import\ZipFileSource;
 use TotalCMS\Domain\Package\Data\PackageContents;
 use TotalCMS\Domain\Package\Data\PackageKind;
 use TotalCMS\Domain\Package\Data\PackageManifest;
+use TotalCMS\Domain\Package\Data\ThemePlan;
 use TotalCMS\Domain\Package\PackageException;
 
 /**
@@ -20,13 +22,17 @@ use TotalCMS\Domain\Package\PackageException;
  *
  *  - a zip with an `extension.json` is an extension, and the extension
  *    installer's own checks read it;
+ *  - a zip with Twig templates in `layouts/` or `pages/` beside its
+ *    `manifest.json` is a theme, and ThemeArchive counts what it holds;
  *  - a zip with a `jumpstart.json`, at its root or inside one folder, is a
  *    JumpStart, with an optional `manifest.json` beside it;
  *  - a JSON file is a JumpStart definition on its own, the file
  *    `tcms jumpstart:export` writes.
  *
  * Only the two JSON entries of a JumpStart zip are read here, by name and up
- * to a size limit. Nothing is unpacked.
+ * to a size limit. Nothing is unpacked: the images and files a package
+ * carries under `files/` are handed on as a source the importer reads one
+ * entry at a time.
  */
 readonly class PackageReader
 {
@@ -35,8 +41,11 @@ readonly class PackageReader
 	/** The largest jumpstart.json or manifest.json that is read. */
 	public const int MAX_JSON_BYTES = 32 * 1024 * 1024;
 
-	public function __construct(private ExtensionInstaller $extensions)
-	{
+	public function __construct(
+		private ExtensionInstaller $extensions,
+		private ThemeArchive $themes,
+		private ThemeLibrary $library,
+	) {
 	}
 
 	/**
@@ -66,6 +75,11 @@ readonly class PackageReader
 				return $this->readExtension($path);
 			}
 
+			$themePrefix = $this->prefixOf($names, PackageManifest::FILE) ?? $this->prefixOf($names, self::JUMPSTART);
+			if ($themePrefix !== null && ThemeArchive::holdsTemplates($names, $themePrefix)) {
+				return $this->readTheme($zip, $path, $names, $themePrefix);
+			}
+
 			$prefix = $this->prefixOf($names, self::JUMPSTART);
 			if ($prefix === null) {
 				throw PackageException::of(PackageException::INVALID_PACKAGE, 'This is not a Total CMS package: the zip has no extension.json and no jumpstart.json at its root or inside a single folder.');
@@ -76,10 +90,44 @@ readonly class PackageReader
 				? $this->decode($this->entry($zip, $prefix . PackageManifest::FILE), PackageManifest::FILE)
 				: [];
 
-			return new PackageContents(PackageManifest::fromArray(PackageKind::JumpStart, $manifest, $definition), $definition);
+			return new PackageContents(
+				PackageManifest::fromArray(PackageKind::JumpStart, $manifest, $definition),
+				$definition,
+				files: new ZipFileSource($path, $prefix),
+			);
 		} finally {
 			$zip->close();
 		}
+	}
+
+	/**
+	 * @param list<string> $names
+	 *
+	 * @throws PackageException
+	 */
+	private function readTheme(\ZipArchive $zip, string $path, array $names, string $prefix): PackageContents
+	{
+		if (!in_array($prefix . PackageManifest::FILE, $names, true)) {
+			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This theme has no manifest.json. A theme needs one, with an id like vendor/name.');
+		}
+
+		$definition = in_array($prefix . self::JUMPSTART, $names, true)
+			? $this->decode($this->entry($zip, $prefix . self::JUMPSTART), self::JUMPSTART)
+			: null;
+		$manifest = PackageManifest::fromArray(PackageKind::Theme, $this->decode($this->entry($zip, $prefix . PackageManifest::FILE), PackageManifest::FILE));
+		if ($manifest->id === '') {
+			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This theme\'s manifest.json has no id. A theme needs one like vendor/name: it is the name you build a site from.');
+		}
+
+		$counted  = $this->themes->inspect($path, $prefix);
+		$existing = $this->library->version($manifest->id);
+
+		return new PackageContents(
+			$manifest,
+			$definition,
+			files: new ZipFileSource($path, $prefix),
+			theme: new ThemePlan($prefix, $counted->templates, $counted->assets, $counted->assetBytes, $counted->leftOut, $existing !== null, $existing),
+		);
 	}
 
 	private function readExtension(string $path): PackageContents

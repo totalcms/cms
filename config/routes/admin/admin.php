@@ -179,6 +179,12 @@ return function (App $app): void {
 		// Writes the site's .htaccess: super admins only, whoever has the page's grant.
 		$group->post('/utils/{page:rewrite-rules}/save', RewriteRulesSaveAction::class)->setName('admin-utils-rewrite-rules-save')->add(AdminOnlyMiddleware::class);
 
+		// Install a package (an extension or a JumpStart) from a link or a
+		// file. Pinned ahead of the catch-all below, with AdminOnlyMiddleware:
+		// a group granted utility pages must never reach it.
+		$group->get('/utils/packages', AdminPackageInstallAction::class)->setName('admin-package-install')->add(AdminOnlyMiddleware::class);
+		$group->post('/utils/packages', AdminPackageInstallAction::class)->setName('admin-package-install-submit')->add(AdminOnlyMiddleware::class);
+
 		$group->get('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils')->add(UtilsAccessMiddleware::class);
 		$group->post('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils-post')->add(UtilsAccessMiddleware::class);
 
@@ -238,11 +244,6 @@ return function (App $app): void {
 		$group->get('/extensions/{extension:.+}/settings', ExtensionSettingsAction::class)->setName('admin-extension-settings')->add(AdminOnlyMiddleware::class);
 		$group->post('/extensions/{extension:.+}/settings', ExtensionSettingsSaveAction::class)->setName('admin-extension-settings-save')->add(AdminOnlyMiddleware::class);
 
-		// Install a package (an extension or a JumpStart) from a link or a
-		// file. A store's "Add to my site" button opens the GET with the
-		// link filled in; only the POST downloads or writes anything.
-		$group->get('/packages/install', AdminPackageInstallAction::class)->setName('admin-package-install')->add(AdminOnlyMiddleware::class);
-		$group->post('/packages/install', AdminPackageInstallAction::class)->setName('admin-package-install-submit')->add(AdminOnlyMiddleware::class);
 
 		// Extension admin pages (routed by extension system)
 		$group->any('/ext/{vendor}/{name}/{path:.+}', ExtensionAdminRouteAction::class)->setName('admin-ext-route')->add(ExtensionAdminAccessMiddleware::class);

@@ -1,8 +1,9 @@
 ---
 title: "Packages"
-description: "Install an extension or a JumpStart package from a link or a file, see what it would add first, and choose which hosts the admin may download from."
+description: "Install an extension, a theme or a JumpStart package from a link or a file, see what it would add first, and choose which hosts the admin may download from."
 related:
   - operations/jumpstart
+  - site-builder/starters
   - extensions/overview
   - extensions/safety
   - extensions/cli
@@ -11,24 +12,27 @@ updated: "2026-12-23"
 
 # Packages
 
-A package is something made elsewhere that you add to your site. There are two kinds:
+A package is something made elsewhere that you add to your site. There are three kinds:
 
 | Kind | What it is | The file |
 |------|------------|----------|
 | **Extension** | PHP code that adds features | A zip with an `extension.json` |
+| **Theme** | Templates, assets and sample content to build a [Site Builder](site-builder/overview) site from | A zip with a `manifest.json` and Twig templates in `layouts/` or `pages/` |
 | **JumpStart** | Schemas, collections and sample content | A zip with a `jumpstart.json`, or the `.json` file on its own |
 
-Both install the same way, from a link or from a file, and both show you what they would add before anything is written.
+All three install the same way, from a link or from a file, and both show you what they would add before anything is written.
 
 ## Install a Package in the Admin
 
-Open **Extensions**, choose **Install Extension**, then **Install a package**. The page is at `/admin/packages/install` and is for super admins.
+Open **Utilities**, then **Packages**. The page is at `/admin/utils/packages` and is for super admins; **Extensions → Install Extension** links to it too. Under the two forms it lists the packages this site has installed.
 
 1. **Give the package.** Paste its link and its SHA-256, or choose a file from your computer.
 2. **Review it.** Total CMS downloads the file, checks it, and lists what it would add. Nothing is installed yet.
 3. **Install.** The file you reviewed is the file that is installed. It is not downloaded a second time.
 
 An extension arrives switched off. You enable it from the Extensions page, after the usual [review](extensions/safety).
+
+A theme is only stored. Your pages, templates and content stay as they are until you [build a site from it](#themes).
 
 ### What the Review Shows
 
@@ -37,13 +41,13 @@ Each line is one thing in the package:
 | Label | Meaning |
 |-------|---------|
 | **Add** | Your site does not have it. It will be created. |
-| **Update** | An installed extension is replaced by this version. Its settings are kept. |
+| **Update** | An installed extension or theme is replaced by this version. An extension's settings are kept. |
 | **Keep yours** | Your site already has one with that name. Yours stays as it is. |
 | **Left out** | A package may not bring this. It is skipped. |
 
 A JumpStart package only adds:
 
-- **Nothing is replaced.** A schema, collection, template, access group or object you already have is kept. This is stricter than a [JumpStart import](operations/jumpstart), which replaces a schema of the same name.
+- **Nothing is replaced.** A schema, collection, template, access group or object you already have is kept, with its settings and its images. This is stricter than a [JumpStart import](operations/jumpstart), which replaces a schema of the same name.
 - **No users.** Objects for a collection people sign in to are left out, so a package cannot arrive with an account somebody else knows the password of.
 - **Code and access need a separate yes.** If the package holds automations, Twig templates, access groups or a collection people sign in to, the review names each one, and you tick a box to say you trust the author. Without the tick, nothing in the package is installed.
 
@@ -52,7 +56,7 @@ A JumpStart package only adds:
 A store page can open the install page with the link already filled in:
 
 ```
-https://example.com/admin/packages/install?url=https://totalcms.co/…/coffee-shop.zip&sha256=…
+https://example.com/admin/utils/packages?url=https://totalcms.co/…/coffee-shop.zip&sha256=…
 ```
 
 Opening that link only fills in the form. Nothing is downloaded until you press **Review Package**, and nothing is installed until you press **Install**.
@@ -96,12 +100,15 @@ The command prints the same review, then asks. See the [CLI reference](extension
 
 ## Make a JumpStart Package
 
-A JumpStart package is a zip with two files:
+A JumpStart package is a zip with two files, and a `files` folder when it brings images or files:
 
 ```
 coffee-shop.zip
 ├── manifest.json
-└── jumpstart.json
+├── jumpstart.json
+└── files/
+    ├── latte.jpg
+    └── guides/allergens.pdf
 ```
 
 `jumpstart.json` is the file `tcms jumpstart:export` writes. `manifest.json` says what the package is:
@@ -128,9 +135,108 @@ coffee-shop.zip
 
 The manifest is optional. A zip with only a `jumpstart.json`, or the `.json` file by itself, installs too.
 
-Both files may sit inside one top-level folder, which is what you get when you compress a folder in Finder.
+Everything may sit inside one top-level folder, which is what you get when you compress a folder in Finder.
 
-> A JumpStart carries no images or files yet. Image, gallery, file and depot fields arrive empty.
+### Images and Files
+
+A JumpStart file is JSON, so it holds no images. A package carries them in its `files` folder, and `jumpstart.json` says where each one goes in a `files` list:
+
+```json
+{
+    "objects": [
+        { "collection": "drinks", "id": "latte", "data": { "id": "latte", "title": "Latte" } }
+    ],
+    "files": [
+        {
+            "collection": "drinks",
+            "id": "latte",
+            "property": "image",
+            "file": "files/latte.jpg",
+            "meta": { "alt": "A latte on a wooden table" }
+        },
+        { "collection": "drinks", "id": "latte", "property": "gallery", "file": "files/latte-2.jpg" },
+        { "collection": "drinks", "id": "latte", "property": "downloads", "file": "files/guides/allergens.pdf", "folder": "guides" }
+    ]
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `collection`, `id` | Yes | The object the file belongs to. It must be one of the package's own `objects`. |
+| `property` | Yes | An image, file, gallery or depot field of that object. |
+| `file` | Yes | Where the file is in the package. It starts with `files/`. |
+| `meta` | No | What you could type in the admin's edit dialog: `alt`, `link`, `tags`, `featured`, `focalpoint` and `credit` for an image; `download`, `comments` and `tags` for a file. |
+| `folder` | No | For a depot: the folder the file goes in. |
+| `child` | No | For an image or file inside a card or a deck: the field inside it. `image` for a card, `item-id/image` for a deck item. `property` is then the card or the deck. |
+
+A file is stored the way an upload in the admin is: the site reads the image's size and colors itself, and gives the file a clean name.
+
+- **An image field or a file field holds one file.** A second line for the same field replaces the first.
+- **A gallery or a depot gains one file per line**, in the order of the list.
+- **Only the package's new objects get files.** An object your site already has keeps its own images.
+- **Some files are left out.** A script or a program (`.php`, `.exe` and the like) is never stored. The review says how many were left out.
+- **A package may bring 2,000 files and 500 MB.** A larger one is refused before anything is installed.
+
+The review counts the images and files for each collection, with their size.
+
+> The `.json` file by itself has no `files` folder. Installed that way, the objects arrive without their images, and the review says so.
+
+## Themes
+
+A theme is a [starter](site-builder/starters) that comes from outside Total CMS. It is a starter folder, zipped:
+
+```
+aurora.zip
+├── manifest.json
+├── layouts/default.twig
+├── pages/home.twig
+├── partials/nav.twig
+├── macros/
+├── assets/css/style.css
+├── jumpstart.json
+└── files/hero.jpg
+```
+
+```json
+{
+    "format": 1,
+    "id": "acme/aurora",
+    "name": "Aurora",
+    "version": "1.0.0",
+    "description": "A calm theme for a studio or a small shop."
+}
+```
+
+The manifest has the fields of a [JumpStart package's](#make-a-jumpstart-package), with one difference: a theme's `id` is required. It is the name you build a site from.
+
+| In the zip | What it is |
+|------------|------------|
+| `layouts/`, `pages/`, `partials/`, `macros/` | Twig templates. A theme has at least one in `layouts/` or `pages/`. |
+| `assets/` | CSS, JavaScript, images, fonts and media. |
+| `jumpstart.json` | Optional. The pages, and any schemas, collections and sample content. See [Starter Data](site-builder/starters#starter-data-jumpstartjson). |
+| `files/` | Optional. The images the sample content uses, with a [`files` list](#images-and-files) in the JumpStart. |
+| `README.md`, `screenshot.png` | Optional. Kept with the theme. |
+
+Anything else in the zip is left out, and the review says how many files that is. A template folder gives only its `.twig` files, and `assets/` only web file types. The reason is where assets end up: in your site's document root, where a script would run on the server.
+
+### Install a Theme
+
+Install it like any package. The review shows the number of templates and assets, and what building a site from it will add.
+
+A theme always asks for your trust. Its templates and its JavaScript are code: they run on your site, and in your visitors' browsers, once you build from it. Install a theme only from an author you trust.
+
+Installing stores the theme in `tcms-data/themes/{vendor}/{name}`. Installing a newer version replaces the stored copy. A site you already built from the older one is not changed.
+
+### Build a Site from a Theme
+
+```bash
+tcms builder:init --list          # the starters, then the themes you installed
+tcms builder:init acme/aurora
+```
+
+`builder:init` does what it does for a [starter](site-builder/starters): it copies the templates and assets, then adds the pages and sample content. For a theme the sample content follows the rules of a package. It only adds, and it creates no users.
+
+It is for a new site. If the site already has page templates, `builder:init` stops and says so. `--force` overwrites templates of the same name.
 
 ## What Is Installed
 

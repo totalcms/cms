@@ -9,6 +9,8 @@ use TotalCMS\Domain\JumpStart\Data\ImportReport;
 use TotalCMS\Domain\JumpStart\Service\Import\AccessGroupSection;
 use TotalCMS\Domain\JumpStart\Service\Import\CollectionSection;
 use TotalCMS\Domain\JumpStart\Service\Import\FactorySection;
+use TotalCMS\Domain\JumpStart\Service\Import\FileSection;
+use TotalCMS\Domain\JumpStart\Service\Import\FileSource;
 use TotalCMS\Domain\JumpStart\Service\Import\ImportRun;
 use TotalCMS\Domain\JumpStart\Service\Import\ObjectSection;
 use TotalCMS\Domain\JumpStart\Service\Import\SchemaSection;
@@ -20,7 +22,8 @@ use TotalCMS\Support\PathResolver;
 
 /**
  * Runs a JumpStart definition: schemas, collections, templates, objects,
- * factory, then the page orders the collections carried — in that order,
+ * the files that came with them, factory, then the page orders the
+ * collections carried — in that order,
  * because each section depends on the ones before it. The sections
  * themselves live in {@see Import}.
  */
@@ -35,6 +38,7 @@ readonly class JumpStartImporter
 		private ObjectSection $objects,
 		private FactorySection $factory,
 		private AccessGroupSection $accessGroups,
+		private FileSection $files,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::JumpStartImporter);
@@ -89,14 +93,18 @@ readonly class JumpStartImporter
 	 * authoritative and existing objects are overwritten, so a push from a
 	 * local environment lands a true mirror on the remote.
 	 *
+	 * `$files` is where the definition's `files` list is read from: the zip
+	 * or the folder the definition came in. Without one the list is reported
+	 * and skipped, since a definition on its own carries no binaries.
+	 *
 	 * @param array<string,mixed> $definition
 	 * @param bool                $allowSystemCollections See ImportRun — true only for super-admin/shell-trusted callers
 	 *
 	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
 	 */
-	public function importFromDefinition(array $definition, bool $upsert = false, bool $allowSystemCollections = false): OperationResult
+	public function importFromDefinition(array $definition, bool $upsert = false, bool $allowSystemCollections = false, ?FileSource $files = null): OperationResult
 	{
-		$run = new ImportRun(new ImportReport($this->logger), $upsert, $allowSystemCollections);
+		$run = new ImportRun(new ImportReport($this->logger), $upsert, $allowSystemCollections, $files);
 
 		// Increase execution time for image generation
 		set_time_limit(300); // 5 minutes
@@ -121,8 +129,17 @@ readonly class JumpStartImporter
 		if (isset($definition['templates'])) {
 			$this->templates->import($definition['templates'], $run);
 		}
-		if (isset($definition['objects'])) {
-			$this->objects->import($definition['objects'], $run);
+		try {
+			if (isset($definition['objects'])) {
+				$this->objects->import($definition['objects'], $run);
+			}
+			if (isset($definition['files']) && is_array($definition['files'])) {
+				$this->files->import($definition['files'], $run);
+			}
+		} finally {
+			// Once per collection, after its files: the index and the
+			// listeners see the objects whole.
+			$this->objects->complete($run);
 		}
 		if (isset($definition['factory'])) {
 			$this->factory->import($definition['factory'], $run);

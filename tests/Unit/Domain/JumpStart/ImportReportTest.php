@@ -29,6 +29,7 @@ test('sections tally as they record and the summary keeps its shape', function (
 		'objects_created'       => 2,
 		'factory_items_created' => 6,
 		'access_groups_created' => 0,
+		'files_attached'        => 0,
 		'total_errors'          => 1,
 	])
 		->and($report->hasErrors())->toBeTrue()
@@ -42,4 +43,25 @@ test('an untouched report is a clean success', function (): void {
 	expect($report->hasErrors())->toBeFalse()
 		->and($report->summary()['total_errors'])->toBe(0)
 		->and($report->toData()['results'])->toBe([]);
+});
+
+// import.completed is fired from what the report holds, and the files
+// section attaches a file only to an object the import created.
+test('it remembers which objects the import wrote', function (): void {
+	$report = new ImportReport(new NullLogger());
+
+	$report->touch('blog', 'one', 'created');
+	$report->touch('blog', 'two', 'updated');
+	$report->touch('news', 'three', 'created');
+	$report->result(ImportReport::FILES, 'File blog/one/image: a.jpg attached');
+
+	expect($report->touched())->toBe([
+		'blog' => ['created' => ['one'], 'updated' => ['two'], 'count' => 2],
+		'news' => ['created' => ['three'], 'updated' => [], 'count' => 1],
+	])
+		->and($report->wasCreated('blog', 'one'))->toBeTrue()
+		->and($report->wasCreated('blog', 'two'))->toBeFalse()
+		->and($report->wasCreated('news', 'one'))->toBeFalse()
+		->and($report->wasCreated('nowhere', 'one'))->toBeFalse()
+		->and($report->summary()['files_attached'])->toBe(1);
 });

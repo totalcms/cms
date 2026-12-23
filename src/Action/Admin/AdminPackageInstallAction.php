@@ -12,6 +12,7 @@ use TotalCMS\Domain\Extension\Service\Install\UploadLimit;
 use TotalCMS\Domain\Package\Data\PackageInstallResult;
 use TotalCMS\Domain\Package\Data\PackagePreview;
 use TotalCMS\Domain\Package\PackageException;
+use TotalCMS\Domain\Package\Service\InstalledPackages;
 use TotalCMS\Domain\Package\Service\PackageDownloader;
 use TotalCMS\Domain\Package\Service\PackageHosts;
 use TotalCMS\Domain\Package\Service\PackageInstaller;
@@ -19,8 +20,14 @@ use TotalCMS\Domain\Package\Service\PackageStaging;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**
- * GET|POST /admin/packages/install: install an extension or a JumpStart
- * package from a link or a file. Super admins only (route middleware).
+ * GET|POST /admin/utils/packages: install an extension or a JumpStart
+ * package from a link or a file, and list what has been installed. Super
+ * admins only: the route is pinned ahead of the utilities catch-all, so an
+ * access group that is granted utility pages never reaches it.
+ *
+ * It is its own action, not a UtilsPageData builder, because it redirects
+ * (an installed extension goes to its review page) and answers 400 on a
+ * refused package; it renders inside the utilities shell like the rest.
  *
  * Three steps, and only the first can be reached by a link:
  *
@@ -34,7 +41,7 @@ use TotalCMS\Renderer\TwigRenderer;
  */
 readonly class AdminPackageInstallAction
 {
-	private const string TEMPLATE = 'admin/package-install.twig';
+	private const string TEMPLATE = 'admin/utils.twig';
 
 	public function __construct(
 		private TwigRenderer $twigRenderer,
@@ -42,6 +49,7 @@ readonly class AdminPackageInstallAction
 		private PackageDownloader $downloader,
 		private PackageStaging $staging,
 		private PackageHosts $hosts,
+		private InstalledPackages $installed,
 		private RouteParserInterface $routeParser,
 	) {
 	}
@@ -177,18 +185,32 @@ readonly class AdminPackageInstallAction
 			'error'       => $error,
 			'uploadLimit' => UploadLimit::describe(),
 			'addedHosts'  => $this->hosts->added(),
+			'installed'   => $this->installedList(),
 		]);
+	}
+
+	/** @return array<string,array<string,mixed>> what packages.json records, each with the host it came from */
+	private function installedList(): array
+	{
+		$list = [];
+		foreach ($this->installed->all() as $key => $entry) {
+			$list[$key] = $entry + ['host' => PackageHosts::host(is_string($entry['url'] ?? null) ? $entry['url'] : '')];
+		}
+
+		return $list;
 	}
 
 	/** @return array<string,mixed> */
 	private function page(ServerRequestInterface $request): array
 	{
 		return [
-			'url' => [
+			'page'   => 'packages',
+			'action' => '',
+			'url'    => [
 				'path'   => $request->getUri()->getPath(),
 				'query'  => $request->getUri()->getQuery(),
-				'params' => [],
-				'page'   => 'extensions',
+				'params' => ['page' => 'packages'],
+				'page'   => 'utils',
 			],
 			'store' => PackageHosts::STORE,
 		];
@@ -204,6 +226,7 @@ readonly class AdminPackageInstallAction
 			'success' => $result->succeeded(),
 			'summary' => is_array($data['summary'] ?? null) ? $data['summary'] : [],
 			'errors'  => is_array($data['errors'] ?? null) ? $data['errors'] : [],
+			'theme'   => $result->theme?->toArray(),
 		];
 	}
 

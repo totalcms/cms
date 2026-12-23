@@ -18,7 +18,7 @@ use TotalCMS\Domain\Package\Service\PackageDownloader;
 use TotalCMS\Domain\Package\Service\PackageInstaller;
 
 /**
- * Install a package (an extension or a JumpStart) from a file or from an
+ * Install a package (an extension, a theme or a JumpStart) from a file or from an
  * address. Shows what the package would add, then asks.
  *
  * The same installer the admin's Install a Package page uses. The command
@@ -33,7 +33,7 @@ class PackageInstallCommand extends BaseCommand
 		parent::configure();
 		$this
 			->setName('package:install')
-			->setDescription('Install an extension or a JumpStart package from a file or an address')
+			->setDescription('Install an extension, a theme or a JumpStart package from a file or an address')
 			->addArgument('source', InputArgument::REQUIRED, 'Path to the package, or its https address')
 			->addOption('sha256', null, InputOption::VALUE_REQUIRED, 'The SHA-256 of the file at the address (required for an address)')
 			->addOption('trust', null, InputOption::VALUE_NONE, 'Also install what runs code or decides who gets in (automations, templates, access groups, sign-in collections)')
@@ -134,7 +134,7 @@ class PackageInstallCommand extends BaseCommand
 
 		$output->writeln('');
 		foreach ($preview->items as $item) {
-			$output->writeln(sprintf('  %-8s %s %s%s', $this->stateLabel($item['state']), $item['type'], $item['id'], $item['note'] !== '' ? " — {$item['note']}" : ''));
+			$output->writeln(sprintf('  %-8s %s%s', $this->stateLabel($item['state']), trim($item['type'] . ' ' . $item['id']), $item['note'] !== '' ? " — {$item['note']}" : ''));
 		}
 		if ($preview->items === []) {
 			$output->writeln('  This package adds nothing to this site.');
@@ -177,6 +177,16 @@ class PackageInstallCommand extends BaseCommand
 			if ($extension->findings > 0) {
 				$output->writeln(sprintf('<comment>The source scan flagged %d pattern(s); review them before enabling.</comment>', $extension->findings));
 			}
+
+			return Command::SUCCESS;
+		}
+
+		if ($result->theme !== null) {
+			$theme = $result->theme;
+			$output->writeln($theme->isUpdate
+				? sprintf('<info>Updated the theme %s to %s</info>', $theme->id, $result->manifest->version !== '' ? $result->manifest->version : 'the new copy')
+				: sprintf('<info>Stored the theme %s</info>', $theme->id));
+			$output->writeln("Build a site from it with: tcms builder:init {$theme->id}");
 
 			return Command::SUCCESS;
 		}

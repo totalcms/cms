@@ -323,6 +323,17 @@ Commit the output to its own repository and publish it on Packagist. Anyone can 
 
 To let people look around the finished site before they install it, put a copy online in [demo mode](docs/operations/demo-mode): anyone can open its admin without signing in, and nothing they change is saved.
 
+## Themes from Outside Total CMS
+
+A theme is a starter somebody else made, packed as a zip. Install it from **Utilities → Packages** or with `tcms package:install`, and `tcms builder:init --list` then shows it under the bundled starters:
+
+```bash
+tcms package:install aurora.zip
+tcms builder:init acme/aurora
+```
+
+A theme is named by its id, `vendor/name`. See [Packages](docs/operations/packages#themes) for what a theme zip holds and how to make one.
+
 ## Creating Custom Starters
 
 Starters live in `resources/builder/starters/{name}/`. Each starter needs:

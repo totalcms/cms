@@ -7,9 +7,11 @@ namespace TotalCMS\Domain\Package\Service;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\JumpStart\Service\Import\FileSource;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Package\Data\PackageManifest;
 use TotalCMS\Domain\Package\Data\PackagePreview;
+use TotalCMS\Domain\Package\PackageException;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Template\Service\TemplateFetcher;
@@ -29,6 +31,8 @@ use TotalCMS\Domain\Template\Service\TemplateFetcher;
  *  - Whatever runs as code or decides who gets in (automations, templates,
  *    access groups, collections people sign in to) is named in the preview,
  *    and is installed only after a separate yes.
+ *  - Its images and files go on the objects it adds, and on no others. A
+ *    file of a kind the site refuses as an upload is left out.
  *
  * {@see plan()} returns the preview and the definition that will really be
  * imported, with the refused and already-present parts taken out, so what the
@@ -44,15 +48,19 @@ readonly class JumpStartPackagePlanner
 		private ObjectFetcher $objects,
 		private AccessGroupLister $accessGroups,
 		private TemplateFetcher $templates,
+		private PackageFilePlanner $files,
 	) {
 	}
 
 	/**
 	 * @param array<string,mixed> $definition
+	 * @param FileSource|null     $files      the files the package carries, when it is a zip
+	 *
+	 * @throws PackageException when the package's files are more, or larger, than a package may bring
 	 *
 	 * @return array{preview: PackagePreview, definition: array<string,mixed>}
 	 */
-	public function plan(PackageManifest $manifest, array $definition): array
+	public function plan(PackageManifest $manifest, array $definition, ?FileSource $files = null): array
 	{
 		$items    = [];
 		$trust    = [];
@@ -60,8 +68,10 @@ readonly class JumpStartPackagePlanner
 
 		$packageSchemas = $this->indexById($definition['schemas'] ?? null);
 		$definition     = $this->planSchemas($definition, $items, $trust);
-		$authIds        = $this->planCollections($definition, $packageSchemas, $items, $trust);
+		$authIds        = [];
+		$definition     = $this->planCollections($definition, $packageSchemas, $items, $trust, $authIds);
 		$definition     = $this->planObjects($definition, $authIds, $items, $trust);
+		$definition     = $this->files->plan($definition, $files, $items, $warnings);
 		$definition     = $this->planFactory($definition, $authIds, $items);
 		$definition     = $this->planAccessGroups($definition, $items, $trust);
 		$definition     = $this->planTemplates($definition, $items, $trust);
@@ -118,18 +128,27 @@ readonly class JumpStartPackagePlanner
 	}
 
 	/**
+	 * A collection the site already has is taken out of the definition, not
+	 * only shown as kept: the importer would refuse a second custom
+	 * collection of that name, and would lay a reserved entry's settings
+	 * (its URL, its sort order) over the site's own.
+	 *
 	 * @param array<string,mixed>                                                $definition
 	 * @param array<string,array<string,mixed>>                                  $packageSchemas
 	 * @param list<array{type: string, id: string, state: string, note: string}> $items
 	 * @param list<string>                                                       $trust
+	 * @param list<string>                                                       $authIds        filled with the collections the package adds that people sign in to
 	 *
-	 * @return list<string> the collections people sign in to, in the package or on the site
+	 * @return array<string,mixed>
 	 */
-	private function planCollections(array $definition, array $packageSchemas, array &$items, array &$trust): array
+	private function planCollections(array $definition, array $packageSchemas, array &$items, array &$trust, array &$authIds): array
 	{
-		$authIds     = [];
-		$collections = is_array($definition['collections'] ?? null) ? $definition['collections'] : [];
+		if (!is_array($definition['collections'] ?? null)) {
+			return $definition;
+		}
 
+		$collections = $definition['collections'];
+		$custom      = [];
 		foreach ($this->listOf($collections['custom'] ?? null) as $collection) {
 			$id = (string)($collection['id'] ?? '');
 			if ($id === '') {
@@ -137,32 +156,47 @@ readonly class JumpStartPackagePlanner
 			}
 
 			$isAuth = $this->isAuthSchema((string)($collection['schema'] ?? ''), $packageSchemas);
-			$this->noteCollection($id, $isAuth, $items, $trust, $authIds);
+			if ($this->noteCollection($id, $isAuth, $items, $trust, $authIds)) {
+				$custom[] = $collection;
+			}
 		}
 
+		$reserved = [];
 		foreach ((array)($collections['reserved'] ?? []) as $entry) {
 			$id = is_string($entry) ? $entry : (is_array($entry) ? (string)($entry['id'] ?? '') : '');
 			if ($id === '') {
 				continue;
 			}
 
-			$this->noteCollection($id, $id === self::AUTH_SCHEMA, $items, $trust, $authIds);
+			if ($this->noteCollection($id, $id === self::AUTH_SCHEMA, $items, $trust, $authIds)) {
+				$reserved[] = $entry;
+			}
 		}
 
-		return $authIds;
+		if (array_key_exists('custom', $collections)) {
+			$collections['custom'] = $custom;
+		}
+		if (array_key_exists('reserved', $collections)) {
+			$collections['reserved'] = $reserved;
+		}
+		$definition['collections'] = $collections;
+
+		return $definition;
 	}
 
 	/**
 	 * @param list<array{type: string, id: string, state: string, note: string}> $items
 	 * @param list<string>                                                       $trust
 	 * @param list<string>                                                       $authIds
+	 *
+	 * @return bool whether the package adds the collection (false: the site has it and keeps its own)
 	 */
-	private function noteCollection(string $id, bool $isAuth, array &$items, array &$trust, array &$authIds): void
+	private function noteCollection(string $id, bool $isAuth, array &$items, array &$trust, array &$authIds): bool
 	{
 		if ($this->collections->collectionExists($id)) {
 			$items[] = $this->item('collection', $id, PackagePreview::STATE_EXISTS, 'Your collection is kept as it is.');
 
-			return;
+			return false;
 		}
 
 		if ($isAuth) {
@@ -174,6 +208,8 @@ readonly class JumpStartPackagePlanner
 		}
 
 		$items[] = $this->item('collection', $id, PackagePreview::STATE_NEW, $isAuth ? 'People sign in to this collection.' : '');
+
+		return true;
 	}
 
 	/**

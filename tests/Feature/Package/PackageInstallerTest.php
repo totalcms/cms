@@ -97,6 +97,35 @@ describe('a JumpStart package', function (): void {
 		expect($this->schemas->fetchSchema('pkg-ours')->description)->toBe('Ours');
 	});
 
+	it('keeps a collection the site already has, settings and all, and still adds the new objects', function (): void {
+		$importer = $this->app->getContainer()->get(JumpStartImporter::class);
+		$importer->importFromDefinition([
+			'schemas'     => [packageSchema('pkg-kept')],
+			'collections' => [
+				'custom'   => [['name' => 'Ours'] + packageCollection('pkg-kept', 'pkg-kept')],
+				'reserved' => [['id' => 'blog', 'url' => '/our-blog']],
+			],
+		]);
+
+		$zip = jumpStartPackage([
+			'collections' => [
+				'custom'   => [['name' => 'Theirs'] + packageCollection('pkg-kept', 'pkg-kept')],
+				'reserved' => [['id' => 'blog', 'url' => '/their-blog']],
+			],
+			'objects'     => [['collection' => 'pkg-kept', 'id' => 'new-one', 'data' => ['id' => 'new-one', 'title' => 'New']]],
+		]);
+		$preview = $this->installer->preview($zip);
+		$result  = $this->installer->install($zip);
+		$fetcher = $this->app->getContainer()->get(CollectionFetcher::class);
+
+		expect(array_column(previewItems($preview, 'collection'), 'state'))->toBe(['exists', 'exists']);
+		expect($result->import->data['errors'])->toBe([]);
+		expect($result->succeeded())->toBeTrue();
+		expect($fetcher->fetchCollection('pkg-kept')->name)->toBe('Ours');
+		expect($fetcher->fetchCollection('blog')->url)->toBe('/our-blog');
+		expect($this->objects->existsObject('pkg-kept', 'new-one'))->toBeTrue();
+	});
+
 	it('leaves out user accounts, and says so', function (): void {
 		$this->app->getContainer()->get(JumpStartImporter::class)->importFromDefinition(['collections' => ['reserved' => ['auth']]]);
 

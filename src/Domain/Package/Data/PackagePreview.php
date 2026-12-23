@@ -11,9 +11,10 @@ namespace TotalCMS\Domain\Package\Data;
  *
  * `items` is one line per thing the package brings: `state` is `new` (it will
  * be created), `exists` (the site has one and keeps its own), `update` (an
- * installed extension is replaced) or `refused` (the package may not bring it).
+ * installed extension or theme is replaced) or `refused` (the package may not bring it).
  * `trust` lists what in the package runs as code on this site or decides who
- * gets in. A JumpStart that has any is installed only after a separate yes.
+ * gets in. A JumpStart or a theme that has any is installed only after a
+ * separate yes.
  */
 final readonly class PackagePreview
 {
@@ -35,10 +36,14 @@ final readonly class PackagePreview
 	) {
 	}
 
-	/** Whether installing needs the separate yes. An extension is code by nature and is reviewed before it is enabled. */
+	/**
+	 * Whether installing needs the separate yes. An extension is code by
+	 * nature and is reviewed before it is enabled. A theme always needs it:
+	 * its templates and scripts are code.
+	 */
 	public function needsTrust(): bool
 	{
-		return $this->manifest->kind === PackageKind::JumpStart && $this->trust !== [];
+		return $this->manifest->kind !== PackageKind::Extension && $this->trust !== [];
 	}
 
 	/** @return array<string,int> how many items are in each state */

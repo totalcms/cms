@@ -20,6 +20,7 @@ final class ImportReport
 	public const string OBJECTS       = 'objects_created';
 	public const string FACTORY       = 'factory_items_created';
 	public const string ACCESS_GROUPS = 'access_groups_created';
+	public const string FILES         = 'files_attached';
 
 	/** @var list<string> */
 	private array $results = [];
@@ -35,7 +36,16 @@ final class ImportReport
 		self::OBJECTS       => 0,
 		self::FACTORY       => 0,
 		self::ACCESS_GROUPS => 0,
+		self::FILES         => 0,
 	];
+
+	/**
+	 * The objects this import wrote, by collection: what `import.completed`
+	 * reports, and how the files section knows which objects are its own.
+	 *
+	 * @var array<string,array{created: list<string>, updated: list<string>, count: int}>
+	 */
+	private array $touched = [];
 
 	public function __construct(private readonly LoggerInterface $logger)
 	{
@@ -61,6 +71,25 @@ final class ImportReport
 	{
 		$this->errors[] = $message;
 		$this->logger->error($message);
+	}
+
+	/** @param 'created'|'updated' $action */
+	public function touch(string $collection, string $id, string $action): void
+	{
+		$this->touched[$collection] ??= ['created' => [], 'updated' => [], 'count' => 0];
+		$this->touched[$collection]['count']++;
+		$this->touched[$collection][$action][] = $id;
+	}
+
+	/** @return array<string,array{created: list<string>, updated: list<string>, count: int}> */
+	public function touched(): array
+	{
+		return $this->touched;
+	}
+
+	public function wasCreated(string $collection, string $id): bool
+	{
+		return in_array($id, $this->touched[$collection]['created'] ?? [], true);
 	}
 
 	public function hasErrors(): bool

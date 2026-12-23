@@ -121,7 +121,7 @@ them back. Files over `backups.maxFileSizeMB` (100) are never kept.
 ### Extensions
 - `extension:list` / `extension:enable <id>` / `extension:disable <id>` / `extension:remove <id>`
 - `extension:install <zip|https address>` — install or replace a user extension from a zip (`--force` skips the replace prompt; an address needs `--sha256`); nothing is enabled
-- `package:install <file|https address>` — install an extension or a JumpStart package after showing what it adds (`--dry-run` shows only; an address needs `--sha256`; `--trust` is the yes for automations, templates, access groups and sign-in collections); a package never replaces what the site has and never creates users. `package:list` shows what is installed.
+- `package:install <file|https address>` — install an extension, a theme or a JumpStart package after showing what it adds (`--dry-run` shows only; an address needs `--sha256`; `--trust` is the yes for automations, templates, access groups and sign-in collections); a package never replaces what the site has and never creates users. A theme is stored only; `builder:init vendor/name` builds a site from it, and `builder:init --list` shows installed themes under the bundled starters. `package:list` shows what is installed.
 - `extension:package [dir]` — build `{name}-{version}.zip` for distribution; include `vendor/` by running `composer install --no-dev` first
 
 ### MCP and OAuth

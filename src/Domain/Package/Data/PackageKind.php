@@ -16,11 +16,19 @@ enum PackageKind: string
 	/** Schemas, collections and sample content: a jumpstart.json, alone or in a zip. */
 	case JumpStart = 'jumpstart';
 
+	/**
+	 * Templates, assets and sample content for a Site Builder site: a starter
+	 * that comes from outside Total CMS. Stored on install, used by
+	 * `tcms builder:init`.
+	 */
+	case Theme = 'theme';
+
 	public function label(): string
 	{
 		return match ($this) {
 			self::Extension => 'Extension',
 			self::JumpStart => 'JumpStart',
+			self::Theme     => 'Theme',
 		};
 	}
 }

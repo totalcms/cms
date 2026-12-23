@@ -1,26 +1,24 @@
-{% extends "admin-dashboard.twig" %}
-
-{% block dashcontent %}
-{% set action = cms.dashboard ~ '/packages/install' %}
-<main class="dash-main-content pkg-install" style="max-width:1000px;">
-	<header>
+{% set action = cms.dashboard ~ '/utils/packages' %}
+{% set kinds = {'extension': 'Extension', 'theme': 'Theme', 'jumpstart': 'JumpStart'} %}
+<div class="pkg-install">
+	<header class="pkg-header">
 		<div>
 			{% if step == 'review' %}
 			<h1>Install {{ preview.package.name|e }}?</h1>
 			<p class="pkg-sub">
-				{{ preview.package.kind == 'extension' ? 'Extension' : 'JumpStart' }}{% if preview.package.version %} · version {{ preview.package.version|e }}{% endif %}{% if preview.package.id %} · <code>{{ preview.package.id|e }}</code>{% endif %}
+				{{ kinds[preview.package.kind]|default('Package') }}{% if preview.package.version %} · version {{ preview.package.version|e }}{% endif %}{% if preview.package.id %} · <code>{{ preview.package.id|e }}</code>{% endif %}
 				· {% if host %}from {{ host|e }}{% else %}from a file you chose{% endif %}
 			</p>
 			{% elseif step == 'done' %}
 			<h1>{{ result.success ? 'Installed' : 'Installed with errors:' }} {{ result.package.name|e }}</h1>
 			{% else %}
 			<h1>Install a Package</h1>
-			<p class="pkg-sub">An extension, or a JumpStart: schemas, collections and sample content somebody shared.</p>
+			<p class="pkg-sub">An extension, a theme, or a JumpStart: schemas, collections and sample content somebody shared.</p>
 			{% endif %}
 		</div>
 	</header>
 
-	<section class="dash-content-section">
+	<section class="pkg-body">
 
 		{% if error|default('') %}
 		<div class="warning-box" role="alert">
@@ -61,10 +59,30 @@
 				<input type="hidden" name="step" value="review">
 				<label for="pkg-file">Package file</label>
 				<input type="file" id="pkg-file" name="package" accept=".zip,.json,application/zip,application/json" required>
-				<p class="pkg-help">An extension zip, a JumpStart zip, or a JumpStart <code>.json</code> file.{% if uploadLimit %} This server accepts files up to {{ uploadLimit|e }}.{% endif %}</p>
+				<p class="pkg-help">An extension zip, a theme zip, a JumpStart zip, or a JumpStart <code>.json</code> file.{% if uploadLimit %} This server accepts files up to {{ uploadLimit|e }}.{% endif %}</p>
 				<div><button type="submit" class="dash-button">Review Package</button></div>
 			</form>
 		</article>
+
+		{% if installed is not empty %}
+		<article class="dash-card">
+			<h2 class="pkg-h2">Installed on this site</h2>
+			<table class="pkg-table">
+				<thead><tr><th>Package</th><th>Kind</th><th>Version</th><th>Installed</th><th>From</th></tr></thead>
+				<tbody>
+				{% for key, package in installed %}
+					<tr>
+						<td>{{ package.name|default(key)|e }}{% if package.id|default('') %}<br><code>{{ package.id|e }}</code>{% endif %}</td>
+						<td>{{ kinds[package.kind|default('')]|default('Package') }}</td>
+						<td>{{ package.version|default('')|e }}</td>
+						<td>{{ package.installedAt|default('')|slice(0, 10)|e }}</td>
+						<td>{{ package.host|default('') ? package.host|e : 'a file' }}</td>
+					</tr>
+				{% endfor %}
+				</tbody>
+			</table>
+		</article>
+		{% endif %}
 
 		{# ── Step 2: what it would add ────────────────────────────────── #}
 		{% elseif step == 'review' %}
@@ -94,13 +112,17 @@
 							{% else %}<span class="dash-badge sm warning">Left out</span>{% endif %}
 						</td>
 						<td>{{ item.type|e }}</td>
-						<td><code>{{ item.id|e }}</code></td>
+						<td class="pkg-name">{% if item.id %}<code>{{ item.id|e }}</code>{% endif %}</td>
 						<td>{{ item.note|e }}</td>
 					</tr>
 				{% endfor %}
 				</tbody>
 			</table>
+			{% if preview.package.kind == 'theme' %}
+			<p class="pkg-help">Installing a theme only stores it. Your pages, templates and content stay as they are.</p>
+			{% else %}
 			<p class="pkg-help">A package only adds. Nothing you already have is replaced, and a package cannot create users.</p>
+			{% endif %}
 			{% endif %}
 		</article>
 
@@ -126,7 +148,7 @@
 			{% endif %}
 			<div class="pkg-actions">
 				<button type="submit" class="dash-button">Install</button>
-				<a href="{{ cms.dashboard }}/extensions">Cancel</a>
+				<a href="{{ action|e }}">Cancel</a>
 			</div>
 		</form>
 
@@ -134,7 +156,12 @@
 		{% else %}
 
 		<article class="dash-card">
-			{% if result.summary is not empty %}
+			{% if result.theme %}
+			<p>The theme is stored on this site. Nothing on your site has changed.</p>
+			<p>To build a site from it, run this in your project folder:</p>
+			<pre class="pkg-code"><code>tcms builder:init {{ result.theme.id|e }}</code></pre>
+			<p class="pkg-help">It copies the theme's templates and assets and adds its pages and sample content. It stops if the site already has page templates.</p>
+			{% elseif result.summary is not empty %}
 			<table class="pkg-table">
 				<tbody>
 				{% for key, value in result.summary %}
@@ -163,11 +190,22 @@
 
 		{% endif %}
 	</section>
-</main>
+</div>
 
 <style>
+	.pkg-install {
+		max-width : 1000px;
+	}
 	.pkg-install .dash-card {
 		min-width : 0;
+	}
+	.pkg-header h1 {
+		margin-bottom : 0;
+	}
+	.pkg-body {
+		display    : grid;
+		gap        : 1.25rem;
+		margin-top : 1.25rem;
 	}
 	.pkg-sub {
 		margin    : 0.25rem 0 0;
@@ -204,6 +242,14 @@
 		font-family : 'Fira Code', 'Source Code Pro', monospace;
 		font-size   : 0.85rem !important;
 	}
+	.pkg-code {
+		margin: 0.5rem 0;
+		padding: 0.75rem 1rem;
+		border: 1px solid oklch(var(--totalform-border-color));
+		border-radius: var(--totalform-radius);
+		background: oklch(var(--totalform-nearwhite));
+		overflow-x: auto;
+	}
 	.pkg-help {
 		margin    : 0.35rem 0 0.5rem;
 		font-size : 0.85rem;
@@ -222,6 +268,9 @@
 		border         : 1px solid oklch(var(--totalform-border-color));
 		vertical-align : top;
 		overflow-wrap  : anywhere;
+	}
+	.pkg-table .pkg-name {
+		overflow-wrap : normal;
 	}
 	.pkg-table th {
 		background  : oklch(var(--totalform-nearwhite));
@@ -263,4 +312,3 @@
 		gap         : 1rem;
 	}
 </style>
-{% endblock %}

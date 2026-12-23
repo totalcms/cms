@@ -91,6 +91,9 @@ window.TCMS_QUICK_NAV = [
 {"label":"{{ item.title }}","section":"Utilities","path":"utils/{{ item.path }}","keywords":"{{ item.group }}"},
 {% endif %}
 {% endfor %}
+{% if cms.auth.isAdmin() %}
+{"label":"Packages","section":"Utilities","path":"utils/packages","keywords":"System Install Extension JumpStart Store"},
+{% endif %}
 {% if cms.auth.isAdmin() and cms.edition.can('access_groups') %}
 {% if cms.auth.canAccessUtil('access-groups', 'read') %}
 {"label":"Access Groups","section":"Utilities","path":"utils/access-groups","keywords":"Authentication"},

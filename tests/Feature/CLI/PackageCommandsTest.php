@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
+use TotalCMS\CLI\Command\BuilderInitCommand;
 use TotalCMS\CLI\Command\PackageInstallCommand;
 use TotalCMS\CLI\Command\PackageListCommand;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -124,6 +125,41 @@ describe('tcms package:install', function (): void {
 		$list = packageTester($this->app, 'package:list');
 		$list->execute([]);
 		expect($list->getDisplay())->toContain('URL Kit (acme/url-kit)')->toContain('3.1.0')->toContain('packages.example.com');
+	});
+
+	it('stores a theme, and builder:init then offers it by its id', function (): void {
+		$zip    = themePackage(['id' => 'acme/cli-theme', 'name' => 'Cli Theme']);
+		$tester = packageTester($this->app, 'package:install');
+		$tester->setInputs(['y']);
+
+		$exit = $tester->execute(['source' => $zip]);
+
+		expect($exit)->toBe(0);
+		expect($tester->getDisplay())
+			->toContain('Kind:    Theme')
+			->toContain('templates and scripts are code')
+			->toContain('Stored the theme acme/cli-theme')
+			->toContain('tcms builder:init acme/cli-theme');
+
+		$totalcms = test()->createStub(TotalCMS::class);
+		$totalcms->method('container')->willReturn($this->app->getContainer());
+		$console = new Application();
+		$console->addCommand(new BuilderInitCommand($totalcms));
+		$list = new CommandTester($console->find('builder:init'));
+		$list->execute(['--list' => true]);
+
+		expect($list->getDisplay())->toContain('Themes installed on this site:')->toContain('acme/cli-theme')->toContain('Cli Theme.');
+		recursiveDelete(rtrim(cmsDataDir(), '/') . '/themes');
+	});
+
+	it('does not store a theme without the yes to code', function (): void {
+		$tester = packageTester($this->app, 'package:install');
+
+		$exit = $tester->execute(['source' => themePackage(['id' => 'acme/cli-refused']), '--force' => true]);
+
+		expect($exit)->toBe(1);
+		expect($tester->getDisplay())->toContain('pass --trust');
+		expect(is_dir(rtrim(cmsDataDir(), '/') . '/themes/acme/cli-refused'))->toBeFalse();
 	});
 
 	it('says so when the file is not a package', function (): void {

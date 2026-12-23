@@ -20,12 +20,13 @@ All commands accept `--json` for machine-readable output.
 
 ## `builder:init`
 
-Scaffold a new site from a bundled starter template.
+Scaffold a new site from a bundled starter template, or from a [theme](docs/operations/packages#themes) installed on the site.
 
 ```bash
 tcms builder:init business
 tcms builder:init --list
 tcms builder:init blog --force
+tcms builder:init acme/aurora
 tcms builder:init --json
 ```
 
@@ -40,7 +41,7 @@ tcms builder:init --json
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `starter` | No | Starter template name. Omit to list available starters. |
+| `starter` | No | Starter template name, or the id of an installed theme (`vendor/name`). Omit to list the starters and the installed themes. |
 
 ### Options
 

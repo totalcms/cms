@@ -23,6 +23,8 @@ use TotalCMS\Domain\Commerce\Service\CommerceInstaller;
 use TotalCMS\Domain\Commerce\Service\CommerceStarterSetup;
 use TotalCMS\Domain\Commerce\Service\ProductCatalog;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
+use TotalCMS\Domain\Package\Service\JumpStartPackagePlanner;
+use TotalCMS\Domain\Package\Service\ThemeLibrary;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
@@ -276,6 +278,8 @@ it('says why, and scaffolds nothing, on a site without Commerce', function (): v
 		$this->c->get(JumpStartImporter::class),
 		$this->c->get(BuilderOrderService::class),
 		$this->c->get(CommerceStarterSetup::class),
+		$this->c->get(ThemeLibrary::class),
+		$this->c->get(JumpStartPackagePlanner::class),
 		$this->c->get(LoggerFactory::class),
 	);
 

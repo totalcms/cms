@@ -5854,12 +5854,12 @@
         },
         {
             "name": "builder:init",
-            "description": "Scaffold a new site from a bundled starter template.",
+            "description": "Scaffold a new site from a bundled starter template, or from a [theme](docs/operations/packages#themes) installed on the site.",
             "arguments": [
                 {
                     "name": "starter",
                     "required": false,
-                    "description": "Starter template name. Omit to list available starters."
+                    "description": "Starter template name, or the id of an installed theme (`vendor/name`). Omit to list the starters and the installed themes."
                 }
             ],
             "options": [
@@ -5885,7 +5885,7 @@
                 }
             ],
             "examples": [
-                "tcms builder:init business\ntcms builder:init --list\ntcms builder:init blog --force\ntcms builder:init --json",
+                "tcms builder:init business\ntcms builder:init --list\ntcms builder:init blog --force\ntcms builder:init acme/aurora\ntcms builder:init --json",
                 "# See what's available\ntcms builder:init --list\n\n# Scaffold a business site\ntcms builder:init business\n\n# Visit your site \u2014 routing is automatic, no generation step needed"
             ],
             "url": "https://docs.totalcms.co/site-builder/cli/",

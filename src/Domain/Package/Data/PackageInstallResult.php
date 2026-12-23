@@ -7,13 +7,14 @@ namespace TotalCMS\Domain\Package\Data;
 use TotalCMS\Domain\Extension\Service\Install\InstallResult;
 use TotalCMS\Support\OperationResult;
 
-/** What installing a package did: the extension installer's result, or the JumpStart importer's report. */
+/** What installing a package did: the extension installer's result, the JumpStart importer's report, or where a theme was stored. */
 final readonly class PackageInstallResult
 {
 	public function __construct(
 		public PackageManifest $manifest,
 		public ?InstallResult $extension = null,
 		public ?OperationResult $import = null,
+		public ?ThemeInstallResult $theme = null,
 	) {
 	}
 
@@ -31,6 +32,7 @@ final readonly class PackageInstallResult
 			'success'   => $this->succeeded(),
 			'extension' => $this->extension?->toArray(),
 			'import'    => $this->import?->toArray(),
+			'theme'     => $this->theme?->toArray(),
 		];
 	}
 }

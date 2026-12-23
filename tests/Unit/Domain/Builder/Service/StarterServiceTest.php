@@ -16,9 +16,12 @@ use TotalCMS\Domain\Builder\Service\BuilderOrderService;
 use TotalCMS\Domain\Builder\Service\StarterService;
 use TotalCMS\Domain\Commerce\Service\CommerceStarterSetup;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
+use TotalCMS\Domain\Package\Service\JumpStartPackagePlanner;
+use TotalCMS\Domain\Package\Service\ThemeLibrary;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Template\Service\TemplateMigrationService;
 use TotalCMS\Factory\LoggerFactory;
+use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
 use TotalCMS\Support\PathResolver;
 
@@ -73,8 +76,19 @@ final class StarterServiceTest extends TestCase
 			$this->jumpStart,
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
+			$this->themeLibrary(),
+			$this->createStub(JumpStartPackagePlanner::class),
 			$loggerFactory,
 		);
+	}
+
+	/** The themes installed on the test's own site: none, unless a test stores one under themes/. */
+	private function themeLibrary(): ThemeLibrary
+	{
+		$config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->datadir = $this->tmpRoot . '/tcms-data';
+
+		return new ThemeLibrary($config);
 	}
 
 	protected function tearDown(): void
@@ -190,6 +204,8 @@ final class StarterServiceTest extends TestCase
 			$this->jumpStart,
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
+			$this->themeLibrary(),
+			$this->createStub(JumpStartPackagePlanner::class),
 			$loggerFactory,
 		);
 
@@ -445,6 +461,8 @@ final class StarterServiceTest extends TestCase
 			$this->jumpStart,
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
+			$this->themeLibrary(),
+			$this->createStub(JumpStartPackagePlanner::class),
 			$loggerFactory,
 		);
 

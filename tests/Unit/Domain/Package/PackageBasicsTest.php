@@ -9,6 +9,9 @@ use TotalCMS\Domain\Package\PackageException;
 use TotalCMS\Domain\Package\Service\PackageDownloader;
 use TotalCMS\Domain\Package\Service\PackageHosts;
 use TotalCMS\Domain\Package\Service\PackageReader;
+use TotalCMS\Domain\Package\Service\ThemeArchive;
+use TotalCMS\Domain\Package\Service\ThemeLibrary;
+use TotalCMS\Domain\Security\Upload\FileUploadValidator;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpResponse;
 use TotalCMS\Support\RemoteFileDownloader;
@@ -146,7 +149,14 @@ describe('PackageDownloader', function (): void {
 describe('PackageReader', function (): void {
 	beforeEach(function (): void {
 		// No extension zip is read in these tests but one; that one stubs plan().
-		$this->reader = new PackageReader((new ReflectionClass(ExtensionInstaller::class))->newInstanceWithoutConstructor());
+		$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->datadir = tcmsTestTempDir('tcms-package');
+		$this->library   = new ThemeLibrary($config);
+		$this->reader    = new PackageReader(
+			(new ReflectionClass(ExtensionInstaller::class))->newInstanceWithoutConstructor(),
+			new ThemeArchive(new FileUploadValidator()),
+			$this->library,
+		);
 	});
 
 	it('reads a JumpStart zip with its manifest', function (): void {
@@ -201,5 +211,52 @@ describe('PackageReader', function (): void {
 		], 'tcms-package');
 
 		expect(packageCode(fn () => $this->reader->read($zip)))->toBe(PackageException::UNSUPPORTED_FORMAT);
+	});
+
+	it('reads a zip with templates beside its manifest as a theme, and counts what it holds', function (): void {
+		$contents = $this->reader->read(themePackage([], [
+			'macros/buttons.twig'  => '{% macro b() %}{% endmacro %}',
+			'assets/css/site.css'  => 'body{}',
+			'assets/run.php'       => '<?php',
+			'pages/notes.txt'      => 'not a template',
+			'files/hero.jpg'       => 'jpg',
+			'jumpstart.json'       => json_encode(['objects' => []]),
+		]));
+
+		expect($contents->kind())->toBe(PackageKind::Theme);
+		expect($contents->manifest->id)->toBe('acme/aurora');
+		expect($contents->definition)->toBe(['objects' => []]);
+		expect($contents->files?->size('files/hero.jpg'))->toBe(3);
+		expect($contents->theme)->toMatchObject(['prefix' => '', 'templates' => 3, 'assets' => 1, 'assetBytes' => 6, 'leftOut' => 2, 'installed' => false, 'existingVersion' => null]);
+	});
+
+	it('says which version of the theme the site already has', function (): void {
+		$dir = $this->library->path('acme/aurora');
+		mkdir($dir, 0755, true);
+		file_put_contents($dir . '/manifest.json', json_encode(['id' => 'acme/aurora', 'version' => '0.9.0']));
+
+		$theme = $this->reader->read(themePackage([], [], 'aurora/'))->theme;
+
+		expect($theme)->toMatchObject(['prefix' => 'aurora/', 'installed' => true, 'existingVersion' => '0.9.0']);
+		expect($this->library->all())->toBe(['acme/aurora' => $dir]);
+	});
+
+	it('reads templates without a layouts or pages folder as a JumpStart, not a theme', function (): void {
+		$zip = buildTestZip([
+			'manifest.json'     => json_encode(['format' => 1, 'name' => 'Kit']),
+			'jumpstart.json'    => json_encode(['objects' => []]),
+			'partials/nav.twig' => '<nav></nav>',
+		], 'tcms-package');
+
+		expect($this->reader->read($zip)->kind())->toBe(PackageKind::JumpStart);
+	});
+
+	it('refuses a theme that is too large to be a theme', function (): void {
+		$entries = [];
+		for ($i = 0; $i <= ThemeArchive::MAX_ENTRIES; $i++) {
+			$entries["assets/img/{$i}.svg"] = '';
+		}
+
+		expect(packageCode(fn () => $this->reader->read(themePackage([], $entries))))->toBe(PackageException::INVALID_PACKAGE);
 	});
 });

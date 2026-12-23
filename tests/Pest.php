@@ -1501,15 +1501,58 @@ function packageCollection(string $id, string $schema): array
 /**
  * A JumpStart package zip.
  *
- * @param array<string,mixed> $definition
- * @param array<string,mixed> $manifest
+ * @param array<string,mixed>  $definition
+ * @param array<string,mixed>  $manifest
+ * @param array<string,string> $files      what travels beside the definition: entry name => contents
  */
-function jumpStartPackage(array $definition, array $manifest = []): string
+function jumpStartPackage(array $definition, array $manifest = [], array $files = []): string
 {
 	return buildTestZip([
 		'manifest.json'  => json_encode(['format' => 1] + $manifest),
 		'jumpstart.json' => json_encode(['name' => 'Fixture kit', 'version' => '1.0.0'] + $definition),
-	], 'tcms-package');
+	] + $files, 'tcms-package');
+}
+
+/**
+ * Build a theme zip: a manifest, a layout and a home page, plus the entries given.
+ *
+ * @param array<string,mixed>       $manifest merged over id acme/aurora, version 1.0.0
+ * @param array<string,string|null> $entries  more zip entries; a null value drops one of the defaults
+ * @param string                    $folder   put everything inside this top-level folder, as Finder does
+ */
+function themePackage(array $manifest = [], array $entries = [], string $folder = ''): string
+{
+	$all = array_filter($entries + [
+		'manifest.json'        => json_encode($manifest + ['format' => 1, 'id' => 'acme/aurora', 'name' => 'Aurora', 'version' => '1.0.0', 'description' => 'A calm theme.']),
+		'layouts/default.twig' => '<html><body>{% block content %}{% endblock %}</body></html>',
+		'pages/home.twig'      => '{% extends "layouts/default.twig" %}{% block content %}<h1>Aurora</h1>{% endblock %}',
+	], static fn (?string $content): bool => $content !== null);
+
+	$prefixed = [];
+	foreach ($all as $name => $content) {
+		$prefixed[$folder . $name] = $content;
+	}
+
+	return buildTestZip($prefixed, 'tcms-package');
+}
+
+/**
+ * A schema for a package fixture with one of each field a file can go on.
+ *
+ * @return array<string,mixed>
+ */
+function packageMediaSchema(string $id): array
+{
+	$schema               = packageSchema($id);
+	$schema['formgrid']   = "id\ntitle\nimage\ngallery\nfile\ndepot";
+	$schema['properties'] += [
+		'image'   => ['$ref' => 'https://www.totalcms.co/schemas/properties/image.json', 'field' => 'image', 'label' => 'Image'],
+		'gallery' => ['$ref' => 'https://www.totalcms.co/schemas/properties/gallery.json', 'field' => 'gallery', 'label' => 'Gallery'],
+		'file'    => ['$ref' => 'https://www.totalcms.co/schemas/properties/file.json', 'field' => 'file', 'label' => 'File'],
+		'depot'   => ['$ref' => 'https://www.totalcms.co/schemas/properties/depot.json', 'field' => 'depot', 'label' => 'Files'],
+	];
+
+	return $schema;
 }
 
 /**

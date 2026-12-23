@@ -13,7 +13,9 @@ use TotalCMS\Domain\Package\Data\PackageContents;
 use TotalCMS\Domain\Package\Data\PackageInstallResult;
 use TotalCMS\Domain\Package\Data\PackageKind;
 use TotalCMS\Domain\Package\Data\PackagePreview;
+use TotalCMS\Domain\Package\Data\ThemePlan;
 use TotalCMS\Domain\Package\PackageException;
+use TotalCMS\Infrastructure\Filesystem\FileUtils;
 
 /**
  * Preview and install a package file, whatever it holds. The command line
@@ -22,7 +24,9 @@ use TotalCMS\Domain\Package\PackageException;
  *
  * An extension goes to the extension installer and arrives switched off. A
  * JumpStart goes to the JumpStart importer, after JumpStartPackagePlanner has
- * taken out what the site already has and what a package may not bring.
+ * taken out what the site already has and what a package may not bring. A
+ * theme is stored, and nothing more: `tcms builder:init` builds a site from
+ * it, and plans its sample content again against the site as it is then.
  */
 readonly class PackageInstaller
 {
@@ -33,6 +37,7 @@ readonly class PackageInstaller
 		private JumpStartImporter $jumpStarts,
 		private InstalledPackages $installed,
 		private CommerceGate $commerce,
+		private ThemeInstaller $themes,
 	) {
 	}
 
@@ -79,7 +84,14 @@ readonly class PackageInstaller
 			throw PackageException::of(PackageException::CONTAINS_CODE, 'This package adds things that run code or decide who gets in. Read what it adds, then confirm that you trust it.');
 		}
 
-		$import = $this->jumpStarts->importFromDefinition($planned['definition'], false, $trusted && $preview->needsTrust());
+		if ($contents->theme instanceof ThemePlan) {
+			$result = new PackageInstallResult($contents->manifest, theme: $this->themes->install($path, $contents->manifest, $contents->theme));
+			$this->installed->record($contents->manifest, $url, $sha256);
+
+			return $result;
+		}
+
+		$import = $this->jumpStarts->importFromDefinition($planned['definition'], false, $trusted && $preview->needsTrust(), $contents->files);
 		$result = new PackageInstallResult($contents->manifest, import: $import);
 		if ($result->succeeded()) {
 			$this->installed->record($contents->manifest, $url, $sha256);
@@ -95,17 +107,84 @@ readonly class PackageInstaller
 			return ['preview' => $this->extensionPreview($contents, $contents->plan), 'definition' => []];
 		}
 
-		$planned  = $this->planner->plan($contents->manifest, $contents->definition ?? []);
+		$planned  = $this->planner->plan($contents->manifest, $contents->definition ?? [], $contents->files);
 		$preview  = $planned['preview'];
 		$warnings = $preview->warnings;
 		if (in_array('commerce', $contents->manifest->requires, true) && !$this->commerce->allowed()) {
 			$warnings[] = 'This package needs Commerce. ' . $this->commerce->status()->refusal();
 		}
 
+		if ($contents->theme instanceof ThemePlan) {
+			return [
+				'preview'    => $this->themePreview($contents, $contents->theme, $planned['definition'], $preview->trust, $warnings),
+				'definition' => [],
+			];
+		}
+
 		return [
 			'preview'    => new PackagePreview($preview->manifest, $preview->items, $preview->trust, $warnings),
 			'definition' => $planned['definition'],
 		];
+	}
+
+	/**
+	 * A theme's review says what is stored now, and in one line what building
+	 * a site from it will add. That line is counted from the sample content
+	 * as planned against the site today; `tcms builder:init` plans it again.
+	 *
+	 * @param array<string,mixed> $definition the theme's sample content, planned
+	 * @param list<string>        $trust      what in the sample content needs trust
+	 * @param list<string>        $warnings
+	 */
+	private function themePreview(PackageContents $contents, ThemePlan $theme, array $definition, array $trust, array $warnings): PackagePreview
+	{
+		$id    = $contents->manifest->id;
+		$row   = static fn (string $type, string $state, string $note, string $name = ''): array => ['type' => $type, 'id' => $name, 'state' => $state, 'note' => $note];
+		$items = [
+			$theme->installed
+				? $row('theme', PackagePreview::STATE_UPDATE, sprintf('Replaces version %s. A site already built from it is not changed.', $theme->existingVersion !== '' ? $theme->existingVersion : '?'), $id)
+				: $row('theme', PackagePreview::STATE_NEW, sprintf('Stored on this site. Nothing changes until you build a site from it: tcms builder:init %s', $id), $id),
+			$row('templates', PackagePreview::STATE_NEW, sprintf('%d Twig %s', $theme->templates, $theme->templates === 1 ? 'template' : 'templates')),
+		];
+		if ($theme->assets > 0) {
+			$items[] = $row('assets', PackagePreview::STATE_NEW, sprintf('%d %s, %s', $theme->assets, $theme->assets === 1 ? 'file' : 'files', FileUtils::formatBytes($theme->assetBytes)));
+		}
+
+		$content = $this->contentSummary($definition);
+		if ($content !== '') {
+			$items[] = $row('sample content', PackagePreview::STATE_NEW, "Added when you build a site from it: {$content}. A theme cannot create users.");
+		}
+		if ($theme->leftOut > 0) {
+			$items[] = $row('other files', PackagePreview::STATE_REFUSED, sprintf('%d left out: a theme holds templates, assets and sample content only.', $theme->leftOut));
+		}
+
+		return new PackagePreview(
+			$contents->manifest,
+			$items,
+			['A theme\'s templates and scripts are code. They run on this site, and in your visitors\' browsers, once you build a site from it.', ...$trust],
+			$warnings,
+		);
+	}
+
+	/** @param array<string,mixed> $definition */
+	private function contentSummary(array $definition): string
+	{
+		$collections = is_array($definition['collections'] ?? null) ? $definition['collections'] : [];
+		$counts      = [
+			['schema', 'schemas', count((array)($definition['schemas'] ?? []))],
+			['collection', 'collections', count((array)($collections['custom'] ?? [])) + count((array)($collections['reserved'] ?? []))],
+			['page or object', 'pages and objects', count((array)($definition['objects'] ?? []))],
+			['image or file', 'images and files', count((array)($definition['files'] ?? []))],
+		];
+
+		$parts = [];
+		foreach ($counts as [$one, $many, $count]) {
+			if ($count > 0) {
+				$parts[] = $count === 1 ? "1 {$one}" : "{$count} {$many}";
+			}
+		}
+
+		return implode(', ', $parts);
 	}
 
 	private function extensionPreview(PackageContents $contents, InstallPlan $plan): PackagePreview

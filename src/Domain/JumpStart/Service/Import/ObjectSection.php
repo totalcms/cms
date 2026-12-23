@@ -44,31 +44,34 @@ readonly class ObjectSection
 	/** @param array<int,array<string,mixed>> $objects */
 	public function import(array $objects, ImportRun $run): void
 	{
-		// Track which objects landed where so one import.completed fires per
-		// touched collection at the end. The writer suspends `object.created`
-		// / `object.updated`, so IndexBuildListener never sees the per-object
-		// events; without the completion signal the receiving end has the
-		// objects on disk but a stale index — a sync push that appears to
-		// succeed while the imported pages don't show up until a reindex.
-		/** @var array<string,array{created:list<string>,updated:list<string>,count:int}> $touched */
-		$touched = [];
-
 		foreach ($objects as $objectDef) {
 			$collectionId = $objectDef['collection'] ?? '';
 			$objectId     = $objectDef['id'] ?? '';
 			try {
 				$action = $this->importObject($collectionId, $objectId, $objectDef['data'] ?? [], $run);
 				if ($collectionId !== '' && $action !== 'skipped') {
-					$touched[$collectionId] ??= ['created' => [], 'updated' => [], 'count' => 0];
-					$touched[$collectionId]['count']++;
-					$touched[$collectionId][$action][] = (string)$objectId;
+					$run->report->touch($collectionId, (string)$objectId, $action);
 				}
 			} catch (\Exception $e) {
 				$run->report->error(sprintf('Object %s/%s: %s', $collectionId, $objectId, $e->getMessage()));
 			}
 		}
+	}
 
-		foreach ($touched as $collectionId => $stats) {
+	/**
+	 * Fire one `import.completed` per collection the run wrote objects to.
+	 * The importer calls it after the files section, so the signal covers
+	 * the objects and the files stored on them.
+	 *
+	 * The writer suspends `object.created` / `object.updated`, so
+	 * IndexBuildListener never sees the per-object events; without the
+	 * completion signal the receiving end has the objects on disk but a
+	 * stale index — a sync push that appears to succeed while the imported
+	 * pages don't show up until a reindex.
+	 */
+	public function complete(ImportRun $run): void
+	{
+		foreach ($run->report->touched() as $collectionId => $stats) {
 			$this->eventDispatcher->dispatch(
 				CoreEvent::IMPORT_COMPLETED,
 				new ImportEventPayload($collectionId, $stats['count'], $stats['created'], $stats['updated']),
