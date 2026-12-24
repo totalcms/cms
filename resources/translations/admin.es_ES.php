@@ -112,6 +112,11 @@ return [
 	'flash.email_verification_failed'  => 'Este enlace de verificación no es válido o ha caducado. Solicite un nuevo enlace a continuación.',
 	'flash.resend_verification_sent'   => 'Si existe una cuenta con ese correo electrónico y aún no ha sido verificada, se ha enviado un nuevo enlace de verificación.',
 	'flash.invalid_email'              => 'Por favor, introduzca una dirección de correo electrónico válida.',
+	'flash.email_change_confirmed'     => 'Su dirección de correo electrónico se ha cambiado.',
+	'flash.email_change_failed'        => 'Este enlace de confirmación no es válido o ha caducado. Cambie de nuevo su dirección de correo electrónico para recibir otro.',
+	'flash.email_change_taken'         => 'Esa dirección de correo electrónico pertenece ahora a otra cuenta, por lo que no se ha cambiado.',
+	'flash.email_change_cancelled'     => 'Se ha cancelado el cambio de dirección de correo electrónico.',
+	'flash.email_change_cancel_failed' => 'Este enlace no es válido o ha caducado. Puede que ya no quede ningún cambio por cancelar.',
 	'flash.download_too_many'          => 'Demasiados intentos de descarga',
 	'flash.download_invalid_password'  => 'Contraseña inválida',
 	'flash.datapath_select_location'   => 'Por favor, seleccione una ubicación para la carpeta de datos.',
@@ -151,6 +156,16 @@ return [
 	'verify.send_link'          => 'Enviar enlace de verificación',
 	'verify.resend_link'        => 'Reenviar correo de verificación',
 	'verify.account_not_active' => 'Su cuenta aún no ha sido verificada.',
+
+	// A member's change of their own email (collections with Require Email Verification)
+	'email_change.confirm_title'   => 'Confirme su nuevo correo electrónico',
+	'email_change.confirm_intro'   => 'Establecer esta dirección como el correo electrónico de su cuenta:',
+	'email_change.confirm_button'  => 'Confirmar nuevo correo electrónico',
+	'email_change.cancel_title'    => 'Cancelar el cambio de correo electrónico',
+	'email_change.cancel_intro'    => 'Alguien ha solicitado cambiar la dirección de correo electrónico de su cuenta a:',
+	'email_change.cancel_button'   => 'Cancelar el cambio',
+	'email_change.too_many'        => 'Demasiadas solicitudes de cambio de correo electrónico. Inténtelo de nuevo más tarde.',
+	'email_change.not_stored'      => 'No se ha podido cambiar la dirección de correo electrónico. Inténtelo de nuevo.',
 
 	// ── Reset Password ──────────────────────────────────────────────────────
 	'reset.new_password'        => 'Nueva contraseña',

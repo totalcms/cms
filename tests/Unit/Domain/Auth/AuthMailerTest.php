@@ -106,6 +106,68 @@ final class AuthMailerTest extends TestCase
 		$this->mailer()->sendVerification('n@b.c', 'v1', 'members', 'New User');
 	}
 
+	public function testEmailChangeConfirmGoesToTheNewAddressWithTheConfirmLink(): void
+	{
+		$this->twig->expects($this->once())->method('render')
+			->with('email/confirm-email-change.twig', [
+				'name'          => 'Sam',
+				'confirmUrl'    => 'https://example.com/cms/admin/confirm-email/c1',
+				'expiryMinutes' => 60,
+				'newEmail'      => 'new@b.c',
+				'currentEmail'  => 'old@b.c',
+			])
+			->willReturn('<p>confirm</p>');
+		$this->emailSender->expects($this->once())->method('send')
+			->with($this->callback(fn (array $m): bool => $m['to'] === 'new@b.c' && $m['subject'] === 'Confirm Your New Email' && $m['toName'] === 'Sam'))
+			->willReturn(OperationResult::success('sent'));
+
+		$this->mailer()->sendEmailChangeConfirm('new@b.c', 'c1', 'members', 'Sam', 'old@b.c');
+	}
+
+	public function testEmailChangeNoticeGoesToTheCurrentAddressWithTheCancelLink(): void
+	{
+		$this->twig->expects($this->once())->method('render')
+			->with('email/email-change-notice.twig', [
+				'name'          => 'Sam',
+				'cancelUrl'     => 'https://example.com/cms/admin/cancel-email-change/x1',
+				'expiryMinutes' => 60,
+				'newEmail'      => 'new@b.c',
+				'currentEmail'  => 'old@b.c',
+			])
+			->willReturn('<p>notice</p>');
+		$this->emailSender->expects($this->once())->method('send')
+			->with($this->callback(fn (array $m): bool => $m['to'] === 'old@b.c' && $m['subject'] === 'Your Email Address Is Being Changed'))
+			->willReturn(OperationResult::success('sent'));
+
+		$this->mailer()->sendEmailChangeNotice('old@b.c', 'x1', 'members', 'Sam', 'new@b.c');
+	}
+
+	public function testEachEmailChangeMailGoesThroughItsOwnCustomMailerWhenConfigured(): void
+	{
+		$this->config->auth['emailChangeMailerId']       = 'confirm-mail';
+		$this->config->auth['emailChangeNoticeMailerId'] = 'notice-mail';
+		$this->twig->expects($this->never())->method('render');
+
+		$sent = [];
+		$this->emailService->expects($this->exactly(2))->method('sendEmail')
+			->willReturnCallback(function (string $mailerId, array $vars) use (&$sent): OperationResult {
+				$sent[$mailerId] = $vars;
+
+				return OperationResult::success('sent');
+			});
+
+		$this->mailer()->sendEmailChangeConfirm('new@b.c', 'c1', 'members', 'Sam', 'old@b.c');
+		$this->mailer()->sendEmailChangeNotice('old@b.c', 'x1', 'members', 'Sam', 'new@b.c');
+
+		$this->assertSame('new@b.c', $sent['confirm-mail']['email']);
+		$this->assertSame('https://example.com/cms/admin/confirm-email/c1', $sent['confirm-mail']['confirmUrl']);
+		$this->assertSame('members', $sent['confirm-mail']['collection']);
+		$this->assertSame('old@b.c', $sent['notice-mail']['email']);
+		$this->assertSame('https://example.com/cms/admin/cancel-email-change/x1', $sent['notice-mail']['cancelUrl']);
+		$this->assertSame('new@b.c', $sent['notice-mail']['newEmail']);
+		$this->assertArrayNotHasKey('confirmUrl', $sent['notice-mail']);
+	}
+
 	public function testATemplateFailureIsAFailedResultNotAnException(): void
 	{
 		$this->twig->method('render')->willThrowException(new \RuntimeException('template missing'));

@@ -241,6 +241,7 @@ $menu = [
 			['title' => 'Authentication', 'path' => 'auth/auth'],
 			['title' => 'Access Groups',  'path' => 'auth/access-groups'],
 			['title' => 'Password Reset', 'path' => 'auth/password-reset'],
+			['title' => 'Email Changes',  'path' => 'auth/email-changes'],
 			['title' => 'Auth Twig',      'path' => 'auth/twig'],
 		],
 	],

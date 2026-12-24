@@ -112,6 +112,11 @@ return [
 	'flash.email_verification_failed'  => 'Questo link di verifica non è valido o è scaduto. Richiedi un nuovo link qui sotto.',
 	'flash.resend_verification_sent'   => 'Se esiste un account con questa email non ancora verificato, è stato inviato un nuovo link di verifica.',
 	'flash.invalid_email'              => 'Inserisci un indirizzo email valido.',
+	'flash.email_change_confirmed'     => 'Il tuo indirizzo email è stato modificato.',
+	'flash.email_change_failed'        => 'Questo link di conferma non è valido o è scaduto. Modifica di nuovo il tuo indirizzo email per riceverne uno nuovo.',
+	'flash.email_change_taken'         => 'Questo indirizzo email appartiene ora a un altro account, quindi non è stato modificato.',
+	'flash.email_change_cancelled'     => 'La modifica dell\'indirizzo email è stata annullata.',
+	'flash.email_change_cancel_failed' => 'Questo link non è valido o è scaduto. Potrebbe non esserci più alcuna modifica da annullare.',
 	'flash.download_too_many'          => 'Troppi tentativi di download',
 	'flash.download_invalid_password'  => 'Password non valida',
 	'flash.datapath_select_location'   => 'Seleziona una posizione per la cartella dati.',
@@ -151,6 +156,16 @@ return [
 	'verify.send_link'          => 'Invia link di verifica',
 	'verify.resend_link'        => 'Invia di nuovo email di verifica',
 	'verify.account_not_active' => 'Il tuo account non è ancora stato verificato.',
+
+	// A member's change of their own email (collections with Require Email Verification)
+	'email_change.confirm_title'   => 'Conferma la tua nuova email',
+	'email_change.confirm_intro'   => 'Imposta questo come indirizzo email del tuo account:',
+	'email_change.confirm_button'  => 'Conferma nuova email',
+	'email_change.cancel_title'    => 'Annulla la modifica dell\'email',
+	'email_change.cancel_intro'    => 'Qualcuno ha chiesto di modificare l\'indirizzo email del tuo account in:',
+	'email_change.cancel_button'   => 'Annulla la modifica',
+	'email_change.too_many'        => 'Troppe richieste di modifica dell\'email. Riprova più tardi.',
+	'email_change.not_stored'      => 'Non è stato possibile modificare l\'indirizzo email. Riprova.',
 
 	// ── Reset Password ──────────────────────────────────────────────────────
 	'reset.new_password'        => 'Nuova password',

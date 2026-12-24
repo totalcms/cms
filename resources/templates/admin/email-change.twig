@@ -1,0 +1,54 @@
+{% extends "admin-layout.twig" %}
+
+{#- The page behind the two links of an email change: `mode` is `confirm`
+    (the link mailed to the new address) or `cancel` (the link in the notice
+    to the current one). Opening the link changes nothing; the button does. -#}
+{% set confirming = mode == 'confirm' %}
+{% set heading = confirming ? t('email_change.confirm_title') : t('email_change.cancel_title') %}
+
+{% block title %}{{ cms.config('dashboard', 'title') ?? (heading ~ ' - Total CMS') }}{% endblock %}
+
+{% block content %}
+<main class="login-layout admin-layout">
+
+	<section class="login-above">
+		{% if cms.edition.can('whitelabel_standard') %}
+			{{ include('whitelabel/email-change-above.twig', ignore_missing = true) }}
+		{% endif %}
+	</section>
+
+	<section class="login-form">
+		<h1>{{ heading }}</h1>
+		<p>{{ confirming ? t('email_change.confirm_intro') : t('email_change.cancel_intro') }}</p>
+		<p><strong>{{ email }}</strong></p>
+
+		<form class="totalform" method="post" action="{{ cms.dashboard }}/{{ confirming ? 'confirm-email' : 'cancel-email-change' }}/{{ token }}" data-disabled="true" style="position:relative;">
+			<button class="dash-button" type="submit">{{ confirming ? t('email_change.confirm_button') : t('email_change.cancel_button') }}</button>
+
+			<p style="position:absolute;bottom:0;right:0;">
+				<a href="{{ cms.dashboard }}/login{% if collection %}/{{ collection }}{% endif %}"
+				   style="color: oklch(var(--totalform-accent)); text-decoration: none;">
+					&larr; {{ t('forgot.back_to_login') }}
+				</a>
+			</p>
+		</form>
+	</section>
+
+	<section class="login-below">
+		{% if cms.edition.can('whitelabel_pro') %}
+			{{ include('whitelabel/email-change-below.twig', ignore_missing = true) }}
+		{% endif %}
+	</section>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+	const form = document.querySelector('.totalform');
+	if (form) {
+		form.addEventListener('submit', function() {
+			form.classList.add('processing');
+		});
+	}
+});
+</script>
+{% endblock %}

@@ -112,6 +112,11 @@ return [
 	'flash.email_verification_failed'  => 'Ten link weryfikacyjny jest nieprawidłowy lub wygasł. Poproś o nowy link poniżej.',
 	'flash.resend_verification_sent'   => 'Jeśli istnieje konto z tym adresem e-mail i nie zostało jeszcze zweryfikowane, wysłano nowy link weryfikacyjny.',
 	'flash.invalid_email'              => 'Wprowadź prawidłowy adres e-mail.',
+	'flash.email_change_confirmed'     => 'Twój adres e-mail został zmieniony.',
+	'flash.email_change_failed'        => 'Ten link potwierdzający jest nieprawidłowy lub wygasł. Zmień adres e-mail ponownie, aby otrzymać nowy.',
+	'flash.email_change_taken'         => 'Ten adres e-mail należy teraz do innego konta, więc nie został zmieniony.',
+	'flash.email_change_cancelled'     => 'Zmiana adresu e-mail została anulowana.',
+	'flash.email_change_cancel_failed' => 'Ten link jest nieprawidłowy lub wygasł. Być może nie ma już zmiany do anulowania.',
 	'flash.download_too_many'          => 'Zbyt wiele prób pobierania',
 	'flash.download_invalid_password'  => 'Nieprawidłowe hasło',
 	'flash.datapath_select_location'   => 'Wybierz lokalizację folderu danych.',
@@ -151,6 +156,16 @@ return [
 	'verify.send_link'          => 'Wyślij link weryfikacyjny',
 	'verify.resend_link'        => 'Wyślij ponownie e-mail weryfikacyjny',
 	'verify.account_not_active' => 'Twoje konto nie zostało jeszcze zweryfikowane.',
+
+	// A member's change of their own email (collections with Require Email Verification)
+	'email_change.confirm_title'   => 'Potwierdź nowy adres e-mail',
+	'email_change.confirm_intro'   => 'Ustaw ten adres jako adres e-mail swojego konta:',
+	'email_change.confirm_button'  => 'Potwierdź nowy adres e-mail',
+	'email_change.cancel_title'    => 'Anuluj zmianę adresu e-mail',
+	'email_change.cancel_intro'    => 'Ktoś poprosił o zmianę adresu e-mail Twojego konta na:',
+	'email_change.cancel_button'   => 'Anuluj zmianę',
+	'email_change.too_many'        => 'Zbyt wiele próśb o zmianę adresu e-mail. Spróbuj ponownie później.',
+	'email_change.not_stored'      => 'Nie udało się zmienić adresu e-mail. Spróbuj ponownie.',
 
 	// ── Reset Password ──────────────────────────────────────────────────────
 	'reset.new_password'        => 'Nowe hasło',

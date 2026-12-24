@@ -11,6 +11,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use TotalCMS\Domain\Auth\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Auth\Service\ActorResolver;
+use TotalCMS\Domain\Auth\Service\EmailChangeHold;
 
 /**
  * Starts every request with fresh access state, so a long-lived worker
@@ -20,7 +21,8 @@ use TotalCMS\Domain\Auth\Service\ActorResolver;
  * first use (the session is not open yet at this point), or anonymous when
  * nobody is signed in. The access middleware, MCP authorizer and XML-RPC
  * auth replace it with the token or API key caller once they know them. The
- * {@see AccessGuard} rules memo is dropped too.
+ * {@see AccessGuard} rules memo is dropped too, and so is what
+ * {@see EmailChangeHold} held for the last request.
  */
 readonly class RequestScopeResetMiddleware implements MiddlewareInterface
 {
@@ -28,6 +30,7 @@ readonly class RequestScopeResetMiddleware implements MiddlewareInterface
 		private ActorContext $actors,
 		private ActorResolver $actorResolver,
 		private AccessGuard $guard,
+		private EmailChangeHold $emailChanges,
 	) {
 	}
 
@@ -36,6 +39,7 @@ readonly class RequestScopeResetMiddleware implements MiddlewareInterface
 	{
 		$this->actors->reset($this->actorResolver->fromSession(...));
 		$this->guard->forgetRules();
+		$this->emailChanges->forRequest($request);
 
 		return $handler->handle($request);
 	}

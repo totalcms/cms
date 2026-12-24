@@ -102,10 +102,14 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'automation-webhook',
 		'cache-delete',
 		'cache-devmode-disable',
+		// The cancel link in the notice of an email change: its token is the authority.
+		'cancel-email-change',
 		'cache-devmode-enable',
 		'cache-devmode-status',
 		'clear-queue',
 		'clear-queue-collection',
+		// The confirm link of an email change: its token is the authority.
+		'confirm-email-change',
 		'clear-queue-failed',
 		'collection-image-cache-delete',
 		// Cron endpoints authenticate with their own token, not access groups.
@@ -116,6 +120,8 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'download-file',
 		'download-file-depot',
 		'download-file-depot-password',
+		// A signed-in member cancels their own pending email change.
+		'email-change-cancel',
 		'download-file-password',
 		'download-upload',
 		'emergency-cache-clear',

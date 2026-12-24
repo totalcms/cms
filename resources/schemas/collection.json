@@ -199,7 +199,7 @@
         "requireEmailVerification": {
 			"type"     : "boolean",
 			"label"    : "Require Email Verification",
-			"help"     : "Registrants start inactive and must confirm their email before signing in.",
+			"help"     : "Registrants start inactive and must confirm their email before signing in. A member who changes their own email must confirm the new address before it takes effect.",
 			"field"    : "checkbox",
 			"settings" : { "visibility": { "watch": "publicRegistration", "value": true, "operator": "==" } }
         },

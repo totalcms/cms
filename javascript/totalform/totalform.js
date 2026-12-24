@@ -796,6 +796,12 @@ export default class TotalForm {
 		// Mark all fields as saved
 		this.fields.forEach(field => field.saved());
 
+		// A member's change of their own email that waits for confirmation:
+		// everything else saved, so the form carries on as usual.
+		if (response?.meta?.emailChangePending === true) {
+			this.handleEmailChangePending(response);
+		}
+
 		// Stash any warnings from this response so runAction's showSuccessAndWait
 		// can include them when it fires the success event before navigating away.
 		this._savedResponse = response || null;
@@ -808,6 +814,48 @@ export default class TotalForm {
 				// Error already handled in runActions
 			});
     }
+
+	/**
+	 * Handle a save whose email change is held for confirmation. On a
+	 * collection that requires email verification, a member's change of their
+	 * own email is not stored: the record keeps its address until the new one
+	 * confirms, and the response carries `meta.emailChangePending` with the
+	 * address that waits in `meta.pendingEmail`.
+	 *
+	 * Puts the stored address back in the email field (it would otherwise
+	 * show an address the account does not have), reveals the nearest element
+	 * marked `[data-email-change-message]`, writes the waiting address into
+	 * any `[data-pending-email]` inside it, and dispatches
+	 * `cms:form:email-change-pending`.
+	 *
+	 * @param {object} response - The save response (includes meta.emailChangePending)
+	 */
+	handleEmailChangePending(response) {
+		const pendingEmail = response?.meta?.pendingEmail ?? "";
+		const storedEmail  = response?.data?.email;
+
+		if (typeof storedEmail === "string") {
+			this.fields
+				.filter(field => field.property === "email" && typeof field.setSavedValue === "function")
+				.forEach(field => field.setSavedValue(storedEmail));
+		}
+
+		// The nearest message, as for the verification message below.
+		for (let scope = this.form; scope; scope = scope.parentElement) {
+			const el = scope.querySelector("[data-email-change-message]");
+			if (el) {
+				el.querySelectorAll("[data-pending-email]").forEach(slot => { slot.textContent = pendingEmail; });
+				el.hidden = false;
+				el.removeAttribute("hidden");
+				break;
+			}
+		}
+
+		this.form.dispatchEvent(new CustomEvent("cms:form:email-change-pending", {
+			bubbles : true,
+			detail  : { response, pendingEmail },
+		}));
+	}
 
 	/**
 	 * Handle a public-registration response that requires email verification.

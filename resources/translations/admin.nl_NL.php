@@ -112,6 +112,11 @@ return [
 	'flash.email_verification_failed'  => 'Deze verificatielink is ongeldig of verlopen. Vraag hieronder een nieuwe link aan.',
 	'flash.resend_verification_sent'   => 'Als er een account bestaat met dat e-mailadres dat nog niet is geverifieerd, is er een nieuwe verificatielink verzonden.',
 	'flash.invalid_email'              => 'Voer een geldig e-mailadres in.',
+	'flash.email_change_confirmed'     => 'Uw e-mailadres is gewijzigd.',
+	'flash.email_change_failed'        => 'Deze bevestigingslink is ongeldig of verlopen. Wijzig uw e-mailadres opnieuw om een nieuwe te ontvangen.',
+	'flash.email_change_taken'         => 'Dat e-mailadres hoort inmiddels bij een ander account en is daarom niet gewijzigd.',
+	'flash.email_change_cancelled'     => 'De wijziging van het e-mailadres is geannuleerd.',
+	'flash.email_change_cancel_failed' => 'Deze link is ongeldig of verlopen. Mogelijk is er geen wijziging meer om te annuleren.',
 	'flash.download_too_many'          => 'Te veel downloadpogingen',
 	'flash.download_invalid_password'  => 'Ongeldig wachtwoord',
 	'flash.datapath_select_location'   => 'Selecteer een locatie voor de datamap.',
@@ -151,6 +156,16 @@ return [
 	'verify.send_link'          => 'Verificatielink versturen',
 	'verify.resend_link'        => 'Verificatie-e-mail opnieuw versturen',
 	'verify.account_not_active' => 'Uw account is nog niet geverifieerd.',
+
+	// A member's change of their own email (collections with Require Email Verification)
+	'email_change.confirm_title'   => 'Bevestig uw nieuwe e-mailadres',
+	'email_change.confirm_intro'   => 'Dit adres instellen als het e-mailadres van uw account:',
+	'email_change.confirm_button'  => 'Nieuw e-mailadres bevestigen',
+	'email_change.cancel_title'    => 'Wijziging van e-mailadres annuleren',
+	'email_change.cancel_intro'    => 'Er is gevraagd het e-mailadres van uw account te wijzigen in:',
+	'email_change.cancel_button'   => 'Wijziging annuleren',
+	'email_change.too_many'        => 'Te veel verzoeken om het e-mailadres te wijzigen. Probeer het later opnieuw.',
+	'email_change.not_stored'      => 'Het e-mailadres kon niet worden gewijzigd. Probeer het opnieuw.',
 
 	// ── Reset Password ──────────────────────────────────────────────────────
 	'reset.new_password'        => 'Nieuw wachtwoord',

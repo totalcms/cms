@@ -5,8 +5,10 @@ declare(strict_types=1);
 use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Service\AccessControlService;
 use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Service\AuthTokenService;
 use TotalCMS\Domain\Auth\Service\FileAccessManager;
 use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
+use TotalCMS\Domain\Auth\Service\PendingEmailChanges;
 use TotalCMS\Domain\Auth\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
@@ -45,6 +47,7 @@ describe('AuthTwigAdapter impersonation helpers', function (): void {
 			$this->editionFeatures,
 			$this->userValidation,
 			$this->impersonation,
+			new PendingEmailChanges($this->createStub(AuthTokenService::class), $this->config),
 		);
 	});
 

@@ -95,6 +95,18 @@ readonly class PasswordResetService
 	}
 
 	/**
+	 * End any reset link sent to this address. Called when the address stops
+	 * being the account's ({@see EmailChangeService::confirm()}): a link in
+	 * the old mailbox must not outlive the change, least of all for whoever
+	 * holds that address next.
+	 */
+	public function forget(string $email, string $collection): void
+	{
+		$this->tokenService->invalidatePreviousToken(self::SCOPE, $email, $collection);
+		$this->tokenService->invalidateLatest(self::SCOPE, $email, $collection);
+	}
+
+	/**
 	 * Reset user password using a valid token.
 	 */
 	public function resetPassword(string $token, string $newPassword): OperationResult

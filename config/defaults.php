@@ -434,6 +434,14 @@ $settings['auth'] = [
 	'resetTokenExpiry'        => 30,  // Minutes before password reset token expires
 	'verificationMailerId'    => '',  // Optional custom mailer ID for email verification (leave empty for default template)
 	'verificationTokenExpiry' => 1440,  // Minutes before email verification token expires (default: 24 hours)
+	// On a collection with Require Email Verification, a member's change of
+	// their own email waits until the new address confirms it. These name
+	// optional custom mailers for its two mails (leave empty for the default
+	// templates): the confirm link sent to the new address, and the notice
+	// with a cancel link sent to the current one. The link lives as long as
+	// verificationTokenExpiry; mailRatePerIp also caps requests per member.
+	'emailChangeMailerId'       => '',
+	'emailChangeNoticeMailerId' => '',
 	// Allow-list of collection IDs that accept public (unauthenticated) user
 	// registration via POST /admin/register/{collection}. Empty by default
 	// because the default auth collection is operator-only — opt your member /

@@ -462,6 +462,8 @@ Turning it on reveals two more fields: **Require Email Verification** (`requireE
 
 New registrants are created inactive and must click a link in a verification email before they can sign in. Shown as **Require Email Verification** once [`publicRegistration`](#publicregistration) is on. With it off, a registrant is signed in as soon as the account is created. See [Email Verification](docs/forms/options#email-verification) for the full flow.
 
+It also covers later changes: while it is on, a member who changes their own email address has to confirm the new address before it takes effect. Admins, API keys and the CLI still set an address directly. See [Email Changes](docs/auth/email-changes).
+
 ```json
 {
     "publicRegistration": true,

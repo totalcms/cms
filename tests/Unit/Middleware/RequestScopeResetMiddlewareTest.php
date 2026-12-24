@@ -110,6 +110,7 @@ final class RequestScopeResetMiddlewareTest extends TestCase
 			$actors,
 			new ActorResolver($session, $accessControl ?? $this->createStub(AccessControlService::class), $this->config),
 			$guard ?? $this->guard($this->createStub(SchemaFetcher::class)),
+			idleEmailChangeHold(),
 		);
 	}
 

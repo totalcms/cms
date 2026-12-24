@@ -112,6 +112,11 @@ return [
 	'flash.email_verification_failed'  => 'This verification link is invalid or has expired. Request a new link below.',
 	'flash.resend_verification_sent'   => 'If an account exists with that email and is not yet verified, a new verification link has been sent.',
 	'flash.invalid_email'              => 'Please enter a valid email address.',
+	'flash.email_change_confirmed'     => 'Your email address has been changed.',
+	'flash.email_change_failed'        => 'This confirmation link is invalid or has expired. Change your email address again to get a new one.',
+	'flash.email_change_taken'         => 'That email address now belongs to another account, so it was not changed.',
+	'flash.email_change_cancelled'     => 'The email address change has been cancelled.',
+	'flash.email_change_cancel_failed' => 'This link is invalid or has expired. There may be no change left to cancel.',
 	'flash.download_too_many'          => 'Too many download attempts',
 	'flash.download_invalid_password'  => 'Invalid password',
 	'flash.datapath_select_location'   => 'Please select a location for the data folder.',
@@ -151,6 +156,16 @@ return [
 	'verify.send_link'          => 'Send Verification Link',
 	'verify.resend_link'        => 'Resend verification email',
 	'verify.account_not_active' => "Your account hasn't been verified yet.",
+
+	// A member's change of their own email (collections with Require Email Verification)
+	'email_change.confirm_title'   => 'Confirm Your New Email',
+	'email_change.confirm_intro'   => 'Make this the email address of your account:',
+	'email_change.confirm_button'  => 'Confirm New Email',
+	'email_change.cancel_title'    => 'Cancel the Email Change',
+	'email_change.cancel_intro'    => 'Someone asked to change the email address of your account to:',
+	'email_change.cancel_button'   => 'Cancel the Change',
+	'email_change.too_many'        => 'Too many email change requests. Please try again later.',
+	'email_change.not_stored'      => 'The email address could not be changed. Please try again.',
 
 	// ── Reset Password ──────────────────────────────────────────────────────
 	'reset.new_password'        => 'New Password',

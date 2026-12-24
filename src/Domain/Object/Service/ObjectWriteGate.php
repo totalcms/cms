@@ -11,6 +11,7 @@ use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
 use TotalCMS\Domain\Auth\Service\AccessDenials;
 use TotalCMS\Domain\Auth\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Service\EmailChangeHold;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 
 /**
@@ -35,6 +36,7 @@ final readonly class ObjectWriteGate
 		private EventDispatcher $events,
 		private AccessGuard $guard,
 		private AccessDenials $denials,
+		private EmailChangeHold $emailChanges,
 	) {
 	}
 
@@ -56,7 +58,9 @@ final readonly class ObjectWriteGate
 
 	/**
 	 * The payload of an update, after checking the current actor owns the
-	 * object, with protected fields reverted and forced fields applied.
+	 * object, with protected fields reverted and forced fields applied. A
+	 * member's change of their own email, on a collection that verifies
+	 * email, is held back for confirmation ({@see EmailChangeHold}).
 	 *
 	 * @param array<string,mixed> $data
 	 *
@@ -68,7 +72,9 @@ final readonly class ObjectWriteGate
 		$this->requireReach($collection, $id, Operation::Update);
 		$this->requireOwner($collection, $id, Operation::Update);
 
-		return $this->guard->applyWrite($this->fieldActor($collection), $collection, $id, $data);
+		$data = $this->guard->applyWrite($this->fieldActor($collection), $collection, $id, $data);
+
+		return $this->emailChanges->apply($this->actors->current(), $collection, $id, $data);
 	}
 
 	/**

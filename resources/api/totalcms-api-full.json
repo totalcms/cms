@@ -872,6 +872,81 @@
                 ]
             }
         },
+        "/admin/cancel-email-change/{token}": {
+            "get": {
+                "operationId": "cancel-email-change",
+                "tags": [
+                    "admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/admin/cancel-email-change/{token}",
+                "x-tcms-action": "EmailChangeCancelLinkAction",
+                "x-tcms-middleware": [
+                    "NoCacheMiddleware",
+                    "SecurityHeadersMiddleware"
+                ]
+            },
+            "post": {
+                "operationId": "admin-cancel-email-change-token",
+                "tags": [
+                    "admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/admin/cancel-email-change/{token}",
+                "x-tcms-action": "EmailChangeCancelLinkAction",
+                "x-tcms-middleware": [
+                    "NoCacheMiddleware",
+                    "SecurityHeadersMiddleware"
+                ]
+            }
+        },
         "/admin/collections": {
             "get": {
                 "operationId": "admin-collection.0",
@@ -2121,6 +2196,81 @@
                 ]
             }
         },
+        "/admin/confirm-email/{token}": {
+            "get": {
+                "operationId": "confirm-email-change",
+                "tags": [
+                    "admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/admin/confirm-email/{token}",
+                "x-tcms-action": "EmailChangeConfirmAction",
+                "x-tcms-middleware": [
+                    "NoCacheMiddleware",
+                    "SecurityHeadersMiddleware"
+                ]
+            },
+            "post": {
+                "operationId": "admin-confirm-email-token",
+                "tags": [
+                    "admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/admin/confirm-email/{token}",
+                "x-tcms-action": "EmailChangeConfirmAction",
+                "x-tcms-middleware": [
+                    "NoCacheMiddleware",
+                    "SecurityHeadersMiddleware"
+                ]
+            }
+        },
         "/admin/dataviews": {
             "get": {
                 "operationId": "admin-dataviews.0",
@@ -2417,6 +2567,43 @@
                     "VersionCheckMiddleware",
                     "CSRFProtectionMiddleware",
                     "AuthMiddleware",
+                    "NoCacheMiddleware",
+                    "SecurityHeadersMiddleware"
+                ]
+            }
+        },
+        "/admin/email-change/cancel": {
+            "post": {
+                "operationId": "email-change-cancel",
+                "tags": [
+                    "admin"
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/admin/email-change/cancel",
+                "x-tcms-action": "EmailChangeCancelAction",
+                "x-tcms-middleware": [
                     "NoCacheMiddleware",
                     "SecurityHeadersMiddleware"
                 ]

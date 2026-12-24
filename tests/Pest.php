@@ -53,6 +53,7 @@ use TotalCMS\Domain\Auth\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Auth\Service\ActorResolver;
 use TotalCMS\Domain\Auth\Service\AuthThrottle;
+use TotalCMS\Domain\Auth\Service\EmailChangeHold;
 use TotalCMS\Domain\Automation\Service\AutomationLoader;
 use TotalCMS\Domain\Automation\Service\AutomationRunReader;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
@@ -309,7 +310,18 @@ function systemActors(): ActorContext
  */
 function systemWriteGate(?ActorContext $actors = null): ObjectWriteGate
 {
-	return new ObjectWriteGate($actors ?? systemActors(), new EventDispatcher(new NullLogger()), (new ReflectionClass(AccessGuard::class))->newInstanceWithoutConstructor(), (new ReflectionClass(AccessDenials::class))->newInstanceWithoutConstructor());
+	return new ObjectWriteGate($actors ?? systemActors(), new EventDispatcher(new NullLogger()), (new ReflectionClass(AccessGuard::class))->newInstanceWithoutConstructor(), (new ReflectionClass(AccessDenials::class))->newInstanceWithoutConstructor(), idleEmailChangeHold());
+}
+
+/**
+ * The email change hold for a hand-built write gate in a test that is not
+ * about email changes. It has no collaborators: it stands aside for every
+ * write but a signed-in user's save of their own user record, which such a
+ * test does not make.
+ */
+function idleEmailChangeHold(): EmailChangeHold
+{
+	return (new ReflectionClass(EmailChangeHold::class))->newInstanceWithoutConstructor();
 }
 
 /**

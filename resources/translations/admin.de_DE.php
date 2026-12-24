@@ -112,6 +112,11 @@ return [
 	'flash.email_verification_failed'  => 'Dieser Bestätigungslink ist ungültig oder abgelaufen. Fordern Sie unten einen neuen Link an.',
 	'flash.resend_verification_sent'   => 'Falls ein Konto mit dieser E-Mail-Adresse existiert und noch nicht bestätigt wurde, wurde ein neuer Bestätigungslink gesendet.',
 	'flash.invalid_email'              => 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+	'flash.email_change_confirmed'     => 'Ihre E-Mail-Adresse wurde geändert.',
+	'flash.email_change_failed'        => 'Dieser Bestätigungslink ist ungültig oder abgelaufen. Ändern Sie Ihre E-Mail-Adresse erneut, um einen neuen zu erhalten.',
+	'flash.email_change_taken'         => 'Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto und wurde daher nicht geändert.',
+	'flash.email_change_cancelled'     => 'Die Änderung der E-Mail-Adresse wurde abgebrochen.',
+	'flash.email_change_cancel_failed' => 'Dieser Link ist ungültig oder abgelaufen. Möglicherweise gibt es keine Änderung mehr, die abgebrochen werden kann.',
 	'flash.download_too_many'          => 'Zu viele Download-Versuche',
 	'flash.download_invalid_password'  => 'Ungültiges Passwort',
 	'flash.datapath_select_location'   => 'Bitte wählen Sie einen Speicherort für den Datenordner.',
@@ -151,6 +156,16 @@ return [
 	'verify.send_link'          => 'Bestätigungslink senden',
 	'verify.resend_link'        => 'Bestätigungs-E-Mail erneut senden',
 	'verify.account_not_active' => 'Ihr Konto wurde noch nicht bestätigt.',
+
+	// A member's change of their own email (collections with Require Email Verification)
+	'email_change.confirm_title'   => 'Neue E-Mail-Adresse bestätigen',
+	'email_change.confirm_intro'   => 'Diese Adresse als E-Mail-Adresse Ihres Kontos festlegen:',
+	'email_change.confirm_button'  => 'Neue E-Mail-Adresse bestätigen',
+	'email_change.cancel_title'    => 'Änderung der E-Mail-Adresse abbrechen',
+	'email_change.cancel_intro'    => 'Es wurde beantragt, die E-Mail-Adresse Ihres Kontos zu ändern in:',
+	'email_change.cancel_button'   => 'Änderung abbrechen',
+	'email_change.too_many'        => 'Zu viele Anfragen zur Änderung der E-Mail-Adresse. Bitte versuchen Sie es später erneut.',
+	'email_change.not_stored'      => 'Die E-Mail-Adresse konnte nicht geändert werden. Bitte versuchen Sie es erneut.',
 
 	// ── Reset Password ──────────────────────────────────────────────────────
 	'reset.new_password'        => 'Neues Passwort',

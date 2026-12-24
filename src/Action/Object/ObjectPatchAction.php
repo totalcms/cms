@@ -4,6 +4,7 @@ namespace TotalCMS\Action\Object;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Auth\Service\EmailChangeHold;
 use TotalCMS\Domain\Object\Service\ObjectPatcher;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Transformer\ObjectMetaTransformer;
@@ -14,6 +15,7 @@ readonly class ObjectPatchAction
 		private JsonRenderer $renderer,
 		private ObjectPatcher $objectPatcher,
 		private FragmentResponder $fragments,
+		private EmailChangeHold $emailChanges,
 	) {
 	}
 
@@ -27,6 +29,6 @@ readonly class ObjectPatchAction
 			return $this->fragments->respond($request, $response, $object, $args['collection']);
 		}
 
-		return $this->renderer->jsonItem($response, $object, new ObjectMetaTransformer());
+		return $this->renderer->jsonItem($response, $object, new ObjectMetaTransformer(), $this->emailChanges->meta());
 	}
 }

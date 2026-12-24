@@ -11,12 +11,15 @@ use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
 
 /**
- * The two transactional emails the auth flows send: the password reset link
- * and the email verification link. Each goes through the operator's custom
- * mailer when one is configured (`auth.forgotPasswordMailerId` /
- * `auth.verificationMailerId`), else the built-in template. Registration,
- * resend-verification and forgot-password all send through here, so the
- * link, the expiry and the mailer-or-template choice are made once.
+ * The transactional emails the auth flows send: the password reset link, the
+ * email verification link, and the two mails of an email change (the confirm
+ * link to the new address, the notice to the current one). Each goes through
+ * the operator's custom mailer when one is configured
+ * (`auth.forgotPasswordMailerId`, `auth.verificationMailerId`,
+ * `auth.emailChangeMailerId`, `auth.emailChangeNoticeMailerId`), else the
+ * built-in template. Registration, resend-verification, forgot-password and
+ * the email change all send through here, so the link, the expiry and the
+ * mailer-or-template choice are made once.
  */
 readonly class AuthMailer
 {
@@ -86,6 +89,59 @@ readonly class AuthMailer
 			'verifyUrl'     => $verifyUrl,
 			'expiryMinutes' => $expiryMinutes,
 		], 'Failed to send verification email');
+	}
+
+	/**
+	 * The confirm link of an email change, sent to the NEW address: pressing
+	 * the button on the page it opens proves that mailbox.
+	 */
+	public function sendEmailChangeConfirm(string $newEmail, string $token, string $collection, string $name, string $currentEmail): OperationResult
+	{
+		$vars = [
+			'confirmUrl'    => $this->adminUrl('/admin/confirm-email/' . $token),
+			'expiryMinutes' => (int)($this->config->auth['verificationTokenExpiry'] ?? 1440),
+			'newEmail'      => $newEmail,
+			'currentEmail'  => $currentEmail,
+		];
+
+		return $this->sendMailerOrTemplate('emailChangeMailerId', 'email/confirm-email-change.twig', 'Confirm Your New Email', $newEmail, $name, $collection, $vars, 'Failed to send email change confirmation');
+	}
+
+	/**
+	 * The notice of an email change, sent to the CURRENT address, with a
+	 * link that cancels it. Never the confirm link: this mailbox must not be
+	 * able to confirm.
+	 */
+	public function sendEmailChangeNotice(string $currentEmail, string $cancelToken, string $collection, string $name, string $newEmail): OperationResult
+	{
+		$vars = [
+			'cancelUrl'     => $this->adminUrl('/admin/cancel-email-change/' . $cancelToken),
+			'expiryMinutes' => (int)($this->config->auth['verificationTokenExpiry'] ?? 1440),
+			'newEmail'      => $newEmail,
+			'currentEmail'  => $currentEmail,
+		];
+
+		return $this->sendMailerOrTemplate('emailChangeNoticeMailerId', 'email/email-change-notice.twig', 'Your Email Address Is Being Changed', $currentEmail, $name, $collection, $vars, 'Failed to send email change notice');
+	}
+
+	/**
+	 * Send through the custom mailer `auth.$setting` names, or the built-in
+	 * template when it names none. The mailer gets the template's variables
+	 * plus `email` (the recipient), `name` and `collection`.
+	 *
+	 * @param array<string,mixed> $vars
+	 *
+	 * @SuppressWarnings("PHPMD.ExcessiveParameterList") a mail is this many facts
+	 */
+	private function sendMailerOrTemplate(string $setting, string $template, string $subject, string $email, string $name, string $collection, array $vars, string $failurePrefix): OperationResult
+	{
+		$mailerId = (string)($this->config->auth[$setting] ?? '');
+
+		if ($mailerId !== '') {
+			return $this->emailService->sendEmail($mailerId, ['email' => $email, 'name' => $name, 'collection' => $collection] + $vars);
+		}
+
+		return $this->sendTemplate($template, $subject, $email, $name, $vars, $failurePrefix);
 	}
 
 	/**

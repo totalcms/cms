@@ -30,7 +30,7 @@ final class ObjectUpdatePropertyActionTest extends TestCase
 		$this->request       = $this->createStub(ServerRequestInterface::class);
 		$this->response      = $this->createStub(ResponseInterface::class);
 
-		$this->action = new ObjectUpdatePropertyAction($this->renderer, $this->objectUpdater);
+		$this->action = new ObjectUpdatePropertyAction($this->renderer, $this->objectUpdater, idleEmailChangeHold());
 	}
 
 	public function testUpdatesPropertySuccessfully(): void

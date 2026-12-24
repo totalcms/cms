@@ -4,6 +4,7 @@ namespace TotalCMS\Action\Object;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Auth\Service\EmailChangeHold;
 use TotalCMS\Domain\Media\Service\GrantedDepotMerger;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
@@ -18,6 +19,7 @@ readonly class ObjectUpdateAction
 		private FragmentResponder $fragments,
 		private ObjectFetcher $objectFetcher,
 		private GrantedDepotMerger $depots,
+		private EmailChangeHold $emailChanges,
 	) {
 	}
 
@@ -32,7 +34,7 @@ readonly class ObjectUpdateAction
 			return $this->fragments->respond($request, $response, $object, $args['collection']);
 		}
 
-		return $this->renderer->jsonItem($response, $object, new ObjectMetaTransformer());
+		return $this->renderer->jsonItem($response, $object, new ObjectMetaTransformer(), $this->emailChanges->meta());
 	}
 
 	/**

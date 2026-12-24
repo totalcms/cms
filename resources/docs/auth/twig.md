@@ -93,6 +93,33 @@ Check if the current user is an admin. Admin users bypass all access controls.
 {% endif %}
 ```
 
+### pendingEmail()
+
+The new email address the signed-in user asked for and has not confirmed yet. Only a collection with **Require Email Verification** holds a change of address; everywhere else this is always empty. `userData().email` stays the live address until the new one is confirmed.
+
+```twig
+{% set pending = cms.auth.pendingEmail() %}
+{% if pending %}
+    <p>Waiting for you to confirm {{ pending }}.</p>
+{% endif %}
+```
+
+**Returns:** `string` — the waiting address, or `''` when nothing waits
+
+### cancelEmailChange()
+
+The address a form posts to, to cancel the signed-in user's pending email change. Pass the page to return to (it must be on your own site); without one, the user returns to the page the form is on.
+
+```twig
+<form method="post" action="{{ cms.auth.cancelEmailChange('/account') }}">
+    <button type="submit">Cancel the change</button>
+</form>
+```
+
+**Returns:** `string` — the URL to post to
+
+See [Email Changes](docs/auth/email-changes) for the whole flow.
+
 ### sessionData()
 
 Get a value from the session by key.

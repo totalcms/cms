@@ -9,6 +9,7 @@ use TotalCMS\Domain\Auth\Service\AccessControlService;
 use TotalCMS\Domain\Auth\Service\AccessManager;
 use TotalCMS\Domain\Auth\Service\FileAccessManager;
 use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
+use TotalCMS\Domain\Auth\Service\PendingEmailChanges;
 use TotalCMS\Domain\Auth\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\License\Data\EditionFeature;
@@ -30,6 +31,10 @@ use TotalCMS\Support\Config;
  */
 readonly class AuthTwigAdapter
 {
+	/**
+	 * @SuppressWarnings("PHPMD.ExcessiveParameterList") one collaborator per
+	 *                                                   kind of question `cms.auth` answers
+	 */
 	public function __construct(
 		private Config $config,
 		private SessionInterface $session,
@@ -41,6 +46,7 @@ readonly class AuthTwigAdapter
 		private EditionFeatureService $editionFeatures,
 		private UserValidationService $userValidation,
 		private ImpersonationServiceInterface $impersonation,
+		private PendingEmailChanges $pendingEmailChanges,
 	) {
 	}
 
@@ -75,6 +81,36 @@ readonly class AuthTwigAdapter
 	public function userData(): array
 	{
 		return $this->accessManager->publicUserData();
+	}
+
+	/**
+	 * The new email address the signed-in user asked for and has not yet
+	 * confirmed; '' when nothing waits. Only a collection with Require Email
+	 * Verification holds a change: `cms.auth.userData().email` stays the
+	 * live address until the new one is confirmed.
+	 */
+	public function pendingEmail(): string
+	{
+		$user = $this->accessManager->publicUserData();
+
+		$pending = $this->pendingEmailChanges->find(
+			is_string($user['collection'] ?? null) ? $user['collection'] : '',
+			is_string($user['email'] ?? null) ? $user['email'] : '',
+		);
+
+		return $pending['email'] ?? '';
+	}
+
+	/**
+	 * Where a form POSTs to cancel the signed-in user's pending email change.
+	 * $redirect is the page to return to; without one it is the page the
+	 * form is on.
+	 */
+	public function cancelEmailChange(string $redirect = ''): string
+	{
+		$url = $this->config->api . '/admin/email-change/cancel';
+
+		return $redirect === '' ? $url : $url . '?' . http_build_query(['redirect' => $redirect]);
 	}
 
 	public function userLoggedIn(string $collection = ''): bool

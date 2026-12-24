@@ -851,6 +851,15 @@
             "url": "https://docs.totalcms.co/auth/twig/"
         },
         {
+            "name": "cms.auth.cancelEmailChange",
+            "signature": "cancelEmailChange(string $redirect = ''): string",
+            "description": "Where a form POSTs to cancel the signed-in user's pending email change. $redirect is the page to return to; without one it is the page the form is on.",
+            "examples": [
+                "<form method=\"post\" action=\"{{ cms.auth.cancelEmailChange('/account') }}\">\n    <button type=\"submit\">Cancel the change</button>\n</form>"
+            ],
+            "url": "https://docs.totalcms.co/auth/twig/"
+        },
+        {
             "name": "cms.auth.impersonatedUserId",
             "signature": "impersonatedUserId(): string",
             "description": "Return the id of the currently-impersonated user, or an empty string when no impersonation is active.",
@@ -904,6 +913,15 @@
             "description": "Render the passkey manager UI for registering and managing passkeys. Usage in Twig: {{ cms.auth.passkeyManager() }}",
             "examples": [
                 "<div class=\"security-settings\">\n    <h3>Passkeys</h3>\n    {{ cms.auth.passkeyManager()|raw }}\n</div>"
+            ],
+            "url": "https://docs.totalcms.co/auth/twig/"
+        },
+        {
+            "name": "cms.auth.pendingEmail",
+            "signature": "pendingEmail(): string",
+            "description": "The new email address the signed-in user asked for and has not yet confirmed; '' when nothing waits. Only a collection with Require Email Verification holds a change: `cms.auth.userData().email` stays the live address until the new one is confirmed.",
+            "examples": [
+                "{% set pending = cms.auth.pendingEmail() %}\n{% if pending %}\n    <p>Waiting for you to confirm {{ pending }}.</p>\n{% endif %}"
             ],
             "url": "https://docs.totalcms.co/auth/twig/"
         },

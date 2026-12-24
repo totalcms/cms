@@ -151,6 +151,29 @@ readonly class AuthTokenService
 	}
 
 	/**
+	 * The live token of a user within a scope, for a flow that has to show
+	 * what is waiting (a pending email change) and not only act on a link.
+	 * Null when there is none, or when it has expired.
+	 *
+	 * @return array<string,mixed>|null the token's payload, as validateToken() returns it, plus `token`
+	 */
+	public function latest(string $scope, string $email, string $collection): ?array
+	{
+		$latestData = $this->cacheManager->getPasswordResetData($this->latestKey($scope, $email, $collection));
+		$token      = is_string($latestData['token'] ?? null) ? $latestData['token'] : '';
+		if ($token === '') {
+			return null;
+		}
+
+		$tokenData = $this->cacheManager->getPasswordResetData($this->tokenKey($scope, $token));
+		if ($tokenData === null || (int)($tokenData['expiresAt'] ?? 0) < time()) {
+			return null;
+		}
+
+		return $this->payload($tokenData) + ['token' => $token];
+	}
+
+	/**
 	 * What a validated token hands back: email and collection, plus the
 	 * token's extras. Email and collection win any key clash.
 	 *

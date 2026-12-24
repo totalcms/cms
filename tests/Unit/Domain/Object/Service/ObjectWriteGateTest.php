@@ -56,7 +56,7 @@ beforeEach(function (): void {
 
 	$this->actors = new ActorContext();
 	$this->events = new EventDispatcher(new NullLogger(), $this->actors);
-	$this->gate   = new ObjectWriteGate($this->actors, $this->events, new AccessGuard($schemaFetcher, $objectFetcher, $owners, $config, $this->createStub(LoggerFactory::class)), new AccessDenials($this->createStub(LoggerFactory::class), new OAuthActivityLogger(new NullLogger()), $this->events));
+	$this->gate   = new ObjectWriteGate($this->actors, $this->events, new AccessGuard($schemaFetcher, $objectFetcher, $owners, $config, $this->createStub(LoggerFactory::class)), new AccessDenials($this->createStub(LoggerFactory::class), new OAuthActivityLogger(new NullLogger()), $this->events), idleEmailChangeHold());
 });
 
 test('a member creating is stamped as the owner, protected fields stripped, forced fields set', function (): void {

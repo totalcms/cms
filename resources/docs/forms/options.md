@@ -197,6 +197,8 @@ Verification-related config (in `config/tcms.php` under `auth`):
 | `verificationTokenExpiry` | `1440` (24h) | Minutes before a verification token expires |
 | `verificationMailerId` | `''` | Optional custom mailer template ID; leave empty for the default Twig template at `email/verify-email.twig` |
 
+The same collection setting also covers later changes of address: a member who edits their own email on a profile form has to confirm the new address before it takes effect, and the form reveals an element marked `data-email-change-message`. See [Email Changes](docs/auth/email-changes).
+
 **Security caveats the operator owns:**
 
 - Anyone who reaches the registration endpoint can create a user record. Verification stops a bot from logging in, but it doesn't stop them from filling the user table with junk records — turn on [Bot Protection](#bot-protection) even when verification is on.

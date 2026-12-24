@@ -120,6 +120,8 @@ If a field fails to render — a Twig syntax error, for example — the error is
 | Bulk Send | The full object being mailed | — |
 | Password reset | `email`, `name`, `user` (the account), `resetUrl`, `expiryMinutes`, `collection` | — |
 | Email verification | `email`, `name`, `verifyUrl`, `expiryMinutes`, `collection` | — |
+| Confirm new email | `email` (the new address), `name`, `confirmUrl`, `newEmail`, `currentEmail`, `expiryMinutes`, `collection` | — |
+| Email change notice | `email` (the current address), `name`, `cancelUrl`, `newEmail`, `currentEmail`, `expiryMinutes`, `collection` | — |
 | Automation error | `automation`, `error` | — |
 | Automations / PHP | The array you pass | The array you pass as the fourth argument, if any |
 
@@ -182,7 +184,7 @@ contact-confirm   To: {{ data.email }}          Subject: Thanks, {{ data.name }}
 
 ## Password reset and verification emails
 
-Total CMS has built-in emails for password resets and email verification. To send your own design instead, create a template and select it in **Settings → Auth** as the **Password Reset Email Template** or **Email Verification Template** (`forgotPasswordMailerId` and `verificationMailerId`). Use `{{ data.resetUrl }}` or `{{ data.verifyUrl }}` for the link; the full variable lists are in the [table above](#template-variables) and in [Password Reset](docs/auth/password-reset). Custom auth templates need the Standard edition.
+Total CMS has built-in emails for password resets and email verification. To send your own design instead, create a template and select it in **Settings → Auth** as the **Password Reset Email Template** or **Email Verification Template** (`forgotPasswordMailerId` and `verificationMailerId`). Use `{{ data.resetUrl }}` or `{{ data.verifyUrl }}` for the link; the full variable lists are in the [table above](#template-variables) and in [Password Reset](docs/auth/password-reset). The two emails of an [email change](docs/auth/email-changes) work the same way: **Confirm New Email Template** and **Email Change Notice Template** (`emailChangeMailerId` and `emailChangeNoticeMailerId`), with `{{ data.confirmUrl }}` and `{{ data.cancelUrl }}`. Custom auth templates need the Standard edition.
 
 ## Sending from automations and PHP
 

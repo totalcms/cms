@@ -4,6 +4,7 @@ namespace TotalCMS\Action\Object;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Auth\Service\EmailChangeHold;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Transformer\ObjectMetaTransformer;
@@ -13,6 +14,7 @@ readonly class ObjectUpdatePropertyAction
 	public function __construct(
 		private JsonRenderer $renderer,
 		private ObjectUpdater $objectUpdater,
+		private EmailChangeHold $emailChanges,
 	) {
 	}
 
@@ -22,6 +24,6 @@ readonly class ObjectUpdatePropertyAction
 		$data   = (array)$request->getParsedBody();
 		$object = $this->objectUpdater->updateObjectProperty($args['collection'], $args['id'], $args['property'], $data);
 
-		return $this->renderer->jsonItem($response, $object, new ObjectMetaTransformer());
+		return $this->renderer->jsonItem($response, $object, new ObjectMetaTransformer(), $this->emailChanges->meta());
 	}
 }
