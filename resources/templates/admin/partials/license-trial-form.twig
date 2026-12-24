@@ -1,0 +1,66 @@
+{#
+	The License screen's trial registration, an HTMX form in two steps. Each
+	answer from the server is this partial again, drawn at the step it is now
+	on, and replaces the one on the page:
+
+	  register  name and email → POST {api}/license/trial/register
+	  code      the 6-digit code that was mailed → POST {api}/license/trial/verify
+	  done      the trial exists; the answer also tells the browser to reload
+
+	The email travels in the form between the steps, so nothing is kept in the
+	session. Posting the name and email again is how the code is sent again.
+
+	trialStep   'register' | 'code' | 'done'
+	trialName   the name typed so far
+	trialEmail  the email typed so far
+	trialError  what went wrong last time, if anything
+	trialIntro  the line above the first step
+	trialDisabled  true on a preview of the screen: the form is drawn but cannot be sent
+#}
+{% set trialApi = cms.api ~ '/license/trial' %}
+{% set trialOff = trialDisabled is defined and trialDisabled %}
+<div id="license-trial" class="license-trial">
+	{% if trialError %}
+	<div class="warning-box" role="alert">
+		<div>{{ trialError|e }}</div>
+	</div>
+	{% endif %}
+
+	{% if trialStep == 'done' %}
+		<p role="status">{{ t('license.trial_created') }}</p>
+
+	{% elseif trialStep == 'code' %}
+		<p>{{ t('license.trial_code_sent', {'{email}': trialEmail})|e }}</p>
+
+		<form class="no-save no-unsaved-warning" method="post"
+			hx-post="{{ trialApi|e }}/verify" hx-target="#license-trial" hx-swap="outerHTML">
+			<input type="hidden" name="name" value="{{ trialName|e }}">
+			<input type="hidden" name="email" value="{{ trialEmail|e }}">
+			<label>{{ t('license.trial_code') }}
+				<input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="123456" required autofocus>
+			</label>
+			<button class="dash-button" type="submit"{{ trialOff ? ' disabled' }}>{{ t('license.trial_code_btn') }}</button>
+		</form>
+
+		<form class="no-save no-unsaved-warning" method="post"
+			hx-post="{{ trialApi|e }}/register" hx-target="#license-trial" hx-swap="outerHTML">
+			<input type="hidden" name="name" value="{{ trialName|e }}">
+			<input type="hidden" name="email" value="{{ trialEmail|e }}">
+			<button class="dash-button transparent" type="submit"{{ trialOff ? ' disabled' }}>{{ t('license.trial_resend') }}</button>
+		</form>
+
+	{% else %}
+		<p>{{ trialIntro is defined and trialIntro ? trialIntro : t('license.trial_intro_start') }}</p>
+
+		<form class="no-save no-unsaved-warning" method="post"
+			hx-post="{{ trialApi|e }}/register" hx-target="#license-trial" hx-swap="outerHTML">
+			<label>{{ t('license.trial_name') }}
+				<input type="text" name="name" value="{{ trialName|e }}" maxlength="200" autocomplete="name" required>
+			</label>
+			<label>{{ t('license.trial_email') }}
+				<input type="email" name="email" value="{{ trialEmail|e }}" autocomplete="email" required>
+			</label>
+			<button class="dash-button" type="submit"{{ trialOff ? ' disabled' }}>{{ t('license.trial_submit') }}</button>
+		</form>
+	{% endif %}
+</div>

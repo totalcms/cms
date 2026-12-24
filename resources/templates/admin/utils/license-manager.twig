@@ -1,8 +1,33 @@
-{% do cms.license.forceRefresh() %}
+{#
+	Utilities → License Manager: the License screen.
 
-{% set offlineDetails = cms.license.getOfflineLicenseDetails() %}
-{% set isOffline = cms.license.isOffline() %}
-{% set licenseUrl = cms.license.getStoreUrl() %}
+	Everything shown comes from `licenseScreen` (LicenseScreenBuilder, through
+	LicensePageData), which asked the license server again before this page was
+	drawn. Nothing is framed from another host, and nothing is bought here:
+	the buttons open totalcms.co in a new tab, with this domain and nothing
+	else in the address.
+
+	Admin autoescape is off, so every value is escaped where it is printed.
+
+	`licensePreview` is set on a development domain only. It lists the license
+	states the page can draw instead of the real one, to look at
+	(LicenseScreenPreview). A preview changes this page and nothing else, and
+	its trial form cannot be sent.
+#}
+{% set screen = licenseScreen %}
+{% set previewing = licensePreview is not null and licensePreview.state != '' %}
+{% set offlineDetails = previewing ? licensePreview.offline : cms.license.getOfflineLicenseDetails() %}
+{% set isOffline = screen.kind == 'offline' %}
+
+<h1>{{ t('license.title') }}</h1>
+
+<section class="license-screen" id="license-screen">
+
+	{% if previewing %}
+	<div class="warning-box" role="status">
+		<div>{{ t('license.preview_banner', {'{state}': t('license.preview_state_' ~ licensePreview.state)})|e }} <a href="utils/license-manager">{{ t('license.preview_real') }}</a></div>
+	</div>
+	{% endif %}
 
 {# Offline License Section #}
 {% if offlineDetails is not null %}
@@ -27,24 +52,24 @@
 				<tr>
 					<th>{{ t('license.domain') }}</th>
 					<td>
-						{{ offlineDetails.domain }}
+						{{ offlineDetails.domain|e }}
 						{% if not offlineDetails.domainMatch %}
-							<span class="badge badge-error">{{ t('license.domain_mismatch', {'{domain}': offlineDetails.currentDomain}) }}</span>
+							<span class="badge badge-error">{{ t('license.domain_mismatch', {'{domain}': offlineDetails.currentDomain})|e }}</span>
 						{% endif %}
 					</td>
 				</tr>
 				<tr>
 					<th>{{ t('license.edition') }}</th>
-					<td>{{ offlineDetails.edition | capitalize }}</td>
+					<td>{{ offlineDetails.edition|capitalize|e }}</td>
 				</tr>
 				<tr>
 					<th>{{ t('license.key') }}</th>
-					<td><code>{{ offlineDetails.licenseKey }}</code></td>
+					<td><code>{{ offlineDetails.licenseKey|e }}</code></td>
 				</tr>
 				<tr>
 					<th>{{ t('license.updates_valid') }}</th>
 					<td>
-						{{ offlineDetails.updatesValidUntil }}
+						{{ offlineDetails.updatesValidUntil|e }}
 						{% if offlineDetails.updatesValid %}
 							<span class="badge badge-success">{{ t('label.valid') }}</span>
 						{% else %}
@@ -55,7 +80,7 @@
 				{% if offlineDetails.issuedAt %}
 				<tr>
 					<th>{{ t('license.issued') }}</th>
-					<td>{{ offlineDetails.issuedAt }}</td>
+					<td>{{ offlineDetails.issuedAt|e }}</td>
 				</tr>
 				{% endif %}
 			</table>
@@ -65,7 +90,7 @@
 	<div class="offline-license-actions">
 		<p class="offline-license-note">
 			{{ t('license.update_instructions') }}<br>
-			<code>tcms-data/{{ cms.license.getOfflineLicenseFilename() }}</code>
+			<code>tcms-data/{{ cms.license.getOfflineLicenseFilename()|e }}</code>
 		</p>
 	</div>
 </div>
@@ -76,7 +101,6 @@
 	border: 1px solid oklch(var(--totalform-border-color));
 	border-radius: var(--totalform-radius);
 	padding: 1.5rem;
-	margin-bottom: 1rem;
 }
 .offline-license-header {
 	display: flex;
@@ -152,37 +176,346 @@
 
 {% endif %}
 
-{# Online license iframe - only show if not using offline license #}
-{% if not isOffline %}
-<div class="license-iframe-container">
-	<iframe src="{{ licenseUrl }}"
-			width="100%"
-			height="100%"
-			frameborder="0"
-			allowtransparency="true">
-		<p>Your browser does not support iframes. Please visit <a href="{{ licenseUrl }}" target="_blank">{{ licenseUrl }}</a> directly.</p>
-	</iframe>
-</div>
+	{% if screen.unavailable %}
+	<div class="warning-box" role="status">
+		<div>{{ t('license.unavailable') }}</div>
+	</div>
+	{% endif %}
+
+	{% if screen.kind == 'development' %}
+	<article class="dash-card">
+		<header>
+			<h3>{{ t('license.development_title') }}</h3>
+			<span class="dash-badge accent">{{ screen.domain|e }}</span>
+		</header>
+		<p>{{ t('license.development_text') }}</p>
+	</article>
+
+	{% elseif screen.kind == 'license' %}
+	<article class="dash-card">
+		<header>
+			<h3>{{ t('license.this_domain') }}</h3>
+			<span class="dash-badge success">{{ t('label.active') }}</span>
+		</header>
+		<dl class="license-facts">
+			<dt>{{ t('license.field_domain') }}</dt>
+			<dd>
+				{{ screen.domain|e }}
+				{% if screen.isTestingDomain %}
+					<span class="dash-badge muted sm">{{ t('license.testing_domain_of', {'{domain}': screen.mainDomain})|e }}</span>
+				{% endif %}
+			</dd>
+
+			<dt>{{ t('license.field_edition') }}</dt>
+			<dd>{{ screen.edition|capitalize|e }}</dd>
+
+			<dt>{{ t('license.field_updates') }}</dt>
+			<dd>
+				{{ screen.updatesUntil is not null ? screen.updatesUntil|e : '&mdash;' }}
+				{% if not screen.updatesValid %}
+					<span class="dash-badge warning sm">{{ t('license.renewal_needed') }}</span>
+				{% endif %}
+			</dd>
+
+			<dt>{{ t('license.field_dns') }}</dt>
+			<dd>
+				{% if screen.dnsVerified %}
+					<span class="dash-badge success sm">{{ t('label.yes') }}</span>
+				{% else %}
+					<span class="dash-badge warning sm">{{ t('label.no') }}</span>
+				{% endif %}
+			</dd>
+
+			{# The domains block: only from a verified token. Without one it is left out. #}
+			{% if screen.hasDomains %}
+			<dt>{{ t('license.field_main_domain') }}</dt>
+			<dd>{{ screen.mainDomain|e }}</dd>
+
+			<dt>{{ t('license.field_testing') }}</dt>
+			<dd>
+				{% if screen.testingDomainLimit is same as(-1) %}
+					{{ t('license.testing_unlimited', {'{count}': screen.testingDomains|length})|e }}
+				{% elseif screen.testingDomainLimit is not null %}
+					{{ t('license.testing_count', {'{count}': screen.testingDomains|length, '{limit}': screen.testingDomainLimit})|e }}
+				{% else %}
+					{{ screen.testingDomains|length }}
+				{% endif %}
+				{% if screen.testingDomains is not empty %}
+				<ul class="license-domains">
+					{% for testingDomain in screen.testingDomains %}
+					<li>{{ testingDomain|e }}</li>
+					{% endfor %}
+				</ul>
+				{% endif %}
+				<small>{{ t('license.testing_note') }}</small>
+			</dd>
+			{% endif %}
+
+			{% if screen.licenseKeyHint is not null %}
+			<dt>{{ t('license.field_key') }}</dt>
+			<dd><code>&hellip;{{ screen.licenseKeyHint|e }}</code></dd>
+			{% endif %}
+		</dl>
+	</article>
+
+	{% elseif screen.kind == 'trial' %}
+	<article class="dash-card">
+		<header>
+			<h3>{{ t('license.trial_title') }}</h3>
+			{% if not screen.valid %}
+				<span class="dash-badge danger">{{ t('label.expired') }}</span>
+			{% elseif screen.trialDaysRemaining is not null %}
+				<span class="dash-badge accent">{{ t('license.trial_days', {'{days}': screen.trialDaysRemaining})|e }}</span>
+			{% else %}
+				<span class="dash-badge accent">{{ t('label.active') }}</span>
+			{% endif %}
+		</header>
+		<dl class="license-facts">
+			<dt>{{ t('license.field_domain') }}</dt>
+			<dd>{{ screen.domain|e }}</dd>
+
+			<dt>{{ t('license.field_contact') }}</dt>
+			<dd>
+				{% if screen.registered %}
+					<span class="dash-badge success sm">{{ t('license.trial_registered') }}</span>
+				{% else %}
+					<span class="dash-badge warning sm">{{ t('license.trial_not_registered') }}</span>
+				{% endif %}
+			</dd>
+		</dl>
+		{% if not screen.valid %}
+			<p>{{ t('license.trial_expired_text') }}</p>
+		{% endif %}
+	</article>
+
+	{# With no answer at all, the warning above is the whole status: "no license" would be a guess. #}
+	{% elseif screen.kind == 'unlicensed' and not screen.unavailable %}
+	<article class="dash-card">
+		<header>
+			<h3>{{ t('license.unlicensed_title') }}</h3>
+			<span class="dash-badge muted">{{ screen.domain|e }}</span>
+		</header>
+		<p>{{ t('license.unlicensed_text') }}</p>
+	</article>
+	{% endif %}
+
+	{# Trial registration: an unregistered trial, or a domain with neither a license nor a trial. #}
+	{% if screen.needsRegistration %}
+	<article class="dash-card">
+		<header>
+			<h3>{{ screen.kind == 'trial' ? t('license.trial_register_title') : t('license.trial_start_title') }}</h3>
+		</header>
+		{% if cms.auth.isAdmin() %}
+			{% include "admin/partials/license-trial-form.twig" with {
+				trialStep     : previewing ? licensePreview.trialStep : 'register',
+				trialName     : '',
+				trialEmail    : previewing and licensePreview.trialStep == 'code' ? 'you@example.com' : '',
+				trialError    : '',
+				trialIntro    : screen.kind == 'trial' ? t('license.trial_intro_register') : t('license.trial_intro_start'),
+				trialDisabled : previewing,
+			} only %}
+		{% else %}
+			<p>{{ t('license.trial_admin_only') }}</p>
+		{% endif %}
+	</article>
+	{% endif %}
+
+	{% if screen.kind == 'license' or screen.products is not empty %}
+		{% include "admin/partials/license-products.twig" with { products: screen.products } only %}
+	{% endif %}
+
+	{# Out to totalcms.co. The address carries this domain and nothing else. #}
+	<nav class="license-actions" aria-label="{{ t('license.actions_label')|e }}">
+		{% if screen.hasButton('buy') %}
+			<a class="dash-button" href="{{ screen.links.buy|e }}" target="_blank" rel="noopener">{{ t('license.btn_buy') }}</a>
+		{% endif %}
+		{% if screen.hasButton('upgrade') %}
+			<a class="dash-button{{ screen.renewSoon ? ' transparent' }}" href="{{ screen.links.upgrade|e }}" target="_blank" rel="noopener">{{ t('license.btn_upgrade') }}</a>
+		{% endif %}
+		{% if screen.hasButton('renew') %}
+			<a class="dash-button{{ screen.renewSoon ? '' : ' transparent' }}" href="{{ screen.links.renew|e }}" target="_blank" rel="noopener">{{ t('license.btn_renew') }}</a>
+		{% endif %}
+		{% if screen.hasButton('manage') %}
+			<a class="dash-button transparent" href="{{ screen.links.manage|e }}" target="_blank" rel="noopener">{{ t('license.btn_manage') }}</a>
+		{% endif %}
+	</nav>
+	<p class="license-actions-note">{{ t('license.opens_store') }}</p>
+
+	{# Development domains only: look at the screen in another license state. #}
+	{% if licensePreview is not null %}
+	<nav class="license-preview" aria-label="{{ t('license.preview_title')|e }}">
+		<h3>{{ t('license.preview_title') }}</h3>
+		<p>{{ t('license.preview_note') }}</p>
+		<ul>
+			<li><a href="utils/license-manager"{{ previewing ? '' : ' aria-current="page"' }}>{{ t('license.preview_real') }}</a></li>
+			{% for state in licensePreview.states %}
+			<li><a href="utils/license-manager?preview={{ state|e }}"{{ state == licensePreview.state ? ' aria-current="page"' }}>{{ t('license.preview_state_' ~ state) }}</a></li>
+			{% endfor %}
+		</ul>
+	</nav>
+	{% endif %}
+
+</section>
+
 <style>
-.license-iframe-container {
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
+.license-screen {
+	display       : grid;
+	align-content : start;
+	gap           : 1.5rem;
+	max-width     : 46rem;
 }
-.license-iframe-container iframe {
-	border: none;
-	background: transparent;
-	display: block;
-	width: 100%;
-	height: 100%;
+.license-screen .dash-card > p {
+	margin : 0;
 }
-.dash-main-content {
-	position: relative;
+.license-facts {
+	display               : grid;
+	grid-template-columns : minmax(8rem, 12rem) 1fr;
+	gap                   : 0.6rem 1.5rem;
+	margin                : 0;
+}
+.license-facts dt {
+	color : oklch(var(--totalform-darkgray));
+}
+.license-facts dd {
+	margin : 0;
+}
+.license-facts small {
+	display   : block;
+	margin-top: 0.35rem;
+	color     : oklch(var(--totalform-darkgray));
+}
+.license-facts code {
+	background    : oklch(var(--totalform-icon-bg));
+	padding       : 0.15rem 0.45rem;
+	border-radius : 4px;
+	font-size     : 0.9rem;
+}
+.license-domains {
+	margin     : 0.35rem 0 0;
+	padding    : 0;
+	list-style : none;
+}
+.license-actions {
+	display     : flex;
+	flex-wrap   : wrap;
+	align-items : center;
+	gap         : 0.75rem;
+}
+.license-actions .dash-button {
+	margin : 0;
+}
+.license-trial .dash-button:disabled {
+	opacity : 0.5;
+	cursor  : not-allowed;
+}
+.license-preview {
+	border-top  : 1px dashed oklch(var(--totalform-border-color));
+	padding-top : 1.25rem;
+}
+.license-preview h3 {
+	margin    : 0 0 0.25rem;
+	font-size : 1rem;
+}
+.license-preview p {
+	margin    : 0 0 0.75rem;
+	font-size : 0.85rem;
+	color     : oklch(var(--totalform-darkgray));
+}
+.license-preview ul {
+	display    : flex;
+	flex-wrap  : wrap;
+	gap        : 0.5rem;
+	margin     : 0;
+	padding    : 0;
+	list-style : none;
+}
+.license-preview a {
+	display         : inline-block;
+	padding         : 0.3rem 0.7rem;
+	border          : 1px solid oklch(var(--totalform-border-color));
+	border-radius   : var(--totalform-radius);
+	font-size       : 0.85rem;
+	text-decoration : none;
+	color           : oklch(var(--totalform-text-color));
+}
+.license-preview a:hover {
+	border-color : oklch(var(--totalform-accent));
+}
+.license-preview a[aria-current] {
+	border-color : oklch(var(--totalform-accent));
+	color        : oklch(var(--totalform-accent));
+	font-weight  : 600;
+}
+.license-actions-note {
+	margin    : -0.75rem 0 0;
+	font-size : 0.85rem;
+	color     : oklch(var(--totalform-darkgray));
+}
+.license-trial {
+	display : grid;
+	gap     : 1rem;
+}
+.license-trial p {
+	margin : 0;
+}
+.license-trial form {
+	display   : grid;
+	gap       : 1rem;
+	max-width : 24rem;
+}
+.license-trial label {
+	display     : grid;
+	gap         : 0.35rem;
+	font-size   : 0.8rem;
+	font-weight : 600;
+	color       : oklch(var(--totalform-darkgray));
+}
+.license-trial input {
+	box-sizing    : border-box;
+	width         : 100%;
+	padding       : 0.55rem 0.75rem;
+	font          : inherit;
+	font-size     : 0.95rem;
+	font-weight   : normal;
+	color         : oklch(var(--totalform-text-color));
+	background    : oklch(var(--totalform-white));
+	border        : 1px solid oklch(var(--totalform-border-color));
+	border-radius : var(--totalform-radius);
+}
+.license-trial input:focus {
+	outline        : 2px solid oklch(var(--totalform-accent));
+	outline-offset : 1px;
+}
+.license-trial input[name="code"] {
+	max-width            : 10rem;
+	letter-spacing       : 0.2em;
+	font-variant-numeric : tabular-nums;
+}
+.license-trial .dash-button {
+	margin       : 0;
+	justify-self : start;
+}
+.license-trial .warning-box {
+	margin : 0;
+}
+.license-products {
+	width           : 100%;
+	border-collapse : collapse;
+}
+.license-products th,
+.license-products td {
+	text-align    : left;
+	padding       : 0.5rem 1rem 0.5rem 0;
+	border-bottom : 1px solid oklch(var(--totalform-border-color));
+}
+.license-products tr:last-child td {
+	border-bottom : none;
+}
+.license-products th {
+	font-weight : 600;
+	color       : oklch(var(--totalform-darkgray));
 }
 </style>
-{% endif %}
 
 {% if cms.edition.isSimulating %}
 <div class="simulation-warning simulation-warning-fixed">

@@ -33,6 +33,7 @@ use TotalCMS\Action\Admin\Utils\ActivityPageData;
 use TotalCMS\Action\Admin\Utils\BackupsPageData;
 use TotalCMS\Action\Admin\Utils\ImportPageData;
 use TotalCMS\Action\Admin\Utils\JumpStartPageData;
+use TotalCMS\Action\Admin\Utils\LicensePageData;
 use TotalCMS\Action\Admin\Utils\OAuthPageData;
 use TotalCMS\Action\Admin\Utils\RewriteRulesPageData;
 use TotalCMS\Action\Admin\Utils\ServerCheckerPageData;
@@ -1769,6 +1770,7 @@ return [
 			'rewrite-rules'         => $container->get(RewriteRulesPageData::class),
 			'sync'                  => $container->get(SyncPageData::class),
 			'jumpstart'             => $container->get(JumpStartPageData::class),
+			'license-manager'       => $container->get(LicensePageData::class),
 			'twig-debugger'         => $container->get(TwigDebuggerPageData::class),
 			'collection-visualizer' => $visualizer,
 			'object-visualizer'     => $visualizer,

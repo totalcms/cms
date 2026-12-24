@@ -320,8 +320,11 @@ readonly class LicenseStatus
 	}
 
 	/**
-	 * Store URL for this install's domain, for the license manager iframe.
+	 * The old embedded store's page for this install's domain,
 	 * e.g., "https://license.totalcms.co/store/example.com".
+	 *
+	 * @deprecated The License screen no longer embeds the store; see
+	 *             LicenseValidator::getStoreUrl(). Kept for one release.
 	 */
 	public function getStoreUrl(): string
 	{

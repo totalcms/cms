@@ -481,10 +481,13 @@ class LicenseValidator
 	}
 
 	/**
-	 * Public store URL for this install's domain, used by the license manager.
+	 * The old embedded store's page for this install's domain.
 	 *
-	 * Built from the same constant as the API calls so there is one place a
-	 * license host is named — see getApiBaseUrl() for why it is not config.
+	 * @deprecated The admin no longer embeds the store: its License screen is
+	 *             built from LicenseScreenBuilder, and the links out come from
+	 *             StoreLinks. Nothing in Total CMS calls this. It stays for
+	 *             one release, for templates that still do, and answers the
+	 *             page the license server keeps at the old address.
 	 */
 	public function getStoreUrl(): string
 	{

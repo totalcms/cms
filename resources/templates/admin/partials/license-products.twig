@@ -1,0 +1,34 @@
+{#
+	The paid products licensed to this domain, on the License screen.
+
+	Read-only: one row per product on the license, with the last day its
+	updates are included. The Install and Update buttons, and the products'
+	names, arrive with the store browser.
+
+	products  list<LicensedProductRow>
+#}
+<article class="dash-card">
+	<header>
+		<h3>{{ t('license.products_title') }}</h3>
+	</header>
+	{% if products is empty %}
+		<p>{{ t('license.products_empty') }}</p>
+	{% else %}
+	<table class="license-products">
+		<thead>
+			<tr>
+				<th>{{ t('license.products_product') }}</th>
+				<th>{{ t('license.field_updates') }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for row in products %}
+			<tr>
+				<td>{{ row.name|e }}</td>
+				<td>{{ row.updatesUntil is not null ? row.updatesUntil|e : t('license.products_no_limit') }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+	{% endif %}
+</article>

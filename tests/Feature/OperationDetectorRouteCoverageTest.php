@@ -93,6 +93,8 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		// Admin-only and session-only (AdminOnlyMiddleware + SessionOnlyMiddleware); no operation detection.
 		'api-extension-install',
 		'api-extension-remove',
+		'api-license-trial-register',
+		'api-license-trial-verify',
 		'apikey-create',
 		'apikey-delete',
 		'apple-touch-icon', // /apple-touch-icon.png — a public asset like /favicon.ico

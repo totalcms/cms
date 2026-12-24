@@ -31,6 +31,7 @@ use Slim\App;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 use Tests\Fakes\ClosedCommerceGate;
+use Tests\Fakes\FakeLicenseValidator;
 use Tests\Fakes\FakePaymentProvider;
 use Tests\Fakes\FakeSubscriptionProvider;
 use Tests\Fakes\OfflineHttpClient;
@@ -2675,6 +2676,29 @@ function legacyLicenseToken(array $claims = [], ?string $secret = null): string
 		'issuedAt'   => date(DATE_ATOM),
 		'expiresAt'  => date(DATE_ATOM, time() + 1209600),
 	], $claims), $secret, 'HS256');
+}
+
+/**
+ * An app whose license is $license instead of the Pro license every other
+ * test boots with. A closure is given the container and returns the
+ * validator, for one that needs the app's own config or cache.
+ *
+ * The validator has to be bound before the container is built: services
+ * resolved while the app boots keep the one they were given. The override is
+ * process-wide, so it is put back at once; the container just built keeps
+ * the license it was built with.
+ *
+ * @param LicenseValidator|\Closure(\Psr\Container\ContainerInterface): LicenseValidator $license
+ */
+function bootstrapWithLicense(LicenseValidator|Closure $license): App
+{
+	ContainerFactory::override([LicenseValidator::class => $license instanceof Closure ? $license : static fn (): LicenseValidator => $license]);
+
+	try {
+		return bootstrap();
+	} finally {
+		ContainerFactory::override([LicenseValidator::class => \DI\autowire(FakeLicenseValidator::class)]);
+	}
 }
 
 /**

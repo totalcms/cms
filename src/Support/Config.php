@@ -9,6 +9,13 @@ class Config
 {
 	public const LICENSE_API_URL = 'https://license.totalcms.co';
 
+	/**
+	 * The store, where a license is bought, renewed and managed. A constant
+	 * for the reason LICENSE_API_URL is one: a site that could set it could
+	 * send its operator to another host to pay.
+	 */
+	public const STORE_URL = 'https://totalcms.co';
+
 	public string $env        = 'prod';
 	public string $appEnv     = ''; // Actual `APP_ENV` env-var value
 	public string $template   = '';

@@ -72,10 +72,57 @@ class StubLicenseValidator extends LicenseValidator
 		return $this->license ?? throw new LicenseException('License server unreachable');
 	}
 
+	/** The verified token's claims, when a test needs more than "it was signed". */
+	public ?LicenseTokenClaims $claims = null;
+
+	/** @var array<string,mixed>|null What the offline license file says, when the test has one. */
+	public ?array $offlineDetails = null;
+
+	/**
+	 * The same license with a verified token whose `data` claim is $data.
+	 *
+	 * @param array<string,mixed> $data
+	 */
+	public function withClaims(array $data, string $kind = 'license', string $domain = 'example.com'): self
+	{
+		$this->signed = true;
+		$this->claims = new LicenseTokenClaims($kind, $domain, time(), time() + 3600, $data);
+
+		return $this;
+	}
+
 	public function verifiedClaims(): ?LicenseTokenClaims
 	{
-		return $this->signed && $this->license instanceof LicenseData
+		if (!$this->license instanceof LicenseData) {
+			return null;
+		}
+		if ($this->claims instanceof LicenseTokenClaims) {
+			return $this->claims;
+		}
+
+		return $this->signed
 			? new LicenseTokenClaims('license', 'example.com', time(), time() + 3600, [])
 			: null;
+	}
+
+	public function hasOfflineLicense(): bool
+	{
+		return $this->offlineDetails !== null;
+	}
+
+	/** @return array<string,mixed>|null */
+	public function getOfflineLicenseDetails(): ?array
+	{
+		return $this->offlineDetails;
+	}
+
+	public function getOfflineLicenseError(): ?string
+	{
+		return null;
+	}
+
+	public function getOfflineLicenseFilename(): ?string
+	{
+		return $this->offlineDetails === null ? null : 'example.com-offline-license.key';
 	}
 }

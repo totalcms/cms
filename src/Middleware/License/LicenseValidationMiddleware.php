@@ -25,6 +25,9 @@ use TotalCMS\Support\Config;
  */
 readonly class LicenseValidationMiddleware implements MiddlewareInterface
 {
+	/** The License screen's trial registration: never held back by the license it is there to fix. */
+	private const array TRIAL_ROUTES = ['api-license-trial-register', 'api-license-trial-verify'];
+
 	private LoggerInterface $logger;
 
 	public function __construct(
@@ -68,8 +71,10 @@ readonly class LicenseValidationMiddleware implements MiddlewareInterface
 			return $handler->handle($request);
 		}
 
-		// Skip license manager page - always allow access so users can fix their license
-		if ($this->isLicenseManagerRoute($request)) {
+		// Skip license manager page - always allow access so users can fix their license.
+		// Its trial registration posts to two API routes, which are let through
+		// for the same reason: a site with no license must be able to get one.
+		if ($this->isLicenseManagerRoute($request) || $this->isLicenseTrialRoute($request)) {
 			return $handler->handle($request);
 		}
 
@@ -222,6 +227,15 @@ readonly class LicenseValidationMiddleware implements MiddlewareInterface
 
 		return $route->getName() === 'admin-utils'
 			&& $route->getArgument('page') === 'license-manager';
+	}
+
+	/** Check if this is one of the License screen's trial registration routes. */
+	private function isLicenseTrialRoute(ServerRequestInterface $request): bool
+	{
+		$route = RouteContext::fromRequest($request)->getRoute();
+
+		return $route instanceof RouteInterface
+			&& in_array($route->getName(), self::TRIAL_ROUTES, true);
 	}
 
 	/** Create redirect response to license manager. */

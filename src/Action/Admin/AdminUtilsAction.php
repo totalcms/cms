@@ -58,6 +58,8 @@ readonly class AdminUtilsAction
 		'shareCards'             => null,
 		'backups'                => null,
 		'rewriteRules'           => null,
+		'licenseScreen'          => null,
+		'licensePreview'         => null,
 	];
 
 	public function __construct(
