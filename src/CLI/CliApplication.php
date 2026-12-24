@@ -185,9 +185,7 @@ class CliApplication
 		$app->addCommand(new Command\JumpStartImportCommand($totalcms));
 
 		// Package commands
-		$app->addCommand(new Command\PackageInstallCommand($totalcms));
-		$app->addCommand(new Command\PackageListCommand($totalcms));
-		$app->addCommand(new Command\PackageShareCommand($totalcms));
+		$app->addCommand(new Command\ThemeInstallCommand($totalcms));
 
 		// Sync commands
 		$app->addCommand(new Command\PushCommand($totalcms));

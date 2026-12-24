@@ -7,6 +7,10 @@
 {% include 'admin/utils/jumpstart/review.twig' %}
 {% elseif step == 'done' %}
 {% include 'admin/utils/jumpstart/done.twig' %}
+{% elseif step == 'link' %}
+{% include 'admin/utils/jumpstart/link.twig' %}
+{% elseif step == 'exported' %}
+{% include 'admin/utils/jumpstart/exported.twig' %}
 {% else %}
 
 <h1>{{ t('jumpstart.title') }}</h1>
@@ -40,82 +44,35 @@
 			<p class="jump-help">{{ t('jumpstart.import_review_help') }}{% if uploadLimit|default('') %} {{ t('jumpstart.import_upload_limit', {limit: uploadLimit}) }}{% endif %}</p>
 			<div><button type="submit" class="dash-button">{{ t('jumpstart.import_review') }}</button></div>
 		</form>
+
+		{% if installed|default([]) is not empty %}
+		{% set kinds = {'extension': 'Extension', 'theme': 'Theme', 'jumpstart': 'JumpStart'} %}
+		<details class="jump-more">
+			<summary>{{ t('jumpstart.installed_title') }} ({{ installed|length }})</summary>
+			<table class="jump-table">
+				<thead><tr><th>{{ t('jumpstart.installed_package') }}</th><th>{{ t('jumpstart.installed_kind') }}</th><th>{{ t('jumpstart.installed_version') }}</th><th>{{ t('jumpstart.installed_date') }}</th><th>{{ t('jumpstart.installed_from') }}</th></tr></thead>
+				<tbody>
+				{% for key, package in installed %}
+					<tr>
+						<td>{{ package.name|default(key)|e }}{% if package.id|default('') %} <code>{{ package.id|e }}</code>{% endif %}</td>
+						<td>{{ kinds[package.kind|default('')]|default('Package') }}</td>
+						<td>{{ package.version|default('')|e }}</td>
+						<td>{{ package.installedAt|default('')|slice(0, 10)|e }}</td>
+						<td>{{ package.host|default('') ? package.host|e : t('jumpstart.installed_file') }}</td>
+					</tr>
+				{% endfor %}
+				</tbody>
+			</table>
+		</details>
+		{% endif %}
 	</div>
 
 	<div>
 		<h3>{{ t('jumpstart.export_title') }}</h3>
 		<p>{{ t('jumpstart.export_desc') }}</p>
-
-		{# Build option lists from the action-provided data (mirrors sync.twig). #}
-		{% set schemaItems = [] %}{% set schemaValues = [] %}
-		{% for schema in jumpstartData.schemas %}
-			{% set schemaItems = schemaItems|merge([{value: schema.id, label: schema.id}]) %}
-			{% set schemaValues = schemaValues|merge([schema.id]) %}
-		{% endfor %}
-
-		{% set collectionItems = [] %}{% set collectionValues = [] %}
-		{% for collection in jumpstartData.collections %}
-			{% set collectionItems = collectionItems|merge([{value: collection.id, label: collection.name}]) %}
-			{% set collectionValues = collectionValues|merge([collection.id]) %}
-		{% endfor %}
-
-		{% set exportFields %}
-			{% if schemaItems|length > 0 %}
-			{% set schemasField %}{{ cms.form.field("checklist", "schemas", {
-				label    : t('jumpstart.export_schemas'),
-				options  : schemaItems,
-				settings : { fieldColumns : "200px" }
-			}) }}{% endset %}
-			{{ cms.form.fieldset('', schemasField) }}
-			{% endif %}
-			{% if collectionItems|length > 0 %}
-			{% set collectionsField %}{{ cms.form.field("checklist", "collections", {
-				label    : t('jumpstart.export_collections'),
-				help     : t('jumpstart.export_collections_help'),
-				options  : collectionItems,
-				settings : { fieldColumns : "200px" }
-			}) }}{% endset %}
-			{{ cms.form.fieldset('', collectionsField) }}
-			{% endif %}
-			{% set includeField %}{{ cms.form.field("checklist", "include", {
-				options : [
-					{value: "objects",   label: t('jumpstart.export_objects')},
-					{value: "files",     label: t('jumpstart.export_files')},
-					{value: "templates", label: t('jumpstart.export_templates')}
-				],
-				settings: { toggleAll: false }
-			}) }}{% endset %}
-			{{ cms.form.fieldset(t('jumpstart.export_include'), includeField) }}
-		{% endset %}
-
-		{{ cms.form.totalform("", exportFields, { class: "jumpstart-export-form no-unsaved-warning", save: false }) }}
-
-		<button type="button" class="dash-button" id="jumpstart-export-btn">{{ t('jumpstart.export_title') }}</button>
+		{% include 'admin/utils/jumpstart/export.twig' %}
 	</div>
 
 </section>
-
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-	const form = document.querySelector('.jumpstart-export-form');
-	const btn  = document.getElementById('jumpstart-export-btn');
-	if (!form || !btn) return;
-
-	btn.addEventListener('click', function () {
-		const params = new URLSearchParams();
-		params.append('configured', '1');
-		// Each checklist renders checkboxes with a bare name (see sync.twig);
-		// append `[]` so PHP parses an array.
-		['include', 'schemas', 'collections'].forEach(function (key) {
-			form.querySelectorAll('input[name="' + key + '"]:checked').forEach(function (cb) {
-				params.append(key + '[]', cb.value);
-			});
-		});
-		// The endpoint responds with Content-Disposition: attachment, so this downloads.
-		window.location.href = '{{ cms.api }}/export/jumpstart?' + params.toString();
-	});
-});
-</script>
 
 {% endif %}

@@ -1,0 +1,271 @@
+{# The export form. One form for both kinds of file: a JumpStart for
+   yourself, or, with "Safe to share" on, a package anyone can install.
+   `export` holds what was posted when the form comes back with an error. #}
+{% set posted = export|default({}) %}
+{% set ticked = posted.collections|default([]) %}
+{% set postedContent = posted.content|default({}) %}
+{% set postedCount = posted.count|default({}) %}
+{% set postedFiles = posted.files|default({}) %}
+{% set postedPick = posted.pick|default({}) %}
+{% set postedSchemas = posted.schemas|default([]) %}
+{% set postedTemplates = posted.templates|default('none') %}
+{% set postedTemplate = posted.template|default([]) %}
+{% set share = posted.share|default('') == '1' %}
+
+<form method="post" action="{{ action|e }}/export" class="jump-export" data-objects-url="{{ action|e }}/objects/" id="export"{% if exportError|default('') or ticked is not empty %} data-focus{% endif %}>
+	{{ csrf_field() }}
+
+	{% if exportError|default('') %}
+	<div class="warning-box" role="alert"><div>{{ exportError|e }}</div></div>
+	{% endif %}
+
+	<article class="dash-card">
+		<h2 class="jump-h2">{{ t('jumpstart.export_collections') }}</h2>
+		<p class="jump-description">{{ t('jumpstart.export_coll_desc') }}</p>
+		{% if candidates is empty %}
+		<p class="jump-help">{{ t('jumpstart.export_coll_none') }}</p>
+		{% else %}
+		<table class="jump-table jump-collections">
+			<thead>
+				<tr>
+					<th class="jump-tick"><input type="checkbox" data-all aria-label="{{ t('jumpstart.export_tick_all')|e }}"></th>
+					<th>{{ t('jumpstart.export_collection') }}</th>
+					<th>
+						<label class="jump-head-control">{{ t('jumpstart.export_content') }}
+							<select data-all-content aria-label="{{ t('jumpstart.export_a_all')|e }}">
+								<option value="">{{ t('jumpstart.export_set_all') }}</option>
+								<option value="none">{{ t('jumpstart.export_none') }}</option>
+								<option value="all">{{ t('jumpstart.export_all') }}</option>
+								<option value="sample">{{ t('jumpstart.export_sample') }}</option>
+							</select>
+						</label>
+					</th>
+					<th class="jump-files"><label class="jump-head-control"><input type="checkbox" data-all-files> {{ t('jumpstart.export_files') }}</label></th>
+				</tr>
+			</thead>
+			<tbody>
+			{% for collection in candidates %}
+				{% set mode = attribute(postedContent, collection.id)|default('none') %}
+				<tr data-row{% if collection.reason %} data-reason{% endif %}>
+					<td class="jump-tick">
+						<input type="checkbox" name="collections[]" value="{{ collection.id|e }}" data-tick aria-label="{{ t('jumpstart.export_a_tick', {name: collection.name})|e }}"{% if collection.id in ticked %} checked{% endif %}>
+					</td>
+					<td>
+						<strong>{{ collection.name|e }}</strong> <code>{{ collection.id|e }}</code>
+						{% if collection.reason %}<span class="jump-needs" data-reason-note hidden>{{ t('jumpstart.export_not_shared') }} {{ collection.reason|e }}</span>{% endif %}
+					</td>
+					<td class="jump-content">
+						<select name="content[{{ collection.id|e }}]" data-content aria-label="{{ t('jumpstart.export_a_content', {name: collection.name})|e }}">
+							<option value="none">{{ t('jumpstart.export_none') }}</option>
+							{% if collection.objects > 0 %}
+							<option value="all"{% if mode == 'all' %} selected{% endif %}>{{ collection.objects == 1 ? t('jumpstart.export_all_one') : t('jumpstart.export_all_count', {count: collection.objects}) }}</option>
+							{% if collection.objects <= pickLimit %}
+							<option value="pick"{% if mode == 'pick' %} selected{% endif %}>{{ t('jumpstart.export_pick') }}</option>
+							{% endif %}
+							{% endif %}
+							<option value="sample"{% if mode == 'sample' %} selected{% endif %}>{{ t('jumpstart.export_sample') }}</option>
+						</select>
+						<span class="jump-count" data-count hidden>
+							<input type="number" name="count[{{ collection.id|e }}]" value="{{ attribute(postedCount, collection.id)|default(10)|e }}" min="1" max="500" aria-label="{{ t('jumpstart.export_a_count', {name: collection.name})|e }}"> {{ t('jumpstart.export_objects') }}
+						</span>
+						<div class="jump-pick" data-pick data-collection="{{ collection.id|e }}" data-picked="{{ attribute(postedPick, collection.id)|default([])|join(',')|e }}" hidden></div>
+					</td>
+					<td class="jump-files">
+						<input type="checkbox" name="files[{{ collection.id|e }}]" value="1" data-files aria-label="{{ t('jumpstart.export_a_files', {name: collection.name})|e }}"{% if attribute(postedFiles, collection.id)|default('') == '1' %} checked{% endif %}>
+					</td>
+				</tr>
+			{% endfor %}
+			</tbody>
+		</table>
+		<p class="jump-help">
+			{{ t('jumpstart.export_sample_help') }}
+			{{ t('jumpstart.export_files_help', {command: '<code>tcms jumpstart:export --files</code>'})|raw }}
+		</p>
+		{% endif %}
+	</article>
+
+	{% if jumpstartData.schemas is not empty %}
+	<article class="dash-card">
+		<h2 class="jump-h2">{{ t('jumpstart.export_more_schemas') }}</h2>
+		<p class="jump-description">{{ t('jumpstart.export_schemas_desc') }}</p>
+		<div class="jump-checks">
+			{% for schema in jumpstartData.schemas %}
+			<label><input type="checkbox" name="schemas[]" value="{{ schema.id|e }}"{% if schema.id in postedSchemas %} checked{% endif %}> {{ schema.id|e }}</label>
+			{% endfor %}
+		</div>
+	</article>
+	{% endif %}
+
+	<article class="dash-card" data-own-only>
+		<h2 class="jump-h2">{{ t('jumpstart.export_templates') }}</h2>
+		{% if templates is empty %}
+		<p class="jump-help">{{ t('jumpstart.export_tpl_empty') }}</p>
+		{% else %}
+		<div class="jump-radios">
+			<label><input type="radio" name="templates" value="none"{% if postedTemplates not in ['all', 'pick'] %} checked{% endif %}> {{ t('jumpstart.export_tpl_none') }}</label>
+			<label><input type="radio" name="templates" value="all"{% if postedTemplates == 'all' %} checked{% endif %}> {{ t('jumpstart.export_tpl_all', {count: templates|length}) }}</label>
+			<label><input type="radio" name="templates" value="pick"{% if postedTemplates == 'pick' %} checked{% endif %}> {{ t('jumpstart.export_tpl_pick') }}</label>
+		</div>
+		<div class="jump-checks jump-checks-wide" data-templates hidden>
+			{% for template in templates %}
+			<label><input type="checkbox" name="template[]" value="{{ template|e }}"{% if template in postedTemplate %} checked{% endif %}> {{ template|e }}</label>
+			{% endfor %}
+		</div>
+		{% endif %}
+	</article>
+
+	<article class="dash-card">
+		<h2 class="jump-h2">{{ t('jumpstart.export_file') }}</h2>
+		<div class="jump-fields">
+			<label for="export-name">{{ t('jumpstart.export_name') }}</label>
+			<input type="text" id="export-name" name="name" value="{{ posted.name|default('')|e }}" placeholder="Coffee Shop" maxlength="80">
+			<label for="export-description">{{ t('jumpstart.export_description') }}</label>
+			<input type="text" id="export-description" name="description" value="{{ posted.description|default('')|e }}" placeholder="Menu, locations and opening hours." maxlength="200">
+			<p class="jump-help">{{ t('jumpstart.export_name_help') }}</p>
+		</div>
+
+		<label class="jump-choice">
+			<input type="checkbox" name="share" value="1" data-share{% if share %} checked{% endif %}>
+			<span>
+				<strong>{{ t('jumpstart.export_share') }}</strong>
+				<small>{{ t('jumpstart.export_share_desc') }}</small>
+			</span>
+		</label>
+
+		<div data-share-only hidden>
+			<p class="jump-description"><strong>{{ t('jumpstart.export_never') }}</strong></p>
+			<ul class="jump-list">
+				{% for n in 1..5 %}
+				<li>{{ t('jumpstart.export_never_' ~ n) }}</li>
+				{% endfor %}
+			</ul>
+			<details class="jump-more"{% if posted.id|default('') or posted.version|default('') %} open{% endif %}>
+				<summary>{{ t('jumpstart.export_market') }}</summary>
+				<div class="jump-fields">
+					<label for="export-id">{{ t('jumpstart.export_package_id') }}</label>
+					<input type="text" id="export-id" name="id" value="{{ posted.id|default('')|e }}" placeholder="vendor/name" class="jump-mono" autocomplete="off" spellcheck="false">
+					<label for="export-version">{{ t('jumpstart.export_version') }}</label>
+					<input type="text" id="export-version" name="version" value="{{ posted.version|default('')|e }}" placeholder="1.0.0" class="jump-mono" autocomplete="off" spellcheck="false">
+					<p class="jump-help">{{ t('jumpstart.export_market_help') }}</p>
+				</div>
+			</details>
+		</div>
+		<p class="jump-help">{{ t('jumpstart.export_secrets') }}</p>
+	</article>
+
+	<div class="jump-actions">
+		<button type="submit" class="dash-button">{{ t('jumpstart.export_title') }}</button>
+	</div>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	const form = document.querySelector('.jump-export');
+	if (!form) return;
+
+	const rows       = Array.from(form.querySelectorAll('[data-row]'));
+	const share      = form.querySelector('[data-share]');
+	const all        = form.querySelector('[data-all]');
+	const allFiles   = form.querySelector('[data-all-files]');
+	const allContent = form.querySelector('[data-all-content]');
+	const name       = form.querySelector('#export-name');
+	const parts      = function (row) {
+		return {
+			tick   : row.querySelector('[data-tick]'),
+			content: row.querySelector('[data-content]'),
+			count  : row.querySelector('[data-count]'),
+			pick   : row.querySelector('[data-pick]'),
+			files  : row.querySelector('[data-files]'),
+			note   : row.querySelector('[data-reason-note]'),
+		};
+	};
+
+	// The objects of a small collection are fetched the first time they are asked for.
+	function loadPick(pick) {
+		if (pick.dataset.loaded) return;
+		pick.dataset.loaded = '1';
+		pick.textContent    = {{ t('jumpstart.export_loading')|json_encode|raw }};
+		fetch(form.dataset.objectsUrl + encodeURIComponent(pick.dataset.collection), { credentials: 'same-origin' })
+			.then(function (response) { return response.ok ? response.text() : Promise.reject(); })
+			.then(function (html) {
+				pick.innerHTML = html;
+				const picked = (pick.dataset.picked || '').split(',').filter(Boolean);
+				pick.querySelectorAll('input').forEach(function (box) { box.checked = picked.includes(box.value); });
+			})
+			.catch(function () {
+				delete pick.dataset.loaded;
+				pick.textContent = {{ t('jumpstart.export_pick_failed')|json_encode|raw }};
+			});
+	}
+
+	function sync() {
+		const sharing = share && share.checked;
+
+		rows.forEach(function (row) {
+			const p       = parts(row);
+			const refused = sharing && row.hasAttribute('data-reason');
+			if (refused) p.tick.checked = false;
+			p.tick.disabled = refused;
+			if (p.note) p.note.hidden = !refused;
+
+			const on   = p.tick.checked;
+			const mode = p.content.value;
+			p.content.disabled = !on;
+			p.count.hidden     = !on || mode !== 'sample';
+			p.pick.hidden      = !on || mode !== 'pick';
+			p.files.disabled   = !on || (mode !== 'all' && mode !== 'pick');
+			if (p.files.disabled) p.files.checked = false;
+			if (!p.pick.hidden) loadPick(p.pick);
+			row.classList.toggle('jump-off', !on);
+		});
+
+		const open = rows.filter(function (row) { return !parts(row).tick.disabled; });
+		if (all) all.checked = open.length > 0 && open.every(function (row) { return parts(row).tick.checked; });
+
+		form.querySelectorAll('[data-own-only]').forEach(function (el) { el.hidden = sharing; });
+		form.querySelectorAll('[data-share-only]').forEach(function (el) { el.hidden = !sharing; });
+		if (name) name.required = sharing;
+
+		const templates = form.querySelector('[data-templates]');
+		const picked    = form.querySelector('input[name="templates"]:checked');
+		if (templates) templates.hidden = !picked || picked.value !== 'pick';
+	}
+
+	rows.forEach(function (row) {
+		const p = parts(row);
+		p.tick.addEventListener('change', sync);
+		p.content.addEventListener('change', sync);
+	});
+	form.querySelectorAll('input[name="templates"]').forEach(function (radio) { radio.addEventListener('change', sync); });
+	if (share) share.addEventListener('change', sync);
+
+	if (all) {
+		all.addEventListener('change', function () {
+			rows.forEach(function (row) { const p = parts(row); if (!p.tick.disabled) p.tick.checked = all.checked; });
+			sync();
+		});
+	}
+	if (allContent) {
+		allContent.addEventListener('change', function () {
+			rows.forEach(function (row) {
+				const p = parts(row);
+				if (!p.tick.checked) return;
+				// A collection with no objects has no "all objects" to choose.
+				if (Array.from(p.content.options).some(function (option) { return option.value === allContent.value; })) {
+					p.content.value = allContent.value;
+				}
+			});
+			allContent.value = '';
+			sync();
+		});
+	}
+	if (allFiles) {
+		allFiles.addEventListener('change', function () {
+			rows.forEach(function (row) { const p = parts(row); if (!p.files.disabled) p.files.checked = allFiles.checked; });
+		});
+	}
+
+	sync();
+	if (form.hasAttribute('data-focus')) form.scrollIntoView();
+});
+</script>

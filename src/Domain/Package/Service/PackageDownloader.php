@@ -42,7 +42,7 @@ readonly class PackageDownloader
 
 		if ($allowedHostsOnly && !$this->hosts->allows($url)) {
 			throw PackageException::of(PackageException::HOST_NOT_ALLOWED, sprintf(
-				'Packages can be installed from %s only. To allow %s, add it to packages.allowHosts in tcms.php, or install the file with `tcms package:install`.',
+				'Packages can be installed from %s only. To allow %s, add it to packages.allowHosts in tcms.php, or download the file yourself and import it under Utilities → JumpStart.',
 				PackageHosts::STORE,
 				PackageHosts::host($url) !== '' ? PackageHosts::host($url) : 'this address',
 			));

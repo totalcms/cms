@@ -27,7 +27,7 @@
 	<div>
 		<h3>{{ t('collection.share_title') }}</h3>
 		<p>{{ t('collection.share_desc') }}</p>
-		<p><a href="{{ cms.dashboard }}/utils/packages/share?collections={{ url.collection|url_encode }}" class="dash-button">{{ t('collection.share_btn') }}</a></p>
+		<p><a href="{{ cms.dashboard }}/utils/jumpstart?collections={{ url.collection|url_encode }}&amp;share=1#export" class="dash-button">{{ t('collection.share_btn') }}</a></p>
 	</div>
 	{% endif %}
 

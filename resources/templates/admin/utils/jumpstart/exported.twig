@@ -1,0 +1,51 @@
+{# The export was built and is kept for an hour. What went in and what was
+   left out is said here, where a download alone would lose it. #}
+{% set download = action ~ '/export/' ~ token ~ '?as=' ~ result.file|url_encode %}
+{% set size = result.bytes >= 1048576 ? (result.bytes / 1048576)|number_format(1) ~ ' MB' : (result.bytes / 1024)|round(0, 'ceil') ~ ' KB' %}
+
+<div class="jump-import">
+	<header>
+		<div>
+			<h1>Your export is ready</h1>
+			<p class="jump-sub"><code>{{ result.file|e }}</code> · {{ size }} · kept for one hour</p>
+		</div>
+	</header>
+
+	<div class="jump-review">
+		<article class="dash-card">
+			<h2 class="jump-h2">What is in the file</h2>
+			<table class="jump-table">
+				<tbody>
+				{% for label, count in result.counts %}
+					{% if count > 0 %}<tr><td>{{ label|e }}</td><td>{{ count|number_format }}</td></tr>{% endif %}
+				{% endfor %}
+				</tbody>
+			</table>
+			{% if result.share %}
+			<p class="jump-help">This is a package anyone can install: they choose it under Utilities → JumpStart on their own site and see what it adds before they say yes.</p>
+			{% endif %}
+		</article>
+
+		{% if result.notes is not empty %}
+		<div class="warning-box" role="status">
+			<div>
+				<strong>Left out of the file</strong>
+				<ul class="jump-list">{% for note in result.notes %}<li>{{ note|e }}</li>{% endfor %}</ul>
+			</div>
+		</div>
+		{% endif %}
+
+		<footer class="jump-actions">
+			<a class="dash-button" href="{{ download|e }}" data-download>Download</a>
+			<a href="{{ action|e }}">Back to JumpStart</a>
+		</footer>
+	</div>
+</div>
+
+<script>
+// The download starts on its own; the button is there for a second copy.
+document.addEventListener('DOMContentLoaded', function () {
+	const link = document.querySelector('[data-download]');
+	if (link) window.location.href = link.href;
+});
+</script>

@@ -18,11 +18,10 @@ use TotalCMS\Action\Admin\AdminExtensionsAction;
 use TotalCMS\Action\Admin\AdminFileLinksAction;
 use TotalCMS\Action\Admin\AdminImageworksAction;
 use TotalCMS\Action\Admin\AdminIndexAction;
+use TotalCMS\Action\Admin\AdminJumpStartAction;
+use TotalCMS\Action\Admin\AdminJumpStartExportAction;
 use TotalCMS\Action\Admin\AdminMailerAction;
 use TotalCMS\Action\Admin\AdminMcpConnectionTestAction;
-use TotalCMS\Action\Admin\AdminJumpStartAction;
-use TotalCMS\Action\Admin\AdminPackageInstallAction;
-use TotalCMS\Action\Admin\AdminPackageShareAction;
 use TotalCMS\Action\Admin\AdminPlaygroundAction;
 use TotalCMS\Action\Admin\AdminSchemaAction;
 use TotalCMS\Action\Admin\AdminSettingsAction;
@@ -182,20 +181,16 @@ return function (App $app): void {
 		// Writes the site's .htaccess: super admins only, whoever has the page's grant.
 		$group->post('/utils/{page:rewrite-rules}/save', RewriteRulesSaveAction::class)->setName('admin-utils-rewrite-rules-save')->add(AdminOnlyMiddleware::class);
 
-		// Install a package (an extension or a JumpStart) from a link or a
-		// file. Pinned ahead of the catch-all below, with AdminOnlyMiddleware:
-		// a group granted utility pages must never reach it.
-		$group->get('/utils/packages', AdminPackageInstallAction::class)->setName('admin-package-install')->add(AdminOnlyMiddleware::class);
-		$group->post('/utils/packages', AdminPackageInstallAction::class)->setName('admin-package-install-submit')->add(AdminOnlyMiddleware::class);
-		// Share collections as a package: the other end of the install above.
-		$group->get('/utils/packages/share', AdminPackageShareAction::class)->setName('admin-package-share')->add(AdminOnlyMiddleware::class);
-		$group->post('/utils/packages/share', AdminPackageShareAction::class)->setName('admin-package-share-submit')->add(AdminOnlyMiddleware::class);
-
 		// JumpStart: an import is reviewed before it is applied, and can
-		// replace schemas and create users. Super admins only, pinned ahead
-		// of the catch-all like the package pages above.
+		// replace schemas and create users; a package from the store lands on
+		// the same review step. Super admins only: pinned ahead of the
+		// catch-all below, with AdminOnlyMiddleware, so a group granted
+		// utility pages never reaches it.
 		$group->get('/utils/jumpstart', AdminJumpStartAction::class)->setName('admin-jumpstart')->add(AdminOnlyMiddleware::class);
 		$group->post('/utils/jumpstart', AdminJumpStartAction::class)->setName('admin-jumpstart-submit')->add(AdminOnlyMiddleware::class);
+		$group->post('/utils/jumpstart/export', AdminJumpStartExportAction::class)->setName('admin-jumpstart-export')->add(AdminOnlyMiddleware::class);
+		$group->get('/utils/jumpstart/export/{token}', AdminJumpStartExportAction::class)->setName('admin-jumpstart-download')->add(AdminOnlyMiddleware::class);
+		$group->get('/utils/jumpstart/objects/{collection}', AdminJumpStartExportAction::class)->setName('admin-jumpstart-objects')->add(AdminOnlyMiddleware::class);
 
 		$group->get('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils')->add(UtilsAccessMiddleware::class);
 		$group->post('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils-post')->add(UtilsAccessMiddleware::class);
@@ -256,7 +251,6 @@ return function (App $app): void {
 		$group->get('/extensions/{extension:.+}/review', AdminExtensionReviewAction::class)->setName('admin-extension-review')->add(AdminOnlyMiddleware::class);
 		$group->get('/extensions/{extension:.+}/settings', ExtensionSettingsAction::class)->setName('admin-extension-settings')->add(AdminOnlyMiddleware::class);
 		$group->post('/extensions/{extension:.+}/settings', ExtensionSettingsSaveAction::class)->setName('admin-extension-settings-save')->add(AdminOnlyMiddleware::class);
-
 
 		// Extension admin pages (routed by extension system)
 		$group->any('/ext/{vendor}/{name}/{path:.+}', ExtensionAdminRouteAction::class)->setName('admin-ext-route')->add(ExtensionAdminAccessMiddleware::class);

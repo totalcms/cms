@@ -675,9 +675,10 @@ $settings['query'] = [
 	'sql' => true,
 ];
 
-// Packages: an extension or a JumpStart installed from a link, with
-// `tcms package:install <url>` or the admin's Install a Package page. The
-// admin page downloads only from totalcms.co and its subdomains, so that a
+// Packages: an extension, a theme or a JumpStart installed from a link, with
+// the command line (`tcms jumpstart:import <url> --add-only`, `theme:install`,
+// `extension:install`) or the admin's JumpStart page, which a store link
+// opens. The admin page downloads only from totalcms.co and its subdomains, so that a
 // link on some other site cannot walk a signed-in admin into installing a
 // stranger's package. `allowHosts` names more hosts the admin page may
 // download from, such as your agency's own package server

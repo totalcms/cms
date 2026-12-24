@@ -745,23 +745,52 @@ The admin UI's "Schedule with cron" panel under **Utilities → Import RSS** pri
 
 ### `jumpstart:export`
 
-Export all site data (schemas, collections, objects, templates) as a JumpStart file.
+Export site data (schemas, collections, objects, templates) as a JumpStart file. Name collections to export only those. With `--share` the export is a package that is safe to hand to anyone.
 
 ```bash
 tcms jumpstart:export --output=my-site.json
 tcms jumpstart:export --name="My Site" --description="Full site export"
 tcms jumpstart:export --files --output=my-site.zip
+tcms jumpstart:export menu locations --output=menu.json     # two collections, their schemas and objects
 tcms jumpstart:export --json
+```
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `collections` | No | Export only these collections, with the schemas behind them and their objects, and no templates. Default: everything |
+
+| Option | Description |
+|--------|-------------|
+| `--name` | Name for the export. Required with `--share` |
+| `--description` | Description for the export |
+| `--files` | Also export the images and files of the objects. Writes a zip with `jumpstart.json` and a `files` folder. No limit on count or size |
+| `--output, -o` | Output file path (generates default filename if omitted). With `--share`: a file, or a folder (default: the current folder) |
+| `--share` | Make a package anyone can import. See below |
+| `--list` | List the collections and say which can be shared |
+
+Password and secret fields are never exported, and neither is a file with a password on it.
+
+#### `jumpstart:export --share`
+
+Pack collections into a JumpStart package that anyone can import. Their schemas go with them; their content goes only with `--content`. Users, Commerce data, passwords, secret fields, access settings and templates never go into a share. See [Share What You Built](docs/operations/packages#share-what-you-built).
+
+```bash
+tcms jumpstart:export --list
+tcms jumpstart:export --share menu locations --name="Coffee Shop"
+tcms jumpstart:export --share menu --name="Coffee Shop" --description="A menu and opening hours." --content
+tcms jumpstart:export --share menu --name="Coffee Shop" --content --no-files --output=~/Desktop
+tcms jumpstart:export --share menu --name="Coffee Shop" --id=acme/coffee-shop --package-version=1.2.0
 ```
 
 | Option | Description |
 |--------|-------------|
-| `--name` | Name for the export |
-| `--description` | Description for the export |
-| `--files` | Also export the images and files of the objects. Writes a zip with `jumpstart.json` and a `files` folder. No limit on count or size |
-| `--output, -o` | Output file path (generates default filename if omitted) |
+| `--content` | Also share the objects in the collections, with their images and files |
+| `--no-files` | With `--content`, leave the images and files out |
+| `--id` | `vendor/name`, for a package that will be listed in a store |
+| `--package-version` | The version of the package (default `1.0.0`) |
+| `--force, -f` | Replace a file that is already there |
 
-Password and secret fields are never exported, and neither is a file with a password on it.
+The command prints the SHA-256 of the file it wrote. Factory sample content and single objects are chosen on the admin's JumpStart page.
 
 ### `jumpstart:import`
 
@@ -770,80 +799,61 @@ Import a JumpStart file to set up schemas, collections, objects, and templates.
 ```bash
 tcms jumpstart:import my-site.json
 tcms jumpstart:import my-site.zip
+tcms jumpstart:import my-site.json --dry-run            # show what it would do, change nothing
 tcms jumpstart:import my-site.json --json
+tcms jumpstart:import coffee-shop.zip --add-only        # a file somebody else made
+tcms jumpstart:import https://packages.example.com/coffee-shop.zip --sha256=3f2a… --add-only
+tcms jumpstart:import automation-kit.zip --add-only --trust
 ```
+
+There are two ways to import, for two kinds of file:
+
+- **Plain**, for your own export. It runs with a shell's trust: schemas and templates the site has are replaced by the file's, a built-in collection takes the file's settings, users are created, and automations and templates are imported. Objects, custom collections and access groups the site already has are kept.
+- **`--add-only`**, for a file somebody else made. It is held to the rules of a [package](operations/packages): a schema, collection, template, access group or object the site already has is kept as it is, and no users are created. The command shows what the file would add, then asks. A file that holds automations, Twig templates, access groups or a collection people sign in to is imported only after a separate yes: answer the prompt, or pass `--trust`. `--force` alone does not say yes to those.
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `file` | Yes | Path to a JumpStart JSON file, or to a JumpStart zip with its images and files |
+| `file` | Yes | Path to a JumpStart JSON file or zip, or its https address |
+
+| Option | Description |
+|--------|-------------|
+| `--add-only` | Only add, keep what the site has, create no users, and ask first |
+| `--dry-run` | Show what the import would do and change nothing. Works with and without `--add-only` |
+| `--sha256` | The SHA-256 of the file at the address. Required for an address |
+| `--trust` | With `--add-only`: also import what runs code or decides who gets in |
+| `--force, -f` | With `--add-only`: import without the confirmation prompt |
 
 A zip's files are put on the objects the import creates. The command line holds a zip to no file count or size.
 
+An address needs `--sha256`. The file is downloaded, checked against it, imported and deleted. Unlike the admin's JumpStart page, the command takes any public address.
+
 ---
 
-## Package Commands
+## Theme Commands
 
-A package is an extension or a JumpStart made elsewhere. See [Packages](operations/packages).
+### `theme:install`
 
-### `package:install`
-
-Install a package from a file or from an https address. The command shows what the package would add, then asks.
+Store a [theme](docs/operations/packages#themes) on this site, from a zip or an https address. Nothing on the site changes: `tcms builder:init <theme>` builds a site from it afterwards.
 
 ```bash
-tcms package:install coffee-shop.zip
-tcms package:install coffee-shop.zip --dry-run
-tcms package:install coffee-shop.zip --force            # install without asking
-tcms package:install https://packages.example.com/coffee-shop.zip --sha256=3f2a…
-tcms package:install automation-kit.zip --trust         # also install what runs code
+tcms theme:install aurora.zip
+tcms theme:install aurora.zip --dry-run
+tcms theme:install https://packages.example.com/aurora.zip --sha256=3f2a…
+tcms theme:install aurora.zip --trust                   # where there is no terminal to ask
 ```
 
-A package only adds: a schema, collection, template, access group or object the site already has is kept as it is, and a package cannot create users. A package that holds automations, Twig templates, access groups or a collection people sign in to is installed only after a separate yes: answer the prompt, or pass `--trust`. `--force` alone does not say yes to those.
-
-An address needs `--sha256`. The file is downloaded, checked against it, installed and deleted. Unlike the admin's install page, the command takes any public address.
+A theme's templates and scripts are code, so the command shows what the theme holds and asks whether you trust its author. `--force` alone does not say yes to that; pass `--trust`.
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `source` | Yes | Path to the package, or its https address |
+| `source` | Yes | Path to the theme zip, or its https address |
 
 | Option | Description |
 |--------|-------------|
-| `--sha256` | The SHA-256 of the file at the address. Required for an address. |
-| `--trust` | Also install what runs code or decides who gets in |
-| `--dry-run` | Show what the package would add and install nothing |
-| `--force, -f` | Install without the confirmation prompt |
-
-### `package:list`
-
-List the packages installed on this site, newest first, with the version of each and where it came from.
-
-```bash
-tcms package:list
-tcms package:list --json
-```
-
-### `package:share`
-
-Pack collections into a JumpStart package that anyone can install. Their schemas go with them; their content goes only with `--content`. Users, Commerce data, passwords, secret fields and access settings never go into a share. See [Share What You Built](docs/operations/packages#share-what-you-built).
-
-```bash
-tcms package:share --list
-tcms package:share menu locations --name="Coffee Shop"
-tcms package:share menu --name="Coffee Shop" --description="A menu and opening hours." --content
-tcms package:share menu --name="Coffee Shop" --content --no-files --output=~/Desktop
-tcms package:share menu --name="Coffee Shop" --id=acme/coffee-shop --package-version=1.2.0
-```
-
-| Option | Description |
-|--------|-------------|
-| `--name` | The name of the package. Required. |
-| `--description` | One or two sentences, shown to whoever installs it |
-| `--id` | `vendor/name`, for a package that will be listed in a store |
-| `--package-version` | The version of the package (default `1.0.0`) |
-| `--content` | Also share the objects in the collections, with their images and files |
-| `--no-files` | With `--content`, leave the images and files out |
-| `--output, -o` | Where to write the package: a file, or a folder (default: the current folder) |
-| `--list` | List the collections and say which can be shared |
-| `--force, -f` | Replace a file that is already there |
+| `--sha256` | The SHA-256 of the file at the address. Required for an address |
+| `--trust` | Say yes to the theme's code without the prompt |
+| `--dry-run` | Show what the theme holds and store nothing |
+| `--force, -f` | Skip the confirmation prompt |
 
 ## Sync Commands
 
@@ -1267,7 +1277,7 @@ The zip is the extension folder zipped (a single top-level folder holding `exten
 
 An id owned by a bundled, Composer or project extension is refused with the owner named.
 
-The zip may be an https address, given with `--sha256`. The file is downloaded, checked against the SHA-256, installed and deleted. `package:install` does the same for any package and also records where it came from.
+The zip may be an https address, given with `--sha256`. The file is downloaded, checked against the SHA-256, installed and deleted. `theme:install` and `jumpstart:import --add-only` do the same for a theme and a JumpStart.
 
 | Argument | Required | Description |
 |----------|----------|-------------|

@@ -7,14 +7,21 @@ namespace TotalCMS\Action\Admin\Utils;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
+use TotalCMS\Domain\Package\Service\PackageSharer;
 use TotalCMS\Domain\Schema\Service\SchemaLister;
+use TotalCMS\Domain\Template\Service\TemplateLister;
 
 /** The JumpStart export/import utility's pickers. */
 final readonly class JumpStartPageData implements UtilsPageData
 {
+	/** A collection up to this size offers its objects one by one. */
+	public const int PICK_LIMIT = 200;
+
 	public function __construct(
 		private SchemaLister $schemaLister,
 		private CollectionLister $collectionLister,
+		private PackageSharer $sharer,
+		private TemplateLister $templateLister,
 	) {
 	}
 
@@ -37,6 +44,11 @@ final readonly class JumpStartPageData implements UtilsPageData
 				'schemas'     => $this->schemaLister->listCustomSchemas(),
 				'collections' => $collections,
 			],
+			// The export form: every collection with its size and, when it can
+			// never go into a share, why; and the Site Builder templates.
+			'candidates' => $this->sharer->candidates(),
+			'templates'  => $this->templateLister->listBuilderTemplates(null, true),
+			'pickLimit'  => self::PICK_LIMIT,
 		];
 	}
 }

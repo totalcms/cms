@@ -9,6 +9,7 @@ use TotalCMS\Domain\Builder\Repository\BuilderOrderRepository;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\JumpStart\Data\CollectionChoice;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Data\JumpStartExportOptions;
 use TotalCMS\Domain\JumpStart\Service\Export\AccessGroupExport;
@@ -218,7 +219,8 @@ readonly class JumpStartExporter
 
 		$this->exportCustomSchemas($options->schemaFilter);
 		$this->exportCollections($options->collectionFilter);
-		$this->exportObjects($options->objectFilter, $options->files);
+		$this->exportObjects($options);
+		$this->exportSamples($options);
 		$this->exportTemplates($options->templateFilter);
 		// Last: it reads the collections and objects exported above
 		$this->accessGroupExport->addReferenced($this->jumpstart);
@@ -303,18 +305,15 @@ readonly class JumpStartExporter
 	 * The sync payload is built by {@see processObjectData()} instead, which
 	 * stays as it is: an upsert on the other side replaces whole cards, so
 	 * what sync sends and what it keeps back have to change together.
-	 *
-	 * @param list<string>|null $filter
-	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
 	 */
-	private function exportObjects(?array $filter = null, bool $files = false): void
+	private function exportObjects(JumpStartExportOptions $options): void
 	{
 		$collections = $this->collectionLister->listAllCollections();
 		$content     = new ObjectContent($this->schemaFetcher);
 
 		foreach ($collections as $collection) {
-			if ($filter !== null && !in_array($collection->id, $filter, true)) {
+			$choice = $this->choiceFor($collection->id, $options);
+			if (!$choice->bringsObjects()) {
 				continue;
 			}
 
@@ -330,8 +329,11 @@ readonly class JumpStartExporter
 
 			$objectCount = 0;
 			foreach ($index->objects as $object) {
+				if (!$choice->takes((string)$object['id'])) {
+					continue;
+				}
 				$schema ??= $this->schemaFetcher->fetchSchema($collection->schema);
-				$object = $this->objectFetcher->fetchObject($collection->id, $object['id']);
+				$object   = $this->objectFetcher->fetchObject($collection->id, $object['id']);
 				$exported = $content->of($collection->id, $object->id, $schema, $object->toArray());
 
 				$this->jumpstart->addObject([
@@ -339,7 +341,7 @@ readonly class JumpStartExporter
 					'id'         => $object->id,
 					'data'       => $exported['data'],
 				]);
-				if ($files) {
+				if ($choice->bringsFiles()) {
 					array_push($this->jumpstart->media, ...$exported['files']);
 					$this->jumpstart->protectedMedia += $exported['protected'];
 				}
@@ -350,6 +352,35 @@ readonly class JumpStartExporter
 				'collection'       => $collection->id,
 				'objects_exported' => $objectCount,
 			]);
+		}
+	}
+
+	/**
+	 * What to take from a collection. Per-collection choices win; without
+	 * them the object filter and the files switch say the same thing for
+	 * every collection.
+	 */
+	private function choiceFor(string $collectionId, JumpStartExportOptions $options): CollectionChoice
+	{
+		if ($options->choices !== []) {
+			return $options->choices[$collectionId] ?? new CollectionChoice();
+		}
+
+		$all = $options->objectFilter === null || in_array($collectionId, $options->objectFilter, true);
+
+		return new CollectionChoice($all ? CollectionChoice::ALL : CollectionChoice::NONE, files: $options->files);
+	}
+
+	/**
+	 * Factory sample content travels as an order, not as objects: a
+	 * `factory` entry the importing site fills from the collection's schema.
+	 */
+	private function exportSamples(JumpStartExportOptions $options): void
+	{
+		foreach ($options->choices as $collectionId => $choice) {
+			if ($choice->sampleCount() > 0) {
+				$this->jumpstart->addFactory(['collection' => $collectionId, 'count' => $choice->sampleCount()]);
+			}
 		}
 	}
 

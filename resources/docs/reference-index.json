@@ -5285,12 +5285,18 @@
         },
         {
             "name": "jumpstart:export",
-            "description": "Export all site data (schemas, collections, objects, templates) as a JumpStart file.",
-            "arguments": [],
+            "description": "Export site data (schemas, collections, objects, templates) as a JumpStart file. Name collections to export only those. With `--share` the export is a package that is safe to hand to anyone.",
+            "arguments": [
+                {
+                    "name": "collections",
+                    "required": false,
+                    "description": "Export only these collections, with the schemas behind them and their objects, and no templates. Default: everything"
+                }
+            ],
             "options": [
                 {
                     "name": "--name",
-                    "description": "Name for the export"
+                    "description": "Name for the export. Required with `--share`"
                 },
                 {
                     "name": "--description",
@@ -5302,11 +5308,40 @@
                 },
                 {
                     "name": "--output, -o",
-                    "description": "Output file path (generates default filename if omitted)"
+                    "description": "Output file path (generates default filename if omitted). With `--share`: a file, or a folder (default: the current folder)"
+                },
+                {
+                    "name": "--share",
+                    "description": "Make a package anyone can import. See below"
+                },
+                {
+                    "name": "--list",
+                    "description": "List the collections and say which can be shared"
+                },
+                {
+                    "name": "--content",
+                    "description": "Also share the objects in the collections, with their images and files"
+                },
+                {
+                    "name": "--no-files",
+                    "description": "With `--content`, leave the images and files out"
+                },
+                {
+                    "name": "--id",
+                    "description": "`vendor/name`, for a package that will be listed in a store"
+                },
+                {
+                    "name": "--package-version",
+                    "description": "The version of the package (default `1.0.0`)"
+                },
+                {
+                    "name": "--force, -f",
+                    "description": "Replace a file that is already there"
                 }
             ],
             "examples": [
-                "tcms jumpstart:export --output=my-site.json\ntcms jumpstart:export --name=\"My Site\" --description=\"Full site export\"\ntcms jumpstart:export --files --output=my-site.zip\ntcms jumpstart:export --json"
+                "tcms jumpstart:export --output=my-site.json\ntcms jumpstart:export --name=\"My Site\" --description=\"Full site export\"\ntcms jumpstart:export --files --output=my-site.zip\ntcms jumpstart:export menu locations --output=menu.json     # two collections, their schemas and objects\ntcms jumpstart:export --json",
+                "tcms jumpstart:export --list\ntcms jumpstart:export --share menu locations --name=\"Coffee Shop\"\ntcms jumpstart:export --share menu --name=\"Coffee Shop\" --description=\"A menu and opening hours.\" --content\ntcms jumpstart:export --share menu --name=\"Coffee Shop\" --content --no-files --output=~/Desktop\ntcms jumpstart:export --share menu --name=\"Coffee Shop\" --id=acme/coffee-shop --package-version=1.2.0"
             ],
             "url": "https://docs.totalcms.co/extensions/cli/",
             "since": "3.5.0"
@@ -5318,105 +5353,67 @@
                 {
                     "name": "file",
                     "required": true,
-                    "description": "Path to a JumpStart JSON file, or to a JumpStart zip with its images and files"
+                    "description": "Path to a JumpStart JSON file or zip, or its https address"
                 }
             ],
-            "options": [],
+            "options": [
+                {
+                    "name": "--add-only",
+                    "description": "Only add, keep what the site has, create no users, and ask first"
+                },
+                {
+                    "name": "--dry-run",
+                    "description": "Show what the import would do and change nothing. Works with and without `--add-only`"
+                },
+                {
+                    "name": "--sha256",
+                    "description": "The SHA-256 of the file at the address. Required for an address"
+                },
+                {
+                    "name": "--trust",
+                    "description": "With `--add-only`: also import what runs code or decides who gets in"
+                },
+                {
+                    "name": "--force, -f",
+                    "description": "With `--add-only`: import without the confirmation prompt"
+                }
+            ],
             "examples": [
-                "tcms jumpstart:import my-site.json\ntcms jumpstart:import my-site.zip\ntcms jumpstart:import my-site.json --json"
+                "tcms jumpstart:import my-site.json\ntcms jumpstart:import my-site.zip\ntcms jumpstart:import my-site.json --dry-run            # show what it would do, change nothing\ntcms jumpstart:import my-site.json --json\ntcms jumpstart:import coffee-shop.zip --add-only        # a file somebody else made\ntcms jumpstart:import https://packages.example.com/coffee-shop.zip --sha256=3f2a\u2026 --add-only\ntcms jumpstart:import automation-kit.zip --add-only --trust"
             ],
             "url": "https://docs.totalcms.co/extensions/cli/",
             "since": "3.5.0"
         },
         {
-            "name": "package:install",
-            "description": "Install a package from a file or from an https address. The command shows what the package would add, then asks.",
+            "name": "theme:install",
+            "description": "Store a [theme](docs/operations/packages#themes) on this site, from a zip or an https address. Nothing on the site changes: `tcms builder:init <theme>` builds a site from it afterwards.",
             "arguments": [
                 {
                     "name": "source",
                     "required": true,
-                    "description": "Path to the package, or its https address"
+                    "description": "Path to the theme zip, or its https address"
                 }
             ],
             "options": [
                 {
                     "name": "--sha256",
-                    "description": "The SHA-256 of the file at the address. Required for an address."
+                    "description": "The SHA-256 of the file at the address. Required for an address"
                 },
                 {
                     "name": "--trust",
-                    "description": "Also install what runs code or decides who gets in"
+                    "description": "Say yes to the theme's code without the prompt"
                 },
                 {
                     "name": "--dry-run",
-                    "description": "Show what the package would add and install nothing"
+                    "description": "Show what the theme holds and store nothing"
                 },
                 {
                     "name": "--force, -f",
-                    "description": "Install without the confirmation prompt"
+                    "description": "Skip the confirmation prompt"
                 }
             ],
             "examples": [
-                "tcms package:install coffee-shop.zip\ntcms package:install coffee-shop.zip --dry-run\ntcms package:install coffee-shop.zip --force            # install without asking\ntcms package:install https://packages.example.com/coffee-shop.zip --sha256=3f2a\u2026\ntcms package:install automation-kit.zip --trust         # also install what runs code"
-            ],
-            "url": "https://docs.totalcms.co/extensions/cli/",
-            "since": "3.5.0"
-        },
-        {
-            "name": "package:list",
-            "description": "List the packages installed on this site, newest first, with the version of each and where it came from.",
-            "arguments": [],
-            "options": [],
-            "examples": [
-                "tcms package:list\ntcms package:list --json"
-            ],
-            "url": "https://docs.totalcms.co/extensions/cli/",
-            "since": "3.5.0"
-        },
-        {
-            "name": "package:share",
-            "description": "Pack collections into a JumpStart package that anyone can install. Their schemas go with them; their content goes only with `--content`. Users, Commerce data, passwords, secret fields and access settings never go into a share. See [Share What You Built](docs/operations/packages#share-what-you-built).",
-            "arguments": [],
-            "options": [
-                {
-                    "name": "--name",
-                    "description": "The name of the package. Required."
-                },
-                {
-                    "name": "--description",
-                    "description": "One or two sentences, shown to whoever installs it"
-                },
-                {
-                    "name": "--id",
-                    "description": "`vendor/name`, for a package that will be listed in a store"
-                },
-                {
-                    "name": "--package-version",
-                    "description": "The version of the package (default `1.0.0`)"
-                },
-                {
-                    "name": "--content",
-                    "description": "Also share the objects in the collections, with their images and files"
-                },
-                {
-                    "name": "--no-files",
-                    "description": "With `--content`, leave the images and files out"
-                },
-                {
-                    "name": "--output, -o",
-                    "description": "Where to write the package: a file, or a folder (default: the current folder)"
-                },
-                {
-                    "name": "--list",
-                    "description": "List the collections and say which can be shared"
-                },
-                {
-                    "name": "--force, -f",
-                    "description": "Replace a file that is already there"
-                }
-            ],
-            "examples": [
-                "tcms package:share --list\ntcms package:share menu locations --name=\"Coffee Shop\"\ntcms package:share menu --name=\"Coffee Shop\" --description=\"A menu and opening hours.\" --content\ntcms package:share menu --name=\"Coffee Shop\" --content --no-files --output=~/Desktop\ntcms package:share menu --name=\"Coffee Shop\" --id=acme/coffee-shop --package-version=1.2.0"
+                "tcms theme:install aurora.zip\ntcms theme:install aurora.zip --dry-run\ntcms theme:install https://packages.example.com/aurora.zip --sha256=3f2a\u2026\ntcms theme:install aurora.zip --trust                   # where there is no terminal to ask"
             ],
             "url": "https://docs.totalcms.co/extensions/cli/",
             "since": "3.5.0"

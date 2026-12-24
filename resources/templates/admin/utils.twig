@@ -24,15 +24,12 @@
 	{% set importSub = importSub | merge([{ "title": "Import WordPress", "path": "import-wordpress" }]) %}
 {% endif %}
 
-{# Super admins only: its route is pinned with AdminOnlyMiddleware. #}
-{% set packagesSub = cms.auth.isAdmin() ? [{ "title": "Packages", "path": "packages" }] : [] %}
+{# Super admins only: its routes are pinned with AdminOnlyMiddleware. #}
+{% set jumpstartSub = cms.auth.isAdmin() ? [{ "title": "JumpStart Data", "path": "jumpstart" }] : [] %}
 
 {% set menu = [{
 	"title": "Setup",
-	"sub": [
-		{ "title": "Project Setup",  "path": "project-setup" },
-		{ "title": "JumpStart Data", "path": "jumpstart" },
-	]
+	"sub": [{ "title": "Project Setup", "path": "project-setup" }]|merge(jumpstartSub)
 },{
 	"title": "Authentication",
 	"sub": authSub
@@ -64,13 +61,12 @@
 		{ "title": "License Manager",    "path": "license-manager" },
 		{ "title": "Log Analyzer",       "path": "logs" },
 		{ "title": "Orphan Scanner",     "path": "orphan-scanner" },
-	]|merge(packagesSub)|merge([
 		{ "title": "Rewrite Rules",      "path": "rewrite-rules" },
 		{ "title": "Server Checker",     "path": "server-checker" },
 		{ "title": "Sync Manager",       "path": "sync" },
 		{ "title": "Twig Debugger",      "path": "twig-debugger" },
 		{ "title": "Update Manager",    "path": "update" },
-	])
+	]
 }] %}
 
 {% block dashcontent %}

@@ -7,9 +7,29 @@ namespace TotalCMS\CLI\Command;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use TotalCMS\Domain\Package\Data\ImportChoices;
+use TotalCMS\Domain\Package\Data\PackageKind;
+use TotalCMS\Domain\Package\PackageException;
+use TotalCMS\Domain\Package\Service\PackageInstaller;
 
-class JumpStartImportCommand extends BaseCommand
+/**
+ * Import a JumpStart: a .json file, a zip with its images and files, or
+ * either at an https address (with --sha256).
+ *
+ * Two ways to import, for two kinds of file:
+ *
+ *  - Plain, for your own export. It runs with a shell's trust: schemas and
+ *    templates the site has are replaced by the file's, users are created,
+ *    and what runs code (automations, templates) is imported.
+ *  - `--add-only`, for a file somebody else made. It is held to a package's
+ *    rules: it only adds, it creates no users, it is shown first, and what
+ *    runs code needs a yes (the prompt, or --trust).
+ *
+ * `--dry-run` shows what either would do and changes nothing.
+ */
+class JumpStartImportCommand extends PackageCommand
 {
 	#[\Override]
 	protected function configure(): void
@@ -18,27 +38,71 @@ class JumpStartImportCommand extends BaseCommand
 		$this
 			->setName('jumpstart:import')
 			->setDescription('Import a JumpStart file')
-			->addArgument('file', InputArgument::REQUIRED, 'Path to a JumpStart JSON file, or to a JumpStart zip with its images and files');
+			->addArgument('file', InputArgument::REQUIRED, 'Path to a JumpStart JSON file or zip, or its https address')
+			->addOption('add-only', null, InputOption::VALUE_NONE, 'For a file somebody else made: only add, keep what the site has, create no users, and ask first')
+			->addPackageOptions();
 	}
 
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
-		$filePath = (string)$input->getArgument('file');
+		$source = (string)$input->getArgument('file');
 
-		if (!file_exists($filePath)) {
-			return $this->outputError($input, $output, "File not found: {$filePath}");
+		if ($input->getOption('add-only')) {
+			return $this->installPackage($input, $output, $source, PackageKind::JumpStart);
 		}
 
+		try {
+			$path = $this->fetch($input, $source);
+		} catch (PackageException $e) {
+			return $this->outputError($input, $output, $e->getMessage());
+		}
+		if (!file_exists($path)) {
+			return $this->outputError($input, $output, "File not found: {$path}");
+		}
+
+		try {
+			return $input->getOption('dry-run')
+				? $this->dryRun($input, $output, $path)
+				: $this->import($input, $output, $source, $path);
+		} finally {
+			$this->discard($source, $path);
+		}
+	}
+
+	/** What a plain import would do: it replaces what the site has, and creates the users in the file. */
+	private function dryRun(InputInterface $input, OutputInterface $output, string $path): int
+	{
+		try {
+			$preview = $this->totalcms->container()->get(PackageInstaller::class)->preview($path, new ImportChoices(replace: true, users: true));
+		} catch (PackageException $e) {
+			return $this->outputError($input, $output, $e->getMessage());
+		}
+		if ($preview->manifest->kind !== PackageKind::JumpStart) {
+			return $this->outputError($input, $output, 'This file is not a JumpStart. Use tcms theme:install for a theme, or tcms extension:install for an extension.');
+		}
+
+		if ($this->isJson($input)) {
+			return $this->outputData($input, $output, $preview->toArray());
+		}
+
+		$this->describe($preview, $output);
+		$output->writeln('Dry run: nothing was changed.');
+
+		return Command::SUCCESS;
+	}
+
+	private function import(InputInterface $input, OutputInterface $output, string $source, string $path): int
+	{
 		if (!$this->isJson($input)) {
-			$output->writeln("Importing JumpStart from <info>{$filePath}</info>...");
+			$output->writeln("Importing JumpStart from <info>{$source}</info>...");
 		}
 
 		try {
 			// CLI runs with shell trust (equivalent to a super-admin), so it is
 			// allowed to import code-executing system collections (e.g. automations),
 			// and a zip's files are not held to what an upload in the admin may bring.
-			$result = $this->totalcms->jumpStartImporter()->importFromFile($filePath, allowSystemCollections: true, limitFiles: false);
+			$result = $this->totalcms->jumpStartImporter()->importFromFile($path, allowSystemCollections: true, limitFiles: false);
 		} catch (\Throwable $e) {
 			return $this->outputError($input, $output, "Import failed: {$e->getMessage()}");
 		}

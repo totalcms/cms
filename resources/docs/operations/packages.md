@@ -1,6 +1,6 @@
 ---
 title: "Packages"
-description: "Install an extension, a theme or a JumpStart package from a link or a file, see what it would add first, share collections you built as a package, and choose which hosts the admin may download from."
+description: "A package is an extension, a theme or a JumpStart made elsewhere. Import one from a file or a store link on the JumpStart page, see what it would add first, share what you built as a package, and choose which hosts the admin may download from."
 related:
   - operations/jumpstart
   - site-builder/starters
@@ -20,15 +20,15 @@ A package is something made elsewhere that you add to your site. There are three
 | **Theme** | Templates, assets and sample content to build a [Site Builder](site-builder/overview) site from | A zip with a `manifest.json` and Twig templates in `layouts/` or `pages/` |
 | **JumpStart** | Schemas, collections and sample content | A zip with a `jumpstart.json`, or the `.json` file on its own |
 
-All three install the same way, from a link or from a file, and both show you what they would add before anything is written.
+A theme and a JumpStart are imported on the admin's **JumpStart** page, from a file or from a link the store gives you. Both show what they would add before anything is written. An extension is installed from **Extensions → Install Extension**, and a store link to one works too.
 
-## Install a Package in the Admin
+## Import a Package in the Admin
 
-Open **Utilities**, then **Packages**. The page is at `/admin/utils/packages` and is for super admins; **Extensions → Install Extension** links to it too. Under the two forms it lists the packages this site has installed.
+Open **Utilities**, then **JumpStart**. The page is at `/admin/utils/jumpstart` and is for super admins. Under **Import** it lists the packages this site has installed.
 
-1. **Give the package.** Paste its link and its SHA-256, or choose a file from your computer.
-2. **Review it.** Total CMS downloads the file, checks it, and lists what it would add. Nothing is installed yet.
-3. **Install.** The file you reviewed is the file that is installed. It is not downloaded a second time.
+1. **Choose the file**, under **Import JumpStart Data**, and select **Review Import**. A link from a store skips this step.
+2. **Review it.** Total CMS checks the file and lists what it would add, one row at a time. Nothing is imported yet.
+3. **Import.** The file you reviewed is the file that is imported. A file from a link is not downloaded a second time.
 
 An extension arrives switched off. You enable it from the Extensions page, after the usual [review](extensions/safety).
 
@@ -45,25 +45,27 @@ Each line is one thing in the package:
 | **Keep yours** | Your site already has one with that name. Yours stays as it is. |
 | **Left out** | A package may not bring this. It is skipped. |
 
-A JumpStart package only adds:
+Untick a row to leave it out. As it arrives, a JumpStart only adds:
 
-- **Nothing is replaced.** A schema, collection, template, access group or object you already have is kept, with its settings and its images. This is stricter than a [JumpStart import](operations/jumpstart), which replaces a schema of the same name.
+- **Nothing is replaced.** A schema, collection, template, access group or object you already have is kept, with its settings and its images.
 - **No users.** Objects for a collection people sign in to are left out, so a package cannot arrive with an account somebody else knows the password of.
-- **Code and access need a separate yes.** If the package holds automations, Twig templates, access groups or a collection people sign in to, the review names each one, and you tick a box to say you trust the author. Without the tick, nothing in the package is installed.
+- **Code and access need a separate yes.** If the package holds automations, Twig templates, access groups or a collection people sign in to, the review names each one, and you tick a box to say you trust the author. Without the tick, nothing in the package is imported.
+
+For a file you chose yourself, the review also offers two choices: to replace the schemas and templates your site has, and to create the users in the file. They are for your own exports, and are described under [Importing JumpStart Data](operations/jumpstart#importing-jumpstart-data). A package that came from a link is never offered them.
 
 ### Links from a Store
 
-A store page can open the install page with the link already filled in:
+A store page can open the JumpStart page with a package's link:
 
 ```
-https://example.com/admin/utils/packages?url=https://totalcms.co/…/coffee-shop.zip&sha256=…
+https://example.com/admin/utils/jumpstart?url=https://totalcms.co/…/coffee-shop.zip&sha256=…
 ```
 
-Opening that link only fills in the form. Nothing is downloaded until you press **Review Package**, and nothing is installed until you press **Install**.
+Opening that link downloads nothing. The page shows the link and its SHA-256 and waits for **Review Before Importing**. The review is the same one a file gets, and nothing is imported until you press **Import**.
 
 ## Which Hosts the Admin Downloads From
 
-The install page downloads from `totalcms.co` and its subdomains, over https, and from nowhere else. This is what stops a link on some other website from walking a signed-in admin into installing a package its author chose.
+The JumpStart page downloads from `totalcms.co` and its subdomains, over https, and from nowhere else. This is what stops a link on some other website from walking a signed-in admin into installing a package its author chose.
 
 To allow another host, such as your agency's own package server, name it in `tcms.php`:
 
@@ -79,7 +81,7 @@ A file you choose from your computer is not held to this list, and neither is th
 
 ## The SHA-256
 
-Every package installed from a link is checked against a SHA-256, a fingerprint of the file. If the file that arrives is not the one the link describes, it is deleted and nothing is installed.
+Every package that comes from a link is checked against a SHA-256, a fingerprint of the file. If the file that arrives is not the one the link describes, it is deleted and nothing is imported.
 
 To get the SHA-256 of a file you host yourself:
 
@@ -87,35 +89,39 @@ To get the SHA-256 of a file you host yourself:
 shasum -a 256 coffee-shop.zip
 ```
 
-## Install a Package from the Command Line
+## Packages on the Command Line
+
+Each kind has its own command. All three take a file or an https address with `--sha256`, show what the file would add, and ask before they change anything.
 
 ```bash
-tcms package:install coffee-shop.zip
-tcms package:install coffee-shop.zip --dry-run      # show what it would add, install nothing
-tcms package:install https://packages.example.com/coffee-shop.zip --sha256=3f2a…
-tcms package:list                                   # what this site has installed
+tcms jumpstart:import coffee-shop.zip --add-only              # a JumpStart somebody else made
+tcms jumpstart:import coffee-shop.zip --add-only --dry-run    # show what it would add, import nothing
+tcms jumpstart:import https://packages.example.com/coffee-shop.zip --sha256=3f2a… --add-only
+tcms theme:install aurora.zip                                 # a theme
+tcms extension:install acme-reviews.zip                       # an extension
 ```
 
-The command prints the same review, then asks. See the [CLI reference](extensions/cli) for every option.
+`--add-only` is what holds a JumpStart to the rules above: it only adds, it creates no users, and what runs code needs `--trust` or a yes at the prompt. Without `--add-only`, `jumpstart:import` is the plain import for your own exports, which replaces schemas and templates and creates users. See the [CLI reference](extensions/cli) for every option.
 
 ## Share What You Built
 
-Sharing packs collections you built into a JumpStart package: one zip that anyone can install on their own Total CMS site. A menu and opening hours for a coffee shop, a staff directory, a recipe collection with its photos.
+Sharing packs collections you built into a JumpStart package: one zip that anyone can import on their own Total CMS site. A menu and opening hours for a coffee shop, a staff directory, a recipe collection with its photos.
 
-In the admin, open **Utilities → Packages** and choose **Share What You Built**, or use **Share as a Package** on a collection's Export page, which opens the same page with that collection ticked.
+In the admin, open **Utilities → JumpStart** and go to **Export JumpStart Data**. **Share as a Package** on a collection's Export page opens the same form with that collection ticked.
 
-1. Give the package a name and a description. Whoever installs it reads both before they say yes.
-2. Tick the collections to share. The schema of each one goes with it, along with the schemas that one is built from: a parent schema, and the schemas behind its cards and decks.
-3. Choose whether the content goes too. It is off to start with, so a share is the structure only: empty collections, ready to fill.
-4. Choose **Download Package**, and send the file to anyone.
+1. Tick **Safe to share**. Collections that can never go into a share are switched off, each with the reason.
+2. Tick the collections to share. The schema of each one goes with it, along with the schemas that one is built from: a parent schema, and the schemas behind its cards and decks. A schema can also be shared by itself, under **More schemas**.
+3. Choose the content of each collection. It starts as **No content**, so a share is the structure only: empty collections, ready to fill. **All objects** or **Specific objects** send your own content, with or without its images and files. **Factory sample content** sends none of yours: the importing site fills the collection with made-up objects, built from the schema.
+4. Give the package a name and a description. Whoever imports it reads both before they say yes.
+5. Select **Export JumpStart Data**. The next page says what went into the file and what was left out, and the download starts.
 
 From the command line:
 
 ```bash
-tcms package:share --list                                  # what can be shared, and why the rest cannot
-tcms package:share menu locations --name="Coffee Shop"     # structure only
-tcms package:share menu --name="Coffee Shop" --content     # with its objects, images and files
-tcms package:share menu --name="Coffee Shop" --content --no-files -o ~/Desktop
+tcms jumpstart:export --list                                        # what can be shared, and why the rest cannot
+tcms jumpstart:export --share menu locations --name="Coffee Shop"   # structure only
+tcms jumpstart:export --share menu --name="Coffee Shop" --content   # with its objects, images and files
+tcms jumpstart:export --share menu --name="Coffee Shop" --content --no-files -o ~/Desktop
 ```
 
 The command prints the SHA-256 of the file, which is what a store shows beside a package.
@@ -127,7 +133,8 @@ The command prints the SHA-256 of the file, which is what a store shows beside a
 | **Collections** | Name, labels, description, URL, sort order and form settings. |
 | **Schemas** | Your own schemas, whole. A schema that ships with Total CMS is not copied: the other site already has it. |
 | **Content** | Only when you ask. Each object as it is, without its password and secret fields, at every depth of its cards and decks. |
-| **Images and files** | Only with content, and only when you leave **with their images and files** on. Alt text, captions, tags and focal points go with them. |
+| **Sample content** | A request for a number of made-up objects, up to 500 for a collection. The importing site generates them from the schema. |
+| **Images and files** | Only with content, and only for the collections where **Images and files** is ticked. Alt text, captions, tags and focal points go with them. |
 | **Public reading** | A collection anyone can read on your site is readable on theirs, so its content shows on a page. |
 
 ### What Never Goes into a Share
@@ -140,22 +147,21 @@ The command prints the SHA-256 of the file, which is what a store shows beside a
 - **How the site runs.** Automations, mail templates, data views, MCP prompts and the like.
 - **Collections on an extension's schema.** The other site would need the extension first.
 
-Because of that, a share installs without the question about trusting its author: there is nothing in it that runs or opens a door.
+Because of that, a share is imported without the question about trusting its author: there is nothing in it that runs or opens a door.
 
 > **Check the content before you share it.** Content is copied as it is. Look for names, email addresses and notes you would not publish. A photo also keeps what is stored inside it, such as the place it was taken.
 
 ### Limits
 
-A share holds up to 5,000 objects, 2,000 files and 500 MB. Past that, share the structure and send the content another way, such as a [JumpStart export](operations/jumpstart).
+A share holds up to 5,000 objects, 2,000 files and 500 MB. Past that, share the structure and send the content another way, such as an export [for yourself](operations/jumpstart#exporting-your-data) from the command line.
 
 A gallery or depot inside a card or a deck item is left behind: a package can only put an image or a file back there. Galleries and depots on the object itself travel whole, folders included.
 
-To put a share in a store, give it a package id (`vendor/name`) and a version under **For a package you will list in the store**, or with `--id` and `--package-version`.
+To put a share in a store, give it a package id (`vendor/name`) and a version under **Marketplace details**, or with `--id` and `--package-version`.
 
 ## Make a JumpStart Package
 
-The Share page writes this for you. To build one by hand:
-
+**Safe to share** writes this for you. To build one by hand:
 
 A JumpStart package is a zip with two files, and a `files` folder when it brings images or files:
 
@@ -190,7 +196,7 @@ coffee-shop.zip
 | `description` | No | One or two sentences, shown above the review. |
 | `requires` | No | What the site must have. `commerce` is the only value today. |
 
-The manifest is optional. A zip with only a `jumpstart.json`, or the `.json` file by itself, installs too.
+The manifest is optional. A zip with only a `jumpstart.json`, or the `.json` file by itself, is imported too. That is what an export for yourself writes.
 
 Everything may sit inside one top-level folder, which is what you get when you compress a folder in Finder.
 
@@ -232,11 +238,11 @@ A file is stored the way an upload in the admin is: the site reads the image's s
 - **A gallery or a depot gains one file per line**, in the order of the list.
 - **Only the package's new objects get files.** An object your site already has keeps its own images.
 - **Some files are left out.** A script or a program (`.php`, `.exe` and the like) is never stored. The review says how many were left out.
-- **A package may bring 2,000 files and 500 MB.** A larger one is refused before anything is installed.
+- **A package may bring 2,000 files and 500 MB.** A larger one is refused before anything is imported.
 
 The review counts the images and files for each collection, with their size.
 
-> The `.json` file by itself has no `files` folder. Installed that way, the objects arrive without their images, and the review says so.
+> The `.json` file by itself has no `files` folder. Imported that way, the objects arrive without their images, and the review says so.
 
 ## Themes
 
@@ -278,9 +284,16 @@ Anything else in the zip is left out, and the review says how many files that is
 
 ### Install a Theme
 
-Install it like any package. The review shows the number of templates and assets, and what building a site from it will add.
+Choose the zip on the JumpStart page, follow a link from the store, or run:
 
-A theme always asks for your trust. Its templates and its JavaScript are code: they run on your site, and in your visitors' browsers, once you build from it. Install a theme only from an author you trust.
+```bash
+tcms theme:install aurora.zip
+tcms theme:install https://packages.example.com/aurora.zip --sha256=3f2a…
+```
+
+The review shows the number of templates and assets, and what building a site from it will add.
+
+A theme always asks for your trust. Its templates and its JavaScript are code: they run on your site, and in your visitors' browsers, once you build from it. Install a theme only from an author you trust. On the command line that is a yes at the prompt, or `--trust` where there is no terminal.
 
 Installing stores the theme in `tcms-data/themes/{vendor}/{name}`. Installing a newer version replaces the stored copy. A site you already built from the older one is not changed.
 
@@ -297,4 +310,6 @@ It is for a new site. If the site already has page templates, `builder:init` sto
 
 ## What Is Installed
 
-Total CMS keeps a list of installed packages in `tcms-data/.system/packages.json`: the kind, id, name and version of each, when it was installed, and the link and SHA-256 it came from. `tcms package:list` prints it.
+Total CMS keeps a list of installed packages in `tcms-data/.system/packages.json`: the kind, id, name and version of each, when it was installed, and the link and SHA-256 it came from. The JumpStart page shows it under **Installed packages**.
+
+A plain JumpStart file you chose yourself, with no package id, is an import like any other and is not listed.

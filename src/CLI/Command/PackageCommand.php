@@ -6,59 +6,77 @@ namespace TotalCMS\CLI\Command;
 
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\QuestionHelper;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
 use TotalCMS\Domain\Package\Data\PackageInstallResult;
+use TotalCMS\Domain\Package\Data\PackageKind;
 use TotalCMS\Domain\Package\Data\PackagePreview;
 use TotalCMS\Domain\Package\PackageException;
 use TotalCMS\Domain\Package\Service\PackageDownloader;
 use TotalCMS\Domain\Package\Service\PackageInstaller;
 
 /**
- * Install a package (an extension, a theme or a JumpStart) from a file or from an
- * address. Shows what the package would add, then asks.
+ * What `theme:install` and `jumpstart:import --add-only` share: a package (a
+ * file somebody else made) is shown first, then asked about, then installed.
  *
- * The same installer the admin's Install a Package page uses. The command
- * line is not held to the admin's list of allowed hosts: a person with a
- * shell is already trusted.
+ * The same installer the admin's JumpStart page uses. The command line is
+ * not held to the admin's list of allowed hosts: a person with a shell is
+ * already trusted.
  */
-class PackageInstallCommand extends BaseCommand
+abstract class PackageCommand extends BaseCommand
 {
-	#[\Override]
-	protected function configure(): void
+	/** The options every command that installs a package takes. */
+	protected function addPackageOptions(): static
 	{
-		parent::configure();
-		$this
-			->setName('package:install')
-			->setDescription('Install an extension, a theme or a JumpStart package from a file or an address')
-			->addArgument('source', InputArgument::REQUIRED, 'Path to the package, or its https address')
+		return $this
 			->addOption('sha256', null, InputOption::VALUE_REQUIRED, 'The SHA-256 of the file at the address (required for an address)')
 			->addOption('trust', null, InputOption::VALUE_NONE, 'Also install what runs code or decides who gets in (automations, templates, access groups, sign-in collections)')
-			->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show what the package would add and install nothing')
+			->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show what the file would add and change nothing')
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Install without asking');
 	}
 
-	#[\Override]
-	protected function execute(InputInterface $input, OutputInterface $output): int
+	/**
+	 * The file to work on: the path given, or the download of an address,
+	 * checked against --sha256.
+	 *
+	 * @throws PackageException
+	 */
+	protected function fetch(InputInterface $input, string $source): string
 	{
-		$source    = (string)$input->getArgument('source');
-		$isUrl     = PackageDownloader::isUrl($source);
-		$container = $this->totalcms->container();
-		$installer = $container->get(PackageInstaller::class);
+		return PackageDownloader::isUrl($source)
+			? $this->totalcms->container()->get(PackageDownloader::class)->fetch($source, (string)$input->getOption('sha256'))
+			: $source;
+	}
+
+	/** A download is deleted once it has been used; a file the operator named is left alone. */
+	protected function discard(string $source, string $path): void
+	{
+		if (PackageDownloader::isUrl($source) && is_file($path)) {
+			unlink($path);
+		}
+	}
+
+	/**
+	 * Show what the package would add, ask, and install it. A file of
+	 * another kind is refused with the command that takes it.
+	 */
+	protected function installPackage(InputInterface $input, OutputInterface $output, string $source, PackageKind $kind): int
+	{
+		$installer = $this->totalcms->container()->get(PackageInstaller::class);
 
 		try {
-			$path = $isUrl
-				? $container->get(PackageDownloader::class)->fetch($source, (string)$input->getOption('sha256'))
-				: $source;
+			$path = $this->fetch($input, $source);
 		} catch (PackageException $e) {
 			return $this->outputError($input, $output, $e->getMessage());
 		}
 
 		try {
 			$preview = $installer->preview($path);
+			if ($preview->manifest->kind !== $kind) {
+				return $this->outputError($input, $output, $this->otherCommand($preview->manifest->kind));
+			}
 
 			if ($input->getOption('dry-run') && $this->isJson($input)) {
 				return $this->outputData($input, $output, $preview->toArray());
@@ -67,7 +85,7 @@ class PackageInstallCommand extends BaseCommand
 				$this->describe($preview, $output);
 			}
 			if ($input->getOption('dry-run')) {
-				$output->writeln('Dry run: nothing was installed.');
+				$output->writeln('Dry run: nothing was changed.');
 
 				return Command::SUCCESS;
 			}
@@ -79,13 +97,11 @@ class PackageInstallCommand extends BaseCommand
 
 			// confirm() let this through, so whatever the package needed a
 			// yes for has had one: --trust, or the answer at the prompt.
-			$result = $installer->install($path, $isUrl ? $source : '', true);
+			$result = $installer->install($path, PackageDownloader::isUrl($source) ? $source : '', true);
 		} catch (PackageException $e) {
 			return $this->outputError($input, $output, $e->getMessage());
 		} finally {
-			if ($isUrl && is_file($path)) {
-				unlink($path);
-			}
+			$this->discard($source, $path);
 		}
 
 		if ($this->isJson($input)) {
@@ -95,6 +111,15 @@ class PackageInstallCommand extends BaseCommand
 		}
 
 		return $this->report($result, $output);
+	}
+
+	private function otherCommand(PackageKind $kind): string
+	{
+		return match ($kind) {
+			PackageKind::Extension => 'This file is an extension. Install it with: tcms extension:install <file>',
+			PackageKind::Theme     => 'This file is a theme. Install it with: tcms theme:install <file>',
+			PackageKind::JumpStart => 'This file is a JumpStart. Import it with: tcms jumpstart:import <file> --add-only',
+		};
 	}
 
 	/**
@@ -109,7 +134,7 @@ class PackageInstallCommand extends BaseCommand
 		}
 
 		if ($this->isJson($input) || $input->getOption('force') || !$this->canPrompt($input)) {
-			return $this->outputError($input, $output, 'This package adds things that run code or decide who gets in. Run it with --dry-run to see them, then pass --trust to install it.');
+			return $this->outputError($input, $output, 'This file adds things that run code or decide who gets in. Run it with --dry-run to see them, then pass --trust to install it.');
 		}
 
 		/** @var QuestionHelper $helper */
@@ -123,7 +148,7 @@ class PackageInstallCommand extends BaseCommand
 		return Command::SUCCESS;
 	}
 
-	private function describe(PackagePreview $preview, OutputInterface $output): void
+	protected function describe(PackagePreview $preview, OutputInterface $output): void
 	{
 		$manifest = $preview->manifest;
 		$output->writeln(sprintf('Package: %s%s', $manifest->name, $manifest->id !== '' ? " ({$manifest->id})" : ''));
@@ -137,7 +162,7 @@ class PackageInstallCommand extends BaseCommand
 			$output->writeln(sprintf('  %-8s %s%s', $this->stateLabel($item['state']), trim($item['type'] . ' ' . $item['id']), $item['note'] !== '' ? " — {$item['note']}" : ''));
 		}
 		if ($preview->items === []) {
-			$output->writeln('  This package adds nothing to this site.');
+			$output->writeln('  Nothing. This site already has everything in the file.');
 		}
 
 		if ($preview->trust !== []) {
@@ -166,21 +191,6 @@ class PackageInstallCommand extends BaseCommand
 
 	private function report(PackageInstallResult $result, OutputInterface $output): int
 	{
-		if ($result->extension !== null) {
-			$extension = $result->extension;
-			$output->writeln($extension->isUpdate
-				? sprintf('<info>Updated %s %s → %s</info>', $extension->id, $extension->previousVersion ?? '?', $extension->version)
-				: sprintf('<info>Installed %s %s</info>', $extension->id, $extension->version));
-			if (!$extension->isUpdate) {
-				$output->writeln("Enable it with: tcms extension:enable {$extension->id}");
-			}
-			if ($extension->findings > 0) {
-				$output->writeln(sprintf('<comment>The source scan flagged %d pattern(s); review them before enabling.</comment>', $extension->findings));
-			}
-
-			return Command::SUCCESS;
-		}
-
 		if ($result->theme !== null) {
 			$theme = $result->theme;
 			$output->writeln($theme->isUpdate
@@ -192,7 +202,7 @@ class PackageInstallCommand extends BaseCommand
 		}
 
 		$data = $result->import->data ?? [];
-		$output->writeln($result->succeeded() ? sprintf('<info>Installed %s.</info>', $result->manifest->name) : '<error>The package was installed with errors.</error>');
+		$output->writeln($result->succeeded() ? sprintf('<info>Imported %s.</info>', $result->manifest->name) : '<error>The file was imported with errors.</error>');
 		foreach ((array)($data['summary'] ?? []) as $key => $value) {
 			$output->writeln(sprintf('  %s: %s', $key, is_scalar($value) ? (string)$value : ''));
 		}

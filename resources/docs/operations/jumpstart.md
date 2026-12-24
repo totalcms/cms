@@ -13,11 +13,11 @@ JumpStart is Total CMS's data import/export system that allows you to quickly se
 predefined content structures, collections, schemas, and sample data. Think of it as a blueprint for your
 CMS that can be shared, modified, and reused across different projects.
 
-**IMPORTANT**: JumpStart is not a full backup of your data. JumpStart will remove all images, galleries, files
-and depots from your data. Please refer to the Export to Zip in each of your Collections. This will include
-all data from that collection.
+**IMPORTANT**: JumpStart is not a full backup of your data. An export leaves out passwords and secret fields,
+and it carries images and files only for the collections where you ask for them. For a backup, see
+[Backups](operations/backups).
 
-> **A JumpStart somebody else made?** Install it as a [package](operations/packages): you see what it would add first, nothing you have is replaced, and it cannot create users.
+> **A JumpStart somebody else made?** Import it on the same page. You see what it would add first, nothing you have is replaced, and it cannot create users. See [Packages](operations/packages) for store links, themes and sharing what you built.
 
 ## What JumpStart Can Be Used For
 
@@ -113,7 +113,7 @@ Access groups are imported first, so collections, pages and users that name a gr
 When you export your current CMS data to JumpStart format:
 
 ### ✅ **What Gets Exported**
-- **All Objects**: Every object from every collection is added to the `objects` array
+- **Objects**: the objects of each collection you asked for are added to the `objects` array. The command line and the API export every object
 - **Collection Definitions**: Both reserved and custom collection configurations
 - **Custom Schemas**: Any custom schemas you've created
 - **Collection Settings**: Labels, sorting, and other collection configurations
@@ -122,7 +122,7 @@ When you export your current CMS data to JumpStart format:
 
 ### ❌ **What Gets Removed**
 - **Passwords and secrets**: `password` and `secret` fields are left out at every depth, inside cards and decks too. The importing site sets its own.
-- **Images and files, unless you ask for them**: a JumpStart JSON file holds no binaries, so image, file, gallery and depot fields are left out of it. Tick **Images and files** on the export form, or pass `--files` on the command line, and the export is a zip that carries them. See [Exporting with Images and Files](#exporting-with-images-and-files).
+- **Images and files, unless you ask for them**: a JumpStart JSON file holds no binaries, so image, file, gallery and depot fields are left out of it. Tick **Images and files** beside a collection on the export form, or pass `--files` on the command line, and the export is a zip that carries them. See [Exporting with Images and Files](#exporting-with-images-and-files).
 
 ### 🔧 **What Supports Factory Generation**
 - **Images**: Can use factory rules such as `"image": "imageBlur"`, or `"image": "imageShapes(1280,720,f3e7dc|e07a5f|3d405b)"` for shapes in your own colors (see [Factory](docs/twig/factory))
@@ -249,8 +249,8 @@ During import, certain field types are automatically filtered:
 
 #### In the admin
 
-1. Go to **[Admin Utils → JumpStart](/admin/utils/jumpstart)**
-2. Choose a JumpStart `.json` file, or a JumpStart zip (see below)
+1. Go to **[Admin Utils → JumpStart](/admin/utils/jumpstart)**. The page is for super admins.
+2. Choose a JumpStart `.json` file, or a JumpStart zip (see below). A [theme](operations/packages#themes) zip is taken here too.
 3. Select **Review Import**
 
 Nothing is imported yet. The next page lists what the file would do, one row for each schema, collection, access group and template, and one row for the objects of each collection:
@@ -273,6 +273,8 @@ When the import brings something that runs code or decides who gets in (template
 
 Select **Import**. The last page shows what was created and anything that could not be imported.
 
+A link from the store opens the same review, for a file Total CMS downloads and checks. It is not offered the two choices: a package that comes from a link only adds. See [Links from a Store](operations/packages#links-from-a-store).
+
 #### From the API or the command line
 
 `POST /import/jumpstart` and `tcms jumpstart:import` apply the whole file at once, with no review step:
@@ -288,26 +290,59 @@ Content-Type: application/json
 }
 ```
 
-They replace schemas and templates the site already has, give a built-in collection the file's settings, and create every new object in the file, user accounts included. Objects and access groups that are already on the site are kept. So is a custom collection, which the report lists as an error. Use them for your own files; review somebody else's in the admin.
+They replace schemas and templates the site already has, give a built-in collection the file's settings, and create every new object in the file, user accounts included. Objects and access groups that are already on the site are kept. So is a custom collection, which the report lists as an error. Use them for your own files.
 
 A JumpStart zip (see below) is imported the same way: choose it on the JumpStart page, post it to the same endpoint as a file upload, or run `tcms jumpstart:import site.zip`.
 
+The command line can also show what a file would do, and can hold a file to the rules the admin starts from:
+
+```bash
+tcms jumpstart:import site.json --dry-run       # what the import would add and replace; changes nothing
+tcms jumpstart:import kit.zip --add-only        # for a file somebody else made
+tcms jumpstart:import https://packages.example.com/kit.zip --sha256=3f2a… --add-only
+```
+
+`--add-only` only adds: what the site has is kept, no users are created, the command shows the file and asks first, and what runs code needs `--trust` or a yes at the prompt. A file at an https address needs its SHA-256, and is deleted once it has been imported.
+
 ### Exporting Your Data
 
-1. Go to **[Admin Utils → JumpStart](/admin/utils/jumpstart)**
-2. Configure what to include:
-   - **Also include**: Toggle checkboxes for **Objects** (collection data), **Images and files** and **Templates**
-   - **Schemas**: Checklist of schemas to export; use the toggle to select/deselect all
-   - **Collections**: Checklist of collections to export; use the toggle to select/deselect all
-3. By default, all schemas and collections are selected, so clicking **Export** with no changes exports everything (same as before)
-4. Untick items to narrow the export to specific collections and schemas
-5. When a collection is selected with **Objects** included, both the collection definition and its object data are exported
-6. Review and edit the exported JSON file as needed
-7. Save your customized JumpStart definition
+Go to **[Admin Utils → JumpStart](/admin/utils/jumpstart)** and find **Export JumpStart Data**. One form decides what goes into the file:
+
+1. **Collections.** Tick the collections to export. Each brings its settings and its schema, with the schemas that one is built from: a parent schema, and the schemas behind its cards and decks.
+2. **Content**, for each ticked collection:
+
+   | Choice | What goes into the file |
+   |---|---|
+   | **No content** | The collection only. It arrives empty. |
+   | **All objects** | Every object in the collection. |
+   | **Specific objects** | The objects you tick. Offered for a collection of up to 200 objects. |
+   | **Factory sample content** | None of your objects. The file asks the importing site to make a number of sample objects (1 to 500) from the schema. This writes an entry in the [factory array](#working-with-the-factory-array). |
+
+   **Set all ticked** at the top of the column sets every ticked collection at once.
+3. **Images and files**, for each collection that exports objects. See below.
+4. **More schemas.** Tick a schema that no ticked collection uses, to send it too.
+5. **Templates.** None, all the Site Builder templates, or the ones you tick.
+6. **Name and description.** Whoever imports the file sees both on the review step.
+
+Select **Export JumpStart Data**. The next page lists what went into the file and anything that was left out, and the download starts. The file is kept for one hour.
+
+Access groups that the exported collections, pages and users name go with them. Passwords and secret fields never do.
+
+**Safe to share** turns the export into a package for somebody else: it leaves out users, access settings and templates, and the form switches off what a share may not hold. See [Share What You Built](operations/packages#share-what-you-built).
+
+From the command line:
+
+```bash
+tcms jumpstart:export --output=my-site.json                 # everything
+tcms jumpstart:export menu locations --output=menu.json     # two collections, their schemas and their objects
+tcms jumpstart:export --share menu --name="Coffee Shop"     # a package anyone can import
+```
+
+Named collections export without the templates. The API endpoint `GET /export/jumpstart` is unchanged.
 
 ### Exporting with Images and Files
 
-Tick **Images and files** together with **Objects**, and the export downloads as a zip instead of a JSON file:
+Tick **Images and files** beside a collection that exports its objects, and the export is a zip instead of a JSON file:
 
 ```
 my-site-jumpstart-20261223-101500.zip
@@ -318,7 +353,7 @@ my-site-jumpstart-20261223-101500.zip
 
 `jumpstart.json` is the same definition, with a `files` list that says which object and field each file belongs on. Alt text, captions, credits, tags and focal points go with the files. The zip is the same format a [package](operations/packages#images-and-files) uses, without the manifest.
 
-From the command line:
+From the command line, `--files` takes the images and files of every exported object:
 
 ```bash
 tcms jumpstart:export --files --output=my-site.zip
@@ -328,7 +363,7 @@ tcms jumpstart:import my-site.zip
 What to know:
 
 - **Files go on objects the import creates.** An object the site already has is left alone, and so are its files.
-- **A file or a depot with a password on it is left out.** The password cannot travel, and without it the file would arrive unlocked. The command line says how many were left out.
+- **A file or a depot with a password on it is left out.** The password cannot travel, and without it the file would arrive unlocked. The page after the export, and the command line, say how many were left out.
 - **The admin packs and takes up to 2,000 files and 500 MB.** A zip larger than your server's upload limit cannot be uploaded at all. The command line has neither limit, so move a large site with `tcms jumpstart:export --files` and `tcms jumpstart:import`.
 - **Files stored in a bucket by the S3 Uploads extension stay in the bucket.** Only their records travel.
 

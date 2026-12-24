@@ -72,15 +72,13 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'admin-index',
 		// JumpStart import and export: super admins only (AdminOnlyMiddleware).
 		'admin-jumpstart',
+		'admin-jumpstart-download',
+		'admin-jumpstart-export',
+		'admin-jumpstart-objects',
 		'admin-jumpstart-submit',
 		// Overlay designer: the actions check read access to the previewed record (MediaToolAccess).
 		'admin-overlay-preview',
 		'admin-overlay-preview-options',
-		// Install a Package: super admins only (AdminOnlyMiddleware).
-		'admin-package-install',
-		'admin-package-install-submit',
-		'admin-package-share',
-		'admin-package-share-submit',
 		'admin-profile',
 		'admin-sync',
 		'admin-update-apply',
@@ -102,16 +100,16 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'automation-webhook',
 		'cache-delete',
 		'cache-devmode-disable',
-		// The cancel link in the notice of an email change: its token is the authority.
-		'cancel-email-change',
 		'cache-devmode-enable',
 		'cache-devmode-status',
+		// The cancel link in the notice of an email change: its token is the authority.
+		'cancel-email-change',
 		'clear-queue',
 		'clear-queue-collection',
-		// The confirm link of an email change: its token is the authority.
-		'confirm-email-change',
 		'clear-queue-failed',
 		'collection-image-cache-delete',
+		// The confirm link of an email change: its token is the authority.
+		'confirm-email-change',
 		// Cron endpoints authenticate with their own token, not access groups.
 		'cron-automations',
 		'cron-jobs',
@@ -120,10 +118,10 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'download-file',
 		'download-file-depot',
 		'download-file-depot-password',
-		// A signed-in member cancels their own pending email change.
-		'email-change-cancel',
 		'download-file-password',
 		'download-upload',
+		// A signed-in member cancels their own pending email change.
+		'email-change-cancel',
 		'emergency-cache-clear',
 		'emergency-license-cache-clear',
 		'export-jumpstart',

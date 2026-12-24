@@ -66,7 +66,6 @@ window.TCMS_QUICK_NAV = [
 {% if cms.auth.canAccessUtils() %}
 {% set utilItems = [
 	{"title":"Project Setup","path":"project-setup","group":"Setup"},
-	{"title":"JumpStart Data","path":"jumpstart","group":"Setup"},
 	{"title":"Cache Manager","path":"cache-manager","group":"Cache"},
 	{"title":"Cache Sizing Advisor","path":"cache-sizing","group":"Cache"},
 	{"title":"Image Batcher","path":"image-batcher","group":"Cache"},
@@ -92,7 +91,7 @@ window.TCMS_QUICK_NAV = [
 {% endif %}
 {% endfor %}
 {% if cms.auth.isAdmin() %}
-{"label":"Packages","section":"Utilities","path":"utils/packages","keywords":"System Install Extension JumpStart Store"},
+{"label":"JumpStart Data","section":"Utilities","path":"utils/jumpstart","keywords":"Setup Import Export Share Package Theme Store"},
 {% endif %}
 {% if cms.auth.isAdmin() and cms.edition.can('access_groups') %}
 {% if cms.auth.canAccessUtil('access-groups', 'read') %}

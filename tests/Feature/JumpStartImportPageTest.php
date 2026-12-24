@@ -69,7 +69,7 @@ test('the page offers a file to review, and is for super admins', function (): v
 
 	expect($page)->toContain('name="jumpstart"')->toContain('Review Import')->toContain('name="step" value="review"');
 	// The export form is still on the page.
-	expect($page)->toContain('jumpstart-export-btn');
+	expect($page)->toContain('class="jump-export"');
 
 	signInAs($this->app, 'blogger-user-test-com', 'auth');
 	expect(get(JUMPSTART_PAGE)->getStatusCode())->toBe(403);

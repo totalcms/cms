@@ -26,7 +26,8 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
 /**
  * Pack collections somebody built into a JumpStart package they can hand to
- * anyone: the same zip `tcms package:install` and the Packages page take.
+ * anyone: the same zip the admin's JumpStart page and `tcms jumpstart:import
+ * --add-only` take.
  *
  * The collections are picked; their schemas follow, with the schemas those
  * inherit from and the ones their cards and decks are made of. Content goes
@@ -37,7 +38,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  * secrets, no templates. That also means a share never needs the "this
  * package brings code" yes when it is installed.
  */
-final readonly class PackageSharer
+readonly class PackageSharer
 {
 	/** A share carries sample content, not a site. A whole site moves with a JumpStart export or `tcms push`. */
 	public const int MAX_OBJECTS = 5000;
@@ -86,9 +87,15 @@ final readonly class PackageSharer
 	public function share(ShareRequest $request): ShareResult
 	{
 		$manifest    = $this->manifest($request);
-		$collections = $this->chosen($request->collections);
+		$collections = $this->chosen($request->collections, $request->schemas !== []);
 
-		$schemaIds   = $this->rules->schemasBehind(array_map(static fn (CollectionData $collection): string => $collection->schema, $collections));
+		$schemaIds   = $this->rules->schemasBehind([
+			...array_map(static fn (CollectionData $collection): string => $collection->schema, $collections),
+			...$request->schemas,
+		]);
+		if ($collections === [] && $schemaIds === []) {
+			throw PackageException::of(PackageException::INVALID_PACKAGE, 'Choose at least one collection or schema to share. Built-in schemas are on every site already.');
+		}
 
 		$definition = [
 			'name'        => $manifest->name,
@@ -99,18 +106,24 @@ final readonly class PackageSharer
 			'objects'     => [],
 		];
 
-		$files = [];
-		$notes = [];
-		if ($request->content) {
-			[$definition['objects'], $files, $protected] = $this->objectsOf($collections);
-			if ($protected > 0) {
-				$notes[] = sprintf('%s left out.', PackedFiles::countOf($protected, 'password-protected file was', 'password-protected files were'));
+		$notes                                       = [];
+		[$definition['objects'], $files, $protected] = $this->objectsOf($collections, $request);
+		if ($protected > 0) {
+			$notes[] = sprintf('%s left out.', PackedFiles::countOf($protected, 'password-protected file was', 'password-protected files were'));
+		}
+		// Factory sample content is an order the installing site fills from the schema.
+		$samples = 0;
+		foreach ($collections as $collection) {
+			$count = $request->choiceFor($collection->id)->sampleCount();
+			if ($count > 0) {
+				$definition['factory'][] = ['collection' => $collection->id, 'count' => $count];
+				$samples += $count;
 			}
 		}
 
 		$zip = ZipBuilder::temp('share');
 		try {
-			$packed = $request->files ? $this->pack($files, $zip) : new PackedFiles();
+			$packed = $files !== [] ? $this->pack($files, $zip) : new PackedFiles();
 			array_push($notes, ...$packed->notes());
 			if ($packed->entries !== []) {
 				$definition['files'] = $packed->entries;
@@ -137,6 +150,7 @@ final readonly class PackageSharer
 			files: count($packed->entries),
 			bytes: $packed->bytes,
 			notes: $notes,
+			samples: $samples,
 		);
 	}
 
@@ -165,10 +179,10 @@ final readonly class PackageSharer
 	 *
 	 * @return list<CollectionData>
 	 */
-	private function chosen(array $ids): array
+	private function chosen(array $ids, bool $schemasAlone = false): array
 	{
 		$ids = array_values(array_unique(array_filter(array_map(trim(...), $ids), static fn (string $id): bool => $id !== '')));
-		if ($ids === []) {
+		if ($ids === [] && !$schemasAlone) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, 'Choose at least one collection to share.');
 		}
 
@@ -201,7 +215,7 @@ final readonly class PackageSharer
 		foreach ($collections as $collection) {
 			// A built-in collection (`blog` on the `blog` schema) is one the
 			// receiving site provisions itself; these settings lie over it.
-			$builtIn                                    = $collection->id === $collection->schema && in_array($collection->schema, SchemaData::RESERVED_SCHEMAS, true);
+			$builtIn                                     = $collection->id === $collection->schema && in_array($collection->schema, SchemaData::RESERVED_SCHEMAS, true);
 			$entries[$builtIn ? 'reserved' : 'custom'][] = $this->rules->settings($collection);
 		}
 
@@ -215,18 +229,22 @@ final readonly class PackageSharer
 	 *
 	 * @return array{0: list<array<string,mixed>>, 1: list<ExportFile>, 2: int} the objects, their files, and how many protected files were left out
 	 */
-	private function objectsOf(array $collections): array
+	private function objectsOf(array $collections, ShareRequest $request): array
 	{
 		$objects   = [];
 		$files     = [];
 		$protected = 0;
 
 		foreach ($collections as $collection) {
+			$choice = $request->choiceFor($collection->id);
+			if (!$choice->bringsObjects()) {
+				continue;
+			}
 			$schema = $this->schemas->fetchSchema($collection->schema);
 
 			foreach ($this->index->fetchIndex($collection->id)->objects as $row) {
 				$id = (string)($row['id'] ?? '');
-				if ($id === '') {
+				if ($id === '' || !$choice->takes($id)) {
 					continue;
 				}
 				if (count($objects) >= self::MAX_OBJECTS) {
@@ -235,8 +253,10 @@ final readonly class PackageSharer
 
 				$shared    = $this->content->of($collection->id, $id, $schema, $this->objects->fetchObject($collection->id, $id)->toArray());
 				$objects[] = ['collection' => $collection->id, 'id' => $id, 'data' => $shared['data']];
-				array_push($files, ...$shared['files']);
-				$protected += $shared['protected'];
+				if ($choice->bringsFiles()) {
+					array_push($files, ...$shared['files']);
+					$protected += $shared['protected'];
+				}
 			}
 		}
 

@@ -3,6 +3,7 @@
    ticked rows and the yes to what needs trust are sent together. #}
 {% set kinds = {'extension': 'Extension', 'theme': 'Theme', 'jumpstart': 'JumpStart'} %}
 {% set isJumpStart = preview.package.kind == 'jumpstart' %}
+{% set source = source|default('') %}
 {% set labels = {} %}
 {% for item in preview.items %}
 	{% if item.key is defined %}{% set labels = labels|merge({(item.key): item.type ~ ' ' ~ item.id}) %}{% endif %}
@@ -15,7 +16,7 @@
 			<h1>Import {{ preview.package.name|e }}?</h1>
 			<p class="jump-sub">
 				{{ kinds[preview.package.kind]|default('JumpStart') }}{% if preview.package.version %} · version {{ preview.package.version|e }}{% endif %}{% if preview.package.id %} · <code>{{ preview.package.id|e }}</code>{% endif %}
-				· from a file you chose · nothing has been changed yet
+				· {{ source ? 'from ' ~ (host|default('a link')) : 'from a file you chose' }} · nothing has been changed yet
 			</p>
 		</div>
 	</header>
@@ -23,6 +24,7 @@
 	<form method="post" action="{{ action|e }}" class="jump-review">
 		{{ csrf_field() }}
 		<input type="hidden" name="token" value="{{ token|e }}">
+		{% if source %}<input type="hidden" name="url" value="{{ source|e }}">{% endif %}
 
 		{% if error|default('') %}
 		<div class="warning-box" role="alert"><div>{{ error|e }}</div></div>
@@ -36,7 +38,8 @@
 		<div class="warning-box" role="status"><div>{{ warning|e }}</div></div>
 		{% endfor %}
 
-		{% if isJumpStart %}
+		{# The two choices are for a file you chose yourself. A package from a link only adds. #}
+		{% if isJumpStart and not source %}
 		<article class="dash-card">
 			<h2 class="jump-h2">How to import it</h2>
 			<p class="jump-help">As it stands, this import only adds. What your site already has is kept, and no users are created.</p>

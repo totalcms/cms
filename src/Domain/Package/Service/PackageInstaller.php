@@ -98,7 +98,9 @@ readonly class PackageInstaller
 
 		$import = $this->jumpStarts->importFromDefinition($planned['definition'], false, $trusted && $preview->needsTrust(), $contents->files);
 		$result = new PackageInstallResult($contents->manifest, import: $import);
-		if ($result->succeeded()) {
+		// A package is recorded; a plain JumpStart file the operator chose (no
+		// package id, no link) is an import like any other, and is not.
+		if ($result->succeeded() && ($contents->manifest->id !== '' || $url !== '')) {
 			$this->installed->record($contents->manifest, $url, $sha256);
 		}
 

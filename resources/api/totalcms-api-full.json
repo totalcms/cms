@@ -5582,36 +5582,9 @@
                 ]
             }
         },
-        "/admin/utils/packages": {
-            "get": {
-                "operationId": "admin-package-install",
-                "tags": [
-                    "admin"
-                ],
-                "responses": {
-                    "default": {
-                        "description": "Any response; the checks look at the status class."
-                    }
-                },
-                "security": [
-                    {
-                        "SessionAuth": []
-                    }
-                ],
-                "x-tcms-route": "/admin/utils/packages",
-                "x-tcms-action": "AdminPackageInstallAction",
-                "x-tcms-middleware": [
-                    "AdminOnlyMiddleware",
-                    "UserLocaleMiddleware",
-                    "VersionCheckMiddleware",
-                    "CSRFProtectionMiddleware",
-                    "AuthMiddleware",
-                    "NoCacheMiddleware",
-                    "SecurityHeadersMiddleware"
-                ]
-            },
+        "/admin/utils/jumpstart/export": {
             "post": {
-                "operationId": "admin-package-install-submit",
+                "operationId": "admin-jumpstart-export",
                 "tags": [
                     "admin"
                 ],
@@ -5643,8 +5616,8 @@
                         "CsrfToken": []
                     }
                 ],
-                "x-tcms-route": "/admin/utils/packages",
-                "x-tcms-action": "AdminPackageInstallAction",
+                "x-tcms-route": "/admin/utils/jumpstart/export",
+                "x-tcms-action": "AdminJumpStartExportAction",
                 "x-tcms-middleware": [
                     "AdminOnlyMiddleware",
                     "UserLocaleMiddleware",
@@ -5656,11 +5629,21 @@
                 ]
             }
         },
-        "/admin/utils/packages/share": {
+        "/admin/utils/jumpstart/export/{token}": {
             "get": {
-                "operationId": "admin-package-share",
+                "operationId": "admin-jumpstart-download",
                 "tags": [
                     "admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
                 ],
                 "responses": {
                     "default": {
@@ -5672,8 +5655,8 @@
                         "SessionAuth": []
                     }
                 ],
-                "x-tcms-route": "/admin/utils/packages/share",
-                "x-tcms-action": "AdminPackageShareAction",
+                "x-tcms-route": "/admin/utils/jumpstart/export/{token}",
+                "x-tcms-action": "AdminJumpStartExportAction",
                 "x-tcms-middleware": [
                     "AdminOnlyMiddleware",
                     "UserLocaleMiddleware",
@@ -5683,29 +5666,24 @@
                     "NoCacheMiddleware",
                     "SecurityHeadersMiddleware"
                 ]
-            },
-            "post": {
-                "operationId": "admin-package-share-submit",
+            }
+        },
+        "/admin/utils/jumpstart/objects/{collection}": {
+            "get": {
+                "operationId": "admin-jumpstart-objects",
                 "tags": [
                     "admin"
                 ],
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "additionalProperties": true
-                            }
-                        },
-                        "application/x-www-form-urlencoded": {
-                            "schema": {
-                                "type": "object",
-                                "additionalProperties": true
-                            }
+                "parameters": [
+                    {
+                        "name": "collection",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
                         }
                     }
-                },
+                ],
                 "responses": {
                     "default": {
                         "description": "Any response; the checks look at the status class."
@@ -5713,12 +5691,11 @@
                 },
                 "security": [
                     {
-                        "SessionAuth": [],
-                        "CsrfToken": []
+                        "SessionAuth": []
                     }
                 ],
-                "x-tcms-route": "/admin/utils/packages/share",
-                "x-tcms-action": "AdminPackageShareAction",
+                "x-tcms-route": "/admin/utils/jumpstart/objects/{collection}",
+                "x-tcms-action": "AdminJumpStartExportAction",
                 "x-tcms-middleware": [
                     "AdminOnlyMiddleware",
                     "UserLocaleMiddleware",

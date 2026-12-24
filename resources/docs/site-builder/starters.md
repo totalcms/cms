@@ -325,10 +325,10 @@ To let people look around the finished site before they install it, put a copy o
 
 ## Themes from Outside Total CMS
 
-A theme is a starter somebody else made, packed as a zip. Install it from **Utilities → Packages** or with `tcms package:install`, and `tcms builder:init --list` then shows it under the bundled starters:
+A theme is a starter somebody else made, packed as a zip. Install it from **Utilities → JumpStart** or with `tcms theme:install`, and `tcms builder:init --list` then shows it under the bundled starters:
 
 ```bash
-tcms package:install aurora.zip
+tcms theme:install aurora.zip
 tcms builder:init acme/aurora
 ```
 

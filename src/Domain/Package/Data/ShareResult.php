@@ -24,6 +24,7 @@ final readonly class ShareResult
 		public int $files,
 		public int $bytes,
 		public array $notes = [],
+		public int $samples = 0,
 	) {
 	}
 
