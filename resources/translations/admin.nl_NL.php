@@ -691,6 +691,10 @@ return [
 	'jumpstart.export_collections_help' => 'Geselecteerde collecties exporteren hun metadata. Schakel hieronder de optie Objecten in om ook hun objecten te exporteren.',
 	'jumpstart.import_title'            => 'JumpStart-gegevens importeren',
 	'jumpstart.import_desc'             => 'Importeer gegevens uit een JumpStart JSON-bestand, of uit een JumpStart-zip met de afbeeldingen en bestanden.',
+	'jumpstart.import_file'             => 'JumpStart-bestand',
+	'jumpstart.import_review_help'      => 'Een JumpStart .json-bestand, of een JumpStart-zip met de afbeeldingen en bestanden. U ziet wat het zou toevoegen en wijzigen voordat er iets wordt geïmporteerd.',
+	'jumpstart.import_upload_limit'     => 'Deze server accepteert bestanden tot {limit}.',
+	'jumpstart.import_review'           => 'Import bekijken',
 	'jumpstart.logs_link'               => 'JumpStart-logs',
 
 	// ── Project Setup ───────────────────────────────────────────────────────

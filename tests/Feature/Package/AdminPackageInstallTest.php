@@ -50,14 +50,6 @@ afterEach(function (): void {
 	cleanPackageFixtures();
 });
 
-/** The token of the package waiting on a review page. */
-function stagedToken(string $html): string
-{
-	preg_match('/name="token" value="([0-9a-f]{32})"/', $html, $m);
-
-	return $m[1] ?? '';
-}
-
 const PACKAGE_INSTALL = '/admin/utils/packages';
 
 test('a link fills in the form and downloads nothing', function (): void {

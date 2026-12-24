@@ -1,3 +1,14 @@
+{# The import's review and result steps take the whole page; AdminJumpStartAction sets `step`. #}
+{% set step = step|default('form') %}
+{% set action = cms.dashboard ~ '/utils/jumpstart' %}
+{% include 'admin/utils/jumpstart/styles.twig' %}
+
+{% if step == 'review' %}
+{% include 'admin/utils/jumpstart/review.twig' %}
+{% elseif step == 'done' %}
+{% include 'admin/utils/jumpstart/done.twig' %}
+{% else %}
+
 <h1>{{ t('jumpstart.title') }}</h1>
 
 {% set exportapi = cms.api ~ "/export/jumpstart" %}
@@ -17,7 +28,18 @@
 		<p>{{ t('jumpstart.import_desc') }}
 		If there are any errors, you can see the details
 		in the <strong>{{ t('jumpstart.logs_link') }}</strong> in the <a href="utils/logs">{{ t('logs.title') }}</a>.</p>
-		{{ cms.form.importJumpStart() }}
+		{% if error|default('') %}
+		<div class="warning-box" role="alert"><div>{{ error|e }}</div></div>
+		{% endif %}
+		{# A plain form: the file goes to the review step, and nothing is imported until you say so there. #}
+		<form method="post" action="{{ action|e }}" enctype="multipart/form-data" class="jump-file">
+			{{ csrf_field() }}
+			<input type="hidden" name="step" value="review">
+			<label for="jumpstart-file">{{ t('jumpstart.import_file') }}</label>
+			<input type="file" id="jumpstart-file" name="jumpstart" accept=".zip,.json,application/zip,application/json" required>
+			<p class="jump-help">{{ t('jumpstart.import_review_help') }}{% if uploadLimit|default('') %} {{ t('jumpstart.import_upload_limit', {limit: uploadLimit}) }}{% endif %}</p>
+			<div><button type="submit" class="dash-button">{{ t('jumpstart.import_review') }}</button></div>
+		</form>
 	</div>
 
 	<div>
@@ -74,10 +96,6 @@
 </section>
 
 
-<style>
-.import-form { margin-top: 1rem; }
-</style>
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 	const form = document.querySelector('.jumpstart-export-form');
@@ -99,3 +117,5 @@ document.addEventListener('DOMContentLoaded', function () {
 	});
 });
 </script>
+
+{% endif %}

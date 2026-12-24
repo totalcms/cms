@@ -15,6 +15,12 @@ namespace TotalCMS\Domain\Package\Data;
  * `trust` lists what in the package runs as code on this site or decides who
  * gets in. A JumpStart or a theme that has any is installed only after a
  * separate yes.
+ *
+ * A row the operator may leave out also has a `key`, whether it is
+ * `selected`, the keys of the rows it `needs`, and, when one of those is
+ * left out, the key that `blocked` it.
+ *
+ * @phpstan-type PreviewItem array{type: string, id: string, state: string, note: string, key?: string, selected?: bool, needs?: list<string>, blocked?: string}
  */
 final readonly class PackagePreview
 {
@@ -24,9 +30,9 @@ final readonly class PackagePreview
 	public const string STATE_REFUSED = 'refused';
 
 	/**
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 * @param list<string>                                                       $trust
-	 * @param list<string>                                                       $warnings
+	 * @param list<PreviewItem> $items
+	 * @param list<string>      $trust
+	 * @param list<string>      $warnings
 	 */
 	public function __construct(
 		public PackageManifest $manifest,
@@ -55,6 +61,12 @@ final readonly class PackagePreview
 		}
 
 		return $counts;
+	}
+
+	/** Whether any row can be left out, which is what the review step's tick boxes are for. */
+	public function hasChoices(): bool
+	{
+		return array_any($this->items, static fn (array $item): bool => isset($item['key']));
 	}
 
 	/** @return array<string,mixed> */

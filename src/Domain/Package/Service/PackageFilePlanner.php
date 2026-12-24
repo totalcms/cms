@@ -22,6 +22,8 @@ use TotalCMS\Infrastructure\Filesystem\FileUtils;
  * left out has none. A file of a kind the site refuses as an upload is left
  * out and counted. What is kept here is what the importer attaches, so the
  * preview and the install cannot differ.
+ *
+ * @phpstan-import-type PreviewItem from PackagePreview
  */
 readonly class PackageFilePlanner
 {
@@ -33,9 +35,9 @@ readonly class PackageFilePlanner
 	}
 
 	/**
-	 * @param array<string,mixed>                                                $definition the definition after its objects were planned
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 * @param list<string>                                                       $warnings
+	 * @param array<string,mixed> $definition the definition after its objects were planned
+	 * @param list<PreviewItem>   $items
+	 * @param list<string>        $warnings
 	 *
 	 * @throws PackageException when the files are more, or larger, than a package may bring
 	 *
@@ -124,7 +126,7 @@ readonly class PackageFilePlanner
 
 	/**
 	 * @param array{kept: list<array<mixed>>, counts: array<string,array{new: int, bytes: int, refused: int}>, missing: int, invalid: int} $sorted
-	 * @param list<array{type: string, id: string, state: string, note: string}>                                                      $items
+	 * @param list<PreviewItem>                                                                                                       $items
 	 * @param list<string>                                                                                                            $warnings
 	 */
 	private function report(array $sorted, array &$items, array &$warnings): void

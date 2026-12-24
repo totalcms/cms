@@ -1,0 +1,169 @@
+<style>
+	.jump-import {
+		max-width : 1000px;
+	}
+	.jump-import .dash-card {
+		min-width : 0;
+	}
+	.jump-import h1 {
+		margin-bottom : 0;
+	}
+	.jump-sub {
+		margin    : 0.25rem 0 0;
+		font-size : 0.85rem;
+		color     : oklch(var(--totalform-darkgray));
+	}
+	.jump-review {
+		display    : grid;
+		gap        : 1.25rem;
+		margin     : 1.25rem 0 0;
+		max-width  : none;
+	}
+	.jump-h2 {
+		margin-top : 0;
+	}
+	.jump-description {
+		margin : 0;
+	}
+	.jump-help {
+		margin    : 0.35rem 0 0.5rem;
+		font-size : 0.85rem;
+		color     : oklch(var(--totalform-darkgray));
+	}
+	.jump-choice {
+		display     : flex;
+		align-items : flex-start;
+		gap         : 0.6rem;
+		width       : 100%;
+		max-width   : none;
+		padding     : 0.6rem 0;
+		cursor      : pointer;
+		border-top  : 1px solid oklch(var(--totalform-border-color));
+	}
+	.jump-choice input {
+		margin-top : 0.2rem;
+	}
+	.jump-choice span {
+		display : grid;
+		gap     : 0.15rem;
+	}
+	.jump-choice small {
+		font-size   : 0.85rem;
+		font-weight : 400;
+		color       : oklch(var(--totalform-darkgray));
+	}
+	.jump-refresh {
+		margin-top : 0.5rem;
+	}
+	.jump-table {
+		width           : 100%;
+		border-collapse : collapse;
+		font-size       : 0.875rem;
+		border          : 1px solid oklch(var(--totalform-border-color));
+	}
+	.jump-table th,
+	.jump-table td {
+		padding        : 0.5rem 0.85rem;
+		text-align     : left;
+		border         : 1px solid oklch(var(--totalform-border-color));
+		vertical-align : top;
+		overflow-wrap  : anywhere;
+	}
+	.jump-table th {
+		background  : oklch(var(--totalform-nearwhite));
+		font-weight : 600;
+	}
+	.jump-table .jump-tick {
+		width      : 1%;
+		text-align : center;
+	}
+	.jump-table td:nth-child(2),
+	.jump-table .jump-name {
+		white-space   : nowrap;
+		overflow-wrap : normal;
+	}
+	.jump-table tr.jump-off td:nth-child(n+2) {
+		opacity : 0.5;
+	}
+	.jump-needs {
+		display : block;
+		color   : oklch(var(--totalform-darkgray));
+	}
+	.jump-needs[hidden] {
+		display : none;
+	}
+	.jump-import code {
+		background    : oklch(var(--totalform-nearwhite));
+		border        : 1px solid oklch(var(--totalform-border-color));
+		padding       : 0.05em 0.4em;
+		border-radius : 4px;
+		font-size     : 0.875em;
+		font-family   : 'Fira Code', 'Source Code Pro', monospace;
+		color         : oklch(var(--totalform-accent));
+	}
+	.jump-code {
+		margin        : 0.5rem 0;
+		padding       : 0.75rem 1rem;
+		border        : 1px solid oklch(var(--totalform-border-color));
+		border-radius : var(--totalform-radius);
+		background    : oklch(var(--totalform-nearwhite));
+		overflow-x    : auto;
+	}
+	.jump-list {
+		margin       : 0;
+		padding-left : 1.2rem;
+	}
+	.jump-list li + li {
+		margin-top : 0.35rem;
+	}
+	.jump-check {
+		display     : flex;
+		align-items : center;
+		gap         : 0.5rem;
+		font-weight : 600;
+		max-width   : none;
+	}
+	.jump-actions {
+		display     : flex;
+		align-items : center;
+		gap         : 1rem;
+	}
+	.jump-file {
+		display   : grid;
+		gap       : 0.5rem;
+		margin    : 1rem 0 0;
+		max-width : none;
+	}
+	.jump-file label {
+		font-size   : 0.85rem;
+		font-weight : 600;
+	}
+	/* The browser's bare file control is a small gray button on the page
+	   background: give it the box every other field has. */
+	.jump-file input[type="file"] {
+		width         : 100%;
+		max-width     : 640px;
+		padding       : 0.75rem;
+		font-size     : 0.95rem;
+		color         : oklch(var(--totalform-text-color));
+		background    : oklch(var(--totalform-nearwhite));
+		border        : 1px dashed oklch(var(--totalform-border-color));
+		border-radius : var(--totalform-radius);
+		cursor        : pointer;
+	}
+	.jump-file input[type="file"]:hover,
+	.jump-file input[type="file"]:focus-visible {
+		border-color : oklch(var(--totalform-accent));
+	}
+	.jump-file input[type="file"]::file-selector-button {
+		margin-right  : 0.75rem;
+		padding       : 0.45rem 0.9rem;
+		font          : inherit;
+		font-weight   : 600;
+		color         : oklch(var(--totalform-text-color));
+		background    : oklch(var(--totalform-icon-bg));
+		border        : 1px solid oklch(var(--totalform-border-color));
+		border-radius : var(--totalform-radius);
+		cursor        : pointer;
+	}
+</style>

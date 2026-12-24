@@ -247,7 +247,35 @@ During import, certain field types are automatically filtered:
 
 ### Importing JumpStart Data
 
-Use the API endpoint to import JumpStart definitions:
+#### In the admin
+
+1. Go to **[Admin Utils → JumpStart](/admin/utils/jumpstart)**
+2. Choose a JumpStart `.json` file, or a JumpStart zip (see below)
+3. Select **Review Import**
+
+Nothing is imported yet. The next page lists what the file would do, one row for each schema, collection, access group and template, and one row for the objects of each collection:
+
+| Row | Meaning |
+|---|---|
+| **Add** | The site does not have it. The import creates it. |
+| **Keep yours** | The site already has it. The import does not change it. |
+| **Replace** | The site already has it, and the file's version takes its place. Shown only when you ask for it. |
+| **Left out** | The import does not bring it, and the note says why. |
+
+As it arrives, an import only adds. Two choices above the list change that, and the list updates when you tick one:
+
+- **Replace schemas and templates this site already has.** The file's schema or template takes the place of yours, and a built-in collection such as `blog` takes the file's settings (its URL, its sort order). Objects, custom collections and access groups that are already on the site are kept either way.
+- **Create the users in this file.** Objects for a collection people sign in to are user accounts, and they are left out unless you tick this. The page then says how many accounts the import creates and how many of them are in the `admin` group. An export never carries passwords, so an account from an export gets a random password, and its owner sets their own with **Forgot Password**. An account with a password written in the file can sign in with it at once.
+
+Untick a row to leave it out. Rows that need it are left out with it: a collection cannot be added without its schema, and objects cannot be added without their collection.
+
+When the import brings something that runs code or decides who gets in (templates, automations, access groups, a collection people sign in to), the page lists it under **Read before you import** and asks you to tick a box first.
+
+Select **Import**. The last page shows what was created and anything that could not be imported.
+
+#### From the API or the command line
+
+`POST /import/jumpstart` and `tcms jumpstart:import` apply the whole file at once, with no review step:
 
 ```bash
 POST /import/jumpstart
@@ -259,6 +287,8 @@ Content-Type: application/json
   // ... your jumpstart definition
 }
 ```
+
+They replace schemas and templates the site already has, give a built-in collection the file's settings, and create every new object in the file, user accounts included. Objects and access groups that are already on the site are kept. So is a custom collection, which the report lists as an error. Use them for your own files; review somebody else's in the admin.
 
 A JumpStart zip (see below) is imported the same way: choose it on the JumpStart page, post it to the same endpoint as a file upload, or run `tcms jumpstart:import site.zip`.
 

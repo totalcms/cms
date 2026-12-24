@@ -691,6 +691,10 @@ return [
 	'jumpstart.export_collections_help' => 'Selected collections export their metadata. Enable the Objects option below to also export their objects.',
 	'jumpstart.import_title'            => 'Import JumpStart Data',
 	'jumpstart.import_desc'             => 'Import data from a JumpStart JSON file, or from a JumpStart zip with its images and files.',
+	'jumpstart.import_file'             => 'JumpStart file',
+	'jumpstart.import_review_help'      => 'A JumpStart .json file, or a JumpStart zip with its images and files. You see what it would add and change before anything is imported.',
+	'jumpstart.import_upload_limit'     => 'This server accepts files up to {limit}.',
+	'jumpstart.import_review'           => 'Review Import',
 	'jumpstart.logs_link'               => 'JumpStart logs',
 
 	// ── Project Setup ───────────────────────────────────────────────────────

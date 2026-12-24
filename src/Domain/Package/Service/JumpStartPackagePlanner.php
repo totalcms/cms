@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Package\Service;
 
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
-use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\JumpStart\Service\Import\FileSource;
-use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Package\Data\ImportChoices;
 use TotalCMS\Domain\Package\Data\PackageManifest;
 use TotalCMS\Domain\Package\Data\PackagePreview;
+use TotalCMS\Domain\Package\Data\PlanDraft;
 use TotalCMS\Domain\Package\PackageException;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
@@ -34,9 +34,13 @@ use TotalCMS\Domain\Template\Service\TemplateFetcher;
  *  - Its images and files go on the objects it adds, and on no others. A
  *    file of a kind the site refuses as an upload is left out.
  *
+ * Somebody importing a file of their own may lift the first two, one at a
+ * time, on the review step ({@see ImportChoices}), and may leave out any row
+ * of the preview. What needs a row that is left out goes with it.
+ *
  * {@see plan()} returns the preview and the definition that will really be
- * imported, with the refused and already-present parts taken out, so what the
- * operator is shown and what happens cannot differ.
+ * imported, with the refused, left-out and already-present parts taken out,
+ * so what the operator is shown and what happens cannot differ.
  */
 readonly class JumpStartPackagePlanner
 {
@@ -45,9 +49,10 @@ readonly class JumpStartPackagePlanner
 	public function __construct(
 		private SchemaFetcher $schemas,
 		private CollectionFetcher $collections,
-		private ObjectFetcher $objects,
 		private AccessGroupLister $accessGroups,
 		private TemplateFetcher $templates,
+		private PackageSchemaPlanner $schemaPlanner,
+		private PackageObjectPlanner $objectPlanner,
 		private PackageFilePlanner $files,
 	) {
 	}
@@ -55,131 +60,76 @@ readonly class JumpStartPackagePlanner
 	/**
 	 * @param array<string,mixed> $definition
 	 * @param FileSource|null     $files      the files the package carries, when it is a zip
+	 * @param ImportChoices|null  $choices    what the operator chose on the review step; null for a
+	 *                                        package from a link, which is never offered the choices
 	 *
 	 * @throws PackageException when the package's files are more, or larger, than a package may bring
 	 *
 	 * @return array{preview: PackagePreview, definition: array<string,mixed>}
 	 */
-	public function plan(PackageManifest $manifest, array $definition, ?FileSource $files = null): array
+	public function plan(PackageManifest $manifest, array $definition, ?FileSource $files = null, ?ImportChoices $choices = null): array
 	{
-		$items    = [];
-		$trust    = [];
-		$warnings = [];
+		$draft = new PlanDraft($choices ?? new ImportChoices(), $choices instanceof ImportChoices);
 
 		$packageSchemas = $this->indexById($definition['schemas'] ?? null);
-		$definition     = $this->planSchemas($definition, $items, $trust);
-		$authIds        = [];
-		$definition     = $this->planCollections($definition, $packageSchemas, $items, $trust, $authIds);
-		$definition     = $this->planObjects($definition, $authIds, $items, $trust);
-		$definition     = $this->files->plan($definition, $files, $items, $warnings);
-		$definition     = $this->planFactory($definition, $authIds, $items);
-		$definition     = $this->planAccessGroups($definition, $items, $trust);
-		$definition     = $this->planTemplates($definition, $items, $trust);
+		$definition     = $this->schemaPlanner->plan($definition, $packageSchemas, $draft);
+		$definition     = $this->planCollections($definition, $packageSchemas, $draft);
+		$definition     = $this->objectPlanner->objects($definition, $draft);
+		$definition     = $this->files->plan($definition, $files, $draft->items, $draft->warnings);
+		$definition     = $this->objectPlanner->samples($definition, $draft);
+		$definition     = $this->planAccessGroups($definition, $draft);
+		$definition     = $this->planTemplates($definition, $draft);
 
 		foreach ($manifest->unknownRequirements() as $requirement) {
-			$warnings[] = sprintf('This package needs "%s", which this version of Total CMS does not know.', $requirement);
+			$draft->warnings[] = sprintf('This package needs "%s", which this version of Total CMS does not know.', $requirement);
 		}
 
 		return [
-			'preview'    => new PackagePreview($manifest, $items, array_values(array_unique($trust)), $warnings),
+			'preview'    => new PackagePreview($manifest, $draft->items, array_values(array_unique($draft->trust)), $draft->warnings),
 			'definition' => $definition,
 		];
-	}
-
-	/**
-	 * @param array<string,mixed>                                                $definition
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 * @param list<string>                                                       $trust
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function planSchemas(array $definition, array &$items, array &$trust): array
-	{
-		$kept = [];
-		foreach ($this->listOf($definition['schemas'] ?? null) as $schema) {
-			$id = (string)($schema['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			if (in_array($id, SchemaData::RESERVED_SCHEMAS, true)) {
-				$items[] = $this->item('schema', $id, PackagePreview::STATE_REFUSED, 'A built-in schema cannot be replaced.');
-
-				continue;
-			}
-			if ($this->schemas->schemaExists($id)) {
-				$items[] = $this->item('schema', $id, PackagePreview::STATE_EXISTS, 'Your schema is kept as it is.');
-
-				continue;
-			}
-			if (SchemaData::isSystemCollection($id)) {
-				$trust[] = sprintf('The schema "%s" belongs to a collection that runs code.', $id);
-			}
-
-			$items[] = $this->item('schema', $id, PackagePreview::STATE_NEW);
-			$kept[]  = $schema;
-		}
-
-		if (array_key_exists('schemas', $definition)) {
-			$definition['schemas'] = $kept;
-		}
-
-		return $definition;
 	}
 
 	/**
 	 * A collection the site already has is taken out of the definition, not
 	 * only shown as kept: the importer would refuse a second custom
 	 * collection of that name, and would lay a reserved entry's settings
-	 * (its URL, its sort order) over the site's own.
+	 * (its URL, its sort order) over the site's own. Only the choice to
+	 * replace lets a reserved entry's settings through.
 	 *
-	 * @param array<string,mixed>                                                $definition
-	 * @param array<string,array<string,mixed>>                                  $packageSchemas
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 * @param list<string>                                                       $trust
-	 * @param list<string>                                                       $authIds        filled with the collections the package adds that people sign in to
+	 * @param array<string,mixed>               $definition
+	 * @param array<string,array<string,mixed>> $packageSchemas
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function planCollections(array $definition, array $packageSchemas, array &$items, array &$trust, array &$authIds): array
+	private function planCollections(array $definition, array $packageSchemas, PlanDraft $draft): array
 	{
 		if (!is_array($definition['collections'] ?? null)) {
 			return $definition;
 		}
 
 		$collections = $definition['collections'];
-		$custom      = [];
-		foreach ($this->listOf($collections['custom'] ?? null) as $collection) {
-			$id = (string)($collection['id'] ?? '');
-			if ($id === '') {
-				continue;
-			}
-
-			$isAuth = $this->isAuthSchema((string)($collection['schema'] ?? ''), $packageSchemas);
-			if ($this->noteCollection($id, $isAuth, $items, $trust, $authIds)) {
-				$custom[] = $collection;
-				$this->notePublicWriting($id, $collection, $trust);
-			}
-		}
-
-		$reserved = [];
-		foreach ((array)($collections['reserved'] ?? []) as $entry) {
-			$id = is_string($entry) ? $entry : (is_array($entry) ? (string)($entry['id'] ?? '') : '');
-			if ($id === '') {
-				continue;
-			}
-
-			if ($this->noteCollection($id, $id === self::AUTH_SCHEMA, $items, $trust, $authIds)) {
-				$reserved[] = $entry;
-				$this->notePublicWriting($id, is_array($entry) ? $entry : [], $trust);
-			}
-		}
-
 		if (array_key_exists('custom', $collections)) {
-			$collections['custom'] = $custom;
+			$collections['custom'] = array_values(array_filter(
+				PlanDraft::entries($collections['custom']),
+				function (array $collection) use ($packageSchemas, $draft): bool {
+					$id     = (string)($collection['id'] ?? '');
+					$schema = (string)($collection['schema'] ?? '');
+					$needs  = isset($draft->newSchemas[$schema]) ? ["schema:{$schema}"] : [];
+
+					return $id !== '' && $this->offerCollection($id, $collection, $this->isAuthSchema($schema, $packageSchemas), $needs, $draft);
+				},
+			));
 		}
 		if (array_key_exists('reserved', $collections)) {
-			$collections['reserved'] = $reserved;
+			$collections['reserved'] = array_values(array_filter(
+				(array)$collections['reserved'],
+				function (mixed $entry) use ($draft): bool {
+					$id = is_string($entry) ? $entry : (is_array($entry) ? (string)($entry['id'] ?? '') : '');
+
+					return $id !== '' && $this->offerCollection($id, is_array($entry) ? $entry : [], $id === self::AUTH_SCHEMA, [], $draft, reserved: true);
+				},
+			));
 		}
 		$definition['collections'] = $collections;
 
@@ -187,29 +137,48 @@ readonly class JumpStartPackagePlanner
 	}
 
 	/**
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 * @param list<string>                                                       $trust
-	 * @param list<string>                                                       $authIds
+	 * @param array<mixed> $settings the collection as the file has it
+	 * @param list<string> $needs
 	 *
-	 * @return bool whether the package adds the collection (false: the site has it and keeps its own)
+	 * @return bool whether the file's entry is imported (false: the site keeps its own, or the row is left out)
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
 	 */
-	private function noteCollection(string $id, bool $isAuth, array &$items, array &$trust, array &$authIds): bool
+	private function offerCollection(string $id, array $settings, bool $isAuth, array $needs, PlanDraft $draft, bool $reserved = false): bool
 	{
+		$key = "collection:{$id}";
 		if ($this->collections->collectionExists($id)) {
-			$items[] = $this->item('collection', $id, PackagePreview::STATE_EXISTS, 'Your collection is kept as it is.');
+			// Only a built-in collection can take a file's settings: the
+			// importer has no way to lay a custom collection over another.
+			if (!$reserved || !$draft->choices->replace || array_diff_key($settings, ['id' => true]) === []) {
+				$draft->note('collection', $id, PackagePreview::STATE_EXISTS, 'Your collection is kept as it is.');
 
+				return false;
+			}
+
+			$installed = $draft->offer('collection', $id, PackagePreview::STATE_UPDATE, 'Takes the file\'s settings, such as its URL and sort order. Its objects are not changed.', $key);
+			if ($installed) {
+				$this->notePublicWriting($id, $settings, $draft);
+			}
+
+			return $installed;
+		}
+
+		$draft->newCollections[$id] = true;
+		if ($isAuth) {
+			$draft->authIds[] = $id;
+		}
+		if (!$draft->offer('collection', $id, PackagePreview::STATE_NEW, $isAuth ? 'People sign in to this collection.' : '', $key, $needs)) {
 			return false;
 		}
 
 		if ($isAuth) {
-			$authIds[] = $id;
-			$trust[]   = sprintf('The collection "%s" is one people sign in to.', $id);
+			$draft->trust(sprintf('The collection "%s" is one people sign in to.', $id));
 		}
 		if (SchemaData::isSystemCollection($id)) {
-			$trust[] = sprintf('The collection "%s" runs code.', $id);
+			$draft->trust(sprintf('The collection "%s" runs code.', $id));
 		}
-
-		$items[] = $this->item('collection', $id, PackagePreview::STATE_NEW, $isAuth ? 'People sign in to this collection.' : '');
+		$this->notePublicWriting($id, $settings, $draft);
 
 		return true;
 	}
@@ -220,130 +189,41 @@ readonly class JumpStartPackagePlanner
 	 * reading is how a blog shows on a site and needs no yes.
 	 *
 	 * @param array<mixed> $settings
-	 * @param list<string> $trust
 	 */
-	private function notePublicWriting(string $id, array $settings, array &$trust): void
+	private function notePublicWriting(string $id, array $settings, PlanDraft $draft): void
 	{
 		$operations = is_array($settings['publicOperations'] ?? null) ? $settings['publicOperations'] : [];
 		$writing    = array_values(array_intersect(['create', 'update', 'delete'], array_map(static fn (mixed $operation): string => is_string($operation) ? strtolower($operation) : '', $operations)));
 
 		if ($writing !== []) {
-			$trust[] = sprintf('The collection "%s" lets anyone %s objects in it without signing in.', $id, implode(', ', $writing));
+			$draft->trust(sprintf('The collection "%s" lets anyone %s objects in it without signing in.', $id, implode(', ', $writing)));
 		}
 	}
 
 	/**
-	 * @param array<string,mixed>                                                $definition
-	 * @param list<string>                                                       $authIds
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 * @param list<string>                                                       $trust
+	 * @param array<string,mixed> $definition
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function planObjects(array $definition, array $authIds, array &$items, array &$trust): array
-	{
-		$kept   = [];
-		$counts = [];
-		foreach ($this->listOf($definition['objects'] ?? null) as $object) {
-			$collection = (string)($object['collection'] ?? '');
-			$id         = (string)($object['id'] ?? '');
-			if ($collection === '') {
-				continue;
-			}
-
-			$counts[$collection] ??= ['new' => 0, 'exists' => 0, 'refused' => 0];
-			if ($this->signsPeopleIn($collection, $authIds)) {
-				$counts[$collection]['refused']++;
-
-				continue;
-			}
-
-			$exists = $id !== '' && $this->collections->collectionExists($collection) && $this->objects->existsObject($collection, $id);
-			$counts[$collection][$exists ? 'exists' : 'new']++;
-			$kept[] = $object;
-		}
-
-		foreach ($counts as $collection => $count) {
-			if ($count['refused'] > 0) {
-				$items[] = $this->item('objects', $collection, PackagePreview::STATE_REFUSED, $count['refused'] === 1 ? '1 user account left out: a package cannot create users.' : sprintf('%d user accounts left out: a package cannot create users.', $count['refused']));
-			}
-			if ($count['new'] > 0) {
-				$items[] = $this->item('objects', $collection, PackagePreview::STATE_NEW, sprintf('%d new', $count['new']));
-			}
-			if ($count['exists'] > 0) {
-				$items[] = $this->item('objects', $collection, PackagePreview::STATE_EXISTS, sprintf('%d already there, kept as they are', $count['exists']));
-			}
-			if ($count['new'] > 0 && SchemaData::isSystemCollection($collection)) {
-				$trust[] = sprintf('%d new in "%s", a collection that runs what it holds as code on this server.', $count['new'], $collection);
-			}
-		}
-
-		if (array_key_exists('objects', $definition)) {
-			$definition['objects'] = $kept;
-		}
-
-		return $definition;
-	}
-
-	/**
-	 * @param array<string,mixed>                                                $definition
-	 * @param list<string>                                                       $authIds
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function planFactory(array $definition, array $authIds, array &$items): array
+	private function planAccessGroups(array $definition, PlanDraft $draft): array
 	{
 		$kept = [];
-		foreach ($this->listOf($definition['factory'] ?? null) as $entry) {
-			$collection = (string)($entry['collection'] ?? '');
-			if ($collection === '') {
-				continue;
-			}
-
-			if ($this->signsPeopleIn($collection, $authIds)) {
-				$items[] = $this->item('sample data', $collection, PackagePreview::STATE_REFUSED, 'Left out: a package cannot create users.');
-
-				continue;
-			}
-
-			$count   = isset($entry['id']) && $entry['id'] !== '' ? 1 : max(1, (int)($entry['count'] ?? 1));
-			$items[] = $this->item('sample data', $collection, PackagePreview::STATE_NEW, sprintf('%d generated', $count));
-			$kept[]  = $entry;
-		}
-
-		if (array_key_exists('factory', $definition)) {
-			$definition['factory'] = $kept;
-		}
-
-		return $definition;
-	}
-
-	/**
-	 * @param array<string,mixed>                                                $definition
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 * @param list<string>                                                       $trust
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function planAccessGroups(array $definition, array &$items, array &$trust): array
-	{
-		$kept = [];
-		foreach ($this->listOf($definition['accessGroups'] ?? null) as $group) {
+		foreach (PlanDraft::entries($definition['accessGroups'] ?? null) as $group) {
 			$id = (string)($group['id'] ?? '');
 			if ($id === '') {
 				continue;
 			}
 
 			if ($id === 'admin' || $this->accessGroups->exists($id)) {
-				$items[] = $this->item('access group', $id, PackagePreview::STATE_EXISTS, 'Your group is kept as it is. It may allow more, or less, than the package expects.');
+				$draft->note('access group', $id, PackagePreview::STATE_EXISTS, 'Your group is kept as it is. It may allow more, or less, than the package expects.');
 
 				continue;
 			}
 
-			$items[] = $this->item('access group', $id, PackagePreview::STATE_NEW, 'Decides what its members may do.');
-			$trust[] = sprintf('The access group "%s" decides what its members may read and change.', $id);
-			$kept[]  = $group;
+			if ($draft->offer('access group', $id, PackagePreview::STATE_NEW, 'Decides what its members may do.', "group:{$id}")) {
+				$draft->trust(sprintf('The access group "%s" decides what its members may read and change.', $id));
+				$kept[] = $group;
+			}
 		}
 
 		if (array_key_exists('accessGroups', $definition)) {
@@ -354,57 +234,39 @@ readonly class JumpStartPackagePlanner
 	}
 
 	/**
-	 * @param array<string,mixed>                                                $definition
-	 * @param list<array{type: string, id: string, state: string, note: string}> $items
-	 * @param list<string>                                                       $trust
+	 * @param array<string,mixed> $definition
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function planTemplates(array $definition, array &$items, array &$trust): array
+	private function planTemplates(array $definition, PlanDraft $draft): array
 	{
 		$kept = [];
-		foreach ($this->listOf($definition['templates'] ?? null) as $template) {
+		foreach (PlanDraft::entries($definition['templates'] ?? null) as $template) {
 			$id = (string)($template['id'] ?? '');
 			if ($id === '') {
 				continue;
 			}
 
-			if ($this->templates->templateExists($id)) {
-				$items[] = $this->item('template', $id, PackagePreview::STATE_EXISTS, 'Your template is kept as it is.');
+			$exists = $this->templates->templateExists($id);
+			if ($exists && !$draft->choices->replace) {
+				$draft->note('template', $id, PackagePreview::STATE_EXISTS, 'Your template is kept as it is.');
 
 				continue;
 			}
 
-			$items[] = $this->item('template', $id, PackagePreview::STATE_NEW);
-			$kept[]  = $template;
+			if ($draft->offer('template', $id, $exists ? PackagePreview::STATE_UPDATE : PackagePreview::STATE_NEW, $exists ? 'Replaces your template.' : '', "template:{$id}")) {
+				$kept[] = $template;
+			}
 		}
 
 		if ($kept !== []) {
-			$trust[] = sprintf('Twig templates (%d), which run on this server when a page uses them.', count($kept));
+			$draft->trust(sprintf('Twig templates (%d), which run on this server when a page uses them.', count($kept)));
 		}
 		if (array_key_exists('templates', $definition)) {
 			$definition['templates'] = $kept;
 		}
 
 		return $definition;
-	}
-
-	/**
-	 * Whether objects for this collection are user accounts: it is one the
-	 * package itself adds as a sign-in collection, or one on the site whose
-	 * schema is, or inherits from, `auth`.
-	 *
-	 * @param list<string> $authIds
-	 */
-	private function signsPeopleIn(string $collection, array $authIds): bool
-	{
-		if (in_array($collection, $authIds, true)) {
-			return true;
-		}
-
-		$existing = $this->collections->fetchCollection($collection);
-
-		return $existing instanceof CollectionData && $this->isAuthSchema($existing->schema, []);
 	}
 
 	/** @param array<string,array<string,mixed>> $packageSchemas */
@@ -432,23 +294,11 @@ readonly class JumpStartPackagePlanner
 		return false;
 	}
 
-	/** @return array{type: string, id: string, state: string, note: string} */
-	private function item(string $type, string $id, string $state, string $note = ''): array
-	{
-		return ['type' => $type, 'id' => $id, 'state' => $state, 'note' => $note];
-	}
-
-	/** @return list<array<string,mixed>> the entries that are arrays; anything else is dropped */
-	private function listOf(mixed $value): array
-	{
-		return is_array($value) ? array_values(array_filter($value, is_array(...))) : [];
-	}
-
 	/** @return array<string,array<string,mixed>> */
 	private function indexById(mixed $value): array
 	{
 		$index = [];
-		foreach ($this->listOf($value) as $entry) {
+		foreach (PlanDraft::entries($value) as $entry) {
 			$id = (string)($entry['id'] ?? '');
 			if ($id !== '') {
 				$index[$id] = $entry;

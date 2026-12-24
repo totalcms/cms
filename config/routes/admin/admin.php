@@ -20,6 +20,7 @@ use TotalCMS\Action\Admin\AdminImageworksAction;
 use TotalCMS\Action\Admin\AdminIndexAction;
 use TotalCMS\Action\Admin\AdminMailerAction;
 use TotalCMS\Action\Admin\AdminMcpConnectionTestAction;
+use TotalCMS\Action\Admin\AdminJumpStartAction;
 use TotalCMS\Action\Admin\AdminPackageInstallAction;
 use TotalCMS\Action\Admin\AdminPackageShareAction;
 use TotalCMS\Action\Admin\AdminPlaygroundAction;
@@ -189,6 +190,12 @@ return function (App $app): void {
 		// Share collections as a package: the other end of the install above.
 		$group->get('/utils/packages/share', AdminPackageShareAction::class)->setName('admin-package-share')->add(AdminOnlyMiddleware::class);
 		$group->post('/utils/packages/share', AdminPackageShareAction::class)->setName('admin-package-share-submit')->add(AdminOnlyMiddleware::class);
+
+		// JumpStart: an import is reviewed before it is applied, and can
+		// replace schemas and create users. Super admins only, pinned ahead
+		// of the catch-all like the package pages above.
+		$group->get('/utils/jumpstart', AdminJumpStartAction::class)->setName('admin-jumpstart')->add(AdminOnlyMiddleware::class);
+		$group->post('/utils/jumpstart', AdminJumpStartAction::class)->setName('admin-jumpstart-submit')->add(AdminOnlyMiddleware::class);
 
 		$group->get('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils')->add(UtilsAccessMiddleware::class);
 		$group->post('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils-post')->add(UtilsAccessMiddleware::class);

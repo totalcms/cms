@@ -2807,3 +2807,11 @@ function readShare(string $zipPath): array
 
 	return $read;
 }
+
+/** The token of the file waiting on a review page (Packages, JumpStart). */
+function stagedToken(string $html): string
+{
+	preg_match('/name="token" value="([0-9a-f]{32})"/', $html, $m);
+
+	return $m[1] ?? '';
+}

@@ -70,6 +70,9 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'admin-impersonate-start',
 		'admin-impersonate-stop',
 		'admin-index',
+		// JumpStart import and export: super admins only (AdminOnlyMiddleware).
+		'admin-jumpstart',
+		'admin-jumpstart-submit',
 		// Overlay designer: the actions check read access to the previewed record (MediaToolAccess).
 		'admin-overlay-preview',
 		'admin-overlay-preview-options',

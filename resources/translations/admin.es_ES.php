@@ -691,6 +691,10 @@ return [
 	'jumpstart.export_collections_help' => 'Las colecciones seleccionadas exportan sus metadatos. Activa la opción Objetos a continuación para exportar también sus objetos.',
 	'jumpstart.import_title'            => 'Importar datos de JumpStart',
 	'jumpstart.import_desc'             => 'Importe datos desde un archivo JSON de JumpStart, o desde un zip de JumpStart con sus imágenes y archivos.',
+	'jumpstart.import_file'             => 'Archivo JumpStart',
+	'jumpstart.import_review_help'      => 'Un archivo .json de JumpStart, o un zip de JumpStart con sus imágenes y archivos. Verá lo que añadiría y cambiaría antes de importar nada.',
+	'jumpstart.import_upload_limit'     => 'Este servidor acepta archivos de hasta {limit}.',
+	'jumpstart.import_review'           => 'Revisar importación',
 	'jumpstart.logs_link'               => 'Registros de JumpStart',
 
 	// ── Project Setup ───────────────────────────────────────────────────────

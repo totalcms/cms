@@ -1,0 +1,41 @@
+{# What an import did. An extension never gets here: it goes to its own review page. #}
+<div class="jump-import">
+	<header>
+		<h1>{{ result.success ? 'Imported' : 'Imported with errors:' }} {{ result.package.name|e }}</h1>
+	</header>
+
+	<div class="jump-review">
+		<article class="dash-card">
+			{% if result.theme %}
+			<p>The theme is stored on this site. Nothing on your site has changed.</p>
+			<p>To build a site from it, run this in your project folder:</p>
+			<pre class="jump-code"><code>tcms builder:init {{ result.theme.id|e }}</code></pre>
+			<p class="jump-help">It copies the theme's templates and assets and adds its pages and sample content. It stops if the site already has page templates.</p>
+			{% elseif result.summary is not empty %}
+			<table class="jump-table">
+				<tbody>
+				{% for key, value in result.summary %}
+					<tr><td>{{ key|replace({'_': ' '})|capitalize|e }}</td><td>{{ value|e }}</td></tr>
+				{% endfor %}
+				</tbody>
+			</table>
+			{% else %}
+			<p>Nothing was added: this site already had everything in the file.</p>
+			{% endif %}
+		</article>
+
+		{% if result.errors is not empty %}
+		<div class="warning-box" role="alert">
+			<div>
+				<strong>Some parts could not be imported.</strong>
+				<ul class="jump-list">{% for line in result.errors %}<li>{{ line|e }}</li>{% endfor %}</ul>
+			</div>
+		</div>
+		{% endif %}
+
+		<footer class="jump-actions">
+			<a class="dash-button" href="{{ cms.dashboard }}">Go to the Dashboard</a>
+			<a href="{{ action|e }}">Back to JumpStart</a>
+		</footer>
+	</div>
+</div>
