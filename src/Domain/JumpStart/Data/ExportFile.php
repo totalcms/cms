@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Package\Data;
+namespace TotalCMS\Domain\JumpStart\Data;
 
 /**
- * One image or file a share would carry: where it is stored on this site,
- * and the line of the JumpStart's `files` list that puts it back.
+ * One image or file a JumpStart zip would carry: where it is stored on this
+ * site, and the line of the JumpStart's `files` list that puts it back.
  */
-final readonly class ShareFile
+final readonly class ExportFile
 {
 	/**
 	 * @param string              $source   the stored file, counted from the data folder
@@ -29,7 +29,7 @@ final readonly class ShareFile
 	) {
 	}
 
-	/** Where the file sits in the package: a path of its own under `files/`. */
+	/** Where the file sits in the zip: a path of its own under `files/`. */
 	public function path(): string
 	{
 		$parts = array_filter([$this->collection, $this->id, $this->property, $this->child, $this->folder], static fn (string $part): bool => $part !== '');

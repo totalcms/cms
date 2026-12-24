@@ -12,6 +12,7 @@ use TotalCMS\Domain\JumpStart\Service\Import\FactorySection;
 use TotalCMS\Domain\JumpStart\Service\Import\FileSection;
 use TotalCMS\Domain\JumpStart\Service\Import\FileSource;
 use TotalCMS\Domain\JumpStart\Service\Import\ImportRun;
+use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 use TotalCMS\Domain\JumpStart\Service\Import\ObjectSection;
 use TotalCMS\Domain\JumpStart\Service\Import\SchemaSection;
 use TotalCMS\Domain\JumpStart\Service\Import\TemplateSection;
@@ -50,28 +51,17 @@ readonly class JumpStartImporter
 	}
 
 	/**
-	 * @param string $filePath               Path to the jumpstart JSON file
+	 * @param string $filePath               A JumpStart JSON file, or a JumpStart zip with its images and files
 	 * @param bool   $allowSystemCollections See ImportRun — pass true only for shell-trusted callers (CLI)
+	 * @param bool   $limitFiles             See ImportRun — pass false only for shell-trusted callers (CLI)
 	 *
 	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
 	 */
-	public function importFromFile(string $filePath, bool $allowSystemCollections = false): OperationResult
+	public function importFromFile(string $filePath, bool $allowSystemCollections = false, bool $limitFiles = true): OperationResult
 	{
-		if (!file_exists($filePath)) {
-			throw new \Exception("Jumpstart file not found: {$filePath}");
-		}
+		$read = JumpStartFile::read($filePath);
 
-		$content = file_get_contents($filePath);
-		if ($content === false) {
-			throw new \Exception("Failed to read jumpstart file: {$filePath}");
-		}
-
-		$definition = json_decode($content, true);
-		if (json_last_error() !== JSON_ERROR_NONE) {
-			throw new \Exception('Invalid JSON in jumpstart file: ' . json_last_error_msg());
-		}
-
-		return $this->importFromDefinition($definition, false, $allowSystemCollections);
+		return $this->importFromDefinition($read['definition'], false, $allowSystemCollections, $read['files'], $limitFiles);
 	}
 
 	/** @SuppressWarnings("PHPMD.BooleanArgumentFlag") */
@@ -99,15 +89,17 @@ readonly class JumpStartImporter
 	 *
 	 * @param array<string,mixed> $definition
 	 * @param bool                $allowSystemCollections See ImportRun — true only for super-admin/shell-trusted callers
+	 * @param bool                $limitFiles             See ImportRun — false only for shell-trusted callers
 	 *
 	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
 	 */
-	public function importFromDefinition(array $definition, bool $upsert = false, bool $allowSystemCollections = false, ?FileSource $files = null): OperationResult
+	public function importFromDefinition(array $definition, bool $upsert = false, bool $allowSystemCollections = false, ?FileSource $files = null, bool $limitFiles = true): OperationResult
 	{
-		$run = new ImportRun(new ImportReport($this->logger), $upsert, $allowSystemCollections, $files);
+		$run = new ImportRun(new ImportReport($this->logger), $upsert, $allowSystemCollections, $files, $limitFiles);
 
-		// Increase execution time for image generation
-		set_time_limit(300); // 5 minutes
+		// Room for image generation: five minutes. A command-line import that
+		// brings a whole site's files is not held to it.
+		set_time_limit($limitFiles ? 300 : 0);
 
 		$this->logger->info('Starting jumpstart import', [
 			'name'    => $definition['name'] ?? 'Unknown',

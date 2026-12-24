@@ -750,6 +750,7 @@ Export all site data (schemas, collections, objects, templates) as a JumpStart f
 ```bash
 tcms jumpstart:export --output=my-site.json
 tcms jumpstart:export --name="My Site" --description="Full site export"
+tcms jumpstart:export --files --output=my-site.zip
 tcms jumpstart:export --json
 ```
 
@@ -757,7 +758,10 @@ tcms jumpstart:export --json
 |--------|-------------|
 | `--name` | Name for the export |
 | `--description` | Description for the export |
+| `--files` | Also export the images and files of the objects. Writes a zip with `jumpstart.json` and a `files` folder. No limit on count or size |
 | `--output, -o` | Output file path (generates default filename if omitted) |
+
+Password and secret fields are never exported, and neither is a file with a password on it.
 
 ### `jumpstart:import`
 
@@ -765,12 +769,15 @@ Import a JumpStart file to set up schemas, collections, objects, and templates.
 
 ```bash
 tcms jumpstart:import my-site.json
+tcms jumpstart:import my-site.zip
 tcms jumpstart:import my-site.json --json
 ```
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `file` | Yes | Path to JumpStart JSON file |
+| `file` | Yes | Path to a JumpStart JSON file, or to a JumpStart zip with its images and files |
+
+A zip's files are put on the objects the import creates. The command line holds a zip to no file count or size.
 
 ---
 

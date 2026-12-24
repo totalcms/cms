@@ -121,7 +121,8 @@ When you export your current CMS data to JumpStart format:
 - **How collections are written**: a reserved collection (one whose id is a built-in schema, such as `blog`) exports in the object form under `reserved`, with its settings. A collection that only *uses* a built-in schema under its own id, such as a `dealers` collection on the `auth` schema or `builder-pages` on `builder-page`, exports under `custom` with its `schema` set, so it is recreated under the same id. Object counts and the storage format are left out; the importing site keeps its own.
 
 ### ❌ **What Gets Removed**
-- **Binary Uploads**: Image files, gallery images, uploaded files, and depot files are **not included** in JumpStart exports. Image, file, depot, and gallery field values are normalized/referenced but not embedded. If you need to preserve all files and binary data, use the **Export to Zip** option in each collection instead. To send images along with a JumpStart, put both in a [package](operations/packages): a zip with a `files` folder beside the JumpStart.
+- **Passwords and secrets**: `password` and `secret` fields are left out at every depth, inside cards and decks too. The importing site sets its own.
+- **Images and files, unless you ask for them**: a JumpStart JSON file holds no binaries, so image, file, gallery and depot fields are left out of it. Tick **Images and files** on the export form, or pass `--files` on the command line, and the export is a zip that carries them. See [Exporting with Images and Files](#exporting-with-images-and-files).
 
 ### 🔧 **What Supports Factory Generation**
 - **Images**: Can use factory rules such as `"image": "imageBlur"`, or `"image": "imageShapes(1280,720,f3e7dc|e07a5f|3d405b)"` for shapes in your own colors (see [Factory](docs/twig/factory))
@@ -259,11 +260,13 @@ Content-Type: application/json
 }
 ```
 
+A JumpStart zip (see below) is imported the same way: choose it on the JumpStart page, post it to the same endpoint as a file upload, or run `tcms jumpstart:import site.zip`.
+
 ### Exporting Your Data
 
 1. Go to **[Admin Utils → JumpStart](/admin/utils/jumpstart)**
 2. Configure what to include:
-   - **Also include**: Toggle checkboxes for **Objects** (collection data) and **Templates**
+   - **Also include**: Toggle checkboxes for **Objects** (collection data), **Images and files** and **Templates**
    - **Schemas**: Checklist of schemas to export; use the toggle to select/deselect all
    - **Collections**: Checklist of collections to export; use the toggle to select/deselect all
 3. By default, all schemas and collections are selected, so clicking **Export** with no changes exports everything (same as before)
@@ -271,6 +274,33 @@ Content-Type: application/json
 5. When a collection is selected with **Objects** included, both the collection definition and its object data are exported
 6. Review and edit the exported JSON file as needed
 7. Save your customized JumpStart definition
+
+### Exporting with Images and Files
+
+Tick **Images and files** together with **Objects**, and the export downloads as a zip instead of a JSON file:
+
+```
+my-site-jumpstart-20261223-101500.zip
+├── jumpstart.json
+└── files/
+    └── menu/latte/image/latte.jpg
+```
+
+`jumpstart.json` is the same definition, with a `files` list that says which object and field each file belongs on. Alt text, captions, credits, tags and focal points go with the files. The zip is the same format a [package](operations/packages#images-and-files) uses, without the manifest.
+
+From the command line:
+
+```bash
+tcms jumpstart:export --files --output=my-site.zip
+tcms jumpstart:import my-site.zip
+```
+
+What to know:
+
+- **Files go on objects the import creates.** An object the site already has is left alone, and so are its files.
+- **A file or a depot with a password on it is left out.** The password cannot travel, and without it the file would arrive unlocked. The command line says how many were left out.
+- **The admin packs and takes up to 2,000 files and 500 MB.** A zip larger than your server's upload limit cannot be uploaded at all. The command line has neither limit, so move a large site with `tcms jumpstart:export --files` and `tcms jumpstart:import`.
+- **Files stored in a bucket by the S3 Uploads extension stay in the bucket.** Only their records travel.
 
 ### Demo JumpStart
 

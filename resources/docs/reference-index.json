@@ -5279,12 +5279,16 @@
                     "description": "Description for the export"
                 },
                 {
+                    "name": "--files",
+                    "description": "Also export the images and files of the objects. Writes a zip with `jumpstart.json` and a `files` folder. No limit on count or size"
+                },
+                {
                     "name": "--output, -o",
                     "description": "Output file path (generates default filename if omitted)"
                 }
             ],
             "examples": [
-                "tcms jumpstart:export --output=my-site.json\ntcms jumpstart:export --name=\"My Site\" --description=\"Full site export\"\ntcms jumpstart:export --json"
+                "tcms jumpstart:export --output=my-site.json\ntcms jumpstart:export --name=\"My Site\" --description=\"Full site export\"\ntcms jumpstart:export --files --output=my-site.zip\ntcms jumpstart:export --json"
             ],
             "url": "https://docs.totalcms.co/extensions/cli/",
             "since": "3.5.0"
@@ -5296,12 +5300,12 @@
                 {
                     "name": "file",
                     "required": true,
-                    "description": "Path to JumpStart JSON file"
+                    "description": "Path to a JumpStart JSON file, or to a JumpStart zip with its images and files"
                 }
             ],
             "options": [],
             "examples": [
-                "tcms jumpstart:import my-site.json\ntcms jumpstart:import my-site.json --json"
+                "tcms jumpstart:import my-site.json\ntcms jumpstart:import my-site.zip\ntcms jumpstart:import my-site.json --json"
             ],
             "url": "https://docs.totalcms.co/extensions/cli/",
             "since": "3.5.0"

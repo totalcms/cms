@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Package\Data\ShareFile;
-use TotalCMS\Domain\Package\Service\ShareContent;
+use TotalCMS\Domain\JumpStart\Data\ExportFile;
+use TotalCMS\Domain\JumpStart\Service\Export\ObjectContent;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
@@ -20,14 +20,14 @@ function shareSchema(array $properties): SchemaData
 }
 
 /** @param array<string,SchemaData> $children schemas a card or deck may point at, by id */
-function shareContent(array $children = []): ShareContent
+function shareContent(array $children = []): ObjectContent
 {
 	$schemas = test()->createStub(SchemaFetcher::class);
 	$schemas->method('fetchSchema')->willReturnCallback(
 		static fn (string $id): SchemaData => $children[$id] ?? throw new RuntimeException('no schema ' . $id),
 	);
 
-	return new ShareContent($schemas);
+	return new ObjectContent($schemas);
 }
 
 const SHARE_REF = 'https://www.totalcms.co/schemas/';
@@ -57,7 +57,7 @@ it('lists a depot\'s files with the folder each is in', function (): void {
 	]];
 
 	$shared = shareContent()->of('drinks', 'latte', $schema, ['docs' => $depot]);
-	$files  = array_map(static fn (ShareFile $file): array => $file->toEntry() + ['source' => $file->source], $shared['files']);
+	$files  = array_map(static fn (ExportFile $file): array => $file->toEntry() + ['source' => $file->source], $shared['files']);
 
 	expect($shared['data'])->toBe([]);
 	expect($files)->toBe([
@@ -78,7 +78,7 @@ it('leaves out a file with a password on it, and every file of a depot that has 
 	]);
 
 	expect($shared['protected'])->toBe(3);
-	expect(array_map(static fn (ShareFile $file): string => $file->path(), $shared['files']))->toBe(['files/drinks/latte/open/menu.pdf']);
+	expect(array_map(static fn (ExportFile $file): string => $file->path(), $shared['files']))->toBe(['files/drinks/latte/open/menu.pdf']);
 	expect($shared['data'])->toBe([]);
 });
 
@@ -106,7 +106,7 @@ it('cleans inside cards and deck items, and names the image in each', function (
 		'loose'  => ['anything' => 'stays'],
 	]);
 	// A gallery inside a card cannot be put back, so it is left behind.
-	expect(array_map(static fn (ShareFile $file): array => $file->toEntry(), $shared['files']))->toBe([
+	expect(array_map(static fn (ExportFile $file): array => $file->toEntry(), $shared['files']))->toBe([
 		['collection' => 'drinks', 'id' => 'latte', 'property' => 'badge', 'file' => 'files/drinks/latte/badge/icon/gold.png', 'child' => 'icon', 'meta' => ['alt' => 'Gold']],
 		['collection' => 'drinks', 'id' => 'latte', 'property' => 'slides', 'file' => 'files/drinks/latte/slides/one/icon/one.png', 'child' => 'one/icon', 'meta' => ['focalpoint' => ['x' => 10, 'y' => 90]]],
 	]);

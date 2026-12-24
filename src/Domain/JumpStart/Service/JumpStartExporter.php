@@ -12,6 +12,7 @@ use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Data\JumpStartExportOptions;
 use TotalCMS\Domain\JumpStart\Service\Export\AccessGroupExport;
+use TotalCMS\Domain\JumpStart\Service\Export\ObjectContent;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Playground\Data\PlaygroundData;
@@ -217,7 +218,7 @@ readonly class JumpStartExporter
 
 		$this->exportCustomSchemas($options->schemaFilter);
 		$this->exportCollections($options->collectionFilter);
-		$this->exportObjects($options->objectFilter);
+		$this->exportObjects($options->objectFilter, $options->files);
 		$this->exportTemplates($options->templateFilter);
 		// Last: it reads the collections and objects exported above
 		$this->accessGroupExport->addReferenced($this->jumpstart);
@@ -293,10 +294,24 @@ readonly class JumpStartExporter
 		return $id === $schema && in_array($schema, SchemaData::RESERVED_SCHEMAS, true);
 	}
 
-	/** @param list<string>|null $filter */
-	private function exportObjects(?array $filter = null): void
+	/**
+	 * The objects of a JumpStart export. Each goes through
+	 * {@see ObjectContent}: passwords and secrets come out at every depth,
+	 * inside cards and decks too, and so does every reference to a file.
+	 * With `$files`, the files themselves are listed for the zip.
+	 *
+	 * The sync payload is built by {@see processObjectData()} instead, which
+	 * stays as it is: an upsert on the other side replaces whole cards, so
+	 * what sync sends and what it keeps back have to change together.
+	 *
+	 * @param list<string>|null $filter
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
+	 */
+	private function exportObjects(?array $filter = null, bool $files = false): void
 	{
 		$collections = $this->collectionLister->listAllCollections();
+		$content     = new ObjectContent($this->schemaFetcher);
 
 		foreach ($collections as $collection) {
 			if ($filter !== null && !in_array($collection->id, $filter, true)) {
@@ -309,17 +324,25 @@ readonly class JumpStartExporter
 
 			// Use IndexReader to get all object IDs for this collection
 			$index = $this->indexReader->fetchIndex($collection->id);
+			// Fetched for the first object: an empty collection whose schema
+			// is gone still exports its definition.
+			$schema = null;
 
 			$objectCount = 0;
 			foreach ($index->objects as $object) {
-				$object        = $this->objectFetcher->fetchObject($collection->id, $object['id']);
-				$processedData = $this->processObjectData($object, $collection->schema, $collection->id);
+				$schema ??= $this->schemaFetcher->fetchSchema($collection->schema);
+				$object = $this->objectFetcher->fetchObject($collection->id, $object['id']);
+				$exported = $content->of($collection->id, $object->id, $schema, $object->toArray());
 
 				$this->jumpstart->addObject([
 					'collection' => $collection->id,
 					'id'         => $object->id,
-					'data'       => $processedData,
+					'data'       => $exported['data'],
 				]);
+				if ($files) {
+					array_push($this->jumpstart->media, ...$exported['files']);
+					$this->jumpstart->protectedMedia += $exported['protected'];
+				}
 				$objectCount++;
 			}
 

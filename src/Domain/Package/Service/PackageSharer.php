@@ -9,19 +9,20 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Export\Service\ZipBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
-use TotalCMS\Domain\JumpStart\Service\Import\FileSection;
+use TotalCMS\Domain\JumpStart\Data\ExportFile;
+use TotalCMS\Domain\JumpStart\Data\PackedFiles;
+use TotalCMS\Domain\JumpStart\Service\Export\FileLimitException;
+use TotalCMS\Domain\JumpStart\Service\Export\FilePacker;
+use TotalCMS\Domain\JumpStart\Service\Export\ObjectContent;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Package\Data\PackageKind;
 use TotalCMS\Domain\Package\Data\PackageManifest;
-use TotalCMS\Domain\Package\Data\ShareFile;
 use TotalCMS\Domain\Package\Data\ShareRequest;
 use TotalCMS\Domain\Package\Data\ShareResult;
 use TotalCMS\Domain\Package\PackageException;
 use TotalCMS\Domain\Property\Data\SlugData;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
-use TotalCMS\Domain\Security\Upload\FileUploadValidator;
-use TotalCMS\Support\Config;
 
 /**
  * Pack collections somebody built into a JumpStart package they can hand to
@@ -31,7 +32,7 @@ use TotalCMS\Support\Config;
  * inherit from and the ones their cards and decks are made of. Content goes
  * only when asked for, and with it the images and files on it.
  *
- * What never goes is decided by {@see ShareRules} and {@see ShareContent}:
+ * What never goes is decided by {@see ShareRules} and {@see ObjectContent}:
  * no users, no orders, no site machinery, no access rules, no passwords or
  * secrets, no templates. That also means a share never needs the "this
  * package brings code" yes when it is installed.
@@ -48,9 +49,8 @@ final readonly class PackageSharer
 		private IndexReader $index,
 		private ObjectFetcher $objects,
 		private ShareRules $rules,
-		private ShareContent $content,
-		private FileUploadValidator $validator,
-		private Config $config,
+		private ObjectContent $content,
+		private FilePacker $packer,
 	) {
 	}
 
@@ -104,15 +104,16 @@ final readonly class PackageSharer
 		if ($request->content) {
 			[$definition['objects'], $files, $protected] = $this->objectsOf($collections);
 			if ($protected > 0) {
-				$notes[] = sprintf('%s left out.', $this->countOf($protected, 'password-protected file was', 'password-protected files were'));
+				$notes[] = sprintf('%s left out.', PackedFiles::countOf($protected, 'password-protected file was', 'password-protected files were'));
 			}
 		}
 
 		$zip = ZipBuilder::temp('share');
 		try {
-			[$listed, $bytes] = $request->files ? $this->pack($files, $zip, $notes) : [[], 0];
-			if ($listed !== []) {
-				$definition['files'] = $listed;
+			$packed = $request->files ? $this->pack($files, $zip) : new PackedFiles();
+			array_push($notes, ...$packed->notes());
+			if ($packed->entries !== []) {
+				$definition['files'] = $packed->entries;
 			}
 
 			$flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
@@ -133,8 +134,8 @@ final readonly class PackageSharer
 			schemas: $schemaIds,
 			collections: count($collections),
 			objects: count($definition['objects']),
-			files: count($listed),
-			bytes: $bytes,
+			files: count($packed->entries),
+			bytes: $packed->bytes,
 			notes: $notes,
 		);
 	}
@@ -212,7 +213,7 @@ final readonly class PackageSharer
 	 *
 	 * @throws PackageException
 	 *
-	 * @return array{0: list<array<string,mixed>>, 1: list<ShareFile>, 2: int} the objects, their files, and how many protected files were left out
+	 * @return array{0: list<array<string,mixed>>, 1: list<ExportFile>, 2: int} the objects, their files, and how many protected files were left out
 	 */
 	private function objectsOf(array $collections): array
 	{
@@ -243,63 +244,22 @@ final readonly class PackageSharer
 	}
 
 	/**
-	 * Put the files in the zip and return their `files` list.
+	 * Put the files in the zip.
 	 *
 	 * The limits are the ones an install holds a package to: a share that
 	 * could not be installed whole is refused here, where the person who can
 	 * do something about it is.
 	 *
-	 * @param list<ShareFile> $files
-	 * @param list<string>    $notes
+	 * @param list<ExportFile> $files
 	 *
 	 * @throws PackageException
-	 *
-	 * @return array{0: list<array<string,mixed>>, 1: int} the list and the bytes it adds up to
 	 */
-	private function pack(array $files, ZipBuilder $zip, array &$notes): array
+	private function pack(array $files, ZipBuilder $zip): PackedFiles
 	{
-		$listed  = [];
-		$seen    = [];
-		$bytes   = 0;
-		$missing = 0;
-		$refused = 0;
-
-		foreach ($files as $file) {
-			$source = rtrim($this->config->datadir, '/') . '/' . $file->source;
-			$path   = $file->path();
-			if (isset($seen[$path]) || !is_file($source)) {
-				$missing += isset($seen[$path]) ? 0 : 1;
-
-				continue;
-			}
-			if (!$this->validator->validateFilename($file->name)['valid']) {
-				$refused++;
-
-				continue;
-			}
-
-			$bytes += (int)filesize($source);
-			if (count($listed) >= FileSection::MAX_FILES || $bytes > FileSection::MAX_BYTES) {
-				throw PackageException::of(PackageException::INVALID_PACKAGE, sprintf('This content has more images and files than a package can hold (%s files, 500 MB). Share fewer collections, or share without images and files.', number_format(FileSection::MAX_FILES)));
-			}
-
-			$seen[$path] = true;
-			$zip->addFile($source, $path);
-			$listed[] = $file->toEntry();
+		try {
+			return $this->packer->pack($files, $zip);
+		} catch (FileLimitException) {
+			throw PackageException::of(PackageException::INVALID_PACKAGE, sprintf('This content has more images and files than a package can hold (%s). Share fewer collections, or share without images and files.', FilePacker::limits()));
 		}
-
-		if ($missing > 0) {
-			$notes[] = sprintf('%s not on disk and left out.', $this->countOf($missing, 'file was', 'files were'));
-		}
-		if ($refused > 0) {
-			$notes[] = sprintf('%s left out: a package cannot carry scripts or programs.', $this->countOf($refused, 'file was', 'files were'));
-		}
-
-		return [$listed, $bytes];
-	}
-
-	private function countOf(int $count, string $one, string $many): string
-	{
-		return number_format($count) . ' ' . ($count === 1 ? $one : $many);
 	}
 }

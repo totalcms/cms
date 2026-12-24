@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Package\Service;
+namespace TotalCMS\Domain\JumpStart\Service\Export;
 
-use TotalCMS\Domain\Package\Data\ShareFile;
+use TotalCMS\Domain\JumpStart\Data\ExportFile;
 use TotalCMS\Domain\Property\Service\MediaMetaPolicy;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 use TotalCMS\Domain\Schema\Data\SchemaData;
@@ -13,17 +13,18 @@ use TotalCMS\Domain\Sync\Data\SyncableCollections;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
 
 /**
- * Turn one stored object into what a share carries: its data without
+ * Turn one stored object into what a JumpStart carries: its data without
  * passwords, secrets and file references, and the list of its images and
- * files.
+ * files. A JumpStart export and a share both go through here.
  *
  * Passwords and secrets are taken out at every depth, inside cards and decks
  * too. A file field's value is taken out as well, because the receiving site
  * builds its own when the file is stored there; the file itself is listed, so
- * the package can bring it. A file or a depot with a password on it is left
- * out and counted: it was locked for a reason.
+ * a zip can bring it. A file or a depot with a password on it is left out and
+ * counted: the password cannot travel, and without it the file would arrive
+ * unlocked.
  */
-final readonly class ShareContent
+final readonly class ObjectContent
 {
 	/** Image keys that describe the picture. `exif` is read again from the file where it lands. */
 	private const array NOT_DESCRIPTIVE = ['exif'];
@@ -42,7 +43,7 @@ final readonly class ShareContent
 	/**
 	 * @param array<string,mixed> $data the stored object
 	 *
-	 * @return array{data: array<mixed>, files: list<ShareFile>, protected: int}
+	 * @return array{data: array<mixed>, files: list<ExportFile>, protected: int}
 	 */
 	public function of(string $collection, string $id, SchemaData $schema, array $data): array
 	{
@@ -63,7 +64,7 @@ final readonly class ShareContent
 	 * @param array{0: string, 1: string} $object collection and id
 	 * @param string                      $parent the top-level card or deck this level sits in; empty at the top
 	 * @param string                      $path   the way from that card or deck to this level (`item-id/`)
-	 * @param list<ShareFile>             $files
+	 * @param list<ExportFile>             $files
 	 *
 	 * @return array<mixed>
 	 */
@@ -101,7 +102,7 @@ final readonly class ShareContent
 	 * @param array<string,mixed>         $property
 	 * @param array<mixed>                $value
 	 * @param array{0: string, 1: string} $object
-	 * @param list<ShareFile>             $files
+	 * @param list<ExportFile>             $files
 	 *
 	 * @return array<mixed>
 	 */
@@ -138,7 +139,7 @@ final readonly class ShareContent
 	 *
 	 * @param array<mixed>                $value
 	 * @param array{0: string, 1: string} $object
-	 * @param list<ShareFile>             $files
+	 * @param list<ExportFile>             $files
 	 */
 	private function collect(string $type, array $value, array $object, string $property, string $child, array &$files, int &$protected): void
 	{
@@ -163,7 +164,7 @@ final readonly class ShareContent
 	/**
 	 * @param array<mixed>                $depot
 	 * @param array{0: string, 1: string} $object
-	 * @param list<ShareFile>             $files
+	 * @param list<ExportFile>             $files
 	 */
 	private function depot(array $depot, array $object, string $property, array &$files, int &$protected): void
 	{
@@ -207,7 +208,7 @@ final readonly class ShareContent
 	/**
 	 * @param array<mixed>                $value  the stored image or file
 	 * @param array{0: string, 1: string} $object
-	 * @param list<ShareFile>             $files
+	 * @param list<ExportFile>             $files
 	 */
 	private function add(string $type, array $value, array $object, string $property, string $folder, string $child, array &$files, int &$protected): void
 	{
@@ -228,7 +229,7 @@ final readonly class ShareContent
 			return;
 		}
 
-		$files[] = new ShareFile($source, $collection, $id, $property, $name, $folder, $child, $this->meta($type, $value));
+		$files[] = new ExportFile($source, $collection, $id, $property, $name, $folder, $child, $this->meta($type, $value));
 	}
 
 	/**

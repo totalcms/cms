@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Renderer\JsonRenderer;
 
@@ -32,7 +33,8 @@ readonly class ImportJumpStartAction
 	}
 
 	/**
-	 * Import jumpstart definition from uploaded JSON file.
+	 * Import a JumpStart: an uploaded JSON file, an uploaded zip with its
+	 * images and files, or a JSON request body.
 	 */
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
@@ -94,6 +96,10 @@ readonly class ImportJumpStartAction
 			throw new HttpBadRequestException($request, 'Upload failed');
 		}
 
+		if ($this->looksLikeZip($files['jumpstart'])) {
+			return $this->importFromUploadedZip($request, $response, $files['jumpstart']);
+		}
+
 		// Read the uploaded JSON file
 		$jsonContent = (string)$files['jumpstart']->getStream();
 
@@ -108,6 +114,44 @@ readonly class ImportJumpStartAction
 
 		// Import using JumpstartImporter
 		$result = $this->jumpStartImporter->importFromDefinition($definition, false, $this->callerIsSuperAdmin());
+
+		return $this->renderer->json($response, $result->toArray());
+	}
+
+	/**
+	 * By its name or the type the browser sent, so a JSON upload is never
+	 * moved to disk to find out. What is inside is checked when it is read.
+	 */
+	private function looksLikeZip(UploadedFileInterface $file): bool
+	{
+		return str_ends_with(strtolower((string)$file->getClientFilename()), '.zip')
+			|| str_contains(strtolower((string)$file->getClientMediaType()), 'zip');
+	}
+
+	/**
+	 * A JumpStart zip: the definition, and the images and files of its
+	 * objects beside it. The zip is kept only for as long as the import runs.
+	 */
+	private function importFromUploadedZip(ServerRequestInterface $request, ResponseInterface $response, UploadedFileInterface $file): ResponseInterface
+	{
+		$path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'jumpstart-upload-' . bin2hex(random_bytes(8)) . '.zip';
+		$file->moveTo($path);
+
+		try {
+			try {
+				$read = JumpStartFile::read($path);
+			} catch (\RuntimeException $e) {
+				throw new HttpBadRequestException($request, $e->getMessage());
+			}
+
+			$result = $this->jumpStartImporter->importFromDefinition($read['definition'], false, $this->callerIsSuperAdmin(), $read['files']);
+			// Let go of the zip before it is deleted.
+			unset($read);
+		} finally {
+			if (is_file($path)) {
+				unlink($path);
+			}
+		}
 
 		return $this->renderer->json($response, $result->toArray());
 	}

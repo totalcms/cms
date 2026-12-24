@@ -114,7 +114,7 @@ them back. Files over `backups.maxFileSizeMB` (100) are never kept.
 - `starter:export <dir> --name=vendor/starter-x` — write a clean copy of this site as a Composer starter (users, credentials, secrets and runtime state left out; sqlite collections are always exported empty and reported under "Left out the records of (SQLite collections)"; `--structure-only` drops content; a `.starterignore` at the project root lists more paths to leave out)
 
 ### Bulk data
-- `jumpstart:export` / `jumpstart:import` — full-site data import/export
+- `jumpstart:export` / `jumpstart:import` — full-site data import/export. `jumpstart:export --files -o site.zip` also packs the objects' images and files (zip of `jumpstart.json` + `files/`); `jumpstart:import` takes that zip or a JSON file. No file limit on the command line; the admin packs and takes 2,000 files / 500 MB. Password and secret fields (any depth) and password-locked files never export
 - `deck:import` — import items into a deck property from JSON/CSV
 - `rss:import` — import an RSS/Atom/JSON feed into a collection
 

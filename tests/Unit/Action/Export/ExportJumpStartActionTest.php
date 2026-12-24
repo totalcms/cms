@@ -12,7 +12,10 @@ use Psr\Http\Message\StreamInterface;
 use TotalCMS\Action\Export\ExportJumpStartAction;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Data\JumpStartExportOptions;
+use TotalCMS\Domain\JumpStart\Service\Export\FilePacker;
+use TotalCMS\Domain\JumpStart\Service\Export\JumpStartArchive;
 use TotalCMS\Domain\JumpStart\Service\JumpStartExporter;
+use TotalCMS\Domain\Security\Upload\FileUploadValidator;
 use TotalCMS\Support\Config;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -37,7 +40,7 @@ final class ExportJumpStartActionTest extends TestCase
 		$config->domain    = '';
 		$config->dashboard = [];
 
-		$this->action = new ExportJumpStartAction($this->jumpStartExporter, $config);
+		$this->action = new ExportJumpStartAction($this->jumpStartExporter, $config, new JumpStartArchive(new FilePacker($this->createStub(FileUploadValidator::class), $config)));
 	}
 
 	public function testExportsJumpStartSuccessfully(): void
@@ -182,7 +185,7 @@ final class ExportJumpStartActionTest extends TestCase
 		$config->domain    = 'example.com';
 		$config->dashboard = [];
 
-		$action = new ExportJumpStartAction($this->jumpStartExporter, $config);
+		$action = new ExportJumpStartAction($this->jumpStartExporter, $config, new JumpStartArchive(new FilePacker($this->createStub(FileUploadValidator::class), $config)));
 
 		$this->request->method('getQueryParams')->willReturn([]);
 

@@ -18,7 +18,7 @@ class JumpStartImportCommand extends BaseCommand
 		$this
 			->setName('jumpstart:import')
 			->setDescription('Import a JumpStart file')
-			->addArgument('file', InputArgument::REQUIRED, 'Path to JumpStart JSON file');
+			->addArgument('file', InputArgument::REQUIRED, 'Path to a JumpStart JSON file, or to a JumpStart zip with its images and files');
 	}
 
 	#[\Override]
@@ -36,8 +36,9 @@ class JumpStartImportCommand extends BaseCommand
 
 		try {
 			// CLI runs with shell trust (equivalent to a super-admin), so it is
-			// allowed to import code-executing system collections (e.g. automations).
-			$result = $this->totalcms->jumpStartImporter()->importFromFile($filePath, allowSystemCollections: true);
+			// allowed to import code-executing system collections (e.g. automations),
+			// and a zip's files are not held to what an upload in the admin may bring.
+			$result = $this->totalcms->jumpStartImporter()->importFromFile($filePath, allowSystemCollections: true, limitFiles: false);
 		} catch (\Throwable $e) {
 			return $this->outputError($input, $output, "Import failed: {$e->getMessage()}");
 		}

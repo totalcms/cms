@@ -682,6 +682,7 @@ return [
 	'jumpstart.demo_title'              => 'Datos de demostración de JumpStart',
 	'jumpstart.export_title'            => 'Exportar datos de JumpStart',
 	'jumpstart.export_desc'             => 'Esto exportará todos los datos del CMS.',
+	'jumpstart.export_files'            => 'Imágenes y archivos de esos objetos (descarga un zip)',
 	'jumpstart.export_include'          => 'Incluir también',
 	'jumpstart.export_objects'          => 'Objetos de las colecciones seleccionadas',
 	'jumpstart.export_templates'        => 'Plantillas',
@@ -689,7 +690,7 @@ return [
 	'jumpstart.export_collections'      => 'Colecciones',
 	'jumpstart.export_collections_help' => 'Las colecciones seleccionadas exportan sus metadatos. Activa la opción Objetos a continuación para exportar también sus objetos.',
 	'jumpstart.import_title'            => 'Importar datos de JumpStart',
-	'jumpstart.import_desc'             => 'Importe datos desde un archivo JSON de JumpStart existente.',
+	'jumpstart.import_desc'             => 'Importe datos desde un archivo JSON de JumpStart, o desde un zip de JumpStart con sus imágenes y archivos.',
 	'jumpstart.logs_link'               => 'Registros de JumpStart',
 
 	// ── Project Setup ───────────────────────────────────────────────────────

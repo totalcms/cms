@@ -11,7 +11,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Export\ExportJumpStartAction;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
+use TotalCMS\Domain\JumpStart\Service\Export\FilePacker;
+use TotalCMS\Domain\JumpStart\Service\Export\JumpStartArchive;
 use TotalCMS\Domain\JumpStart\Service\JumpStartExporter;
+use TotalCMS\Domain\Security\Upload\FileUploadValidator;
 use TotalCMS\Support\Config;
 
 final class ExportJumpStartSyncModeTest extends TestCase
@@ -32,7 +35,7 @@ final class ExportJumpStartSyncModeTest extends TestCase
 		$config->domain    = '';
 		$config->dashboard = [];
 
-		$this->action = new ExportJumpStartAction($this->jumpStartExporter, $config);
+		$this->action = new ExportJumpStartAction($this->jumpStartExporter, $config, new JumpStartArchive(new FilePacker($this->createStub(FileUploadValidator::class), $config)));
 
 		$this->response->method('withHeader')->willReturnSelf();
 		$this->response->method('withBody')->willReturnSelf();

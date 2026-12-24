@@ -28,6 +28,24 @@ class JumpStartData
 	 * @var array<int,array<string,mixed>>
 	 */
 	public array $accessGroups = [];
+	/**
+	 * The `files` list: one entry per image or file that travels beside the
+	 * definition, in a zip ({@see FileEntry}). Empty for a definition on its
+	 * own, and then left out of the JSON.
+	 *
+	 * @var list<array<string,mixed>>
+	 */
+	public array $files = [];
+	/**
+	 * The images and files of the exported objects, when the export was asked
+	 * for them. Never written out: whoever builds the zip packs these and
+	 * sets {@see $files} from what went in.
+	 *
+	 * @var list<ExportFile>
+	 */
+	public array $media = [];
+	/** How many files were left out of {@see $media} because they have a password on them. */
+	public int $protectedMedia = 0;
 
 	public function __construct(
 		public string $name        = 'Exported from Current CMS Data',
@@ -116,7 +134,7 @@ class JumpStartData
 	/** @return array<string,mixed> */
 	public function toArray(): array
 	{
-		return [
+		$data = [
 			'version'      => $this->version,
 			'name'         => $this->name,
 			'description'  => $this->description,
@@ -127,6 +145,11 @@ class JumpStartData
 			'templates'    => $this->templates,
 			'accessGroups' => $this->accessGroups,
 		];
+		if ($this->files !== []) {
+			$data['files'] = $this->files;
+		}
+
+		return $data;
 	}
 
 	/** @param array<string,mixed> $data */
@@ -144,6 +167,7 @@ class JumpStartData
 		$jumpstart->factory      = $data['factory'] ?? [];
 		$jumpstart->templates    = $data['templates'] ?? [];
 		$jumpstart->accessGroups = $data['accessGroups'] ?? [];
+		$jumpstart->files        = array_values(array_filter(is_array($data['files'] ?? null) ? $data['files'] : [], is_array(...)));
 
 		return $jumpstart;
 	}
@@ -227,6 +251,15 @@ class JumpStartData
 		// Write access groups array
 		fwrite($fileHandle, '  "accessGroups": ');
 		fwrite($fileHandle, $this->encodeJson($this->accessGroups, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+		// The files list, for a definition that travels in a zip with them
+		if ($this->files !== []) {
+			fwrite($fileHandle, ",\n  \"files\": [");
+			foreach ($this->files as $index => $file) {
+				fwrite($fileHandle, ($index === 0 ? '' : ',') . "\n    " . $this->encodeJson($file, JSON_UNESCAPED_SLASHES));
+			}
+			fwrite($fileHandle, "\n  ]");
+		}
 		fwrite($fileHandle, "\n");
 
 		// End JSON object

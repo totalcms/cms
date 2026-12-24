@@ -53,7 +53,7 @@ readonly class FileSection
 
 			return;
 		}
-		if (count($files) > self::MAX_FILES) {
+		if ($run->limitFiles && count($files) > self::MAX_FILES) {
 			$run->report->error(sprintf('Files: %d listed; the limit is %d. None were attached.', count($files), self::MAX_FILES));
 
 			return;
@@ -83,7 +83,7 @@ readonly class FileSection
 			}
 
 			$bytes += $size;
-			if ($bytes > self::MAX_BYTES) {
+			if ($run->limitFiles && $bytes > self::MAX_BYTES) {
 				$run->report->error('Files: more than 500 MB in all. The rest were not attached.');
 
 				return;

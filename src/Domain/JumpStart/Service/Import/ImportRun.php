@@ -26,6 +26,11 @@ use TotalCMS\Domain\Schema\Data\SchemaData;
  * `$files` is where the definition's `files` list is read from, when the
  * JumpStart came with its files (a package zip, a starter folder). Null for
  * a definition on its own.
+ *
+ * `$limitFiles` holds those files to {@see FileSection}'s count and size: a
+ * zip somebody uploaded could otherwise unpack to more than the disk holds.
+ * Only a caller with shell trust (`tcms jumpstart:import`, moving a whole
+ * site) turns it off.
  */
 final readonly class ImportRun
 {
@@ -34,6 +39,7 @@ final readonly class ImportRun
 		public bool $upsert,
 		public bool $allowSystemCollections,
 		public ?FileSource $files = null,
+		public bool $limitFiles = true,
 	) {
 	}
 

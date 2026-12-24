@@ -58,6 +58,7 @@
 			{% set includeField %}{{ cms.form.field("checklist", "include", {
 				options : [
 					{value: "objects",   label: t('jumpstart.export_objects')},
+					{value: "files",     label: t('jumpstart.export_files')},
 					{value: "templates", label: t('jumpstart.export_templates')}
 				],
 				settings: { toggleAll: false }
