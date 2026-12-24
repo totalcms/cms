@@ -236,6 +236,9 @@ return [
 	'collection.export_zip_title'    => 'Export Collection to ZIP Archive',
 	'collection.export_zip_desc'     => 'Export the entire collection as a ZIP file containing all JSON data files, images, documents, and other assets. This creates a complete backup that includes both the data and all associated files. Cache folders are excluded to keep the archive size manageable.',
 	'collection.export_zip_btn'      => 'Export to ZIP',
+	'collection.share_title'         => 'Share This Collection',
+	'collection.share_desc'          => 'Pack this collection, its schema and, if you choose, its content into a package file that anyone can install on their own Total CMS site. Users, access settings, passwords and secret fields never go into a share.',
+	'collection.share_btn'           => 'Share as a Package',
 
 	// ── Collection Import ───────────────────────────────────────────────────
 	'collection.import_queue_title'  => 'Import Queue for {collection}',

@@ -51,6 +51,22 @@ final readonly class Entitlements
 		return array_any($this->sources, fn (EntitlementSource $source): bool => $source->has($productId));
 	}
 
+	/**
+	 * Whether this site is known not to have the product: no source has it,
+	 * and the license's own list came in a signed answer, so its absence
+	 * there means something. False is not "has it": see {@see self::has()}.
+	 */
+	public function lacks(string $productId): bool
+	{
+		return !$this->has($productId) && $this->license->verified();
+	}
+
+	/** Ask the license server again before refusing something over a stored answer. */
+	public function refresh(): void
+	{
+		$this->license->refresh();
+	}
+
 	/** The last day updates to the product are included, when the license says. */
 	public function updatesUntil(string $productId): ?string
 	{

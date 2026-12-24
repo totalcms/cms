@@ -12,7 +12,9 @@ use TotalCMS\Domain\Extension\Service\Install\ExtensionArchive;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
 use TotalCMS\Domain\Extension\Service\Install\InstallException;
 use TotalCMS\Domain\Extension\Service\ManifestValidator;
+use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
+use TotalCMS\Domain\License\Service\Entitlements;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 use TotalCMS\Support\Config;
 
@@ -22,7 +24,7 @@ use TotalCMS\Support\Config;
  *
  * @return array{installer: ExtensionInstaller, datadir: string, states: ExtensionStateRepository, discovery: ExtensionDiscovery}
  */
-function installerHarness(?string $bundledDir = null, ?string $projectDir = null, ?Closure $composer = null, ?Closure $moveTree = null): array
+function installerHarness(?string $bundledDir = null, ?string $projectDir = null, ?Closure $composer = null, ?Closure $moveTree = null, ?Entitlements $entitlements = null): array
 {
 	$datadir = tcmsTestTempDir('tcms-ext-install');
 	mkdir($datadir . '/.system', 0755, true);
@@ -46,7 +48,7 @@ function installerHarness(?string $bundledDir = null, ?string $projectDir = null
 	$storage = new StorageFilesystemAdapter(new Filesystem(new LocalFilesystemAdapter($datadir)));
 	$states  = new ExtensionStateRepository($storage);
 
-	$installer = new ExtensionInstaller(new ExtensionArchive($validator), $discovery, $states, $config, new NullLogger(), moveTree: $moveTree);
+	$installer = new ExtensionInstaller(new ExtensionArchive($validator), $discovery, $states, $config, new NullLogger(), extensionLicense($entitlements ?? entitlements([])), moveTree: $moveTree);
 
 	return ['installer' => $installer, 'datadir' => $datadir, 'states' => $states, 'discovery' => $discovery];
 }
@@ -374,5 +376,73 @@ describe('ExtensionInstaller ownership', function (): void {
 		expect($plan->isUpdate())->toBeTrue()
 			->and($plan->existing?->version)->toBe('1.0.0')
 			->and(file_get_contents($datadir . '/extensions/acme/thing/extension.json'))->toContain('"1.0.0"');
+	});
+});
+
+describe('ExtensionInstaller and a paid extension', function (): void {
+	/** A zip of acme/thing that names a paid product. */
+	$paidZip = static fn (string $version): string => buildTestZip([
+		'thing/extension.json' => testExtensionManifest('acme/thing', $version, ['name' => 'Thing Pro', 'entitlement' => 'acme/thing-pro']),
+		'thing/Extension.php'  => testExtensionClass(),
+	]);
+
+	test('installs on a site that has not bought it, and refuses to update it there', function () use ($paidZip): void {
+		['installer' => $installer, 'datadir' => $datadir] = installerHarness(entitlements: signedEntitlements([], $license));
+
+		// The first install is not an update.
+		expect($installer->install($paidZip('1.0.0'))->isUpdate)->toBeFalse();
+		expect($license->refreshes)->toBe(0);
+
+		$refusal = null;
+		try {
+			$installer->install($paidZip('1.1.0'));
+		} catch (InstallException $e) {
+			$refusal = $e;
+		}
+
+		expect($refusal?->codeName)->toBe(InstallException::NOT_LICENSED);
+		expect($refusal?->getMessage())->toBe('Thing Pro is not licensed for this site, so it cannot be updated here. Version 1.0.0 keeps working. Buy a license at https://totalcms.co/p/acme/thing-pro, then install this version again.');
+		// The license server was asked once more before saying no.
+		expect($license->refreshes)->toBe(1);
+		// The version it has stays, untouched: there is no kill switch.
+		expect(file_get_contents($datadir . '/extensions/acme/thing/extension.json'))->toContain('"1.0.0"');
+		expect(fn () => $installer->plan($paidZip('1.1.0')))->toThrow(InstallException::class, 'not licensed for this site');
+	});
+
+	test('the same version again is a repair, not an update', function () use ($paidZip): void {
+		['installer' => $installer] = installerHarness(entitlements: signedEntitlements([]));
+		$installer->install($paidZip('1.0.0'));
+
+		expect($installer->install($paidZip('1.0.0'))->isUpdate)->toBeTrue();
+	});
+
+	test('updates on a site that bought it', function () use ($paidZip): void {
+		['installer' => $installer] = installerHarness(entitlements: signedEntitlements(['acme/thing-pro']));
+		$installer->install($paidZip('1.0.0'));
+
+		expect($installer->install($paidZip('1.1.0'))->version)->toBe('1.1.0');
+	});
+
+	test('updates right after the purchase, while the stored license answer is still the old one', function () use ($paidZip): void {
+		['installer' => $installer] = installerHarness(entitlements: signedEntitlements([], $license));
+		$installer->install($paidZip('1.0.0'));
+		$license->afterRefresh = LicenseData::fromApiResponse(['valid' => true, 'edition' => 'pro', 'entitlements' => ['acme/thing-pro']]);
+
+		expect($installer->install($paidZip('1.1.0'))->version)->toBe('1.1.0');
+	});
+
+	test('updates where the license cannot say either way', function () use ($paidZip): void {
+		// An unsigned answer: the old license server, an offline license file.
+		['installer' => $installer] = installerHarness(entitlements: entitlements([]));
+		$installer->install($paidZip('1.0.0'));
+
+		expect($installer->install($paidZip('1.1.0'))->version)->toBe('1.1.0');
+	});
+
+	test('a version that is no longer sold installs over the paid one', function () use ($paidZip): void {
+		['installer' => $installer] = installerHarness(entitlements: signedEntitlements([]));
+		$installer->install($paidZip('1.0.0'));
+
+		expect($installer->install(thingZip('2.0.0'))->version)->toBe('2.0.0');
 	});
 });

@@ -11,11 +11,19 @@
 			</p>
 			{% elseif step == 'done' %}
 			<h1>{{ result.success ? 'Installed' : 'Installed with errors:' }} {{ result.package.name|e }}</h1>
+			{% elseif step == 'share' %}
+			<h1>Share What You Built</h1>
+			<p class="pkg-sub">Pack collections, their schemas and, if you choose, their content into one file. Anyone can install it on their own Total CMS site.</p>
 			{% else %}
 			<h1>Install a Package</h1>
 			<p class="pkg-sub">An extension, a theme, or a JumpStart: schemas, collections and sample content somebody shared.</p>
 			{% endif %}
 		</div>
+		{% if step == 'form' %}
+		<a class="dash-button pkg-header-action" href="{{ action|e }}/share">Share What You Built</a>
+		{% elseif step == 'share' %}
+		<a class="pkg-header-action" href="{{ action|e }}">Install a package</a>
+		{% endif %}
 	</header>
 
 	<section class="pkg-body">
@@ -83,6 +91,89 @@
 			</table>
 		</article>
 		{% endif %}
+
+		{# ── Sharing: the other end of an install ─────────────────────── #}
+		{% elseif step == 'share' %}
+
+		{% set shareable = candidates|filter(c => c.reason == '') %}
+		{% set kept = candidates|filter(c => c.reason != '') %}
+
+		<form method="post" action="{{ action|e }}/share" class="pkg-share">
+			{{ csrf_field() }}
+
+			<article class="dash-card pkg-form">
+				<h2 class="pkg-h2">The package</h2>
+				<label for="share-name">Name</label>
+				<input type="text" id="share-name" name="name" value="{{ form.name|e }}" placeholder="Coffee Shop" maxlength="80" required>
+				<label for="share-description">Description</label>
+				<input type="text" id="share-description" name="description" value="{{ form.description|e }}" placeholder="Menu, locations and opening hours." maxlength="200">
+				<p class="pkg-help">Whoever installs it sees both before they say yes.</p>
+				<details class="pkg-more"{% if form.id or form.version %} open{% endif %}>
+					<summary>For a package you will list in the store</summary>
+					<label for="share-id">Package id</label>
+					<input type="text" id="share-id" name="id" value="{{ form.id|e }}" placeholder="vendor/name" class="pkg-mono" autocomplete="off" spellcheck="false">
+					<label for="share-version">Version</label>
+					<input type="text" id="share-version" name="version" value="{{ form.version|e }}" placeholder="1.0.0" class="pkg-mono" autocomplete="off" spellcheck="false">
+				</details>
+			</article>
+
+			<article class="dash-card">
+				<h2 class="pkg-h2">Collections</h2>
+				{% if shareable is empty %}
+				<p>This site has no collection that can be shared yet.</p>
+				{% else %}
+				<ul class="pkg-pick">
+					{% for candidate in shareable %}
+					<li>
+						<label>
+							<input type="checkbox" name="collections[]" value="{{ candidate.id|e }}"{% if candidate.id in form.collections %} checked{% endif %}>
+							<span>{{ candidate.name|e }} <code>{{ candidate.id|e }}</code></span>
+							<span class="pkg-count">{{ candidate.objects }} {{ candidate.objects == 1 ? 'object' : 'objects' }}</span>
+						</label>
+					</li>
+					{% endfor %}
+				</ul>
+				<p class="pkg-help">The schema of each collection goes with it, along with the schemas that one is built from.</p>
+				{% endif %}
+
+				{% if kept is not empty %}
+				<details class="pkg-more">
+					<summary>{{ kept|length }} {{ kept|length == 1 ? 'collection' : 'collections' }} that cannot be shared</summary>
+					<table class="pkg-table">
+						<tbody>
+						{% for candidate in kept %}
+							<tr><td>{{ candidate.name|e }} <code>{{ candidate.id|e }}</code></td><td>{{ candidate.reason|e }}</td></tr>
+						{% endfor %}
+						</tbody>
+					</table>
+				</details>
+				{% endif %}
+			</article>
+
+			<article class="dash-card">
+				<h2 class="pkg-h2">Content</h2>
+				<label class="pkg-check"><input type="checkbox" name="content" value="1"{% if form.content %} checked{% endif %}> Include the objects in these collections</label>
+				<label class="pkg-check pkg-check-sub"><input type="checkbox" name="files" value="1"{% if form.files %} checked{% endif %}> with their images and files</label>
+				<p class="pkg-help">Without content, a share is the structure only: empty collections, ready to fill. Content is copied as it is, so check that it holds nothing private. A photo keeps what is stored inside it, such as where it was taken.</p>
+			</article>
+
+			<article class="dash-card">
+				<h2 class="pkg-h2">What never goes into a share</h2>
+				<ul class="pkg-trust">
+					<li>Users, and anything in a collection people sign in to.</li>
+					<li>Orders, customers and everything else that belongs to Commerce.</li>
+					<li>Passwords and secret fields, and any file with a password on it.</li>
+					<li>Who may reach a collection: access groups, public writing, registration.</li>
+					<li>Templates and pages. Those are code, and travel in a theme.</li>
+					<li>Automations, mail templates and the rest of how this site runs.</li>
+				</ul>
+			</article>
+
+			<div class="pkg-actions">
+				<button type="submit" class="dash-button"{% if shareable is empty %} disabled{% endif %}>Download Package</button>
+				<span class="pkg-help">Send the file to anyone. They install it under Utilities → Packages, or with <code>tcms package:install</code>.</span>
+			</div>
+		</form>
 
 		{# ── Step 2: what it would add ────────────────────────────────── #}
 		{% elseif step == 'review' %}
@@ -206,6 +297,64 @@
 		display    : grid;
 		gap        : 1.25rem;
 		margin-top : 1.25rem;
+	}
+	.pkg-header {
+		display         : flex;
+		align-items     : flex-start;
+		justify-content : space-between;
+		gap             : 1rem;
+		flex-wrap       : wrap;
+	}
+	.pkg-header-action {
+		white-space : nowrap;
+	}
+	.pkg-share {
+		display   : grid;
+		gap       : 1.25rem;
+		margin    : 0;
+		max-width : none;
+	}
+	.pkg-pick {
+		list-style : none;
+		margin     : 0;
+		padding    : 0;
+		display    : grid;
+		gap        : 0.15rem;
+	}
+	.pkg-pick label {
+		width       : 100%;
+		max-width   : none;
+		display     : flex;
+		align-items : center;
+		gap         : 0.6rem;
+		padding     : 0.4rem 0.25rem;
+		cursor      : pointer;
+	}
+	.pkg-count {
+		margin-left : auto;
+		font-size   : 0.85rem;
+		color       : oklch(var(--totalform-darkgray));
+	}
+	.pkg-more {
+		margin-top : 0.75rem;
+		display    : grid;
+		gap        : 0.5rem;
+	}
+	.pkg-more summary {
+		cursor    : pointer;
+		font-size : 0.85rem;
+		color     : oklch(var(--totalform-darkgray));
+	}
+	.pkg-more[open] summary {
+		margin-bottom : 0.5rem;
+	}
+	.pkg-check.pkg-check-sub {
+		margin-top  : 0.5rem;
+		margin-left : 1.6rem;
+		font-weight : 400;
+	}
+	.pkg-actions code {
+		white-space : nowrap;
 	}
 	.pkg-sub {
 		margin    : 0.25rem 0 0;

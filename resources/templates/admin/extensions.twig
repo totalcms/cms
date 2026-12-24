@@ -9,7 +9,7 @@
 {% set enabledExts = extensions|filter(e => e.enabled) %}
 {% set disabledExts = extensions|filter(e => not e.enabled) %}
 {# Something the operator should look at: a failure, a hold, or a slow or erroring extension. #}
-{% set attentionExts = extensions|filter(e => e.error or e.quarantined or e.updateDisabled or e.incompatibility or (e.errorCount ?? 0) > 0) %}
+{% set attentionExts = extensions|filter(e => e.error or e.quarantined or e.updateDisabled or e.incompatibility or (e.errorCount ?? 0) > 0 or (e.unlicensed and e.unlicensed.enabled and not e.unlicensed.dismissed)) %}
 
 <main class="dash-main-content" style="max-width:100%;">
 	<header style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
@@ -728,7 +728,10 @@
 {% set mark      = marks[ext.id] ?? null %}
 {% set author    = ext.author.name is defined and ext.author.name ? ext.author.name : '' %}
 {% set status    = ext.enabled ? 'enabled' : 'disabled' %}
-{% set attention = ext.error or ext.quarantined or ext.updateDisabled or ext.incompatibility or (ext.errorCount ?? 0) > 0 %}
+{# A paid extension this site has not bought: a notice while it is enabled and
+   not put away, and a quiet label otherwise. It is never switched off. #}
+{% set licenseNotice = ext.unlicensed and ext.unlicensed.enabled and not ext.unlicensed.dismissed %}
+{% set attention = ext.error or ext.quarantined or ext.updateDisabled or ext.incompatibility or (ext.errorCount ?? 0) > 0 or licenseNotice %}
 {% set overBudget = ext.health and budgets.perExtension > 0 and ext.health.avgMs > budgets.perExtension %}
 {% set origins   = {bundled: 'Bundled', composer: 'Composer', project: 'Project'} %}
 {% set originTitles = {bundled: 'Ships with Total CMS', composer: 'Installed by Composer', project: "Lives in the site's extensions/ directory"} %}
@@ -769,6 +772,7 @@
 			{%- elseif author -%}
 				<span>{{ author|e }}</span> ·
 			{%- endif %} v{{ ext.version|e }}
+			{%- if ext.unlicensed and not licenseNotice %} · <span class="ext-not-licensed" title="This site has not bought {{ ext.name|e('html_attr') }}. It keeps working, but it cannot be updated.">Not licensed</span>{% endif %}
 		</div>
 
 		<div class="ext-row-actions">
@@ -812,6 +816,11 @@
 		{% if ext.error %}
 		<div class="ext-row-problem">{{ ext.error|e }}</div>
 		{% endif %}
+
+		{% include 'admin/partials/extension-license-notice.twig' with {
+			unlicensed: ext.unlicensed,
+			return: 'list',
+		} only %}
 
 		{% include 'admin/partials/extension-quarantine-banner.twig' with {
 			quarantined: ext.quarantined,

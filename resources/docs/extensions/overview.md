@@ -175,6 +175,20 @@ Valid values: `lite` (default), `standard`, `pro`. Extensions that require a hig
 
 Extension-provided schemas always require Pro or higher, regardless of the `min_edition` setting.
 
+## Paid Extensions
+
+A paid extension names the product a site must own in its manifest ([`entitlement`](docs/extensions/manifest#entitlement)). Your site's license carries the products you have bought.
+
+When the license says your site has not bought an extension you have installed:
+
+- **The extension keeps working.** Total CMS never disables it or changes what it does.
+- **A notice appears in the admin.** The extension's row on the Extensions page and its settings page say it is not licensed for this site, with a **Buy a license** link, and the dashboard counts how many extensions are waiting. Only super admins see it. **Dismiss for 30 days** puts the notice away for the whole site; a quiet "Not licensed" label stays on the row.
+- **It cannot be updated.** Installing a different version over the one you have is refused with the reason and where to buy. Install the same version again and it goes through, so a broken copy can still be repaired.
+
+After you buy, the notice goes away on its own the next time the site checks its license (at most a day), and an update checks the license again before it refuses, so you can update right after buying.
+
+The notice only appears on a clear answer from the license server. A site with an offline license file, or one that cannot reach the license server, is never told an extension is unlicensed and can still update it. A Development license covers every paid extension. The extensions bundled with Total CMS never show the notice.
+
 ## Fault Isolation
 
 A broken extension cannot crash Total CMS. If an extension throws an exception during `register()` or `boot()`:

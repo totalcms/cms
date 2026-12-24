@@ -21,6 +21,7 @@ use TotalCMS\Action\Admin\AdminIndexAction;
 use TotalCMS\Action\Admin\AdminMailerAction;
 use TotalCMS\Action\Admin\AdminMcpConnectionTestAction;
 use TotalCMS\Action\Admin\AdminPackageInstallAction;
+use TotalCMS\Action\Admin\AdminPackageShareAction;
 use TotalCMS\Action\Admin\AdminPlaygroundAction;
 use TotalCMS\Action\Admin\AdminSchemaAction;
 use TotalCMS\Action\Admin\AdminSettingsAction;
@@ -30,6 +31,7 @@ use TotalCMS\Action\Admin\BackupPictureAction;
 use TotalCMS\Action\Admin\BackupRestoreAction;
 use TotalCMS\Action\Admin\Builder\BuilderPreviewAction;
 use TotalCMS\Action\Admin\Builder\BuilderReorderAction;
+use TotalCMS\Action\Admin\ExtensionLicenseNoticeAction;
 use TotalCMS\Action\Admin\ExtensionSettingsAction;
 use TotalCMS\Action\Admin\ExtensionSettingsSaveAction;
 use TotalCMS\Action\Admin\ExtensionToggleAction;
@@ -184,6 +186,9 @@ return function (App $app): void {
 		// a group granted utility pages must never reach it.
 		$group->get('/utils/packages', AdminPackageInstallAction::class)->setName('admin-package-install')->add(AdminOnlyMiddleware::class);
 		$group->post('/utils/packages', AdminPackageInstallAction::class)->setName('admin-package-install-submit')->add(AdminOnlyMiddleware::class);
+		// Share collections as a package: the other end of the install above.
+		$group->get('/utils/packages/share', AdminPackageShareAction::class)->setName('admin-package-share')->add(AdminOnlyMiddleware::class);
+		$group->post('/utils/packages/share', AdminPackageShareAction::class)->setName('admin-package-share-submit')->add(AdminOnlyMiddleware::class);
 
 		$group->get('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils')->add(UtilsAccessMiddleware::class);
 		$group->post('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils-post')->add(UtilsAccessMiddleware::class);
@@ -240,6 +245,7 @@ return function (App $app): void {
 		// Extension management
 		$group->get('/extensions', AdminExtensionsAction::class)->setName('admin-extensions')->add(AdminOnlyMiddleware::class);
 		$group->post('/extensions/{extension:.+}/{action:enable|disable}', ExtensionToggleAction::class)->setName('admin-extension-toggle')->add(AdminOnlyMiddleware::class);
+		$group->post('/extensions/{extension:.+}/dismiss-license-notice', ExtensionLicenseNoticeAction::class)->setName('admin-extension-license-notice-dismiss')->add(AdminOnlyMiddleware::class);
 		$group->get('/extensions/{extension:.+}/review', AdminExtensionReviewAction::class)->setName('admin-extension-review')->add(AdminOnlyMiddleware::class);
 		$group->get('/extensions/{extension:.+}/settings', ExtensionSettingsAction::class)->setName('admin-extension-settings')->add(AdminOnlyMiddleware::class);
 		$group->post('/extensions/{extension:.+}/settings', ExtensionSettingsSaveAction::class)->setName('admin-extension-settings-save')->add(AdminOnlyMiddleware::class);

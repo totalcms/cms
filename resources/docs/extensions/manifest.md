@@ -143,6 +143,13 @@ public function register(ExtensionContext $context): void
 
 `$context->licensed()` is safe to call inside `register()`. An extension with no `entitlement` is licensed by its `min_edition` alone.
 
+What Total CMS does on its own, when a site's license says it has not bought the product:
+
+- **A notice in the admin.** The extension's row on the Extensions page and its settings page say it is not licensed, with a link to buy it. A super admin can put the notice away for 30 days.
+- **No updates.** Installing a different version of the extension over the one the site has is refused. The version it has keeps working.
+
+Nothing else: the extension is never disabled, slowed down or changed. See [Paid Extensions](docs/extensions/overview#paid-extensions) for what a site owner sees.
+
 ### `icon`
 
 Relative path to an icon image displayed on the extension's row in the admin UI. Supports PNG, JPG, GIF, WebP, and SVG formats. The file must be under 64KB. These icons are embedded inline onto the webpage. Please keep them as small as possible.

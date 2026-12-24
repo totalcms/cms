@@ -814,6 +814,30 @@ tcms package:list
 tcms package:list --json
 ```
 
+### `package:share`
+
+Pack collections into a JumpStart package that anyone can install. Their schemas go with them; their content goes only with `--content`. Users, Commerce data, passwords, secret fields and access settings never go into a share. See [Share What You Built](docs/operations/packages#share-what-you-built).
+
+```bash
+tcms package:share --list
+tcms package:share menu locations --name="Coffee Shop"
+tcms package:share menu --name="Coffee Shop" --description="A menu and opening hours." --content
+tcms package:share menu --name="Coffee Shop" --content --no-files --output=~/Desktop
+tcms package:share menu --name="Coffee Shop" --id=acme/coffee-shop --package-version=1.2.0
+```
+
+| Option | Description |
+|--------|-------------|
+| `--name` | The name of the package. Required. |
+| `--description` | One or two sentences, shown to whoever installs it |
+| `--id` | `vendor/name`, for a package that will be listed in a store |
+| `--package-version` | The version of the package (default `1.0.0`) |
+| `--content` | Also share the objects in the collections, with their images and files |
+| `--no-files` | With `--content`, leave the images and files out |
+| `--output, -o` | Where to write the package: a file, or a folder (default: the current folder) |
+| `--list` | List the collections and say which can be shared |
+| `--force, -f` | Replace a file that is already there |
+
 ## Sync Commands
 
 Push and pull schemas, templates, site-machinery objects, and collection settings between a local development instance and a production server. Configure the production server URL and API key in **Settings > Sync** in the admin dashboard. Full details, including the object-seeding workflow: [Sync guide](docs/operations/sync).

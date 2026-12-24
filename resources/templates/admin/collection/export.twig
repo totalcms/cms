@@ -22,6 +22,15 @@
 		<p><a href="{{ zipapi }}" class="dash-button" download target="_blank">{{ t('collection.export_zip_btn') }}</a></p>
 	</div>
 
+	{# Not on the mail, playground and automations pages: those collections are site machinery and never go into a share. #}
+	{% if share|default(true) and cms.auth.isAdmin() %}
+	<div>
+		<h3>{{ t('collection.share_title') }}</h3>
+		<p>{{ t('collection.share_desc') }}</p>
+		<p><a href="{{ cms.dashboard }}/utils/packages/share?collections={{ url.collection|url_encode }}" class="dash-button">{{ t('collection.share_btn') }}</a></p>
+	</div>
+	{% endif %}
+
 	{% set deckExportForm = cms.form.exportDeck(url.collection) %}
 	{% if deckExportForm %}
 	<div>

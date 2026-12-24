@@ -1,6 +1,6 @@
 ---
 title: "Packages"
-description: "Install an extension, a theme or a JumpStart package from a link or a file, see what it would add first, and choose which hosts the admin may download from."
+description: "Install an extension, a theme or a JumpStart package from a link or a file, see what it would add first, share collections you built as a package, and choose which hosts the admin may download from."
 related:
   - operations/jumpstart
   - site-builder/starters
@@ -98,7 +98,64 @@ tcms package:list                                   # what this site has install
 
 The command prints the same review, then asks. See the [CLI reference](extensions/cli) for every option.
 
+## Share What You Built
+
+Sharing packs collections you built into a JumpStart package: one zip that anyone can install on their own Total CMS site. A menu and opening hours for a coffee shop, a staff directory, a recipe collection with its photos.
+
+In the admin, open **Utilities → Packages** and choose **Share What You Built**, or use **Share as a Package** on a collection's Export page, which opens the same page with that collection ticked.
+
+1. Give the package a name and a description. Whoever installs it reads both before they say yes.
+2. Tick the collections to share. The schema of each one goes with it, along with the schemas that one is built from: a parent schema, and the schemas behind its cards and decks.
+3. Choose whether the content goes too. It is off to start with, so a share is the structure only: empty collections, ready to fill.
+4. Choose **Download Package**, and send the file to anyone.
+
+From the command line:
+
+```bash
+tcms package:share --list                                  # what can be shared, and why the rest cannot
+tcms package:share menu locations --name="Coffee Shop"     # structure only
+tcms package:share menu --name="Coffee Shop" --content     # with its objects, images and files
+tcms package:share menu --name="Coffee Shop" --content --no-files -o ~/Desktop
+```
+
+The command prints the SHA-256 of the file, which is what a store shows beside a package.
+
+### What a Share Holds
+
+| | In a share |
+|---|---|
+| **Collections** | Name, labels, description, URL, sort order and form settings. |
+| **Schemas** | Your own schemas, whole. A schema that ships with Total CMS is not copied: the other site already has it. |
+| **Content** | Only when you ask. Each object as it is, without its password and secret fields, at every depth of its cards and decks. |
+| **Images and files** | Only with content, and only when you leave **with their images and files** on. Alt text, captions, tags and focal points go with them. |
+| **Public reading** | A collection anyone can read on your site is readable on theirs, so its content shows on a page. |
+
+### What Never Goes into a Share
+
+- **Users.** A collection people sign in to cannot be shared, and a package cannot create a user.
+- **Commerce.** Orders, customers, products, carts and everything else Commerce owns stay on your site.
+- **Passwords and secrets.** Password and secret fields are removed, and so is any file or depot with a password on it. The command and the page say how many were left out.
+- **Who may reach a collection.** Access groups, public writing, registration and ownership settings stay home. The collection arrives closed to the public, apart from reading.
+- **Templates and pages.** Templates are code, and pages are no use without them. Those travel in a [theme](#themes).
+- **How the site runs.** Automations, mail templates, data views, MCP prompts and the like.
+- **Collections on an extension's schema.** The other site would need the extension first.
+
+Because of that, a share installs without the question about trusting its author: there is nothing in it that runs or opens a door.
+
+> **Check the content before you share it.** Content is copied as it is. Look for names, email addresses and notes you would not publish. A photo also keeps what is stored inside it, such as the place it was taken.
+
+### Limits
+
+A share holds up to 5,000 objects, 2,000 files and 500 MB. Past that, share the structure and send the content another way, such as a [JumpStart export](operations/jumpstart).
+
+A gallery or depot inside a card or a deck item is left behind: a package can only put an image or a file back there. Galleries and depots on the object itself travel whole, folders included.
+
+To put a share in a store, give it a package id (`vendor/name`) and a version under **For a package you will list in the store**, or with `--id` and `--package-version`.
+
 ## Make a JumpStart Package
+
+The Share page writes this for you. To build one by hand:
+
 
 A JumpStart package is a zip with two files, and a `files` folder when it brings images or files:
 

@@ -6,6 +6,7 @@ namespace Tests\Fakes;
 
 use TotalCMS\Domain\License\Data\Edition;
 use TotalCMS\Domain\License\Data\LicenseData;
+use TotalCMS\Domain\License\Data\LicenseTokenClaims;
 use TotalCMS\Domain\License\Exception\LicenseException;
 use TotalCMS\Domain\License\Service\LicenseValidator;
 
@@ -44,8 +45,37 @@ class StubLicenseValidator extends LicenseValidator
 		return (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
 	}
 
+	/** Whether the answer counts as signed: only then does a missing product mean "not bought". */
+	public bool $signed = false;
+
+	/** How many times the license server was asked again. */
+	public int $refreshes = 0;
+
+	/** What the license server says when it is asked again, when that differs. */
+	public ?LicenseData $afterRefresh = null;
+
+	/** The same license, as an answer whose signature was checked. */
+	public function signed(): self
+	{
+		$this->signed = true;
+
+		return $this;
+	}
+
 	public function validateLicense(bool $forceRefresh = false): LicenseData
 	{
+		if ($forceRefresh) {
+			$this->refreshes++;
+			$this->license = $this->afterRefresh ?? $this->license;
+		}
+
 		return $this->license ?? throw new LicenseException('License server unreachable');
+	}
+
+	public function verifiedClaims(): ?LicenseTokenClaims
+	{
+		return $this->signed && $this->license instanceof LicenseData
+			? new LicenseTokenClaims('license', 'example.com', time(), time() + 3600, [])
+			: null;
 	}
 }

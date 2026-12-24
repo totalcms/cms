@@ -14,6 +14,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Extension\Service\ExtensionSettingsManager;
 use TotalCMS\Domain\Extension\Service\ManifestValidator;
+use TotalCMS\Domain\Extension\Service\UnlicensedExtensions;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 use TotalCMS\Renderer\TwigRenderer;
@@ -66,7 +67,7 @@ function renderExtensionsPage(array $query): array
 	);
 
 	$request = (new ServerRequestFactory())->createServerRequest('GET', '/admin/extensions')->withQueryParams($query);
-	(new AdminExtensionsAction($twig, $manager, $config))($request, new Response(), []);
+	(new AdminExtensionsAction($twig, $manager, $config, test()->createStub(UnlicensedExtensions::class)))($request, new Response(), []);
 
 	return $rendered;
 }

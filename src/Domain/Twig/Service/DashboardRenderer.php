@@ -15,6 +15,7 @@ use TotalCMS\Domain\Cache\CacheReporter;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
+use TotalCMS\Domain\Extension\Service\UnlicensedExtensions;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\JobQueue\Data\JobQueueHealthData;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
@@ -67,6 +68,7 @@ readonly class DashboardRenderer
 		private SecurityReportStore $securityReports,
 		private SecurityAuditor $securityAuditor,
 		private TwigCompatAlert $twigCompatAlert,
+		private UnlicensedExtensions $unlicensedExtensions,
 	) {
 	}
 
@@ -549,6 +551,19 @@ readonly class DashboardRenderer
 				'link'     => 'extensions',
 				'linkText' => 'View extensions',
 				'critical' => true,
+			];
+		}
+
+		// 5b. Paid extensions this site has not bought. A reminder, never a
+		// block: they keep working. Super admins only, and not the ones put away.
+		$unlicensed = $this->auth->isAdmin() ? count($this->unlicensedExtensions->showing()) : 0;
+		if ($unlicensed > 0) {
+			$alerts[] = [
+				'level'    => 'warning',
+				'message'  => $unlicensed === 1 ? '1 extension is not licensed for this site.' : "{$unlicensed} extensions are not licensed for this site.",
+				'link'     => 'extensions',
+				'linkText' => 'Review',
+				'critical' => false,
 			];
 		}
 

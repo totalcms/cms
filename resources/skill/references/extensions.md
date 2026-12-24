@@ -64,6 +64,10 @@ two below are the exception: never write that code, for any extension.
 - **Never touch Total CMS licensing.** Do not read, change, cache or forge
   license data, entitlements or trials, and do not hide the unlicensed notice.
   A paid marketplace extension uses `entitlement` and `$context->licensed()`.
+  On a site whose license says it has not bought the product, core shows a
+  dismissible notice (Extensions page, the extension's settings page, a
+  dashboard count) and refuses to install a different version; the extension
+  keeps running. An offline or unreachable license never counts as unlicensed.
 - **Records go in collections.** A record is anything the owner sees as a list
   of items: subscribers, members, bookings, submissions, issues. Use a built-in
   schema when one fits (works in every edition). Records that need their own

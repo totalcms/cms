@@ -7,6 +7,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 use TotalCMS\CLI\Command\BuilderInitCommand;
 use TotalCMS\CLI\Command\PackageInstallCommand;
 use TotalCMS\CLI\Command\PackageListCommand;
+use TotalCMS\CLI\Command\PackageShareCommand;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Package\Service\PackageDownloader;
 use TotalCMS\Domain\Package\Service\PackageHosts;
@@ -16,7 +17,7 @@ use TotalCMS\Support\HttpResponse;
 use TotalCMS\Support\RemoteFileDownloader;
 use TotalCMS\TotalCMS;
 
-// `tcms package:install` and `tcms package:list` against a real container.
+// `tcms package:install`, `package:list` and `package:share` against a real container.
 
 beforeAll(function (): void {
 	recursiveDelete(cmsDataDir());
@@ -42,6 +43,7 @@ function packageTester(mixed $app, string $name): CommandTester
 	$console = new Application();
 	$console->addCommand(new PackageInstallCommand($totalcms));
 	$console->addCommand(new PackageListCommand($totalcms));
+	$console->addCommand(new PackageShareCommand($totalcms));
 
 	return new CommandTester($console->find($name));
 }
@@ -167,5 +169,72 @@ describe('tcms package:install', function (): void {
 
 		expect($tester->execute(['source' => '/no/such/package.zip']))->toBe(1);
 		expect($tester->getDisplay())->toContain('File not found');
+	});
+});
+
+describe('tcms package:share', function (): void {
+	beforeEach(function (): void {
+		$kit = jumpStartPackage([
+			'schemas'     => [packageSchema('pkgcli-share')],
+			'collections' => ['custom' => [packageCollection('pkgcli-share', 'pkgcli-share')]],
+			'objects'     => [['collection' => 'pkgcli-share', 'id' => 'one', 'data' => ['id' => 'one', 'title' => 'One']]],
+		], ['name' => 'Seed']);
+		packageTester($this->app, 'package:install')->execute(['source' => $kit, '--force' => true]);
+
+		$this->out = tcmsTestTempDir('tcms-package');
+		mkdir($this->out, 0755, true);
+	});
+
+	it('writes a package another site can install', function (): void {
+		$tester = packageTester($this->app, 'package:share');
+
+		$exit = $tester->execute(['collections' => ['pkgcli-share'], '--name' => 'Shared Kit', '--id' => 'acme/shared-kit', '--content' => true, '--output' => $this->out]);
+		$file = $this->out . '/shared-kit-1.0.0.zip';
+
+		expect($exit)->toBe(0);
+		expect(is_file($file))->toBeTrue();
+		expect($tester->getDisplay())
+			->toContain('Wrote ' . $file)
+			->toContain('1 collection, 1 schema, 1 object, 0 images and files')
+			->toContain('SHA-256: ' . hash_file('sha256', $file))
+			->toContain('tcms package:install shared-kit-1.0.0.zip');
+
+		$dry = packageTester($this->app, 'package:install');
+		$dry->execute(['source' => $file, '--dry-run' => true]);
+		expect($dry->getDisplay())->toContain('Shared Kit (acme/shared-kit)');
+
+	});
+
+	it('does not write over a file that is there, unless told to', function (): void {
+		$tester = packageTester($this->app, 'package:share');
+		$file   = $this->out . '/kit.zip';
+		file_put_contents($file, 'mine');
+
+		expect($tester->execute(['collections' => ['pkgcli-share'], '--name' => 'Kit', '--output' => $file]))->toBe(1);
+		expect($tester->getDisplay())->toContain('is already there');
+		expect(file_get_contents($file))->toBe('mine');
+
+		expect($tester->execute(['collections' => ['pkgcli-share'], '--name' => 'Kit', '--output' => $file, '--force' => true]))->toBe(0);
+		expect(file_get_contents($file))->toStartWith('PK');
+	});
+
+	it('says what is wrong with a share it cannot make', function (): void {
+		$tester = packageTester($this->app, 'package:share');
+
+		expect($tester->execute(['collections' => ['pkgcli-share']]))->toBe(1);
+		expect($tester->getDisplay())->toContain('Give the package a name with --name.');
+
+		expect($tester->execute(['collections' => ['pkgcli-nowhere'], '--name' => 'Kit', '--output' => $this->out]))->toBe(1);
+		expect($tester->getDisplay())->toContain('There is no collection "pkgcli-nowhere" on this site.');
+		expect(glob($this->out . '/*'))->toBe([]);
+	});
+
+	it('lists the collections and says which can be shared', function (): void {
+		$tester = packageTester($this->app, 'package:share');
+
+		expect($tester->execute(['--list' => true, '--json' => true]))->toBe(0);
+		$rows = array_column(json_decode($tester->getDisplay(), true), null, 'id');
+
+		expect($rows['pkgcli-share'])->toMatchArray(['schema' => 'pkgcli-share', 'objects' => 1, 'reason' => '']);
 	});
 });

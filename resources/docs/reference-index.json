@@ -5352,6 +5352,54 @@
             "since": "3.5.0"
         },
         {
+            "name": "package:share",
+            "description": "Pack collections into a JumpStart package that anyone can install. Their schemas go with them; their content goes only with `--content`. Users, Commerce data, passwords, secret fields and access settings never go into a share. See [Share What You Built](docs/operations/packages#share-what-you-built).",
+            "arguments": [],
+            "options": [
+                {
+                    "name": "--name",
+                    "description": "The name of the package. Required."
+                },
+                {
+                    "name": "--description",
+                    "description": "One or two sentences, shown to whoever installs it"
+                },
+                {
+                    "name": "--id",
+                    "description": "`vendor/name`, for a package that will be listed in a store"
+                },
+                {
+                    "name": "--package-version",
+                    "description": "The version of the package (default `1.0.0`)"
+                },
+                {
+                    "name": "--content",
+                    "description": "Also share the objects in the collections, with their images and files"
+                },
+                {
+                    "name": "--no-files",
+                    "description": "With `--content`, leave the images and files out"
+                },
+                {
+                    "name": "--output, -o",
+                    "description": "Where to write the package: a file, or a folder (default: the current folder)"
+                },
+                {
+                    "name": "--list",
+                    "description": "List the collections and say which can be shared"
+                },
+                {
+                    "name": "--force, -f",
+                    "description": "Replace a file that is already there"
+                }
+            ],
+            "examples": [
+                "tcms package:share --list\ntcms package:share menu locations --name=\"Coffee Shop\"\ntcms package:share menu --name=\"Coffee Shop\" --description=\"A menu and opening hours.\" --content\ntcms package:share menu --name=\"Coffee Shop\" --content --no-files --output=~/Desktop\ntcms package:share menu --name=\"Coffee Shop\" --id=acme/coffee-shop --package-version=1.2.0"
+            ],
+            "url": "https://docs.totalcms.co/extensions/cli/",
+            "since": "3.5.0"
+        },
+        {
             "name": "push",
             "description": "Push schemas, templates, site-machinery objects, collection settings, and (optionally) seed object data to the production server.",
             "arguments": [],

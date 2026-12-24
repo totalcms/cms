@@ -1214,6 +1214,7 @@ return [
 			$container->get(ExtensionStateRepository::class),
 			$container->get(Config::class),
 			$container->get(LoggerFactory::class)->channelLogger(LogChannel::Extensions, $extLevel),
+			$container->get(ExtensionLicense::class),
 		);
 	},
 

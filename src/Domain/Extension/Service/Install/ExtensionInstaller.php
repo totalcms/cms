@@ -10,6 +10,7 @@ use TotalCMS\Domain\Extension\Data\ExtensionState;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
 use TotalCMS\Domain\Extension\Service\DangerousCodeScanner;
 use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
+use TotalCMS\Domain\License\Service\ExtensionLicense;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\QuietCall;
@@ -22,7 +23,8 @@ use TotalCMS\Support\QuietCall;
  *
  *  1. inspect the archive (ExtensionArchive — path safety, manifest)
  *  2. ownership: an id that bundled, Composer or project code already owns is
- *     refused; an existing user copy means this is an update
+ *     refused; an existing user copy means this is an update, which a paid
+ *     extension the site has not bought is refused
  *  3. extract into a staging dir under tmpdir
  *  4. scan the staged tree with DangerousCodeScanner
  *  5. state, written BEFORE the swap and put back if the swap fails: a fresh
@@ -47,6 +49,7 @@ class ExtensionInstaller
 		private readonly ExtensionStateRepository $states,
 		private readonly Config $config,
 		private readonly LoggerInterface $logger,
+		private readonly ExtensionLicense $license,
 		private readonly DangerousCodeScanner $scanner = new DangerousCodeScanner(),
 		private readonly ?\Closure $moveTree = null,
 	) {
@@ -67,6 +70,12 @@ class ExtensionInstaller
 		if ($existing instanceof ExtensionManifest) {
 			$this->assertReplaceable($id, $existing);
 			$this->assertCanonicalLocation($id);
+
+			// A paid extension the site has not bought is not updated.
+			$refusal = $this->license->updateRefusal($plan->manifest, $existing);
+			if ($refusal !== null) {
+				throw InstallException::notLicensed($refusal);
+			}
 		}
 
 		return $plan->withExisting($existing);

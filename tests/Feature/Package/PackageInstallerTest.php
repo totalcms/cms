@@ -185,6 +185,32 @@ describe('a JumpStart package', function (): void {
 		expect($this->objects->existsObject('automations', 'pkg-pwn'))->toBeFalse();
 	});
 
+	it('asks for the same yes before it adds a collection the public may write to', function (): void {
+		$kit = static fn (string $id, array $operations): string => jumpStartPackage([
+			'schemas'     => [packageSchema($id)],
+			'collections' => ['custom' => [packageCollection($id, $id) + ['publicOperations' => $operations]]],
+		]);
+
+		// Reading is how content shows on a site, and needs no yes.
+		expect($this->installer->preview($kit('pkg-readable', ['read']))->needsTrust())->toBeFalse();
+
+		$zip     = $kit('pkg-inbox', ['read', 'Create', 'delete']);
+		$preview = $this->installer->preview($zip);
+		$code    = '';
+		try {
+			$this->installer->install($zip);
+		} catch (PackageException $e) {
+			$code = $e->codeName;
+		}
+
+		expect($preview->needsTrust())->toBeTrue();
+		expect($preview->trust)->toContain('The collection "pkg-inbox" lets anyone create, delete objects in it without signing in.');
+		expect($code)->toBe(PackageException::CONTAINS_CODE);
+		expect($this->schemas->schemaExists('pkg-inbox'))->toBeFalse();
+
+		expect($this->installer->install($zip, '', true)->succeeded())->toBeTrue();
+	});
+
 	it('asks for the same yes before it adds an access group, then adds it', function (): void {
 		$groups = $this->app->getContainer()->get(AccessGroupLister::class);
 		$zip    = jumpStartPackage(['accessGroups' => [[

@@ -61,6 +61,7 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'admin-automations-post',
 		'admin-automations-run',
 		'admin-ext-route',
+		'admin-extension-license-notice-dismiss',
 		'admin-extension-review',
 		'admin-extension-settings',
 		'admin-extension-settings-save',
@@ -75,6 +76,8 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		// Install a Package: super admins only (AdminOnlyMiddleware).
 		'admin-package-install',
 		'admin-package-install-submit',
+		'admin-package-share',
+		'admin-package-share-submit',
 		'admin-profile',
 		'admin-sync',
 		'admin-update-apply',

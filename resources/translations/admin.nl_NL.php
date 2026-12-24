@@ -236,6 +236,9 @@ return [
 	'collection.export_zip_title'    => 'Collection exporteren naar ZIP-archief',
 	'collection.export_zip_desc'     => 'Exporteer de volledige Collection als een ZIP-bestand met alle JSON-gegevensbestanden, afbeeldingen, documenten en andere bestanden. Dit maakt een volledige back-up aan die zowel de gegevens als alle bijbehorende bestanden bevat. Cachemappen worden uitgesloten om de archiefgrootte beheersbaar te houden.',
 	'collection.export_zip_btn'      => 'Exporteren naar ZIP',
+	'collection.share_title'         => 'Deze Collection delen',
+	'collection.share_desc'          => 'Verpak deze Collection, het schema en, als u dat wilt, de inhoud in een pakketbestand dat iedereen op zijn eigen Total CMS-site kan installeren. Gebruikers, toegangsinstellingen, wachtwoorden en geheime velden worden nooit gedeeld.',
+	'collection.share_btn'           => 'Delen als pakket',
 
 	// ── Collection Import ───────────────────────────────────────────────────
 	'collection.import_queue_title'  => 'Importwachtrij voor {collection}',

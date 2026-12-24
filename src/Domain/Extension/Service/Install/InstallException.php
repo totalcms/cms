@@ -16,6 +16,7 @@ final class InstallException extends \RuntimeException
 	public const string OWNED_ELSEWHERE  = 'owned_elsewhere';
 	public const string NOT_FOUND        = 'not_found';
 	public const string WRITE_FAILED     = 'write_failed';
+	public const string NOT_LICENSED     = 'not_licensed';
 
 	private function __construct(
 		public readonly string $codeName,
@@ -47,6 +48,11 @@ final class InstallException extends \RuntimeException
 	public static function notFound(string $message): self
 	{
 		return new self(self::NOT_FOUND, $message);
+	}
+
+	public static function notLicensed(string $message): self
+	{
+		return new self(self::NOT_LICENSED, $message);
 	}
 
 	public static function writeFailed(string $message): self

@@ -9,9 +9,14 @@ use TotalCMS\Domain\Extension\ExtensionContext;
 use TotalCMS\Domain\Extension\ExtensionInterface;
 use TotalCMS\Domain\Extension\Service\ExtensionSettingsManager;
 use TotalCMS\Domain\Extension\Service\ManifestValidator;
+use Tests\Fakes\StubLicenseValidator;
 use TotalCMS\Domain\License\Data\Edition;
+use TotalCMS\Domain\License\Data\LicenseData;
+use TotalCMS\Domain\License\Data\PaidStatus;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
+use TotalCMS\Domain\License\Service\Entitlements;
 use TotalCMS\Domain\License\Service\ExtensionLicense;
+use TotalCMS\Domain\License\Service\LicenseEntitlementSource;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 
 // ExtensionLicense answers "is this site licensed for that extension": the
@@ -50,6 +55,52 @@ it('needs the edition and the entitlement when the manifest names one', function
 		->and(($this->license)('pro', [], [$manifest])->has('acme/thing'))->toBeFalse()
 		->and(($this->license)('pro', ['acme/another'], [$manifest])->has('acme/thing'))->toBeFalse()
 		->and(($this->license)('standard', ['acme/thing-pro'], [$manifest])->has('acme/thing'))->toBeFalse();
+});
+
+it('says "not licensed" only on a signed answer that lacks the product', function (): void {
+	$editions = $this->createStub(EditionFeatureService::class);
+	$editions->method('getEdition')->willReturn(Edition::PRO);
+	$paid = ($this->manifest)(['entitlement' => 'acme/thing-pro']);
+
+	$status = fn (Entitlements $entitlements, ExtensionManifest $manifest): PaidStatus => (new ExtensionLicense(fn (): array => [], $editions, $entitlements))->paidStatus($manifest);
+
+	// Not sold at all.
+	expect($status(signedEntitlements([]), ($this->manifest)()))->toBe(PaidStatus::Free);
+	// Bought, whatever kind of answer says so.
+	expect($status(signedEntitlements(['acme/thing-pro']), $paid))->toBe(PaidStatus::Licensed);
+	expect($status(entitlements(['acme/thing-pro']), $paid))->toBe(PaidStatus::Licensed);
+	// A signed answer without it.
+	expect($status(signedEntitlements(['acme/another']), $paid))->toBe(PaidStatus::NotLicensed);
+	// The old license server, an offline file: the list proves nothing.
+	expect($status(entitlements([]), $paid))->toBe(PaidStatus::Unknown);
+	// No license answer at all.
+	$down = new LicenseEntitlementSource(StubLicenseValidator::failing());
+	expect($status(new Entitlements([$down], $down, licenseStatus(false)), $paid))->toBe(PaidStatus::Unknown);
+	// A Development license passes every product.
+	expect($status(entitlements([], dev: true), $paid))->toBe(PaidStatus::Licensed);
+});
+
+it('asks the license server again before it answers "not licensed" to an update', function (): void {
+	$editions = $this->createStub(EditionFeatureService::class);
+	$editions->method('getEdition')->willReturn(Edition::PRO);
+	$paid = ($this->manifest)(['entitlement' => 'acme/thing-pro']);
+
+	// Still not bought: asked once, same answer.
+	$license = new ExtensionLicense(fn (): array => [], $editions, signedEntitlements([], $validator));
+	expect($license->paidStatus($paid, fresh: true))->toBe(PaidStatus::NotLicensed);
+	expect($validator->refreshes)->toBe(1);
+
+	// Bought a minute ago: the stored answer is old, the fresh one has it.
+	$license                 = new ExtensionLicense(fn (): array => [], $editions, signedEntitlements([], $validator));
+	$validator->afterRefresh = LicenseData::fromApiResponse(['valid' => true, 'edition' => 'pro', 'entitlements' => ['acme/thing-pro']]);
+	expect($license->paidStatus($paid))->toBe(PaidStatus::NotLicensed);
+	expect($validator->refreshes)->toBe(0);
+	expect($license->paidStatus($paid, fresh: true))->toBe(PaidStatus::Licensed);
+
+	// A licensed site is never the reason for a call to the license server.
+	$license = new ExtensionLicense(fn (): array => [], $editions, signedEntitlements(['acme/thing-pro'], $validator));
+	$license->paidStatus($paid, fresh: true);
+	expect($validator->refreshes)->toBe(0);
 });
 
 it('is false for an unknown extension id', function (): void {

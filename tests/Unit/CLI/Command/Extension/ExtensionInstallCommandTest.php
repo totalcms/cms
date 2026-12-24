@@ -38,7 +38,7 @@ function installCommandHarness(string $download = ''): array
 	$validator = new ManifestValidator(test()->createStub(EditionFeatureService::class));
 	$discovery = new ExtensionDiscovery($config, $validator, new NullLogger(), $datadir . '/no-project', $datadir . '/no-bundled', static fn (): array => []);
 	$states    = new ExtensionStateRepository(new StorageFilesystemAdapter(new Filesystem(new LocalFilesystemAdapter($datadir))));
-	$installer = new ExtensionInstaller(new ExtensionArchive($validator), $discovery, $states, $config, new NullLogger());
+	$installer = new ExtensionInstaller(new ExtensionArchive($validator), $discovery, $states, $config, new NullLogger(), extensionLicense(entitlements([])));
 
 	$totalcms = test()->createStub(TotalCMS::class);
 	$totalcms->method('container')->willReturn(new Container([

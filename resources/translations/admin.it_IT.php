@@ -236,6 +236,9 @@ return [
 	'collection.export_zip_title'    => 'Esporta raccolta in archivio ZIP',
 	'collection.export_zip_desc'     => "Esporta l'intera raccolta come file ZIP contenente tutti i file dati JSON, immagini, documenti e altre risorse. Crea un backup completo che include sia i dati sia tutti i file associati. Le cartelle di cache sono escluse per mantenere gestibile la dimensione dell'archivio.",
 	'collection.export_zip_btn'      => 'Esporta in ZIP',
+	'collection.share_title'         => 'Condividi questa raccolta',
+	'collection.share_desc'          => 'Raccogli questa raccolta, il suo schema e, se vuoi, i suoi contenuti in un file pacchetto che chiunque può installare sul proprio sito Total CMS. Utenti, impostazioni di accesso, password e campi segreti non vengono mai condivisi.',
+	'collection.share_btn'           => 'Condividi come pacchetto',
 
 	// ── Collection Import ───────────────────────────────────────────────────
 	'collection.import_queue_title'  => 'Coda di importazione per {collection}',

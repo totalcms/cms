@@ -158,6 +158,7 @@ readonly class JumpStartPackagePlanner
 			$isAuth = $this->isAuthSchema((string)($collection['schema'] ?? ''), $packageSchemas);
 			if ($this->noteCollection($id, $isAuth, $items, $trust, $authIds)) {
 				$custom[] = $collection;
+				$this->notePublicWriting($id, $collection, $trust);
 			}
 		}
 
@@ -170,6 +171,7 @@ readonly class JumpStartPackagePlanner
 
 			if ($this->noteCollection($id, $id === self::AUTH_SCHEMA, $items, $trust, $authIds)) {
 				$reserved[] = $entry;
+				$this->notePublicWriting($id, is_array($entry) ? $entry : [], $trust);
 			}
 		}
 
@@ -210,6 +212,24 @@ readonly class JumpStartPackagePlanner
 		$items[] = $this->item('collection', $id, PackagePreview::STATE_NEW, $isAuth ? 'People sign in to this collection.' : '');
 
 		return true;
+	}
+
+	/**
+	 * A collection that arrives letting the public write to it is a door the
+	 * person installing did not open, so it is theirs to say yes to. Public
+	 * reading is how a blog shows on a site and needs no yes.
+	 *
+	 * @param array<mixed> $settings
+	 * @param list<string> $trust
+	 */
+	private function notePublicWriting(string $id, array $settings, array &$trust): void
+	{
+		$operations = is_array($settings['publicOperations'] ?? null) ? $settings['publicOperations'] : [];
+		$writing    = array_values(array_intersect(['create', 'update', 'delete'], array_map(static fn (mixed $operation): string => is_string($operation) ? strtolower($operation) : '', $operations)));
+
+		if ($writing !== []) {
+			$trust[] = sprintf('The collection "%s" lets anyone %s objects in it without signing in.', $id, implode(', ', $writing));
+		}
 	}
 
 	/**

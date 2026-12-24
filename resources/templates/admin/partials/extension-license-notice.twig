@@ -1,0 +1,20 @@
+{# The "not licensed" notice for a paid extension this site has not bought.
+   `unlicensed` is the extension's entry from UnlicensedExtensions, or null.
+   `return` says which page the Dismiss button goes back to. #}
+{% if unlicensed and unlicensed.enabled and not unlicensed.dismissed %}
+<div class="warning-box ext-license-notice" role="status">
+	<div>
+		<strong>{{ unlicensed.name|e }} is not licensed for this site.</strong>
+		<p>It keeps working, but it cannot be updated until you buy a license.</p>
+		<div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.75rem; margin-top:0.5rem;">
+			{#- A link inside a warning box takes the warning color; this one is a button. #}
+			<a class="dash-button small" style="color:oklab(var(--totalform-purewhite));" href="{{ unlicensed.buyUrl|e }}" target="_blank" rel="noopener noreferrer">Buy a license</a>
+			<form method="post" action="{{ cms.dashboard }}/extensions/{{ unlicensed.id }}/dismiss-license-notice" style="margin:0;">
+				{{ csrf_field() }}
+				<input type="hidden" name="return" value="{{ return|default('list') }}">
+				<button type="submit" class="dash-button small transparent">Dismiss for 30 days</button>
+			</form>
+		</div>
+	</div>
+</div>
+{% endif %}

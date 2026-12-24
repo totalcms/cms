@@ -187,6 +187,7 @@ class CliApplication
 		// Package commands
 		$app->addCommand(new Command\PackageInstallCommand($totalcms));
 		$app->addCommand(new Command\PackageListCommand($totalcms));
+		$app->addCommand(new Command\PackageShareCommand($totalcms));
 
 		// Sync commands
 		$app->addCommand(new Command\PushCommand($totalcms));

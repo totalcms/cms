@@ -13,6 +13,7 @@ use TotalCMS\Domain\Activity\Service\MailActivity;
 use TotalCMS\Domain\Automation\Service\AutomationRunReader;
 use TotalCMS\Domain\Extension\Data\ExtensionState;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
+use TotalCMS\Domain\Extension\Service\UnlicensedExtensions;
 use TotalCMS\Domain\JobQueue\Data\JobQueueHealthData;
 use TotalCMS\Domain\JobQueue\Service\JobQueueHealth;
 use TotalCMS\Domain\License\Data\LicenseStatusData;
@@ -24,6 +25,7 @@ use TotalCMS\Domain\Security\Data\Severity;
 use TotalCMS\Domain\Security\Service\SecurityAuditor;
 use TotalCMS\Domain\Security\Service\SecurityReportStore;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
+use TotalCMS\Domain\Twig\Adapter\AuthTwigAdapter;
 use TotalCMS\Domain\Twig\Compat\Service\TwigCompatAlert;
 use TotalCMS\Domain\Twig\Service\DashboardRenderer;
 use TotalCMS\Domain\Update\Data\UpdateInfo;
@@ -264,6 +266,14 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 		$ref->getProperty('securityAuditor')->setValue($adapter, $overrides['securityAuditor'] ?? new SecurityAuditor($config, []));
 		// A bare one has nothing to scan with, so it raises no alert.
 		$ref->getProperty('twigCompatAlert')->setValue($adapter, (new \ReflectionClass(TwigCompatAlert::class))->newInstanceWithoutConstructor());
+
+		// Paid extensions the site has not bought: none, seen by a super admin.
+		$auth = $this->createStub(AuthTwigAdapter::class);
+		$auth->method('isAdmin')->willReturn($overrides['admin'] ?? true);
+		$ref->getProperty('auth')->setValue($adapter, $auth);
+		$unlicensed = $this->createStub(UnlicensedExtensions::class);
+		$unlicensed->method('showing')->willReturn($overrides['unlicensed'] ?? []);
+		$ref->getProperty('unlicensedExtensions')->setValue($adapter, $unlicensed);
 
 		return $adapter;
 	}
@@ -591,6 +601,40 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 		];
 
 		$adapter = $this->makeAlertsAdapter(['stateRepo' => $this->stubStateRepo($states)]);
+
+		$this->assertSame([], $adapter->dashboardAlerts());
+	}
+
+	// -------------------------------------------------------------------------
+	// dashboardAlerts() — paid extensions the site has not bought
+	// -------------------------------------------------------------------------
+
+	/** @return array{id:string, name:string, product:string, enabled:bool, dismissed:bool, buyUrl:string} */
+	private function unlicensedExtension(string $id): array
+	{
+		return ['id' => $id, 'name' => $id, 'product' => $id, 'enabled' => true, 'dismissed' => false, 'buyUrl' => 'https://totalcms.co/p/' . $id];
+	}
+
+	public function testUnlicensedExtensionsRaiseOneReminder(): void
+	{
+		$alerts = $this->makeAlertsAdapter(['unlicensed' => [$this->unlicensedExtension('acme/one')]])->dashboardAlerts();
+
+		$this->assertSame([[
+			'level'    => 'warning',
+			'message'  => '1 extension is not licensed for this site.',
+			'link'     => 'extensions',
+			'linkText' => 'Review',
+			// A reminder: the extension keeps working, so nothing is broken.
+			'critical' => false,
+		]], $alerts);
+
+		$alerts = $this->makeAlertsAdapter(['unlicensed' => [$this->unlicensedExtension('acme/one'), $this->unlicensedExtension('acme/two')]])->dashboardAlerts();
+		$this->assertSame('2 extensions are not licensed for this site.', $alerts[0]['message']);
+	}
+
+	public function testOnlyASuperAdminIsRemindedAboutUnlicensedExtensions(): void
+	{
+		$adapter = $this->makeAlertsAdapter(['admin' => false, 'unlicensed' => [$this->unlicensedExtension('acme/one')]]);
 
 		$this->assertSame([], $adapter->dashboardAlerts());
 	}

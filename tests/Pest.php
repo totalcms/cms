@@ -92,6 +92,7 @@ use TotalCMS\Domain\Extension\Service\EnvironmentResolver;
 use TotalCMS\Domain\Extension\Service\ExtensionGuard;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Extension\Service\ExtensionProfiler;
+use TotalCMS\Domain\Extension\Service\UnlicensedExtensions;
 use TotalCMS\Domain\ImageWorks\Filter\FilterContext;
 use TotalCMS\Domain\ImageWorks\Filter\FilterRecipe;
 use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
@@ -106,6 +107,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\License\Service\Entitlements;
 use TotalCMS\Domain\License\Service\EntitlementSource;
+use TotalCMS\Domain\License\Service\ExtensionLicense;
 use TotalCMS\Domain\License\Service\LicenseEntitlementSource;
 use TotalCMS\Domain\License\Service\LicenseKeyring;
 use TotalCMS\Domain\License\Service\LicenseStatus;
@@ -751,6 +753,7 @@ function buildAdminTwigAdapter(
 	CronTokenProvider $cronTokens,
 	?AdminNavRegistry $nav = null,
 	?ActivityRepository $activity = null,
+	?UnlicensedExtensions $unlicensed = null,
 ): AdminTwigAdapter {
 	return new AdminTwigAdapter(
 		$config,
@@ -764,7 +767,7 @@ function buildAdminTwigAdapter(
 		$cacheSizingAdvisor,
 		$translator,
 		$editionFeatures,
-		new DashboardRenderer($config, $auth, $collectionLister, $schemaLister, $templateLister, $jobManager, $cacheReporter, $licenseStatus, $indexReader, $updateChecker, $jobQueueHealth, $editionFeatures, $automationLoader, $automationRunReader, $extensionStateRepository, $activity ?? new ActivityRepository($config), (new ReflectionClass(SecurityReportStore::class))->newInstanceWithoutConstructor(), (new ReflectionClass(SecurityAuditor::class))->newInstanceWithoutConstructor(), (new ReflectionClass(TwigCompatAlert::class))->newInstanceWithoutConstructor()),
+		new DashboardRenderer($config, $auth, $collectionLister, $schemaLister, $templateLister, $jobManager, $cacheReporter, $licenseStatus, $indexReader, $updateChecker, $jobQueueHealth, $editionFeatures, $automationLoader, $automationRunReader, $extensionStateRepository, $activity ?? new ActivityRepository($config), (new ReflectionClass(SecurityReportStore::class))->newInstanceWithoutConstructor(), (new ReflectionClass(SecurityAuditor::class))->newInstanceWithoutConstructor(), (new ReflectionClass(TwigCompatAlert::class))->newInstanceWithoutConstructor(), $unlicensed ?? (new ReflectionClass(UnlicensedExtensions::class))->newInstanceWithoutConstructor()),
 		new JobQueueRenderer($config, $jobManager, $cronTokens),
 		new BuilderTemplateRenderer($templateLister, $paths, $builderConfig, $indexReader, $collectionFetcher),
 		// The adapter tests never render the rail, so a bare ExtensionManager
@@ -1762,6 +1765,31 @@ function entitlements(array $products, bool $dev = false): Entitlements
 	$license = licenseSource($products, $dev ? 'development' : 'pro');
 
 	return new Entitlements([$license], $license, licenseStatus($dev));
+}
+
+/**
+ * Entitlements for a site whose license answer was signed and carries these
+ * products: the only kind of answer from which "not bought" can be read.
+ * `$validator` receives the stub, to count refreshes or change what the
+ * server says next.
+ *
+ * @param list<mixed> $products
+ */
+function signedEntitlements(array $products, ?StubLicenseValidator &$validator = null): Entitlements
+{
+	$validator = StubLicenseValidator::with('pro', $products)->signed();
+	$license   = new LicenseEntitlementSource($validator);
+
+	return new Entitlements([$license], $license, new LicenseStatus($validator, testNullLoggerFactory()));
+}
+
+/** The extension license check over those entitlements, on a Pro site with no extensions of its own to look up. */
+function extensionLicense(Entitlements $entitlements): ExtensionLicense
+{
+	$editions = test()->createStub(EditionFeatureService::class);
+	$editions->method('getEdition')->willReturn(Edition::PRO);
+
+	return new ExtensionLicense(static fn (): array => [], $editions, $entitlements);
 }
 
 /** Entitlements for a site on a trial that is running, or one that has expired. */

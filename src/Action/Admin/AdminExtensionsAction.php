@@ -8,6 +8,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Extension\Service\Install\UploadLimit;
+use TotalCMS\Domain\Extension\Service\UnlicensedExtensions;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
 
@@ -20,6 +21,7 @@ readonly class AdminExtensionsAction
 		private TwigRenderer $twigRenderer,
 		private ExtensionManager $manager,
 		private Config $config,
+		private UnlicensedExtensions $unlicensed,
 	) {
 	}
 
@@ -31,7 +33,12 @@ readonly class AdminExtensionsAction
 		ResponseInterface $response,
 		array $args,
 	): ResponseInterface {
-		$extensions = $this->manager->listExtensions();
+		// Each row carries its "not licensed" entry, or null.
+		$unlicensed = $this->unlicensed->all();
+		$extensions = array_map(
+			static fn (array $extension): array => $extension + ['unlicensed' => $unlicensed[$extension['id'] ?? ''] ?? null],
+			$this->manager->listExtensions(),
+		);
 
 		return $this->twigRenderer->template($response, 'admin/extensions.twig', [
 			'url' => [

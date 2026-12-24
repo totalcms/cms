@@ -48,6 +48,11 @@
 			{% endif %}
 		</article>
 
+		{% include 'admin/partials/extension-license-notice.twig' with {
+			unlicensed: unlicensed,
+			return: 'settings',
+		} only %}
+
 		{% include 'admin/partials/extension-quarantine-banner.twig' with {
 			quarantined: extension.quarantined,
 			quarantineReason: extension.quarantineReason,

@@ -70,7 +70,7 @@
 
 {% if url.id == '-export' %}
 
-	{% include "admin/collection/export.twig" %}
+	{% include "admin/collection/export.twig" with {share: false} %}
 
 {% elseif url.id == '-import' %}
 

@@ -236,6 +236,9 @@ return [
 	'collection.export_zip_title'    => 'Collection als ZIP-Archiv exportieren',
 	'collection.export_zip_desc'     => 'Exportieren Sie die gesamte Collection als ZIP-Datei mit allen JSON-Datendateien, Bildern, Dokumenten und anderen Assets. Dies erstellt ein vollständiges Backup, das sowohl die Daten als auch alle zugehörigen Dateien enthält. Cache-Ordner werden ausgeschlossen, um die Archivgröße handhabbar zu halten.',
 	'collection.export_zip_btn'      => 'Als ZIP exportieren',
+	'collection.share_title'         => 'Diese Collection teilen',
+	'collection.share_desc'          => 'Packen Sie diese Collection, ihr Schema und auf Wunsch ihre Inhalte in eine Paketdatei, die jeder auf seiner eigenen Total CMS-Website installieren kann. Benutzer, Zugriffseinstellungen, Passwörter und geheime Felder werden nie geteilt.',
+	'collection.share_btn'           => 'Als Paket teilen',
 
 	// ── Collection Import ───────────────────────────────────────────────────
 	'collection.import_queue_title'  => 'Import-Warteschlange für {collection}',
