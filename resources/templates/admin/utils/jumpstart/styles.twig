@@ -208,52 +208,52 @@
 	.jump-head-control select {
 		font-weight : 400;
 	}
+	/* The lists of schemas, templates and objects use the checklist and radio
+	   fields' own markup, so their look comes from the form styles. Only the
+	   spacing and the scrolling box are set here. */
+	.jump-checklist {
+		margin : 0.75rem 0 0;
+	}
+	.jump-checklist fieldset,
+	.jump-pick fieldset {
+		margin    : 0;
+		min-width : 0;
+	}
 	.jump-pick {
-		display               : grid;
-		grid-template-columns : repeat(auto-fill, minmax(220px, 1fr));
-		gap                   : 0.25rem 1rem;
-		max-height            : 240px;
-		margin                : 0.6rem 0 0;
-		padding               : 0.6rem;
-		overflow              : auto;
-		font-size             : 0.85rem;
-		border                : 1px solid oklch(var(--totalform-border-color));
-		border-radius         : var(--totalform-radius);
+		max-height    : 240px;
+		margin        : 0.6rem 0 0;
+		padding       : 0.6rem;
+		overflow      : auto;
+		border        : 1px solid oklch(var(--totalform-border-color));
+		border-radius : var(--totalform-radius);
+	}
+	/* The box sits in a narrow table column, so a long title wraps here
+	   where a checklist field would cut it short. */
+	.jump-pick {
+		min-width : 280px;
+	}
+	.jump-pick div.checkbox {
+		width       : 100%;
+		align-items : flex-start;
+	}
+	.jump-pick div.checkbox > input.checkbox {
+		flex       : 0 0 auto;
+		margin-top : 0.2rem;
+	}
+	.jump-pick div.checkbox > .checkbox-label {
+		font-size   : 0.9rem;
+		white-space : normal;
 	}
 	.jump-pick[hidden],
 	.jump-count[hidden],
-	.jump-checks[hidden] {
+	.jump-checklist[hidden] {
 		display : none;
 	}
-	.jump-pick-item {
-		display     : flex;
-		align-items : baseline;
-		gap         : 0.4rem;
-		margin      : 0;
-		font-weight : 400;
-		cursor      : pointer;
-	}
-	.jump-checks {
-		display               : grid;
-		grid-template-columns : repeat(auto-fill, minmax(200px, 1fr));
-		gap                   : 0.35rem 1rem;
-		margin                : 0.75rem 0 0;
-	}
-	.jump-checks-wide {
-		grid-template-columns : repeat(auto-fill, minmax(300px, 1fr));
-	}
-	.jump-checks label,
-	.jump-radios label {
-		display     : flex;
-		align-items : baseline;
-		gap         : 0.45rem;
-		margin      : 0;
-		font-weight : 400;
-		cursor      : pointer;
-	}
-	.jump-radios {
-		display : grid;
-		gap     : 0.35rem;
+	/* The ticks in the tables are plain boxes; they take the accent the
+	   checklist boxes have. */
+	.jump-table input[type="checkbox"],
+	.jump-choice input[type="checkbox"] {
+		accent-color : oklch(var(--totalform-accent));
 	}
 	.jump-fields {
 		display   : grid;

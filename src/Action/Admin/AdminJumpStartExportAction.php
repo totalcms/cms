@@ -124,17 +124,17 @@ readonly class AdminJumpStartExportAction
 			}
 			$label = $row['title'] ?? $row['name'] ?? '';
 			$label = is_string($label) && $label !== '' && $label !== $id ? $label : '';
+			// The markup a checklist field renders, so the list takes that field's look.
+			$field = sprintf('pick-%s-%d', $collection, $listed);
 			$html .= sprintf(
-				'<label class="jump-pick-item"><input type="checkbox" name="pick[%s][]" value="%s"> <code>%s</code>%s</label>',
+				'<div class="checkbox"><input id="%1$s" class="checkbox" type="checkbox" name="pick[%2$s][]" value="%3$s"><label for="%1$s" class="checkbox-label"><code>%3$s</code>%4$s</label></div>',
+				htmlspecialchars($field, ENT_QUOTES),
 				htmlspecialchars($collection, ENT_QUOTES),
-				htmlspecialchars($id, ENT_QUOTES),
 				htmlspecialchars($id, ENT_QUOTES),
 				$label !== '' ? ' ' . htmlspecialchars($label, ENT_QUOTES) : '',
 			);
 		}
-		if ($html === '') {
-			$html = '<p class="jump-help">This collection has no objects.</p>';
-		}
+		$html = $html === '' ? '<p class="jump-help">This collection has no objects.</p>' : "<fieldset>{$html}</fieldset>";
 
 		$response->getBody()->write($html);
 

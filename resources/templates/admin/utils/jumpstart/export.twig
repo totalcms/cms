@@ -68,7 +68,7 @@
 						<span class="jump-count" data-count hidden>
 							<input type="number" name="count[{{ collection.id|e }}]" value="{{ attribute(postedCount, collection.id)|default(10)|e }}" min="1" max="500" aria-label="{{ t('jumpstart.export_a_count', {name: collection.name})|e }}"> {{ t('jumpstart.export_objects') }}
 						</span>
-						<div class="jump-pick" data-pick data-collection="{{ collection.id|e }}" data-picked="{{ attribute(postedPick, collection.id)|default([])|join(',')|e }}" hidden></div>
+						<div class="jump-pick checklist-field choice-field" style="--fieldset-grid-size: 220px;" data-pick data-collection="{{ collection.id|e }}" data-picked="{{ attribute(postedPick, collection.id)|default([])|join(',')|e }}" hidden></div>
 					</td>
 					<td class="jump-files">
 						<input type="checkbox" name="files[{{ collection.id|e }}]" value="1" data-files aria-label="{{ t('jumpstart.export_a_files', {name: collection.name})|e }}"{% if attribute(postedFiles, collection.id)|default('') == '1' %} checked{% endif %}>
@@ -88,10 +88,13 @@
 	<article class="dash-card">
 		<h2 class="jump-h2">{{ t('jumpstart.export_more_schemas') }}</h2>
 		<p class="jump-description">{{ t('jumpstart.export_schemas_desc') }}</p>
-		<div class="jump-checks">
-			{% for schema in jumpstartData.schemas %}
-			<label><input type="checkbox" name="schemas[]" value="{{ schema.id|e }}"{% if schema.id in postedSchemas %} checked{% endif %}> {{ schema.id|e }}</label>
-			{% endfor %}
+		{# The same markup a checklist field renders, so it takes that field's look. #}
+		<div class="checklist-field choice-field jump-checklist" style="--fieldset-grid-size: 200px;">
+			<fieldset>
+				{% for schema in jumpstartData.schemas %}
+				<div class="checkbox"><input id="export-schema-{{ loop.index }}" class="checkbox" type="checkbox" name="schemas[]" value="{{ schema.id|e }}"{% if schema.id in postedSchemas %} checked{% endif %}><label for="export-schema-{{ loop.index }}" class="checkbox-label">{{ schema.id|e }}</label></div>
+				{% endfor %}
+			</fieldset>
 		</div>
 	</article>
 	{% endif %}
@@ -101,15 +104,19 @@
 		{% if templates is empty %}
 		<p class="jump-help">{{ t('jumpstart.export_tpl_empty') }}</p>
 		{% else %}
-		<div class="jump-radios">
-			<label><input type="radio" name="templates" value="none"{% if postedTemplates not in ['all', 'pick'] %} checked{% endif %}> {{ t('jumpstart.export_tpl_none') }}</label>
-			<label><input type="radio" name="templates" value="all"{% if postedTemplates == 'all' %} checked{% endif %}> {{ t('jumpstart.export_tpl_all', {count: templates|length}) }}</label>
-			<label><input type="radio" name="templates" value="pick"{% if postedTemplates == 'pick' %} checked{% endif %}> {{ t('jumpstart.export_tpl_pick') }}</label>
+		<div class="radio-field choice-field jump-checklist">
+			<fieldset>
+				<div class="radio"><input id="export-templates-none" type="radio" name="templates" value="none"{% if postedTemplates not in ['all', 'pick'] %} checked{% endif %}><label for="export-templates-none" class="radio-label">{{ t('jumpstart.export_tpl_none') }}</label></div>
+				<div class="radio"><input id="export-templates-all" type="radio" name="templates" value="all"{% if postedTemplates == 'all' %} checked{% endif %}><label for="export-templates-all" class="radio-label">{{ t('jumpstart.export_tpl_all', {count: templates|length}) }}</label></div>
+				<div class="radio"><input id="export-templates-pick" type="radio" name="templates" value="pick"{% if postedTemplates == 'pick' %} checked{% endif %}><label for="export-templates-pick" class="radio-label">{{ t('jumpstart.export_tpl_pick') }}</label></div>
+			</fieldset>
 		</div>
-		<div class="jump-checks jump-checks-wide" data-templates hidden>
-			{% for template in templates %}
-			<label><input type="checkbox" name="template[]" value="{{ template|e }}"{% if template in postedTemplate %} checked{% endif %}> {{ template|e }}</label>
-			{% endfor %}
+		<div class="checklist-field choice-field jump-checklist" style="--fieldset-grid-size: 300px;" data-templates hidden>
+			<fieldset>
+				{% for template in templates %}
+				<div class="checkbox"><input id="export-template-{{ loop.index }}" class="checkbox" type="checkbox" name="template[]" value="{{ template|e }}"{% if template in postedTemplate %} checked{% endif %}><label for="export-template-{{ loop.index }}" class="checkbox-label">{{ template|e }}</label></div>
+				{% endfor %}
+			</fieldset>
 		</div>
 		{% endif %}
 	</article>
