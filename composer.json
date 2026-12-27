@@ -117,6 +117,9 @@
     "totalcms/pest-plugin-slim": "^5.0",
     "totalcms/slim-test": "^5.1"
   },
+  "suggest": {
+    "foundation/inky": "Inky 2 for email layouts: the mailer uses it when it is installed and PHP's FFI lets it run, and Pinky (bundled) otherwise. Beta releases only, so the site requires it itself."
+  },
   "config": {
     "process-timeout": 0,
     "sort-packages": true,

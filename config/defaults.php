@@ -342,6 +342,11 @@ $settings['mailer'] = [
 	// an {{ unsubscribeUrl }} variable, and recipients with it set are
 	// skipped. '' turns it off.
 	'unsubscribeProperty' => 'unsubscribed',
+	// Which engine turns Inky layout tags into email tables. 'auto' uses
+	// Inky 2 (the foundation/inky package) when it is installed and runs
+	// in this PHP, and Pinky (Inky 1, bundled) otherwise. 'pinky' keeps the
+	// old output. 'inky2' is auto with a warning when Inky 2 is not installed.
+	'inkyEngine' => 'auto',
 ];
 
 $settings['imageworks'] = [

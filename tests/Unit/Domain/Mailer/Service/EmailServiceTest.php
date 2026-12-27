@@ -15,6 +15,8 @@ use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
+use TotalCMS\Domain\Mailer\Service\Inky2;
+use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LoggerFactory;
@@ -55,6 +57,7 @@ final class EmailServiceTest extends TestCase
 			$this->config,
 			$this->editionFeatures,
 			$this->activity,
+			new InkyRenderer((new \ReflectionClass(Config::class))->newInstanceWithoutConstructor(), new Inky2(), $loggerFactory),
 			$loggerFactory
 		);
 	}

@@ -67,6 +67,7 @@ Most transactional providers (Postmark, Mailgun, Amazon SES, SendGrid, Fastmail,
 | Rate Limit per IP | `ratePerIp` | `10` | Requests one IP address can make to `POST /api/action/mailer` per window (1–1000) |
 | Rate Limit per Template | `ratePerTemplate` | `50` | Requests for any one template through that endpoint per window (1–10000) |
 | Rate Limit Window (seconds) | `rateWindow` | `300` | The window length (60–3600) |
+| Inky Engine | `inkyEngine` | `auto` | What turns Inky layout tags into email tables: `auto`, `pinky` or `inky2`. See [Choosing the Inky engine](#choosing-the-inky-engine) |
 | Unsubscribe Property | `unsubscribeProperty` | `unsubscribed` | The toggle property that records a [Bulk Send unsubscribe](#unsubscribe-links). Empty turns unsubscribe links off |
 
 These can also be set in `tcms.php` under `$settings['mailer']`.
@@ -141,7 +142,55 @@ Body HTML is run through [Inky](https://get.foundation/emails/docs/inky.html) be
 </container>
 ```
 
-Inky is optional: plain HTML keeps its layout. The body is still parsed and re-serialized on the way through, though, so entities may come out in numeric form and a full `<html>` wrapper is added — check a test send if you rely on unusual markup. Inky converts markup only — it doesn't add CSS. Include your own styles inline, or in a `<style>` block for the clients that support one.
+Inky is optional: plain HTML keeps its layout. Inky converts markup only — it doesn't add CSS. Include your own styles inline, or in a `<style>` block for the clients that support one.
+
+#### Choosing the Inky engine
+
+Two engines can do this step, and Total CMS picks one for you:
+
+- **Pinky** is Inky 1 written in PHP. It comes with Total CMS and works on every server.
+- **Inky 2** is the current Inky, a native engine that PHP calls through its FFI extension. It is used when you have installed it and it can run on your server.
+
+A site that installs nothing keeps Pinky, and its email does not change.
+
+To use Inky 2 on a Composer install, add the package to your project:
+
+```bash
+composer require "foundation/inky:^2.0@beta"
+```
+
+Inky 2 has beta releases only for now, which is why the command names one and why Total CMS does not install the package for you. Use a release later than `2.0.0-beta.11`: that one does not include the native engine, so it installs and then cannot run.
+
+Inky 2 also needs PHP to allow FFI:
+
+- **Command line** (the `tcms jobs:process` cron job that sends queued mail): FFI is on by default.
+- **Web requests** (a form's mailer action, a test send, the `/cron/jobs` URL): PHP's default is `ffi.enable=preload`, which does not allow it. Set `ffi.enable=true` in `php.ini`, or keep `preload` and point `opcache.preload` at the `preload.php` file in the package, then restart PHP. Many shared hosts have no FFI at all.
+
+**You do not have to get this right for mail to go out.** When Inky 2 is installed but cannot run, Pinky renders the email and the reason is written once to the email log. If Inky 2 fails on one email, Pinky renders that email. **Utilities → Server Check** shows the engine in use as **Email Layout Engine**, with the reason when Inky 2 is installed and not used. It reports the PHP that answered the page: the cron job on the command line can have FFI when web requests do not, so `tcms check` is the one to read for queued mail.
+
+**Inky Engine** in **Settings → Mailer** (`mailer.inkyEngine`) sets the choice:
+
+| Value | What it does |
+|---|---|
+| `auto` | The default. Inky 2 when it is installed and runs, Pinky otherwise. |
+| `pinky` | Always Pinky. Use it to keep the older output when a template depends on it. |
+| `inky2` | The same choice as `auto`, with a warning in the email log when Inky 2 is not installed. Mail still goes out through Pinky. |
+
+The two engines accept the same tags (`container`, `row`, `columns`, `button`, `spacer`, `callout` and the rest), so a template needs no change. The HTML they write is not identical. Send yourself a test of each template after switching, and check these if your CSS or markup is unusual:
+
+| | Pinky | Inky 2 |
+|---|---|---|
+| A body that is a fragment | Wrapped in `<html><body>` | Left a fragment |
+| A full document's `<!DOCTYPE>` | Dropped | Kept |
+| Characters such as é, — and curly quotes | Written as named entities (`&eacute;`, `&mdash;`) | Written as the characters, in UTF-8 |
+| Line breaks and spaces between tags | Removed, also between inline elements | Kept, so two links on two lines get a space between them |
+| Generated tables | Plain `<table>`, some without `<tbody>` | `role="presentation"` and a `<tbody>` on each, so a rule like `table > tr` no longer matches |
+| Container | `<td>` | `<td class="container-inner">` |
+| Spacer and expander cells | No extra attributes | `aria-hidden="true"`; a spacer cell holds `&nbsp;` |
+| Class order on a column | `first last columns` | `columns first last` |
+| `&amp;` in a button's `href` | Kept as `&amp;` | Written as a bare `&` |
+
+Total CMS runs the plain transform only: neither engine adds a CSS framework or inlines your styles.
 
 ### Testing a template
 

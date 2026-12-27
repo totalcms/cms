@@ -15,8 +15,6 @@ use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
 
-use function Pinky\transformString;
-
 /**
  * EmailService handles email template processing and sending.
  */
@@ -31,6 +29,7 @@ readonly class EmailService
 		private Config $config,
 		private EditionFeatureService $editionFeatures,
 		private MailActivity $activity,
+		private InkyRenderer $inky,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Email);
@@ -83,7 +82,7 @@ readonly class EmailService
 				'fromName' => trim($render($message->fromName)),
 				'replyTo'  => trim($render($message->replyTo)),
 				'subject'  => trim($render($message->subjectTemplate)),
-				'bodyHtml' => $this->processInky($render($message->bodyHtmlTemplate)),
+				'bodyHtml' => $this->inky->render($render($message->bodyHtmlTemplate)),
 				'bodyText' => $render($message->bodyTextTemplate),
 				'cc'       => [],
 				'bcc'      => [],
@@ -134,7 +133,7 @@ readonly class EmailService
 				: $this->processTwig($mailer->to, $twigData);
 
 			$processedHtml = $this->processTwig($mailer->bodyHtml, $twigData);
-			$processedHtml = $this->processInky($processedHtml);
+			$processedHtml = $this->inky->render($processedHtml);
 
 			$processedEmail = [
 				'to'        => $processedTo,
@@ -253,29 +252,6 @@ readonly class EmailService
 		}
 
 		return array_filter($processed);
-	}
-
-	/**
-	 * Process HTML through Inky for responsive email markup.
-	 * Plain HTML without Inky tags passes through unchanged.
-	 */
-	private function processInky(string $html): string
-	{
-		if ($html === '') {
-			return '';
-		}
-
-		try {
-			$doc = transformString($html);
-
-			return (string)$doc->saveHTML();
-		} catch (\Throwable $e) {
-			$this->logger->warning('Inky processing failed, returning original HTML', [
-				'error' => $e->getMessage(),
-			]);
-
-			return $html;
-		}
 	}
 
 	/**
