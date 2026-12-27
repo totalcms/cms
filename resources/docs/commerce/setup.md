@@ -84,6 +84,7 @@ These are under **Settings → Commerce**.
 | **Checkout** | Where the buyer pays: the provider's page, or this site. |
 | **First Order Number** | The number your first order gets. Default `1001`. A number is never used twice. |
 | **Order Number Prefix** | Shown before an order number, as in `#1001`. |
+| **Business Name**, **Business Address**, **Tax ID** | The seller's legal details, for receipts and invoices. All three are optional. See [Business details](#business-details). |
 | **Receipt Email** | The mailer template sent when an order is paid. Empty uses `commerce-receipt`. |
 | **New Account Email** | The mailer template sent once to a guest buyer whose order made them an account. Empty uses `commerce-account`. |
 | **Collections** | The collection each kind of store record is kept in: products, orders, transactions, carts, subscriptions and discount codes. Each list offers the collections on that record's schema. Most stores change only **Products**, to use a collection on [a product schema of their own](docs/commerce/products#make-a-product-schema-of-your-own). |
@@ -102,11 +103,52 @@ These are under **Settings → Commerce**.
 
 ## Receipts
 
-`tcms commerce:install` adds a mailer template called `commerce-receipt`. It is your receipt unless you choose another under **Receipt Email**. Edit it under **Mailer** like any other template. It is sent once when an order is paid. It comes from your site's name, which is **Site Name** under **Settings → General**. To have replies go to an address of your choice, fill in **Reply-To** on the template. In the template the order is `data`, as in `{{ data.number }}`, and `cms.commerce.storeName()` prints the site's name.
+`tcms commerce:install` adds a mailer template called `commerce-receipt`. It is your receipt unless you choose another under **Receipt Email**. Edit it under **Mailer** like any other template. It is sent once when an order is paid. It comes from your site's name, which is **Site Name** under **Settings → General**. To have replies go to an address of your choice, fill in **Reply-To** on the template. In the template the order is `data`, as in `{{ data.number }}`, and `cms.commerce.storeName()` prints the site's name. The seller block at its foot prints your [business details](#business-details).
 
 Receipts go out through your site's email settings. If email is not set up, no receipt is sent.
 
 A receipt is put in the site's job queue when the order is paid, and the job runner sends it. A site with no job runner takes payments and never sends a receipt, so set one up before you sell: see [Cron URLs](docs/operations/cron-urls). On a local site, run `tcms jobs:process` by hand to send what is waiting.
+
+## Business details
+
+A receipt or an invoice names the seller, and the name a business trades under online is often not its legal one. **Settings → Commerce → Business Details** keeps the legal details in one place, for every template to read:
+
+| Setting | What to enter |
+|---|---|
+| **Business Name** | The legal name of the business. Left empty, the site's name is printed, as before. |
+| **Business Address** | The address, typed as lines. It is printed line for line, so type it the way it should appear: two lines or five. |
+| **Tax ID** | Optional. A VAT number, an EIN, an ABN, written the way you write it. Nothing checks it. |
+
+The store still goes by the site's name (**Site Name** under **Settings → General**): that is what a buyer sees in the subject line and as the sender. The business name is for the seller block.
+
+**The receipt.** The receipt email ends with the business name, and the address under it when one is set. It does not print the tax ID: a tax number in every buyer's mailbox is not something every business wants. If yours has to show it, as a store in the EU may, add one line to the template under **Mailer**, where the seller block is:
+
+```twig
+{% if cms.commerce.businessTaxId() %}<br>{{ cms.commerce.businessTaxId()|e }}{% endif %}
+```
+
+**A receipt template that is already installed** is your own copy, and neither an update nor `tcms commerce:install` changes it. One installed by an early 3.7 beta ends with `<p>{{ store|e }}</p>` in the HTML body and `{{ store }}` in the text body. To print the business details, replace those lines with:
+
+```twig
+<p>{{ cms.commerce.businessName()|e }}{% for line in cms.commerce.businessAddress() %}<br>{{ line|e }}{% endfor %}</p>
+```
+
+```twig
+{{ cms.commerce.businessName() }}
+{{ cms.commerce.businessAddress()|join("\n") }}
+```
+
+**On a page of your own**, such as an invoice, read the same three values:
+
+```twig
+<address>
+	<strong>{{ cms.commerce.businessName()|e }}</strong>
+	{% for line in cms.commerce.businessAddress() %}<br>{{ line|e }}{% endfor %}
+	{% if cms.commerce.businessTaxId() %}<br>{{ cms.commerce.businessTaxId()|e }}{% endif %}
+</address>
+```
+
+The values are typed by the store's owner and are printed where Twig does not escape for you, so print them with `|e` in HTML, as above. They are the store's details as they are today: an order does not keep a copy, so an invoice for last year's order shows this year's address.
 
 ## Accounts for guest buyers
 

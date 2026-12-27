@@ -186,6 +186,39 @@ it('goes by the site\'s name', function (): void {
 	expect((new CommerceSettings($config))->storeName())->toBe('Larkspur Roastery');
 });
 
+// The name a receipt and an invoice print for the seller is the legal one,
+// which is often not what the site calls itself. The site's name stays what
+// the store goes by, in a subject line and anywhere else.
+it('prints the site\'s name as the business name until a business name is set', function (): void {
+	expect(($this->settings)()->businessName())->toBe('shop.example')
+		->and(($this->settings)(['businessName' => '   '])->businessName())->toBe('shop.example');
+
+	$s = ($this->settings)(['businessName' => '  Larkspur Roastery LLC ']);
+
+	expect($s->businessName())->toBe('Larkspur Roastery LLC')
+		->and($s->storeName())->toBe('shop.example');
+});
+
+// An address runs from two lines to five, by country, so it is typed as
+// lines and handed on as lines: one to a row in HTML, one to a line in text.
+it('hands on the business address as the lines that were typed', function (mixed $saved, array $lines): void {
+	expect(($this->settings)(['businessAddress' => $saved])->businessAddress())->toBe($lines);
+})->with([
+	'nothing set'              => [null, []],
+	'empty'                    => ['', []],
+	'one line'                 => ['12 Mill Lane', ['12 Mill Lane']],
+	'unix lines'               => ["12 Mill Lane\nPortland, OR 97201\nUSA", ['12 Mill Lane', 'Portland, OR 97201', 'USA']],
+	'windows lines and spaces' => ["  12 Mill Lane \r\n\r\n Portland, OR 97201\r\n", ['12 Mill Lane', 'Portland, OR 97201']],
+	'a list in tcms.php'       => [['12 Mill Lane', '', ' Portland ', 7], ['12 Mill Lane', 'Portland']],
+	'not an address'           => [42, []],
+]);
+
+it('keeps the tax ID as the seller writes it, and has none until one is set', function (): void {
+	expect(($this->settings)()->businessTaxId())->toBe('')
+		->and(($this->settings)(['businessTaxId' => ' VAT DE123456789 '])->businessTaxId())->toBe('VAT DE123456789')
+		->and(($this->settings)(['businessTaxId' => ['x']])->businessTaxId())->toBe('');
+});
+
 // A price field saves a number where the text box it replaced saved the
 // digits as typed. Both are read, and both come out as the digits.
 it('reads a shipping amount whether it was saved as a number or as text', function (mixed $saved, string $flat, string $freeOver): void {

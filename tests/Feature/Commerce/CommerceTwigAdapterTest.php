@@ -36,6 +36,24 @@ test('gives a template the name the store goes by, which is the site\'s', functi
 	expect(($this->twig)('{{ cms.commerce.storeName() }}'))->toBe('Larkspur <Shop>');
 });
 
+test('gives a template the business details the store keeps for receipts and invoices', function (): void {
+	$config           = $this->c->get(Config::class);
+	$config->siteName = 'Larkspur';
+
+	// Nothing set: the site's name, no address, no tax ID.
+	expect(($this->twig)('{{ cms.commerce.businessName() }}|{{ cms.commerce.businessAddress()|length }}|{{ cms.commerce.businessTaxId() }}|'))->toBe('Larkspur|0||');
+
+	$config->commerce = ['businessName' => 'Larkspur <Roastery> LLC', 'businessAddress' => "12 Mill Lane\nPortland, OR 97201", 'businessTaxId' => 'VAT DE123'] + $config->commerce;
+
+	expect(($this->twig)('{{ cms.commerce.businessName()|e }}'))->toBe('Larkspur &lt;Roastery&gt; LLC')
+		// One line to a row in HTML, one to a line in a text body.
+		->and(($this->twig)('{% for line in cms.commerce.businessAddress() %}{{ line|e }}<br>{% endfor %}'))->toBe('12 Mill Lane<br>Portland, OR 97201<br>')
+		->and(($this->twig)('{{ cms.commerce.businessAddress()|join("\n") }}'))->toBe("12 Mill Lane\nPortland, OR 97201")
+		->and(($this->twig)('{{ cms.commerce.businessTaxId() }}'))->toBe('VAT DE123')
+		// The name the store goes by is still the site's.
+		->and(($this->twig)('{{ cms.commerce.storeName() }}'))->toBe('Larkspur');
+});
+
 describe('prices', function (): void {
 	test('price() is what the product costs this buyer', function (): void {
 		expect(($this->twig)("{{ cms.commerce.price('tee','large').formatted }}|{{ cms.commerce.price('tee','large').amount }}|{{ cms.commerce.price('tee','large').currency }}|{{ cms.commerce.price('tee','large').source }}"))

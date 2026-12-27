@@ -1450,6 +1450,27 @@
             "url": "https://docs.totalcms.co/twig/"
         },
         {
+            "name": "cms.commerce.businessAddress",
+            "signature": "businessAddress(): array",
+            "description": "The seller's address, one line to an item, empty when none is set. `{% for line in cms.commerce.businessAddress() %}{{ line|e }}<br>{% endfor %}` in a page, `|join(\"\\n\")` in a text body.",
+            "examples": [],
+            "url": "https://docs.totalcms.co/twig/"
+        },
+        {
+            "name": "cms.commerce.businessName",
+            "signature": "businessName(): string",
+            "description": "The seller's legal name, for a receipt or an invoice (Settings \u2192 Commerce \u2192 Business Details). The site's name until one is set.",
+            "examples": [],
+            "url": "https://docs.totalcms.co/twig/"
+        },
+        {
+            "name": "cms.commerce.businessTaxId",
+            "signature": "businessTaxId(): string",
+            "description": "The seller's tax ID as they write it, or '' when none is set. Print it with `|e`.",
+            "examples": [],
+            "url": "https://docs.totalcms.co/twig/"
+        },
+        {
             "name": "cms.commerce.currency",
             "signature": "currency(): string",
             "description": "The store's currency, as a three-letter code.",

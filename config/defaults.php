@@ -776,6 +776,9 @@ $settings['commerce'] = [
 	'grantableGroups'      => [],               // access group ids a product may grant its buyer; never the admin group
 	'paymentFailedMailer'  => 'commerce-payment-failed', // sent once for each failed renewal payment
 	'accountMailer'        => 'commerce-account', // sent once to a guest buyer whose order made them an account
+	'businessName'         => '',               // the seller's legal name on receipts and invoices; '' = the site's name
+	'businessAddress'      => '',               // the seller's address, one line to a line
+	'businessTaxId'        => '',               // the seller's tax ID as they write it; not printed on the default receipt
 ];
 
 // Activity log: who changed, downloaded or called what, recorded from core

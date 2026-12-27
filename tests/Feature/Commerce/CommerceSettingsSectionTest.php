@@ -39,7 +39,7 @@ test('the shipped defaults name every setting, and the reader agrees with them',
 		'enabled', 'currency', 'collections', 'customerCollection', 'guestAccounts', 'providers', 'orderNumberStart', 'orderNumberPrefix',
 		'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'shippingZones', 'receiptMailer',
 		'downloadTtlHours', 'downloadMaxCount', 'lowStockAt', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutAttributes', 'returnPage',
-		'checkoutMode', 'payPage', 'grantableGroups', 'paymentFailedMailer', 'accountMailer',
+		'checkoutMode', 'payPage', 'grantableGroups', 'paymentFailedMailer', 'accountMailer', 'businessName', 'businessAddress', 'businessTaxId',
 	])
 		->and($defaults['collections'])->toBe(['products' => 'products', 'orders' => 'orders', 'transactions' => 'transactions', 'carts' => 'carts', 'subscriptions' => 'subscriptions', 'discounts' => 'discounts']);
 
@@ -51,7 +51,7 @@ test('the shipped defaults name every setting, and the reader agrees with them',
 
 	// The store name is not here: left empty it is the site's own name, which
 	// CommerceSettingsTest pins.
-	foreach (['enabled', 'currency', 'orderNumberStart', 'orderNumberPrefix', 'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'receiptMailer', 'paymentFailedMailer', 'accountMailer', 'guestAccounts', 'downloadTtlHours', 'downloadMaxCount', 'lowStockAt', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutMode', 'grantableGroups', 'enabledProviders'] as $accessor) {
+	foreach (['enabled', 'currency', 'orderNumberStart', 'orderNumberPrefix', 'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'receiptMailer', 'paymentFailedMailer', 'accountMailer', 'guestAccounts', 'downloadTtlHours', 'downloadMaxCount', 'lowStockAt', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutMode', 'grantableGroups', 'enabledProviders', 'businessAddress', 'businessTaxId'] as $accessor) {
 		expect($shipped->{$accessor}())->toBe($fallback->{$accessor}(), $accessor);
 	}
 });
@@ -95,7 +95,7 @@ test('the settings form renders with a field for each setting an operator choose
 	// has none: the field is there, with nothing in it to name.
 	expect($html)->toContain('data-type="checklist" style="--grid-area: providers;');
 
-	foreach (['currency', 'customerCollection', 'orderNumberStart', 'orderNumberPrefix', 'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'shippingZones', 'receiptMailer', 'paymentFailedMailer', 'accountMailer', 'guestAccounts', 'downloadTtlHours', 'downloadMaxCount', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutAttributes', 'returnPage', 'payPage', 'checkoutMode', 'grantableGroups'] as $field) {
+	foreach (['currency', 'customerCollection', 'orderNumberStart', 'orderNumberPrefix', 'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'shippingZones', 'receiptMailer', 'paymentFailedMailer', 'accountMailer', 'guestAccounts', 'downloadTtlHours', 'downloadMaxCount', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutAttributes', 'returnPage', 'payPage', 'checkoutMode', 'grantableGroups', 'businessName', 'businessAddress', 'businessTaxId'] as $field) {
 		expect($html)->toContain('name="' . $field . '"', $field);
 	}
 });
@@ -290,6 +290,40 @@ test('there is no store name to set: the store goes by the site\'s name', functi
 	signInAs($this->app, 'admin-user-test-com', 'auth');
 
 	expect((string)get('/admin/settings/commerce')->getBody())->not->toContain('name="storeName"');
+});
+
+// Payments is what a new store sets first, and the currency is part of how
+// it is paid. The settings for customer accounts are a group of their own,
+// lower down, beside the emails.
+test('payments come first with the currency, and customer accounts have a group of their own', function (): void {
+	$schema = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/resources/schemas/settings/commerce.json'), true);
+
+	expect($schema['formgrid'])->toStartWith("enabled enabled\n---Payments---\ncurrency .\nproviders providers\n")
+		->toContain("---Customer Accounts---\ncustomerCollection .\nguestAccounts guestAccounts\n---Email---")
+		->not->toContain('---Store---');
+
+	// Every property has a place in the form, and the form names no other.
+	preg_match_all('/^(?!---)(\S+)(?: (\S+))?$/m', $schema['formgrid'], $rows);
+	$placed = array_values(array_unique(array_filter(array_merge($rows[1], $rows[2]), fn (string $name): bool => $name !== '.' && $name !== '')));
+	sort($placed);
+	$properties = array_keys($schema['properties']);
+	sort($properties);
+
+	expect($placed)->toBe($properties);
+});
+
+// The seller's legal details are a group of their own beside the tax
+// settings: a name, an address typed as lines, and a tax ID nobody checks.
+test('the business details are a group of their own, with the address as a box of lines', function (): void {
+	$schema = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/resources/schemas/settings/commerce.json'), true);
+
+	expect($schema['formgrid'])->toContain("---Business Details---\nbusinessName businessTaxId\nbusinessAddress businessAddress\n---Tax---")
+		->and($schema['properties']['businessAddress']['field'])->toBe('textarea')
+		->and($schema['properties']['businessName']['field'])->toBe('text')
+		->and($schema['properties']['businessTaxId']['field'])->toBe('text')
+		// Free text: no pattern, and none of the three is required.
+		->and($schema['properties']['businessTaxId'])->not->toHaveKey('pattern')
+		->and($schema['required'] ?? [])->not->toContain('businessName', 'businessAddress', 'businessTaxId');
 });
 
 // Who a reply goes to is set where every other email's is: on the email's

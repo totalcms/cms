@@ -74,6 +74,39 @@ final readonly class CommerceSettings
 	}
 
 	/**
+	 * The seller's legal name, for a receipt or an invoice: often not what
+	 * the site calls itself. Until one is set it is the site's name, so a
+	 * store that has set nothing prints what it always did.
+	 */
+	public function businessName(): string
+	{
+		return $this->text('businessName') ?: $this->storeName();
+	}
+
+	/**
+	 * The seller's address as the lines that were typed, without the empty
+	 * ones: an address runs from two lines to five, by country.
+	 *
+	 * @return list<string>
+	 */
+	public function businessAddress(): array
+	{
+		$address = $this->setting('businessAddress');
+		$lines   = is_string($address) ? (preg_split('/\R/u', $address) ?: []) : (is_array($address) ? $address : []);
+
+		return array_values(array_filter(
+			array_map(static fn (mixed $line): string => is_string($line) ? trim($line) : '', $lines),
+			static fn (string $line): bool => $line !== '',
+		));
+	}
+
+	/** The seller's tax ID as they write it ("VAT DE123456789"), or ''. Nothing checks it. */
+	public function businessTaxId(): string
+	{
+		return $this->text('businessTaxId');
+	}
+
+	/**
 	 * The collection one kind of commerce record is stored in.
 	 *
 	 * @param string $role products, orders, transactions, carts, subscriptions or discounts

@@ -291,6 +291,42 @@ test('the failed payment email is installed, with the link to fix the payment', 
 		->and($mailer['bodyText'])->toContain('cms.commerce.subscriptionUrl(data)');
 });
 
+// The seller block at the foot of the receipt: the business name and the
+// address when they are set. The tax ID is kept out of mail: a store that
+// has to print it adds the line to its own copy of the template.
+test('a receipt prints the business name and address, and never the tax ID', function (): void {
+	commerceInstall();
+	$sent   = [];
+	$sender = $this->createStub(EmailSender::class);
+	$sender->method('send')->willReturnCallback(function (array $email) use (&$sent): OperationResult {
+		$sent[] = $email;
+
+		return OperationResult::success('sent');
+	});
+	$this->c->set(EmailSender::class, $sender);
+	$config           = $this->c->get(Config::class);
+	$config->siteName = 'Larkspur';
+	$order            = ['number' => 1003, 'email' => 'buyer@example.com', 'currency' => 'USD', 'lines' => [], 'grandTotal' => 0];
+
+	// Nothing set: the receipt is signed with the site's name, as it was.
+	$this->c->get(EmailService::class)->sendEmail('commerce-receipt', $order);
+
+	expect($sent[0]['bodyHtml'])->toContain('<p>Larkspur</p>')
+		->and(rtrim($sent[0]['bodyText']))->toEndWith("reply to this email.\n\nLarkspur");
+
+	$config->commerce = ['businessName' => 'Larkspur <Roastery> LLC', 'businessAddress' => "12 Mill Lane\nPortland, OR 97201\nUSA", 'businessTaxId' => 'VAT DE123456789'] + $config->commerce;
+	$this->c->get(EmailService::class)->sendEmail('commerce-receipt', $order);
+
+	expect($sent[1]['bodyHtml'])->toContain('Larkspur &lt;Roastery&gt; LLC<br>12 Mill Lane<br>Portland, OR 97201<br>USA</p>')
+		->not->toContain('DE123456789', '{{', '{%')
+		// The store still goes by the site's name: in the subject, the sender and the opening line.
+		->toContain('Larkspur has received your payment')
+		->and($sent[1]['subject'])->toBe('Your order 1003 from Larkspur')
+		->and($sent[1]['fromName'])->toBe('Larkspur')
+		->and(rtrim($sent[1]['bodyText']))->toEndWith("Larkspur <Roastery> LLC\n12 Mill Lane\nPortland, OR 97201\nUSA")
+		->and($sent[1]['bodyText'])->not->toContain('DE123456789', '{{', '{%');
+});
+
 test('a receipt with no date to show still reads properly', function (): void {
 	commerceInstall();
 	$sent   = [];

@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"title": "Commerce Settings",
 	"description": "Your store: its currency, how buyers pay, tax, shipping, and the emails it sends. Commerce is a paid add-on for the Pro edition.",
-	"formgrid": "enabled enabled\n---Store---\ncurrency customerCollection\nguestAccounts guestAccounts\n---Payments---\nproviders providers\ncheckoutMode .\nreturnPage payPage\n---Orders---\norderNumberStart orderNumberPrefix\npendingOrderTtlHours .\ncheckoutAttributes checkoutAttributes\n---Tax---\ntaxMode taxBy\ntaxShipping .\ntaxRates taxRates\n---Shipping---\nshippingMode .\nshippingFlatRate shippingFreeOver\nshippingZones shippingZones\n---Stock---\nlowStockAt .\n---Email---\nreceiptMailer paymentFailedMailer\naccountMailer .\n---Digital Products and Memberships---\ndownloadTtlHours downloadMaxCount\ngrantableGroups grantableGroups\n---Limits---\ncartMaxLines cartMaxQty\ncustomPriceMax .\n---Collections---\ncollections collections",
+	"formgrid": "enabled enabled\n---Payments---\ncurrency .\nproviders providers\ncheckoutMode .\nreturnPage payPage\n---Orders---\norderNumberStart orderNumberPrefix\npendingOrderTtlHours .\ncheckoutAttributes checkoutAttributes\n---Business Details---\nbusinessName businessTaxId\nbusinessAddress businessAddress\n---Tax---\ntaxMode taxBy\ntaxShipping .\ntaxRates taxRates\n---Shipping---\nshippingMode .\nshippingFlatRate shippingFreeOver\nshippingZones shippingZones\n---Stock---\nlowStockAt .\n---Customer Accounts---\ncustomerCollection .\nguestAccounts guestAccounts\n---Email---\nreceiptMailer paymentFailedMailer\naccountMailer .\n---Digital Products and Memberships---\ndownloadTtlHours downloadMaxCount\ngrantableGroups grantableGroups\n---Limits---\ncartMaxLines cartMaxQty\ncustomPriceMax .\n---Collections---\ncollections collections",
 	"type": "object",
 	"properties": {
 		"enabled": {
@@ -88,6 +88,27 @@
 			"help": "Shown before an order number, as in <code>#1001</code>. For display only.",
 			"placeholder": "#",
 			"default": "#"
+		},
+		"businessName": {
+			"type": "string",
+			"field": "text",
+			"label": "Business Name",
+			"help": "The legal name of the business, printed as the seller on receipts and invoices. Leave it empty to print the site's name."
+		},
+		"businessTaxId": {
+			"type": "string",
+			"field": "text",
+			"label": "Tax ID",
+			"help": "Optional. Your VAT number, EIN, ABN or other tax ID, written the way you write it, such as <code>VAT DE123456789</code>. It is not checked, and the receipt email does not print it: it is there for an invoice or a receipt of your own that has to show it."
+		},
+		"businessAddress": {
+			"type": "string",
+			"field": "textarea",
+			"label": "Business Address",
+			"help": "The address of the business, printed under its name on receipts and invoices, line for line as you type it here.",
+			"settings": {
+				"rows": 4
+			}
 		},
 		"taxMode": {
 			"type": "string",

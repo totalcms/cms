@@ -40,6 +40,9 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
  * @SuppressWarnings("PHPMD.TooManyPublicMethods") each public method is a
  *                                                function a template calls
  *                                                as `cms.commerce.…`
+ * @SuppressWarnings("PHPMD.TooManyMethods") for the same reason: the count
+ *                                          grows by one with each function
+ *                                          templates are given
  * @SuppressWarnings("PHPMD.CouplingBetweenObjects") the one door templates
  *                                                  have to the store: each
  *                                                  function reaches another
@@ -109,6 +112,34 @@ final readonly class CommerceTwigAdapter
 	public function storeName(): string
 	{
 		return $this->settings->storeName();
+	}
+
+	/**
+	 * The seller's legal name, for a receipt or an invoice (Settings →
+	 * Commerce → Business Details). The site's name until one is set.
+	 * An owner typed it: print it with `|e`.
+	 */
+	public function businessName(): string
+	{
+		return $this->settings->businessName();
+	}
+
+	/**
+	 * The seller's address, one line to an item, empty when none is set.
+	 * `{% for line in cms.commerce.businessAddress() %}{{ line|e }}<br>{% endfor %}`
+	 * in a page, `|join("\n")` in a text body.
+	 *
+	 * @return list<string>
+	 */
+	public function businessAddress(): array
+	{
+		return $this->settings->businessAddress();
+	}
+
+	/** The seller's tax ID as they write it, or '' when none is set. Print it with `|e`. */
+	public function businessTaxId(): string
+	{
+		return $this->settings->businessTaxId();
 	}
 
 	/**
