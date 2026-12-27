@@ -956,6 +956,22 @@ function restoreFixtures(): void
 }
 
 /**
+ * Remove the settings files a test wrote into the data folder.
+ *
+ * The app reads `.system/settings.json` (and a site's overlay beside it) at
+ * boot, so one left behind sets the default locale, the site name and the rest
+ * for every later test file in the same worker that does not wipe the data
+ * folder itself. Which file that is depends on how the run was split, so the
+ * failure moves around: call this in `afterEach` of any test that writes one.
+ */
+function removeSettingsFiles(): void
+{
+	foreach (glob(cmsDataDir() . '.system/settings*.json*') ?: [] as $file) {
+		unlink($file);
+	}
+}
+
+/**
  * Build a real, dev-environment ExtensionGuard for use in tests.
  *
  * Env is 'dev' so auto-quarantine never fires (quarantine is destructive and

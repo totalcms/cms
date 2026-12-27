@@ -27,6 +27,10 @@ beforeEach(function (): void {
 	$this->diContainer = $this->app->getContainer();
 });
 
+afterEach(function (): void {
+	removeSettingsFiles();
+});
+
 /**
  * A repository over the test datadir with $siteId applied.
  *

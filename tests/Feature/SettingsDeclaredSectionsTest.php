@@ -25,6 +25,10 @@ beforeEach(function (): void {
 	$this->diContainer = $this->app->getContainer();
 });
 
+afterEach(function (): void {
+	removeSettingsFiles();
+});
+
 /**
  * @param array<string,mixed> $base
  * @param array<string,mixed> $overlay

@@ -50,6 +50,10 @@ beforeEach(function (): void {
 	);
 });
 
+afterEach(function (): void {
+	removeSettingsFiles();
+});
+
 function overlayFile(): array
 {
 	return (array)json_decode((string)file_get_contents(cmsDataDir() . '.system/settings-italy.json'), true);
