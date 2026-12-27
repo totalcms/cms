@@ -11,10 +11,10 @@ use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
 use TotalCMS\Domain\Mailer\Repository\BulkMailerRepository;
 use TotalCMS\Domain\Mailer\Service\BulkMailerService;
+use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\BulkUnsubscribe;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LoggerFactory;
 
 /*
@@ -36,7 +36,7 @@ beforeEach(function (): void {
 		$this->createStub(ObjectFetcher::class),
 		$this->queuer,
 		$this->editions,
-		$this->createStub(TwigEngine::class),
+		$this->createStub(EmailService::class),
 		$this->repo,
 		$this->activity,
 		$this->createStub(BulkUnsubscribe::class),

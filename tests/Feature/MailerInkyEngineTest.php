@@ -66,6 +66,8 @@ beforeEach(function (): void {
 			'id'       => 'inky-engine-notice', 'name' => 'Notice', 'active' => true,
 			'to'       => 'owner@site.test', 'subject' => 'Hello',
 			'bodyHtml' => '<container><row><columns><p>Hi {{ data.name }}</p></columns></row></container>',
+			// The engine's own output: the email layout around it is in EmailLayoutTest.
+			'layout'   => 'none',
 		]);
 		$result = $this->c->get(EmailService::class)->sendEmail('inky-engine-notice', ['name' => 'Jane']);
 		expect($result->success)->toBeTrue($result->message);

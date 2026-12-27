@@ -148,6 +148,17 @@
 				"rows": 10
 			}
 		},
+		"layout": {
+			"type"    : "string",
+			"label"   : "Layout",
+			"field"   : "select",
+			"help"    : "<strong>Default</strong> puts the HTML body in the site's email layout (Settings → Mailer): the logo and site name above it, the footer under it. Write the body as a fragment that starts with its <code>&lt;h1&gt;</code>. <strong>None</strong> sends the body exactly as written. A body that is a full page (it has a doctype, an <code>&lt;html&gt;</code> or a <code>&lt;body&gt;</code> tag) is never wrapped.",
+			"default" : "default",
+			"options" : [
+				{"value": "default", "label": "Default"},
+				{"value": "none", "label": "None"}
+			]
+		},
 		"bulkCollection": {
 			"type"        : "string",
 			"label"       : "Collection",

@@ -18,12 +18,16 @@ use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Mailer\Repository\BulkMailerRepository;
 use TotalCMS\Domain\Mailer\Service\BulkMailerService;
+use TotalCMS\Domain\Mailer\Service\EmailLayout;
+use TotalCMS\Domain\Mailer\Service\EmailSender;
+use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\BulkUnsubscribe;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LoggerFactory;
+use TotalCMS\Support\Config;
 
 #[AllowMockObjectsWithoutExpectations]
 final class BulkMailerServiceTest extends TestCase
@@ -39,9 +43,14 @@ final class BulkMailerServiceTest extends TestCase
 	private MockObject $bulkMailerRepository;
 	private MockObject $activity;
 	private MockObject $unsubscribe;
+	private Stub $layout;
 
 	protected function setUp(): void
 	{
+		// Hands the rendered body back as it came; the layout has its own tests.
+		$this->layout = $this->createStub(EmailLayout::class);
+		$this->layout->method('compose')->willReturnArgument(0);
+
 		$this->mailerFetcher   = $this->createStub(MailerFetcher::class);
 		$this->indexFilter     = $this->createMock(IndexFilter::class);
 		$this->objectFetcher   = $this->createMock(ObjectFetcher::class);
@@ -67,10 +76,28 @@ final class BulkMailerServiceTest extends TestCase
 			$this->objectFetcher,
 			$this->jobQueuer,
 			$this->editionFeatures,
-			$this->twigEngine,
+			$this->emailService($loggerFactory),
 			$this->bulkMailerRepository,
 			$this->activity,
 			$this->unsubscribe,
+			$loggerFactory,
+		);
+	}
+
+	/**
+	 * A real EmailService around the Twig mock: the preview goes through it,
+	 * and these tests say what Twig hands back.
+	 */
+	private function emailService(LoggerFactory $loggerFactory): EmailService
+	{
+		return new EmailService(
+			$this->mailerFetcher,
+			$this->createStub(EmailSender::class),
+			$this->twigEngine,
+			$this->createStub(Config::class),
+			$this->editionFeatures,
+			$this->createStub(MailActivity::class),
+			$this->layout,
 			$loggerFactory,
 		);
 	}
@@ -94,7 +121,7 @@ final class BulkMailerServiceTest extends TestCase
 			$this->objectFetcher,
 			$this->jobQueuer,
 			$this->editionFeatures,
-			$this->twigEngine,
+			$this->emailService($loggerFactory),
 			$this->bulkMailerRepository,
 			$this->createStub(MailActivity::class),
 			$this->createStub(BulkUnsubscribe::class),

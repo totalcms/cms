@@ -10,14 +10,17 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Service\MailActivity;
+use TotalCMS\Domain\Commerce\Service\CommerceSettings;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
+use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\Inky2;
 use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
+use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -57,9 +60,22 @@ final class EmailServiceTest extends TestCase
 			$this->config,
 			$this->editionFeatures,
 			$this->activity,
-			new InkyRenderer((new \ReflectionClass(Config::class))->newInstanceWithoutConstructor(), new Inky2(), $loggerFactory),
+			$this->layoutSwitchedOff($loggerFactory),
 			$loggerFactory
 		);
+	}
+
+	/**
+	 * The real Inky step, with the email layout switched off: these tests
+	 * are about what EmailService builds from a template. The layout around
+	 * a body has its own tests (tests/Feature/EmailLayoutTest.php).
+	 */
+	private function layoutSwitchedOff(LoggerFactory $loggerFactory): EmailLayout
+	{
+		$config         = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->mailer = ['layout' => false];
+
+		return new EmailLayout($config, new InkyRenderer($config, new Inky2(), $loggerFactory), $this->createStub(SeoSettingsLoader::class), new CommerceSettings($config), $loggerFactory);
 	}
 
 	public function testRecordsTheSendOnceWithItsTemplate(): void

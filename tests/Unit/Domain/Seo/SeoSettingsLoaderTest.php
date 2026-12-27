@@ -276,6 +276,26 @@ final class SeoSettingsLoaderTest extends TestCase
 		$this->assertNotSame($settings->defaultImage, $settings->organizationLogo);
 	}
 
+	public function testHandsOutOneImageAtTheCallersSizeAsAnAbsoluteUrl(): void
+	{
+		// The email layout asks for the logo 72px high: a size the settings
+		// object has no use for. An image the record does not hold is ''.
+		$loader = $this->loader(
+			true,
+			[
+				'baseUrl'          => 'https://www.bistro.test',
+				'organizationLogo' => ['name' => 'logo.png', 'size' => 10],
+				'icon'             => ['name' => '', 'size' => 0],
+			],
+			[],
+			true,
+		);
+
+		$this->assertSame('https://www.bistro.test/imageworks/seo-site/seo-site/organizationLogo.jpg?unexpected', $loader->imageUrl('organizationLogo', ['h' => 72, 'fit' => 'max', 'fm' => 'png']));
+		$this->assertSame('', $loader->imageUrl('icon', ['h' => 72, 'fit' => 'max', 'fm' => 'png']));
+		$this->assertSame('', $loader->imageUrl('touchIcon', ['h' => 72]));
+	}
+
 	public function testTheLogoTransformKeepsTheAspectRatio(): void
 	{
 		// The constant is the contract the docs describe: a width bound and a

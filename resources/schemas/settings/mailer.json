@@ -3,6 +3,7 @@
 	"title"       : "Mailer Settings",
 	"description" : "Email sending and rate limiting configuration",
 	"type"        : "object",
+	"formgrid"    : "whitelist whitelist\nratePerIp ratePerTemplate\nrateWindow unsubscribeProperty\n---Email Layout---\nlayout layout\nlayoutShowName layoutAccent\nlayoutFooter layoutFooter\n---Layout Engine---\ninkyEngine .",
 	"properties"  : {
 		"whitelist": {
 			"$ref"        : "https://www.totalcms.co/schemas/properties/json.json",
@@ -56,6 +57,36 @@
 				{"value": "pinky", "label": "Pinky (Inky 1)"},
 				{"value": "inky2", "label": "Inky 2"}
 			]
+		},
+		"layout": {
+			"type"    : "boolean",
+			"field"   : "toggle",
+			"label"   : "Use the Email Layout",
+			"help"    : "Puts every email the site sends in one shared layout: the logo and site name above a white sheet, the footer under it. An email whose body is already a full page (it has a doctype, an <code>&lt;html&gt;</code> or a <code>&lt;body&gt;</code> tag) is left alone, and a mailer template can opt out with <strong>Layout: None</strong>. Off sends every body exactly as written.",
+			"default" : true
+		},
+		"layoutShowName": {
+			"type"    : "boolean",
+			"field"   : "toggle",
+			"label"   : "Show the Site Name",
+			"help"    : "The site's name beside the logo. The logo is the Organization Logo of the SEO settings, or the site Icon when there is none. Switch this off when the logo already spells the name.",
+			"default" : true
+		},
+		"layoutAccent": {
+			"$ref"    : "https://www.totalcms.co/schemas/properties/color.json",
+			"field"   : "color",
+			"label"   : "Accent Color",
+			"default" : "#2563eb",
+			"help"    : "The color of buttons and of the rule beside a code or key. The button text is dark or white, whichever reads better on it."
+		},
+		"layoutFooter": {
+			"type"     : "string",
+			"field"    : "textarea",
+			"label"    : "Footer",
+			"help"     : "The small text under every email, one line per line. Leave empty to use the business name and address of Settings → Commerce, or the site's name when those are empty. Most countries require a postal address on marketing email.",
+			"settings" : {
+				"rows": 3
+			}
 		}
 	}
 }

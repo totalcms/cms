@@ -14,7 +14,6 @@ use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
 use TotalCMS\Domain\Mailer\Job\BulkEmailJob;
 use TotalCMS\Domain\Mailer\Repository\BulkMailerRepository;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\OperationResult;
@@ -32,7 +31,7 @@ readonly class BulkMailerService
 		private ObjectFetcher $objectFetcher,
 		private JobQueuer $jobQueuer,
 		private EditionFeatureService $editionFeatures,
-		private TwigEngine $twigEngine,
+		private EmailService $emailService,
 		private BulkMailerRepository $bulkMailerRepository,
 		private MailActivity $activity,
 		private BulkUnsubscribe $unsubscribe,
@@ -301,15 +300,8 @@ readonly class BulkMailerService
 				$twigData['unsubscribeUrl'] = $this->unsubscribe->previewUrl();
 			}
 
-			$html    = $this->twigEngine->renderString($mailer->bodyHtml, $twigData);
-			$subject = $this->twigEngine->renderString($mailer->subject, $twigData);
-			$to      = $this->twigEngine->renderString($mailer->to, $twigData);
-
-			return OperationResult::success('', [
-				'html'    => $html,
-				'subject' => $subject,
-				'to'      => $to,
-			]);
+			// The mail as it will arrive: the Inky step and the email layout, as a send does.
+			return OperationResult::success('', $this->emailService->preview($mailer, $twigData));
 		} catch (\Exception $e) {
 			return OperationResult::failure('Preview error: ' . $e->getMessage());
 		}

@@ -69,6 +69,10 @@ Most transactional providers (Postmark, Mailgun, Amazon SES, SendGrid, Fastmail,
 | Rate Limit Window (seconds) | `rateWindow` | `300` | The window length (60–3600) |
 | Inky Engine | `inkyEngine` | `auto` | What turns Inky layout tags into email tables: `auto`, `pinky` or `inky2`. See [Choosing the Inky engine](#choosing-the-inky-engine) |
 | Unsubscribe Property | `unsubscribeProperty` | `unsubscribed` | The toggle property that records a [Bulk Send unsubscribe](#unsubscribe-links). Empty turns unsubscribe links off |
+| Use the Email Layout | `layout` | `true` | Puts every email in [the email layout](#the-email-layout). Off sends every body exactly as written |
+| Show the Site Name | `layoutShowName` | `true` | The site's name beside the logo. Switch it off for a logo that already spells the name |
+| Accent Color | `layoutAccent` | `#2563eb` | The color of buttons and of the rule beside a code |
+| Footer | `layoutFooter` | *(business details)* | The small text under every email, one line per line. Empty uses the [business name and address](docs/commerce/setup#business-details) of the Commerce settings, or the site's name |
 
 These can also be set in `tcms.php` under `$settings['mailer']`.
 
@@ -95,6 +99,7 @@ Go to **Mailer** in the admin sidebar and click **+ New Email**. Templates are g
 | Subject | ✓ | Twig: `New message from {{ data.name }}` |
 | Body (HTML) | ✓ | The email body, in Twig |
 | Body (Plain Text) | | Optional plain-text version for mail clients that don't show HTML |
+| Layout | | **Default** puts the HTML body in [the email layout](#the-email-layout). **None** sends it exactly as written |
 
 The template's **ID** is what you reference everywhere else — in form actions, auth settings, automations, and code.
 
@@ -126,6 +131,79 @@ If a field fails to render — a Twig syntax error, for example — the error is
 | Automation error | `automation`, `error` | — |
 | Automations / PHP | The array you pass | The array you pass as the fourth argument, if any |
 
+### The email layout
+
+Every email the site sends is put in one shared layout, so a receipt, a password reset and a form notification look like they come from the same place: the logo and the site's name, a white sheet with the email in it, and a small footer under the sheet. You write only what goes in the sheet.
+
+![An email in the layout: logo and site name, a white sheet with a title, detail rows and a button, and the footer under it](docs/notifications/images/email-layout.png)
+
+Write the body as a **fragment**: no `<html>`, `<head>` or `<body>` tag, and no styles. Start with an `<h1>`, which is the title of the email.
+
+```twig
+<h1>Thank you, {{ data.name|e }}</h1>
+<p>We received your message and will reply within one working day.</p>
+<p><a class="button" href="{{ data.url|e('html_attr') }}">View your request</a></p>
+<p class="note">If you did not send this, you can ignore this email.</p>
+```
+
+Headings, paragraphs, links, lists and `<hr>` are styled for you. Four building blocks need a class:
+
+| Block | Markup | Looks like |
+|---|---|---|
+| Button | `<p><a class="button" href="…">View your order</a></p>` | A solid button in the accent color. Inky's `<button href="…">` gets the same look |
+| Detail rows | `<table class="details">` with two cells per row | Label on the left, value on the right, a hairline between rows |
+| Total row | `<tr class="total">` in a details table | Bold, under a dark rule |
+| Code or key | `<p class="code">TCMS-7F2A-91C4</p>` | Monospace on a tint of the accent color, for a license key or a one-time code |
+| Note | `<p class="note">This link works for 24 hours.</p>` | Small and muted, for the fine print |
+
+```html
+<table class="details">
+  <tr><td>Edition</td><td>Pro</td></tr>
+  <tr><td>Domain</td><td>example.com</td></tr>
+  <tr class="total"><td>Total</td><td>$225.00</td></tr>
+</table>
+```
+
+A table without the `details` class is left as you wrote it.
+
+Mail apps such as Gmail and Outlook ignore most style sheets, so the layout writes its styles onto each tag when the email is sent. A `<style>` block of your own in the body is applied the same way, and a `style` attribute you write on a tag wins over the layout.
+
+#### Logo, color and footer
+
+The **logo** is the one your site already has: the **Organization Logo** of [the SEO settings](docs/site-builder/seo), or the site **Icon** when there is no logo. It is shown 36 pixels high. With neither, the site's name stands alone. There is no separate logo to set for email.
+
+**Settings → Mailer → Email Layout** has the rest:
+
+- **Show the Site Name**: the name beside the logo. Switch it off when the logo already spells the name.
+- **Accent Color**: the button and the rule beside a code. The button text is dark or white, whichever is easier to read on your color.
+- **Footer**: your own lines, one per line. Left empty, the footer is the Business Name and Business Address of [Settings → Commerce](docs/commerce/setup#business-details) on one line, and the site's name when those are empty. The tax ID is never printed. Most countries require a postal address on marketing email, so fill in one of the two before a bulk send.
+
+A [Bulk Send](#bulk-send) email also gets its unsubscribe link in the footer, unless the body already has it.
+
+#### Emails that keep their own design
+
+Three kinds of email are sent exactly as written:
+
+- A body that is a **full page**: it has a doctype, an `<html>` tag or a `<body>` tag. A template you designed before the layout existed, with its own page and styles, keeps its look.
+- A template with **Layout** set to **None**.
+- Every email, when **Use the Email Layout** is switched off in Settings → Mailer.
+
+The plain-text body is never changed.
+
+> **Updating from 3.6 or earlier:** a template whose body is a fragment (it starts with a `<p>` or an `<h1>`, not with `<html>`) was sent bare before and is put in the layout now. To keep one as it was, set its Layout to None.
+
+#### From an extension or your own PHP
+
+Mail sent with `EmailSender::send()` is put in the layout the same way, so an extension writes the same fragment and uses the same classes. Pass `'layout' => false` in the email array to send a body exactly as written, and `'unsubscribeUrl'` to put that link in the footer.
+
+```php
+$sender->send([
+    'to'       => $address,
+    'subject'  => 'Your export is ready',
+    'bodyHtml' => '<h1>Your export is ready</h1><p><a class="button" href="' . $url . '">Download it</a></p>',
+]);
+```
+
 ### Responsive layouts with Inky
 
 Body HTML is run through [Inky](https://get.foundation/emails/docs/inky.html) before sending, so you can use Inky's tags for layouts that hold up across mail clients:
@@ -142,7 +220,7 @@ Body HTML is run through [Inky](https://get.foundation/emails/docs/inky.html) be
 </container>
 ```
 
-Inky is optional: plain HTML keeps its layout. Inky converts markup only — it doesn't add CSS. Include your own styles inline, or in a `<style>` block for the clients that support one.
+Inky is optional: plain HTML keeps its layout. Inky converts markup only: it doesn't add CSS. Inside [the email layout](#the-email-layout) the text, links and buttons get the layout's look, and Inky's rows and columns are yours to style. For a full design of your own, write a full page with your styles inline or in a `<style>` block.
 
 #### Choosing the Inky engine
 
@@ -233,7 +311,7 @@ contact-confirm   To: {{ data.email }}          Subject: Thanks, {{ data.name }}
 
 ## Password reset and verification emails
 
-Total CMS has built-in emails for password resets and email verification. To send your own design instead, create a template and select it in **Settings → Auth** as the **Password Reset Email Template** or **Email Verification Template** (`forgotPasswordMailerId` and `verificationMailerId`). Use `{{ data.resetUrl }}` or `{{ data.verifyUrl }}` for the link; the full variable lists are in the [table above](#template-variables) and in [Password Reset](docs/auth/password-reset). The two emails of an [email change](docs/auth/email-changes) work the same way: **Confirm New Email Template** and **Email Change Notice Template** (`emailChangeMailerId` and `emailChangeNoticeMailerId`), with `{{ data.confirmUrl }}` and `{{ data.cancelUrl }}`. Custom auth templates need the Standard edition.
+Total CMS has built-in emails for password resets and email verification. They use [the email layout](#the-email-layout), so they carry your logo, accent color and footer. To send your own wording or design instead, create a template and select it in **Settings → Auth** as the **Password Reset Email Template** or **Email Verification Template** (`forgotPasswordMailerId` and `verificationMailerId`). Use `{{ data.resetUrl }}` or `{{ data.verifyUrl }}` for the link; the full variable lists are in the [table above](#template-variables) and in [Password Reset](docs/auth/password-reset). The two emails of an [email change](docs/auth/email-changes) work the same way: **Confirm New Email Template** and **Email Change Notice Template** (`emailChangeMailerId` and `emailChangeNoticeMailerId`), with `{{ data.confirmUrl }}` and `{{ data.cancelUrl }}`. Custom auth templates need the Standard edition.
 
 ## Sending from automations and PHP
 
@@ -309,7 +387,7 @@ Click **Queue Bulk Send** and confirm. One email job is queued per object, and t
 
 ### Preview
 
-Pick an object under **Preview** to see the subject, recipient, and HTML body that object would get, without sending anything. Choose a Collection under Audience & Send first. The preview shows Body HTML before Inky runs, so layout tags display as-is, and it doesn't show CC, BCC, or the plain-text body.
+Pick an object under **Preview** to see the subject, recipient, and HTML body that object would get, without sending anything. Choose a Collection under Audience & Send first. The preview shows the email as it will arrive: after Inky has run and inside [the email layout](#the-email-layout). It doesn't show CC, BCC, or the plain-text body.
 
 ### How sends are processed
 
@@ -346,7 +424,8 @@ Give the recipient collection's schema a toggle named `unsubscribed` (or the nam
 ```
 
 - Each email gets `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058)). Gmail and Yahoo require these from bulk senders, and mail apps show them as an **Unsubscribe** button.
-- Templates also get an `{{ unsubscribeUrl }}` variable to put a visible link in the body, which most email laws require:
+- [The email layout](#the-email-layout) puts a visible **Unsubscribe** link in the footer, which most email laws require. An email that is sent without the layout needs the link in its body.
+- Templates also get an `{{ unsubscribeUrl }}` variable to put the link where you want it. The footer then leaves its own out:
 
 ```twig
 <p><a href="{{ unsubscribeUrl }}">Unsubscribe</a> from these emails.</p>

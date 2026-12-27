@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Service\MailActivity;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
+use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LogChannel;
@@ -29,7 +30,7 @@ readonly class EmailService
 		private Config $config,
 		private EditionFeatureService $editionFeatures,
 		private MailActivity $activity,
-		private InkyRenderer $inky,
+		private EmailLayout $layout,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Email);
@@ -74,15 +75,17 @@ readonly class EmailService
 		}
 
 		try {
-			$render = fn (string $template): string => $template === '' ? '' : $this->twigEngine->renderString($template, $vars);
-			$email  = [
+			$render  = fn (string $template): string => $template === '' ? '' : $this->twigEngine->renderString($template, $vars);
+			$subject = trim($render($message->subjectTemplate));
+			$email   = [
 				'to'       => $overrideTo !== null && $overrideTo !== '' ? $overrideTo : trim($render($message->toTemplate)),
 				'toName'   => trim($render($message->toNameTemplate)),
 				'from'     => trim($render($message->from)),
 				'fromName' => trim($render($message->fromName)),
 				'replyTo'  => trim($render($message->replyTo)),
-				'subject'  => trim($render($message->subjectTemplate)),
-				'bodyHtml' => $this->inky->render($render($message->bodyHtmlTemplate)),
+				'subject'  => $subject,
+				'bodyHtml' => $this->layout->compose($render($message->bodyHtmlTemplate), true, ['subject' => $subject, 'unsubscribeUrl' => $vars['unsubscribeUrl'] ?? '']),
+				'layout'   => false,
 				'bodyText' => $render($message->bodyTextTemplate),
 				'cc'       => [],
 				'bcc'      => [],
@@ -132,8 +135,8 @@ readonly class EmailService
 				? $overrideTo
 				: $this->processTwig($mailer->to, $twigData);
 
-			$processedHtml = $this->processTwig($mailer->bodyHtml, $twigData);
-			$processedHtml = $this->inky->render($processedHtml);
+			$subject       = $this->processTwig($mailer->subject, $twigData);
+			$processedHtml = $this->composeBody($mailer, $this->processTwig($mailer->bodyHtml, $twigData), $subject, $twigData);
 
 			$processedEmail = [
 				'to'        => $processedTo,
@@ -141,8 +144,10 @@ readonly class EmailService
 				'from'      => $mailer->from !== '' ? $this->processTwig($mailer->from, $twigData) : '',
 				'fromName'  => $mailer->fromName !== '' ? $this->processTwig($mailer->fromName, $twigData) : '',
 				'replyTo'   => $mailer->replyTo !== '' ? $this->processTwig($mailer->replyTo, $twigData) : '',
-				'subject'   => $this->processTwig($mailer->subject, $twigData),
+				'subject'   => $subject,
 				'bodyHtml'  => $processedHtml,
+				// Composed above: the sender must not judge the body again.
+				'layout'    => false,
 				'bodyText'  => $mailer->bodyText !== '' ? $this->processTwig($mailer->bodyText, $twigData) : '',
 				'cc'        => $this->processEmailList($mailer->cc, $twigData),
 				'bcc'       => $this->processEmailList($mailer->bcc, $twigData),
@@ -161,6 +166,40 @@ readonly class EmailService
 
 			return OperationResult::failure('Email service error', $e->getMessage());
 		}
+	}
+
+	/**
+	 * What a template gives for this data, as a send would build it, without
+	 * sending anything: Bulk Send's preview. Unlike a send, a Twig error is
+	 * thrown, so the preview can say what is wrong with the template.
+	 *
+	 * @param array<string,mixed> $twigData `data`, and `unsubscribeUrl` when the recipients can unsubscribe
+	 *
+	 * @return array{html: string, subject: string, to: string}
+	 */
+	public function preview(MailerData $mailer, array $twigData): array
+	{
+		$subject = $this->twigEngine->renderString($mailer->subject, $twigData);
+
+		return [
+			'html'    => $this->composeBody($mailer, $this->twigEngine->renderString($mailer->bodyHtml, $twigData), $subject, $twigData),
+			'subject' => $subject,
+			'to'      => $this->twigEngine->renderString($mailer->to, $twigData),
+		];
+	}
+
+	/**
+	 * A template's rendered HTML body as it is sent: the Inky step, then
+	 * the site's email layout unless the template has Layout set to None.
+	 *
+	 * @param array<string,mixed> $twigData
+	 */
+	private function composeBody(MailerData $mailer, string $html, string $subject, array $twigData): string
+	{
+		return $this->layout->compose($html, $mailer->layout !== MailerData::LAYOUT_NONE, [
+			'subject'        => $subject,
+			'unsubscribeUrl' => $twigData['unsubscribeUrl'] ?? '',
+		]);
 	}
 
 	/**

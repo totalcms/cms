@@ -9,6 +9,12 @@ namespace TotalCMS\Domain\Mailer\Data;
  */
 readonly class MailerData
 {
+	/** The HTML body goes in the site's email layout (Settings → Mailer). */
+	public const string LAYOUT_DEFAULT = 'default';
+
+	/** The HTML body is sent exactly as written. */
+	public const string LAYOUT_NONE = 'none';
+
 	public function __construct(
 		public string $id,
 		public bool $active,
@@ -28,6 +34,7 @@ readonly class MailerData
 		public string $bulkInclude,
 		public string $bulkExclude,
 		public bool $requireBotProtection = false,
+		public string $layout = self::LAYOUT_DEFAULT,
 	) {
 	}
 
@@ -57,6 +64,7 @@ readonly class MailerData
 			bulkInclude: $data['bulkInclude'] ?? '',
 			bulkExclude: $data['bulkExclude'] ?? '',
 			requireBotProtection: filter_var($data['requireBotProtection'] ?? false, FILTER_VALIDATE_BOOLEAN),
+			layout: ($data['layout'] ?? '') === self::LAYOUT_NONE ? self::LAYOUT_NONE : self::LAYOUT_DEFAULT,
 		);
 	}
 
@@ -86,6 +94,7 @@ readonly class MailerData
 			'bulkInclude'          => $this->bulkInclude,
 			'bulkExclude'          => $this->bulkExclude,
 			'requireBotProtection' => $this->requireBotProtection,
+			'layout'               => $this->layout,
 		];
 	}
 }

@@ -103,7 +103,7 @@ These are under **Settings → Commerce**.
 
 ## Receipts
 
-`tcms commerce:install` adds a mailer template called `commerce-receipt`. It is your receipt unless you choose another under **Receipt Email**. Edit it under **Mailer** like any other template. It is sent once when an order is paid. It comes from your site's name, which is **Site Name** under **Settings → General**. To have replies go to an address of your choice, fill in **Reply-To** on the template. In the template the order is `data`, as in `{{ data.number }}`, and `cms.commerce.storeName()` prints the site's name. The seller block at its foot prints your [business details](#business-details).
+`tcms commerce:install` adds a mailer template called `commerce-receipt`. It is your receipt unless you choose another under **Receipt Email**. Edit it under **Mailer** like any other template. It is sent once when an order is paid. It comes from your site's name, which is **Site Name** under **Settings → General**. To have replies go to an address of your choice, fill in **Reply-To** on the template. In the template the order is `data`, as in `{{ data.number }}`, and `cms.commerce.storeName()` prints the site's name. The footer under it prints your [business details](#business-details).
 
 Receipts go out through your site's email settings. If email is not set up, no receipt is sent.
 
@@ -121,22 +121,19 @@ A receipt or an invoice names the seller, and the name a business trades under o
 
 The store still goes by the site's name (**Site Name** under **Settings → General**): that is what a buyer sees in the subject line and as the sender. The business name is for the seller block.
 
-**The receipt.** The receipt email ends with the business name, and the address under it when one is set. It does not print the tax ID: a tax number in every buyer's mailbox is not something every business wants. If yours has to show it, as a store in the EU may, add one line to the template under **Mailer**, where the seller block is:
+**The receipt.** The business name, and the address when one is set, are in the footer under the receipt. [The email layout](docs/notifications/mailer#the-email-layout) prints them there, on every email the site sends, so the receipt's HTML body has no seller block of its own. The plain-text version ends with the same lines. Neither prints the tax ID: a tax number in every buyer's mailbox is not something every business wants. If yours has to show it, as a store in the EU may, add one line to the end of the template's HTML body under **Mailer**:
 
 ```twig
-{% if cms.commerce.businessTaxId() %}<br>{{ cms.commerce.businessTaxId()|e }}{% endif %}
+{% if cms.commerce.businessTaxId() %}<p class="note">{{ cms.commerce.businessTaxId()|e }}</p>{% endif %}
 ```
 
-**A receipt template that is already installed** is your own copy, and neither an update nor `tcms commerce:install` changes it. One installed by an early 3.7 beta ends with `<p>{{ store|e }}</p>` in the HTML body and `{{ store }}` in the text body. To print the business details, replace those lines with:
+The footer stops printing the business details in two cases: you wrote your own **Footer** in **Settings → Mailer**, or the receipt is sent without the layout (the layout is switched off, or the template's **Layout** is **None**). Then put them in the template yourself:
 
 ```twig
 <p>{{ cms.commerce.businessName()|e }}{% for line in cms.commerce.businessAddress() %}<br>{{ line|e }}{% endfor %}</p>
 ```
 
-```twig
-{{ cms.commerce.businessName() }}
-{{ cms.commerce.businessAddress()|join("\n") }}
-```
+**A receipt template that is already installed.** The Commerce emails are your own copies once they are installed, and an update does not touch them. After an update, run `tcms commerce:install`: an email whose HTML body nobody has edited gets the body the new version ships, and the command says which ones it changed. An email you have edited is never changed. To bring an edited one up to date by hand, compare it with the file in `resources/commerce/mailers/` of the package.
 
 **On a page of your own**, such as an invoice, read the same three values:
 

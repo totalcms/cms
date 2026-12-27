@@ -116,6 +116,21 @@ class SeoSettingsLoader
 	}
 
 	/**
+	 * One image of the record at a size of the caller's choosing, as an
+	 * absolute URL, or `''` when the property holds no image. For a use the
+	 * settings object has no size for: the logo of an email is asked for
+	 * at twice the height it is shown at.
+	 *
+	 * @param array<string,int|string> $transform
+	 */
+	public function imageUrl(string $property, array $transform): string
+	{
+		$path = $this->imagePath($this->record(), $property, $transform);
+
+		return $path === '' ? '' : $this->load()->absolute($path);
+	}
+
+	/**
 	 * The singleton record, or an empty array when the collection was never
 	 * provisioned or the operator has never saved the record.
 	 *

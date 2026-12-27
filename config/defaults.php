@@ -347,6 +347,19 @@ $settings['mailer'] = [
 	// in this PHP, and Pinky (Inky 1, bundled) otherwise. 'pinky' keeps the
 	// old output. 'inky2' is auto with a warning when Inky 2 is not installed.
 	'inkyEngine' => 'auto',
+	// The email layout: every mail the site sends is put in one shared
+	// page (logo and site name, a white sheet, a footer), unless its body
+	// is a full page already or its mailer template has Layout set to None.
+	// false sends every body exactly as written.
+	'layout' => true,
+	// The site's name beside the logo (the Organization Logo of the SEO
+	// settings, then the site Icon). false for a logo that spells the name.
+	'layoutShowName' => true,
+	// Button color, as a hex color.
+	'layoutAccent' => '#2563eb',
+	// Footer text, one line per line. '' uses the business name and
+	// address of the Commerce settings, or the site's name.
+	'layoutFooter' => '',
 ];
 
 $settings['imageworks'] = [

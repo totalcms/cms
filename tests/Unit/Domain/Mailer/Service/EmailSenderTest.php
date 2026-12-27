@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\Mailer\Service;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Service\MailActivity;
+use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -52,6 +53,15 @@ final class EmailSenderTest extends TestCase
 		return new Config($settings);
 	}
 
+	/** A layout that hands every body back as it came: these tests are about the transport. */
+	private function plainLayout(): EmailLayout
+	{
+		$layout = $this->createStub(EmailLayout::class);
+		$layout->method('apply')->willReturnArgument(0);
+
+		return $layout;
+	}
+
 	private function createMockLoggerFactory(): LoggerFactory
 	{
 		$mockLogger = $this->createStub(LoggerInterface::class);
@@ -72,7 +82,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		// We can't directly test the internal configuration, but we can verify
 		// the service is created without errors
@@ -87,7 +97,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}
@@ -131,7 +141,7 @@ final class EmailSenderTest extends TestCase
 
 		$config        = new Config($settings);
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}
@@ -167,7 +177,7 @@ final class EmailSenderTest extends TestCase
 
 		$config        = new Config($settings);
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		// Should use defaults from code (127.0.0.1, port 25)
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
@@ -179,7 +189,7 @@ final class EmailSenderTest extends TestCase
 	{
 		$config        = $this->createConfig();
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		// Verify service created
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
@@ -228,7 +238,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}
@@ -242,7 +252,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}
@@ -256,7 +266,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}
@@ -269,7 +279,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}
@@ -281,7 +291,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}
@@ -293,7 +303,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}
@@ -309,7 +319,7 @@ final class EmailSenderTest extends TestCase
 		]);
 
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		// Service should be created without errors
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
@@ -358,7 +368,7 @@ final class EmailSenderTest extends TestCase
 
 		$config        = new Config($settings);
 		$loggerFactory = $this->createMockLoggerFactory();
-		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender   = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 
@@ -373,7 +383,7 @@ final class EmailSenderTest extends TestCase
 		$config        = $this->createConfig();
 		$loggerFactory = $this->createMockLoggerFactory();
 
-		$emailSender = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory);
+		$emailSender = new EmailSender($config, $this->createStub(MailActivity::class), $loggerFactory, $this->plainLayout());
 
 		$this->assertInstanceOf(EmailSender::class, $emailSender);
 	}

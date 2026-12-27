@@ -11,14 +11,18 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Data\InstallReport;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
+use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Support\PathResolver;
 
 /**
  * Gives a site what Commerce stores its records in and the emails it sends.
  *
  * Safe to run any number of times: it creates what is missing and never
- * changes what is there. A collection of the right id on another schema is
+ * changes what a site made its own. An email whose HTML body is still one
+ * an earlier version shipped was never edited, so it gets the body this
+ * version ships. A collection of the right id on another schema is
  * the site's own, so it is reported and left alone; the operator points
  * `commerce.collections.{role}` at a free id instead. The one exception is
  * products: a store's own product schema, one that inherits
@@ -47,6 +51,19 @@ final readonly class CommerceInstaller
 	private const string MAILER_COLLECTION = 'mailer';
 
 	/**
+	 * The sha1 of every HTML body an earlier version shipped for each email
+	 * (line ends as \n, trimmed). A stored email with one of these was never
+	 * edited. When a shipped body changes, add the sha1 of the one it
+	 * replaces: tests/Feature/Commerce/CommerceInstallerTest.php fails until
+	 * the body before the last change is listed.
+	 */
+	private const array SHIPPED_BODIES = [
+		'commerce-receipt' => ['55b5f8ad0b6761262a0716c84f6cef291ec68e51', '8339674e6236cb994b3a92357353e356302c6020', '3427d400f66d0d00f1d517566ea88206d5f63d34', '6ee79b313ca45c2bc4d3e5c4818876f8d6d61587', '4e814cf5fe517cfade60aaf5adbebbe9dedef66d', '893dfd67031b449dc770cc577d753df351cf48ad'],
+		'commerce-payment-failed' => ['a233e5c5e7419005b92549933a5277a35d3a7d6e', '34e1060f3ec0171338a46b61a64ad72d34a57d34'],
+		'commerce-account' => ['916a8b6d0e97f2c026b399231157fef64a0caf1b'],
+	];
+
+	/**
 	 * The group that may fetch a product's files through the site's ordinary
 	 * download and stream addresses. Super admins always may.
 	 */
@@ -63,6 +80,8 @@ final readonly class CommerceInstaller
 		private MailerFetcher $mailers,
 		private ActorContext $actors,
 		private CollectionRoles $roles,
+		private ObjectFetcher $objectFetcher,
+		private ObjectUpdater $objectUpdater,
 	) {
 	}
 
@@ -78,6 +97,7 @@ final readonly class CommerceInstaller
 			}
 			foreach (self::MAILERS as $mailer) {
 				$this->record($done, self::MAILER_COLLECTION . '/' . $mailer, fn (): string => $this->installMailer($mailer));
+				$this->refreshMailer($done, $mailer);
 			}
 			$this->noteEmailSettings($done);
 
@@ -183,6 +203,59 @@ final readonly class CommerceInstaller
 		return 'created';
 	}
 
+	/**
+	 * Give an email nobody edited the HTML body this version ships. Only
+	 * the HTML body is replaced: the subject, the sender and the text body
+	 * are left as they are stored. An edited email is the site's own and
+	 * stays as it is.
+	 *
+	 * @param array{created: list<string>, existing: list<string>, errors: list<string>, notes: list<string>} $done
+	 */
+	private function refreshMailer(array &$done, string $id): void
+	{
+		try {
+			if (!$this->mailers->exists($id)) {
+				return;
+			}
+
+			$stored   = $this->objectFetcher->fetchObject(self::MAILER_COLLECTION, $id)->toArray();
+			$template = $this->shippedMailer($id);
+			$body     = is_string($stored['bodyHtml'] ?? null) ? $stored['bodyHtml'] : '';
+			if (!in_array(self::bodyHash($body), self::SHIPPED_BODIES[$id] ?? [], true) || !is_string($template['bodyHtml'] ?? null)) {
+				return;
+			}
+
+			$this->objectUpdater->updateObject(self::MAILER_COLLECTION, $id, ['bodyHtml' => $template['bodyHtml']] + $stored);
+			$done['notes'][] = sprintf('The email "%s" still had the body an earlier version shipped, so it now has the new one. An email you have edited is never changed.', $id);
+		} catch (\Throwable $e) {
+			$done['errors'][] = sprintf('The email "%s" could not be brought up to date: %s', $id, $e->getMessage());
+		}
+	}
+
+	/** The fingerprint SHIPPED_BODIES lists: line ends and outer blank space do not count as an edit. */
+	public static function bodyHash(string $body): string
+	{
+		return sha1(trim(str_replace("\r\n", "\n", $body)));
+	}
+
+	/**
+	 * The email as this version ships it.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @throws \RuntimeException when the shipped template cannot be read
+	 */
+	private function shippedMailer(string $id): array
+	{
+		$file     = PathResolver::packageRoot() . "/resources/commerce/mailers/{$id}.json";
+		$template = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
+		if (!is_array($template)) {
+			throw new \RuntimeException("The {$id} email template is missing from this install.");
+		}
+
+		return $template;
+	}
+
 	/** @throws \RuntimeException when the shipped template cannot be read or the mailer collection cannot be made */
 	private function installMailer(string $id): string
 	{
@@ -195,13 +268,7 @@ final readonly class CommerceInstaller
 			return 'existing';
 		}
 
-		$file     = PathResolver::packageRoot() . "/resources/commerce/mailers/{$id}.json";
-		$template = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
-		if (!is_array($template)) {
-			throw new \RuntimeException("The {$id} email template is missing from this install.");
-		}
-
-		$this->objects->saveObject(self::MAILER_COLLECTION, ['id' => $id] + $template);
+		$this->objects->saveObject(self::MAILER_COLLECTION, ['id' => $id] + $this->shippedMailer($id));
 
 		return 'created';
 	}

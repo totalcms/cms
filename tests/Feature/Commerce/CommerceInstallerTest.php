@@ -308,16 +308,17 @@ test('a receipt prints the business name and address, and never the tax ID', fun
 	$config->siteName = 'Larkspur';
 	$order            = ['number' => 1003, 'email' => 'buyer@example.com', 'currency' => 'USD', 'lines' => [], 'grandTotal' => 0];
 
-	// Nothing set: the receipt is signed with the site's name, as it was.
+	// Nothing set: the footer under the receipt is the site's name. The
+	// email layout prints it, so the HTML body has no sign-off of its own.
 	$this->c->get(EmailService::class)->sendEmail('commerce-receipt', $order);
 
-	expect($sent[0]['bodyHtml'])->toContain('<p>Larkspur</p>')
+	expect($sent[0]['bodyHtml'])->toMatch('~<td class="mail-footer"[^>]*>\s*Larkspur\s*</td>~')
 		->and(rtrim($sent[0]['bodyText']))->toEndWith("reply to this email.\n\nLarkspur");
 
 	$config->commerce = ['businessName' => 'Larkspur <Roastery> LLC', 'businessAddress' => "12 Mill Lane\nPortland, OR 97201\nUSA", 'businessTaxId' => 'VAT DE123456789'] + $config->commerce;
 	$this->c->get(EmailService::class)->sendEmail('commerce-receipt', $order);
 
-	expect($sent[1]['bodyHtml'])->toContain('Larkspur &lt;Roastery&gt; LLC<br>12 Mill Lane<br>Portland, OR 97201<br>USA</p>')
+	expect($sent[1]['bodyHtml'])->toContain('Larkspur &lt;Roastery&gt; LLC · 12 Mill Lane · Portland, OR 97201 · USA')
 		->not->toContain('DE123456789', '{{', '{%')
 		// The store still goes by the site's name: in the subject, the sender and the opening line.
 		->toContain('Larkspur has received your payment')
@@ -326,6 +327,54 @@ test('a receipt prints the business name and address, and never the tax ID', fun
 		->and(rtrim($sent[1]['bodyText']))->toEndWith("Larkspur <Roastery> LLC\n12 Mill Lane\nPortland, OR 97201\nUSA")
 		->and($sent[1]['bodyText'])->not->toContain('DE123456789', '{{', '{%');
 });
+
+test('an email nobody edited gets the body this version ships', function (): void {
+	commerceInstall();
+	// The body the failed payment email shipped with before it was written for the email layout.
+	$earlier = "<h1>Your payment did not go through</h1>\n<p>We could not take the payment of {{ data.recurringTotal|money(data.currency) }} for {{ (data.lines|first).title|e }}.</p>\n<p>Please update your payment method to keep your subscription.</p>\n<p><a href=\"{{ cms.commerce.subscriptionUrl(data)|e('html_attr') }}\">Update your payment method</a></p>\n";
+	$updater = $this->c->get(ObjectUpdater::class);
+	$stored  = $this->c->get(ObjectFetcher::class)->fetchObject('mailer', 'commerce-payment-failed')->toArray();
+	// Saved from a Windows browser, with a subject the operator changed: still the shipped body.
+	$updater->updateObject('mailer', 'commerce-payment-failed', ['bodyHtml' => str_replace("\n", "\r\n", $earlier), 'subject' => 'Payment problem'] + $stored);
+
+	$report = commerceInstall();
+	$mailer = $this->c->get(MailerFetcher::class)->fetchMailer('commerce-payment-failed');
+
+	expect($mailer->bodyHtml)->toContain('<a class="button"')
+		->and($mailer->subject)->toBe('Payment problem')
+		->and(implode(' ', $report->notes))->toContain('commerce-payment-failed', 'now has the new one')
+		->and($report->errors)->toBe([]);
+
+	// Up to date now: a second run has nothing to say about it.
+	expect(implode(' ', commerceInstall()->notes))->not->toContain('commerce-payment-failed');
+});
+
+test('an email the site rewrote is left alone', function (): void {
+	commerceInstall();
+	$stored = $this->c->get(ObjectFetcher::class)->fetchObject('mailer', 'commerce-receipt')->toArray();
+	$this->c->get(ObjectUpdater::class)->updateObject('mailer', 'commerce-receipt', ['bodyHtml' => '<p>Thanks! Order {{ data.number|e }}</p>'] + $stored);
+
+	$report = commerceInstall();
+
+	expect($this->c->get(MailerFetcher::class)->fetchMailer('commerce-receipt')->bodyHtml)->toBe('<p>Thanks! Order {{ data.number|e }}</p>')
+		->and(implode(' ', $report->notes))->not->toContain('commerce-receipt');
+});
+
+test('every body an earlier version shipped is known, so its sites are brought up to date', function (string $id): void {
+	// The body in the last commit: when the shipped file differs from it, the
+	// one it replaces has to be in SHIPPED_BODIES, or sites that never
+	// edited the email keep the old one for good.
+	$shipped   = json_decode((string)file_get_contents(dirname(__DIR__, 3) . "/resources/commerce/mailers/{$id}.json"), true)['bodyHtml'];
+	$committed = shell_exec('git -C ' . escapeshellarg(dirname(__DIR__, 3)) . ' show ' . escapeshellarg("HEAD:resources/commerce/mailers/{$id}.json") . ' 2>/dev/null');
+	$before    = is_string($committed) ? (json_decode($committed, true)['bodyHtml'] ?? null) : null;
+	$known     = (new ReflectionClassConstant(CommerceInstaller::class, 'SHIPPED_BODIES'))->getValue()[$id];
+
+	// The body shipped now is never listed: a site that has it is up to date.
+	expect($known)->not->toContain(CommerceInstaller::bodyHash($shipped));
+	if (is_string($before) && CommerceInstaller::bodyHash($before) !== CommerceInstaller::bodyHash($shipped)) {
+		expect($known)->toContain(CommerceInstaller::bodyHash($before));
+	}
+})->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account']);
 
 test('a receipt with no date to show still reads properly', function (): void {
 	commerceInstall();
