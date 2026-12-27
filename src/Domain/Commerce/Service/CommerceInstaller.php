@@ -42,7 +42,7 @@ final readonly class CommerceInstaller
 	];
 
 	/** The emails Commerce ships, each a file in resources/commerce/mailers. */
-	private const array MAILERS = ['commerce-receipt', 'commerce-payment-failed'];
+	private const array MAILERS = ['commerce-receipt', 'commerce-payment-failed', 'commerce-account'];
 
 	private const string MAILER_COLLECTION = 'mailer';
 
@@ -134,6 +134,7 @@ final readonly class CommerceInstaller
 		$inUse = [
 			'Receipt Email'        => [$this->settings->receiptMailer(), 'commerce-receipt'],
 			'Failed Payment Email' => [$this->settings->paymentFailedMailer(), 'commerce-payment-failed'],
+			'New Account Email'    => [$this->settings->accountMailer(), 'commerce-account'],
 		];
 
 		foreach ($inUse as $setting => [$chosen, $installed]) {

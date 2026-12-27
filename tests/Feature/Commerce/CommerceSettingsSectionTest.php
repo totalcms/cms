@@ -36,10 +36,10 @@ test('the shipped defaults name every setting, and the reader agrees with them',
 	$defaults = $this->c->get(Config::class)->commerce;
 
 	expect(array_keys($defaults))->toBe([
-		'enabled', 'currency', 'collections', 'customerCollection', 'providers', 'orderNumberStart', 'orderNumberPrefix',
+		'enabled', 'currency', 'collections', 'customerCollection', 'guestAccounts', 'providers', 'orderNumberStart', 'orderNumberPrefix',
 		'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'shippingZones', 'receiptMailer',
 		'downloadTtlHours', 'downloadMaxCount', 'lowStockAt', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutAttributes', 'returnPage',
-		'checkoutMode', 'payPage', 'grantableGroups', 'paymentFailedMailer',
+		'checkoutMode', 'payPage', 'grantableGroups', 'paymentFailedMailer', 'accountMailer',
 	])
 		->and($defaults['collections'])->toBe(['products' => 'products', 'orders' => 'orders', 'transactions' => 'transactions', 'carts' => 'carts', 'subscriptions' => 'subscriptions', 'discounts' => 'discounts']);
 
@@ -51,7 +51,7 @@ test('the shipped defaults name every setting, and the reader agrees with them',
 
 	// The store name is not here: left empty it is the site's own name, which
 	// CommerceSettingsTest pins.
-	foreach (['enabled', 'currency', 'orderNumberStart', 'orderNumberPrefix', 'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'receiptMailer', 'paymentFailedMailer', 'downloadTtlHours', 'downloadMaxCount', 'lowStockAt', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutMode', 'grantableGroups', 'enabledProviders'] as $accessor) {
+	foreach (['enabled', 'currency', 'orderNumberStart', 'orderNumberPrefix', 'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'receiptMailer', 'paymentFailedMailer', 'accountMailer', 'guestAccounts', 'downloadTtlHours', 'downloadMaxCount', 'lowStockAt', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutMode', 'grantableGroups', 'enabledProviders'] as $accessor) {
 		expect($shipped->{$accessor}())->toBe($fallback->{$accessor}(), $accessor);
 	}
 });
@@ -95,7 +95,7 @@ test('the settings form renders with a field for each setting an operator choose
 	// has none: the field is there, with nothing in it to name.
 	expect($html)->toContain('data-type="checklist" style="--grid-area: providers;');
 
-	foreach (['currency', 'customerCollection', 'orderNumberStart', 'orderNumberPrefix', 'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'shippingZones', 'receiptMailer', 'paymentFailedMailer', 'downloadTtlHours', 'downloadMaxCount', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutAttributes', 'returnPage', 'payPage', 'checkoutMode', 'grantableGroups'] as $field) {
+	foreach (['currency', 'customerCollection', 'orderNumberStart', 'orderNumberPrefix', 'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'shippingZones', 'receiptMailer', 'paymentFailedMailer', 'accountMailer', 'guestAccounts', 'downloadTtlHours', 'downloadMaxCount', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutAttributes', 'returnPage', 'payPage', 'checkoutMode', 'grantableGroups'] as $field) {
 		expect($html)->toContain('name="' . $field . '"', $field);
 	}
 });
@@ -437,6 +437,7 @@ describe('the emails a store sends', function (): void {
 	})->with([
 		['receiptMailer', 'commerce-receipt'],
 		['paymentFailedMailer', 'commerce-payment-failed'],
+		['accountMailer', 'commerce-account'],
 	]);
 
 	test('after the install each email is its Commerce template', function (string $name, string $template): void {
@@ -449,6 +450,7 @@ describe('the emails a store sends', function (): void {
 	})->with([
 		['receiptMailer', 'commerce-receipt'],
 		['paymentFailedMailer', 'commerce-payment-failed'],
+		['accountMailer', 'commerce-account'],
 	]);
 
 	test('a template the site chose is still the choice', function (): void {

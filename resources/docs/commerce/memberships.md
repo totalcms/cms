@@ -73,7 +73,7 @@ To give access to subscribers only, put the one-time option on a product that gr
 2. They add the membership to the cart and check out.
 3. When the payment is confirmed, they are in the group. This takes a few seconds.
 
-A guest with a membership in the cart is shown a note in place of the checkout form: sign in first. Nothing is charged. To add a link to your own sign-up page beside the sign-in link, name it on the form:
+A guest with a membership in the cart is shown a note in place of the checkout form: sign in first. Nothing is charged. This is so even when the store [makes accounts for guest buyers](docs/commerce/setup#accounts-for-guest-buyers): that account is made after the payment, and a membership needs its account before. To add a link to your own sign-up page beside the sign-in link, name it on the form:
 
 ```twig
 {{ cms.cart.checkoutForm({registerUrl: '/register'}) }}

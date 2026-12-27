@@ -55,6 +55,9 @@ final readonly class CartTwigAdapter
 	/** The same flash the cart routes use, so a notice is shown once wherever the cart is shown next. */
 	private const string FLASH = 'commerce.cart';
 
+	/** What the checkout form tells a guest on a store that makes them an account, unless the page has its own words. */
+	private const string ACCOUNT_NOTE = 'An account will be created for this email address, so you can find your orders and receipts later.';
+
 	/**
 	 * @param \Closure(): TwigEngine $twig lazy: the engine's `cms` global holds this adapter
 	 */
@@ -294,8 +297,12 @@ final readonly class CartTwigAdapter
 	 * A cart that needs an account its visitor is not signed in to gets a
 	 * note saying so in its place, with a link to sign in.
 	 *
+	 * A store that makes an account for a guest buyer says so under the email
+	 * field, to a visitor who is not signed in to one.
+	 *
 	 * @param array<mixed> $options label (the button's text), class, registerUrl (the site's page for
-	 *                              making an account, linked from that note)
+	 *                              making an account, linked from that note), accountNote (the store's
+	 *                              own words for the line about the account a guest is given)
 	 */
 	public function checkoutForm(array $options = []): string
 	{
@@ -330,18 +337,22 @@ final readonly class CartTwigAdapter
 			return '';
 		}
 
+		// Said only where it is true: the store makes accounts, and this buyer is not signed in to one.
+		$makesAccount = $this->settings->guestAccounts() && $this->contexts->current()->customerId === null;
+
 		return ($this->twig)()->render('commerce/checkout-form.twig', [
-			'quote'     => $this->quote($providers[0]['id'] ?? ''),
-			'providers' => $providers,
-			'ships'     => $ships = $this->ships($view),
+			'quote'       => $this->quote($providers[0]['id'] ?? ''),
+			'providers'   => $providers,
+			'ships'       => $ships = $this->ships($view),
 			// The store's tax goes by where the buyer is. An order that ships
 			// says so with its address; one that does not has to be asked.
-			'taxed'     => !$ships && ($storeTaxes || ($providers === [] && $this->tax->mode() !== TaxCalculator::NONE)),
-			'email'     => '',
-			'label'     => $this->option($options, 'label') ?: 'Continue to payment',
-			'class'     => $this->option($options, 'class'),
-			'base'      => $this->config->api,
-			'csrf'      => $this->csrf->getTokenField(),
+			'taxed'       => !$ships && ($storeTaxes || ($providers === [] && $this->tax->mode() !== TaxCalculator::NONE)),
+			'email'       => '',
+			'accountNote' => $makesAccount ? ($this->option($options, 'accountNote') ?: self::ACCOUNT_NOTE) : '',
+			'label'       => $this->option($options, 'label') ?: 'Continue to payment',
+			'class'       => $this->option($options, 'class'),
+			'base'        => $this->config->api,
+			'csrf'        => $this->csrf->getTokenField(),
 		]);
 	}
 

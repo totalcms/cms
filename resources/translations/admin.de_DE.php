@@ -110,6 +110,7 @@ return [
 	'flash.forgot_password_sent'       => 'Falls ein Konto mit dieser E-Mail-Adresse existiert, erhalten Sie einen Link zum Zurücksetzen des Passworts.',
 	'flash.email_verified'             => 'Ihre E-Mail-Adresse wurde bestätigt. Sie können sich jetzt anmelden.',
 	'flash.email_verification_failed'  => 'Dieser Bestätigungslink ist ungültig oder abgelaufen. Fordern Sie unten einen neuen Link an.',
+	'flash.account_link_ended'         => 'Dieser Link ist abgelaufen oder wurde bereits verwendet. Geben Sie Ihre E-Mail-Adresse ein, und wir senden Ihnen einen neuen.',
 	'flash.resend_verification_sent'   => 'Falls ein Konto mit dieser E-Mail-Adresse existiert und noch nicht bestätigt wurde, wurde ein neuer Bestätigungslink gesendet.',
 	'flash.invalid_email'              => 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
 	'flash.email_change_confirmed'     => 'Ihre E-Mail-Adresse wurde geändert.',

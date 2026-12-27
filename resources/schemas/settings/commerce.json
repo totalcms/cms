@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"title": "Commerce Settings",
 	"description": "Your store: its currency, how buyers pay, tax, shipping, and the emails it sends. Commerce is a paid add-on for the Pro edition.",
-	"formgrid": "enabled enabled\n---Store---\ncurrency customerCollection\n---Payments---\nproviders providers\ncheckoutMode .\nreturnPage payPage\n---Orders---\norderNumberStart orderNumberPrefix\npendingOrderTtlHours .\ncheckoutAttributes checkoutAttributes\n---Tax---\ntaxMode taxBy\ntaxShipping .\ntaxRates taxRates\n---Shipping---\nshippingMode .\nshippingFlatRate shippingFreeOver\nshippingZones shippingZones\n---Stock---\nlowStockAt .\n---Email---\nreceiptMailer paymentFailedMailer\n---Digital Products and Memberships---\ndownloadTtlHours downloadMaxCount\ngrantableGroups grantableGroups\n---Limits---\ncartMaxLines cartMaxQty\ncustomPriceMax .\n---Collections---\ncollections collections",
+	"formgrid": "enabled enabled\n---Store---\ncurrency customerCollection\nguestAccounts guestAccounts\n---Payments---\nproviders providers\ncheckoutMode .\nreturnPage payPage\n---Orders---\norderNumberStart orderNumberPrefix\npendingOrderTtlHours .\ncheckoutAttributes checkoutAttributes\n---Tax---\ntaxMode taxBy\ntaxShipping .\ntaxRates taxRates\n---Shipping---\nshippingMode .\nshippingFlatRate shippingFreeOver\nshippingZones shippingZones\n---Stock---\nlowStockAt .\n---Email---\nreceiptMailer paymentFailedMailer\naccountMailer .\n---Digital Products and Memberships---\ndownloadTtlHours downloadMaxCount\ngrantableGroups grantableGroups\n---Limits---\ncartMaxLines cartMaxQty\ncustomPriceMax .\n---Collections---\ncollections collections",
 	"type": "object",
 	"properties": {
 		"enabled": {
@@ -32,6 +32,13 @@
 			"settings": {
 				"propertyOptions": "schemaCollections:auth"
 			}
+		},
+		"guestAccounts": {
+			"type": "boolean",
+			"field": "toggle",
+			"label": "Create an Account for Guest Buyers",
+			"help": "When a buyer who is not signed in pays for an order, put the order in the account that has their email address. If no account has it, one is made for them and they are emailed a link to set its password. Needs a Customer Accounts Collection. Turn on Require Email Verification for that collection first: without it, anyone can register with somebody else's address and would then receive that person's orders.",
+			"default": false
 		},
 		"providers": {
 			"type": "array",
@@ -249,6 +256,20 @@
 			"label": "Failed Payment Email",
 			"help": "The mailer template sent once when a subscription's renewal payment fails.",
 			"placeholder": "commerce-payment-failed",
+			"settings": {
+				"relationalOptions": {
+					"collection": "mailer",
+					"label": "name",
+					"value": "id"
+				}
+			}
+		},
+		"accountMailer": {
+			"type": "string",
+			"field": "select",
+			"label": "New Account Email",
+			"help": "The mailer template sent once to a guest buyer when their order makes them an account. It carries the link where they set a password.",
+			"placeholder": "commerce-account",
 			"settings": {
 				"relationalOptions": {
 					"collection": "mailer",

@@ -110,6 +110,7 @@ return [
 	'flash.forgot_password_sent'       => 'Jeśli istnieje konto z tym adresem e-mail, otrzymasz link do resetowania hasła.',
 	'flash.email_verified'             => 'Twój adres e-mail został zweryfikowany. Możesz się teraz zalogować.',
 	'flash.email_verification_failed'  => 'Ten link weryfikacyjny jest nieprawidłowy lub wygasł. Poproś o nowy link poniżej.',
+	'flash.account_link_ended'         => 'Ten link wygasł lub został już użyty. Podaj swój adres e-mail, a wyślemy Ci nowy.',
 	'flash.resend_verification_sent'   => 'Jeśli istnieje konto z tym adresem e-mail i nie zostało jeszcze zweryfikowane, wysłano nowy link weryfikacyjny.',
 	'flash.invalid_email'              => 'Wprowadź prawidłowy adres e-mail.',
 	'flash.email_change_confirmed'     => 'Twój adres e-mail został zmieniony.',

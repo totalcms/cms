@@ -15,6 +15,7 @@
 	           the tax for at least one way to pay
 	quote      what the order comes to so far, as commerce/checkout-totals.twig shows it; null when it cannot be worked out
 	email      the buyer's email, when they are signed in
+	accountNote the line saying an account will be made for the email; '' when none will be
 	label      the button's text
 	class      an extra class for the form
 	base, csrf as in cart-page.twig
@@ -24,8 +25,11 @@
 	<div class="commerce-checkout-notice" aria-live="polite"></div>
 	<p class="commerce-checkout-field">
 		<label for="commerce-checkout-email">Email</label>
-		<input id="commerce-checkout-email" type="email" name="email" value="{{ email|e }}" autocomplete="email" required>
+		<input id="commerce-checkout-email" type="email" name="email" value="{{ email|e }}" autocomplete="email" required{% if accountNote %} aria-describedby="commerce-checkout-account-note"{% endif %}>
 	</p>
+	{% if accountNote %}
+		<p id="commerce-checkout-account-note" class="commerce-checkout-hint commerce-checkout-account-note">{{ accountNote|e }}</p>
+	{% endif %}
 	{% if ships %}
 		<fieldset class="commerce-checkout-address">
 			<legend>Shipping address</legend>

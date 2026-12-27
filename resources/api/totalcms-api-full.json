@@ -8168,6 +8168,62 @@
                 ]
             }
         },
+        "/api/collections/{collection}/unique/{property}": {
+            "get": {
+                "operationId": "property-unique-check",
+                "tags": [
+                    "collections"
+                ],
+                "parameters": [
+                    {
+                        "name": "collection",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "property",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    },
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "x-tcms-route": "/api/collections/{collection}/unique/{property}",
+                "x-tcms-action": "PropertyUniqueCheckAction",
+                "x-tcms-middleware": [
+                    "UniqueCheckRateLimitMiddleware",
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware",
+                    "NoCacheMiddleware",
+                    "CollectionEditionMiddleware",
+                    "CommerceCollectionGuardMiddleware",
+                    "SystemCollectionGuardMiddleware",
+                    "CollectionAccessMiddleware",
+                    "DualAuthMiddleware",
+                    "ExternalCorsMiddleware"
+                ]
+            }
+        },
         "/api/collections/{collection}/{id}": {
             "get": {
                 "operationId": "object-fetch",
@@ -14751,6 +14807,36 @@
                 "x-tcms-action": "AutomationWebhookAction",
                 "x-tcms-middleware": [
                     "AutomationWebhookMiddleware"
+                ]
+            }
+        },
+        "/commerce/account/{token}": {
+            "get": {
+                "operationId": "commerce-account",
+                "tags": [
+                    "commerce"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/commerce/account/{token}",
+                "x-tcms-action": "AccountLinkAction",
+                "x-tcms-middleware": [
+                    "CartRateLimitMiddleware",
+                    "NoCacheMiddleware"
                 ]
             }
         },

@@ -47,7 +47,7 @@ $context->addEventListener('order.paid', function (array $payload): void {
 | `discountCode` | `string` | The code used, or `''` |
 | `discountTotal` | `int` | What it took off |
 | `email` | `string` | The buyer's email |
-| `customer` | `?array` | `{collection, id}` for a signed-in customer, `null` for a guest |
+| `customer` | `?array` | `{collection, id}` for a signed-in customer, and for a guest whose paid order was [put in an account](docs/commerce/setup#accounts-for-guest-buyers). `null` for any other guest, and for every guest before the order is paid. |
 | `provider` | `string` | The payment provider's ID |
 | `providerPaymentRef` | `string` | The payment's ID at the provider |
 | `transactionId` | `string` | The line in the order's payments this event belongs to |
@@ -79,7 +79,7 @@ Every renewal is an order, so `order.paid` fires for each period too, with `kind
 | `collection` | `string` | The collection subscriptions are kept in |
 | `status` | `string` | `active`, `past_due`, `paused` or `canceled`. `trialing` is reserved for free trials, which are not built yet, so it is not produced. |
 | `email` | `string` | The subscriber's email |
-| `customer` | `?array` | `{collection, id}` for a signed-in customer, `null` for a guest |
+| `customer` | `?array` | `{collection, id}` for a signed-in customer, and for a guest whose paid order was [put in an account](docs/commerce/setup#accounts-for-guest-buyers). `null` for any other guest, and for every guest before the order is paid. |
 | `currency` | `string` | Three-letter code |
 | `recurringTotal` | `int` | What every period costs, in minor units |
 | `interval` | `string` | `day`, `week`, `month` or `year` |

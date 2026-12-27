@@ -197,6 +197,16 @@ Set **Customer Accounts Collection** in **Settings → Commerce** to let custome
 {% endfor %}
 ```
 
+A buyer who is not signed in has no such list. To give them one, turn on **Create an Account for Guest Buyers**: their paid order is put in an account, which is made for them when there is none. See [Accounts for guest buyers](docs/commerce/setup#accounts-for-guest-buyers).
+
+With that setting on, the checkout form tells a guest so under the email field: "An account will be created for this email address, so you can find your orders and receipts later." Give the form your own words, in your own language, with `accountNote`:
+
+```twig
+{{ cms.cart.checkoutForm({accountNote: 'We will make an account for this address.'}) }}
+```
+
+The line is not shown to a signed-in customer, or while the setting is off. Style it with `.commerce-checkout-account-note`.
+
 ## For scripts
 
 Every cart address also answers a script. Send `Accept: application/json` and you get the cart back as JSON.

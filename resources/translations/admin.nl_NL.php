@@ -110,6 +110,7 @@ return [
 	'flash.forgot_password_sent'       => 'Als er een account bestaat met dat e-mailadres, ontvangt u een link om uw wachtwoord te herstellen.',
 	'flash.email_verified'             => 'Uw e-mailadres is geverifieerd. U kunt nu inloggen.',
 	'flash.email_verification_failed'  => 'Deze verificatielink is ongeldig of verlopen. Vraag hieronder een nieuwe link aan.',
+	'flash.account_link_ended'         => 'Deze link is verlopen of al gebruikt. Vul uw e-mailadres in en wij sturen u een nieuwe.',
 	'flash.resend_verification_sent'   => 'Als er een account bestaat met dat e-mailadres dat nog niet is geverifieerd, is er een nieuwe verificatielink verzonden.',
 	'flash.invalid_email'              => 'Voer een geldig e-mailadres in.',
 	'flash.email_change_confirmed'     => 'Uw e-mailadres is gewijzigd.',

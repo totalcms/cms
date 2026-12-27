@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Twig\Adapter;
 
 use TotalCMS\Domain\Auth\Data\ActorKind;
 use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Commerce\Account\AccountLink;
 use TotalCMS\Domain\Commerce\Data\ProductView;
 use TotalCMS\Domain\Commerce\Data\VariantView;
 use TotalCMS\Domain\Commerce\Download\DownloadLinks;
@@ -53,6 +54,7 @@ final readonly class CommerceTwigAdapter
 	 * @param \Closure(): CheckoutService $checkout lazy: checkout is only needed by a pay page
 	 * @param \Closure(): TwigEngine      $twig     lazy: the engine's `cms` global holds this adapter
 	 * @param \Closure(): CommerceDashboardView $dashboard lazy: only the admin home page asks
+	 * @param \Closure(): AccountLink     $accounts lazy: only the new account email asks
 	 *
 	 * @SuppressWarnings("PHPMD.ExcessiveParameterList") one adapter answers every
 	 *                                                  `cms.commerce.…` call, and each
@@ -75,6 +77,7 @@ final readonly class CommerceTwigAdapter
 		private \Closure $cart,
 		private \Closure $twig,
 		private \Closure $dashboard,
+		private \Closure $accounts,
 	) {
 	}
 
@@ -296,6 +299,20 @@ final readonly class CommerceTwigAdapter
 		$whole = is_array($order) ? $this->whole($order) : null;
 
 		return $whole instanceof OrderData ? ($this->checkout)()->orderUrl('return', $whole) : '';
+	}
+
+	/**
+	 * The address where a guest buyer sets the password of the account their
+	 * order made, for the new account email: give it `data`, the whole
+	 * order. It works for 30 days and until the account has a password of
+	 * its owner's choosing. '' for anything but the whole order that made an
+	 * account, and once that account's password has been set.
+	 */
+	public function accountUrl(mixed $order): string
+	{
+		$whole = is_array($order) ? $this->whole($order) : null;
+
+		return $whole instanceof OrderData ? ($this->accounts)()->url($whole) : '';
 	}
 
 	/**

@@ -749,6 +749,7 @@ $settings['commerce'] = [
 	'currency'             => 'USD',
 	'collections'          => ['products' => 'products', 'orders' => 'orders', 'transactions' => 'transactions', 'carts' => 'carts', 'subscriptions' => 'subscriptions', 'discounts' => 'discounts'],
 	'customerCollection'   => '',               // auth collection for customer accounts; '' = guest checkout only
+	'guestAccounts'        => false,            // put a guest's paid order in an account, made for them when no account has their email
 	'providers'            => [],               // enabled payment provider ids, in the order checkout shows them
 	'orderNumberStart'     => 1001,
 	'orderNumberPrefix'    => '#',              // display only; the number is stored as an integer
@@ -774,6 +775,7 @@ $settings['commerce'] = [
 	'payPage'              => '',               // Site Builder page id for on-page checkout; '' = the built-in page
 	'grantableGroups'      => [],               // access group ids a product may grant its buyer; never the admin group
 	'paymentFailedMailer'  => 'commerce-payment-failed', // sent once for each failed renewal payment
+	'accountMailer'        => 'commerce-account', // sent once to a guest buyer whose order made them an account
 ];
 
 // Activity log: who changed, downloaded or called what, recorded from core

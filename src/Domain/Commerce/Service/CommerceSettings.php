@@ -99,6 +99,16 @@ final readonly class CommerceSettings
 	}
 
 	/**
+	 * Whether a guest's paid order is put in an account, one made for them
+	 * when no account has their email. Off unless switched on, and off on a
+	 * store with no customer accounts collection, whatever the switch says.
+	 */
+	public function guestAccounts(): bool
+	{
+		return $this->setting('guestAccounts') === true && $this->customerCollection() !== '';
+	}
+
+	/**
 	 * The payment providers switched on, in the order checkout shows them.
 	 *
 	 * @return list<string>
@@ -202,6 +212,12 @@ final readonly class CommerceSettings
 	public function paymentFailedMailer(): string
 	{
 		return $this->text('paymentFailedMailer') ?: 'commerce-payment-failed';
+	}
+
+	/** The mailer sent once to a guest buyer when checkout makes an account for them. */
+	public function accountMailer(): string
+	{
+		return $this->text('accountMailer') ?: 'commerce-account';
 	}
 
 	public function downloadTtlHours(): int

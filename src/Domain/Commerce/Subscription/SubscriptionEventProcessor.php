@@ -149,6 +149,7 @@ final readonly class SubscriptionEventProcessor
 		}
 
 		if (!$order->isRenewal() && $order->subscriptionId() !== '') {
+			$this->adopt($order);
 			$this->followOrigin($order, $event);
 		}
 		$this->syncFor($order);
@@ -175,6 +176,22 @@ final readonly class SubscriptionEventProcessor
 
 		$this->orders->withLock($order->id(), fn (OrderData $fresh): OrderData => $this->delivered($fresh, $failed));
 		$this->fulfillment->announce($order->id());
+	}
+
+	/**
+	 * A guest's first order can be given an account when it is paid (Settings
+	 * → Commerce → Create an Account for Guest Buyers). Its subscription then
+	 * belongs to that account too, and so does every renewal made from it.
+	 */
+	private function adopt(OrderData $order): void
+	{
+		$subscription = $order->customerId() === '' ? null : $this->subscriptions->find($order->subscriptionId());
+		if (!$subscription instanceof SubscriptionData || $subscription->customerId() !== '') {
+			return;
+		}
+
+		$owner = ['customerCollection' => $order->customerCollection(), 'customerId' => $order->customerId()];
+		$this->subscriptions->withLock($subscription->id(), static fn (SubscriptionData $fresh): SubscriptionData => $fresh->customerId() === '' ? $fresh->with($owner) : $fresh);
 	}
 
 	/** The subscription a first order was to start: it begins when the order is paid, and never does when the order is given up on. */

@@ -110,6 +110,7 @@ return [
 	'flash.forgot_password_sent'       => 'Se esiste un account con questa email, riceverai un link per il ripristino della password.',
 	'flash.email_verified'             => 'La tua email è stata verificata. Ora puoi accedere.',
 	'flash.email_verification_failed'  => 'Questo link di verifica non è valido o è scaduto. Richiedi un nuovo link qui sotto.',
+	'flash.account_link_ended'         => 'Questo link è scaduto o è già stato utilizzato. Inserisci il tuo indirizzo email e te ne invieremo uno nuovo.',
 	'flash.resend_verification_sent'   => 'Se esiste un account con questa email non ancora verificato, è stato inviato un nuovo link di verifica.',
 	'flash.invalid_email'              => 'Inserisci un indirizzo email valido.',
 	'flash.email_change_confirmed'     => 'Il tuo indirizzo email è stato modificato.',

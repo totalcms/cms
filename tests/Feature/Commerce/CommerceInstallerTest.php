@@ -45,7 +45,7 @@ const COMMERCE_COLLECTIONS = [
 	'discounts'     => 'commerce-discount',
 ];
 
-const COMMERCE_MAILERS = ['mailer/commerce-receipt', 'mailer/commerce-payment-failed'];
+const COMMERCE_MAILERS = ['mailer/commerce-receipt', 'mailer/commerce-payment-failed', 'mailer/commerce-account'];
 
 beforeEach(function (): void {
 	recursiveDelete(cmsDataDir());
@@ -327,7 +327,7 @@ test('everything a template prints from an order is escaped', function (string $
 		$safe = str_contains($expression, '|e') || str_contains($expression, '|money(') || str_contains($expression, '|url_encode');
 		expect($safe)->toBeTrue("unescaped in {$id}: {{{$expression}}}");
 	}
-})->with(['commerce-receipt', 'commerce-payment-failed']);
+})->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account']);
 
 test('an email the operator has edited is never overwritten', function (): void {
 	commerceInstall();

@@ -110,6 +110,7 @@ return [
 	'flash.forgot_password_sent'       => 'Si existe una cuenta con ese correo electrónico, recibirá un enlace para restablecer la contraseña.',
 	'flash.email_verified'             => 'Su correo electrónico ha sido verificado. Ya puede iniciar sesión.',
 	'flash.email_verification_failed'  => 'Este enlace de verificación no es válido o ha caducado. Solicite un nuevo enlace a continuación.',
+	'flash.account_link_ended'         => 'Este enlace ha caducado o ya se ha utilizado. Introduzca su dirección de correo electrónico y le enviaremos uno nuevo.',
 	'flash.resend_verification_sent'   => 'Si existe una cuenta con ese correo electrónico y aún no ha sido verificada, se ha enviado un nuevo enlace de verificación.',
 	'flash.invalid_email'              => 'Por favor, introduzca una dirección de correo electrónico válida.',
 	'flash.email_change_confirmed'     => 'Su dirección de correo electrónico se ha cambiado.',

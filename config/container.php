@@ -78,6 +78,8 @@ use TotalCMS\Domain\Collection\Service\CollectionFormatGuard;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Access\AccessGrantService;
+use TotalCMS\Domain\Commerce\Account\AccountLink;
+use TotalCMS\Domain\Commerce\Account\GuestAccounts;
 use TotalCMS\Domain\Commerce\Cart\AmountField;
 use TotalCMS\Domain\Commerce\Cart\CartLoginListener;
 use TotalCMS\Domain\Commerce\Cart\CartService;
@@ -864,6 +866,7 @@ return [
 		fn (): CartTwigAdapter => $container->get(CartTwigAdapter::class),
 		fn (): TwigEngine => $container->get(TwigEngine::class),
 		fn (): CommerceDashboardView => $container->get(CommerceDashboardView::class),
+		fn (): AccountLink => $container->get(AccountLink::class),
 	),
 
 	// HttpClientInterface → GuzzleHttpClient. Interface binding (autowiring can't
@@ -1159,6 +1162,10 @@ return [
 
 			return null;
 		});
+
+		// A guest's paid order is put in an account, when the store is set to:
+		// before the receipt and the `order.paid` listeners, so both see whose it is.
+		$effects->register('guestAccount', static fn (OrderData $order): ?OrderData => $container->get(GuestAccounts::class)->claim($order));
 
 		// After any payment event for an order: a subscription that begins
 		// with the order, and the access groups the order gives its buyer.

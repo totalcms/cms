@@ -42,6 +42,7 @@ A product's own `price` field is different: it is written as you typed it (`19.9
 | `subscriptions()` | The signed-in customer's [subscriptions](docs/commerce/subscriptions), newest first. Each has `status`, `lines`, `recurringTotal`, `interval`, `intervalCount`, `currentPeriodEnd`, `cancelAtPeriodEnd` and `url`, its signed page. Empty for a guest. |
 | `subscription(id, token)` | One subscription, for the customer it belongs to or for someone holding its signed link. Also has `orders`, the payments made for it. `null` when it is not theirs. |
 | `subscriptionUrl(subscription)` | The signed address of a subscription's own page. In a mailer, give it `data`. |
+| `accountUrl(order)` | For the new account email: the link where a guest buyer sets the password of the [account their order made](docs/commerce/setup#accounts-for-guest-buyers). Give it `data`. Empty for any other order, and once the password has been set. |
 | `embed(order, token)` | The payment form for an order, on [your own payment page](docs/commerce/cart-and-checkout#paying-on-your-own-page). |
 | `format(amount, currency)` | The same as the `money` filter. |
 
@@ -80,7 +81,7 @@ Each prints HTML. See [Cart and Checkout](docs/commerce/cart-and-checkout) for h
 | `widget()` | The mini cart. |
 | `page()` | The full cart. |
 | `discountForm()` | The discount code box. |
-| `checkoutForm(options)` | The checkout form. Options: `label`, `class`, and `registerUrl`: your page for making an account. A guest whose cart holds a [membership](docs/commerce/memberships) gets a note to sign in first in place of the form, with a link there. |
+| `checkoutForm(options)` | The checkout form. Options: `label`, `class`, `accountNote` (your words for the line that tells a guest an account will be made, on a store that [makes one](docs/commerce/setup#accounts-for-guest-buyers)), and `registerUrl`: your page for making an account. A guest whose cart holds a [membership](docs/commerce/memberships) gets a note to sign in first in place of the form, with a link there. |
 
 ```twig
 {{ cms.cart.addButton(product.id, {label: 'Buy now', qty: 2, class: 'button primary'}) }}

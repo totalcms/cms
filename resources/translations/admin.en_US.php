@@ -110,6 +110,7 @@ return [
 	'flash.forgot_password_sent'       => 'If an account exists with that email, you will receive a password reset link.',
 	'flash.email_verified'             => 'Your email has been verified. You can now log in.',
 	'flash.email_verification_failed'  => 'This verification link is invalid or has expired. Request a new link below.',
+	'flash.account_link_ended'         => 'This link has expired or was already used. Enter your email address and we will send you a new one.',
 	'flash.resend_verification_sent'   => 'If an account exists with that email and is not yet verified, a new verification link has been sent.',
 	'flash.invalid_email'              => 'Please enter a valid email address.',
 	'flash.email_change_confirmed'     => 'Your email address has been changed.',

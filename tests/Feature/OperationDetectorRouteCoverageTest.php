@@ -244,6 +244,8 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'commerce-order-status',
 		'commerce-pay',
 		'commerce-return',
+		// The link in a guest buyer's new account email: its signed token is the authorization.
+		'commerce-account',
 		// A payment provider's webhook: opened by its signature, not by a login.
 		'commerce-webhook',
 	];

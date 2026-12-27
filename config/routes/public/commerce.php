@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
+use TotalCMS\Action\Commerce\AccountLinkAction;
 use TotalCMS\Action\Commerce\CartAddAction;
 use TotalCMS\Action\Commerce\CartAttributesAction;
 use TotalCMS\Action\Commerce\CartClearAction;
@@ -109,6 +110,14 @@ return function (App $app): void {
 		->add(CartRateLimitMiddleware::class);
 
 	$app->get('/commerce/download/{token}', CommerceDownloadAction::class)->setName('commerce-download')
+		->add(NoCacheMiddleware::class)
+		->add(CartRateLimitMiddleware::class);
+
+	// The link in the email a guest buyer gets about the account their order
+	// made. Like a download, its token is the right to it: no session, and no
+	// store check, so the buyer gets into their account whatever has become
+	// of the store's license.
+	$app->get('/commerce/account/{token}', AccountLinkAction::class)->setName('commerce-account')
 		->add(NoCacheMiddleware::class)
 		->add(CartRateLimitMiddleware::class);
 

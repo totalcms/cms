@@ -26,13 +26,13 @@ Commerce needs its collections before it can do anything. Create them from the c
 tcms commerce:install
 ```
 
-This adds the `products`, `orders`, `transactions`, `carts`, `discounts` and `subscriptions` collections, and two email templates: `commerce-receipt` and `commerce-payment-failed`. It is safe to run again: it adds what is missing and leaves the rest alone.
+This adds the `products`, `orders`, `transactions`, `carts`, `discounts` and `subscriptions` collections, and three email templates: `commerce-receipt`, `commerce-payment-failed` and `commerce-account`. It is safe to run again: it adds what is missing and leaves the rest alone.
 
 The four collections the store writes (`orders`, `transactions`, `carts`, `subscriptions`) are created as [SQLite collections](docs/collections/storage-format#the-sqlite-format). Creating one first checks that the data folder can hold a database; if it cannot, the command reports the reason for that collection. A collection of that name that already exists as JSON files is left as it is, and the command prints how to convert it.
 
 The command refuses on a site without the Commerce add-on, and while Commerce is switched off. If it says the site's domain is not known, the license could not be checked: load any page of the site in a browser and run it again, or set `domain` in `config/tcms.php`. See [`tcms info`](docs/extensions/cli#info).
 
-It also prints a note when **Receipt Email** or **Failed Payment Email** in **Settings → Commerce** names a template other than the one it installs. If you did not choose that template, change the setting: the store sends whatever is named there.
+It also prints a note when **Receipt Email**, **Failed Payment Email** or **New Account Email** in **Settings → Commerce** names a template other than the one it installs. If you did not choose that template, change the setting: the store sends whatever is named there.
 
 ## 3. Choose your currency
 
@@ -79,11 +79,13 @@ These are under **Settings → Commerce**.
 | **Enable Commerce** | Turns the store on for this site. Off by default. |
 | **Store Currency** | The currency of every price and order, chosen from a list. |
 | **Customer Accounts Collection** | The collection customers sign in to, so they can see their orders, chosen from the collections people can sign in to. Empty means guest checkout only. |
+| **Create an Account for Guest Buyers** | Puts the paid order of a buyer who was not signed in into an account, and makes the account when there is none. Off by default. See [Accounts for guest buyers](#accounts-for-guest-buyers). |
 | **Payment Providers** | The ways a buyer can pay: tick each one to offer. Checkout lists them in the order shown here. |
 | **Checkout** | Where the buyer pays: the provider's page, or this site. |
 | **First Order Number** | The number your first order gets. Default `1001`. A number is never used twice. |
 | **Order Number Prefix** | Shown before an order number, as in `#1001`. |
 | **Receipt Email** | The mailer template sent when an order is paid. Empty uses `commerce-receipt`. |
+| **New Account Email** | The mailer template sent once to a guest buyer whose order made them an account. Empty uses `commerce-account`. |
 | **Collections** | The collection each kind of store record is kept in: products, orders, transactions, carts, subscriptions and discount codes. Each list offers the collections on that record's schema. Most stores change only **Products**, to use a collection on [a product schema of their own](docs/commerce/products#make-a-product-schema-of-your-own). |
 | **Order Page** | A Site Builder page that shows an order after payment. Empty uses the built-in page. |
 | **Payment Page** | A Site Builder page that holds the payment form when checkout is on this site. Empty uses the built-in page. |
@@ -105,6 +107,71 @@ These are under **Settings → Commerce**.
 Receipts go out through your site's email settings. If email is not set up, no receipt is sent.
 
 A receipt is put in the site's job queue when the order is paid, and the job runner sends it. A site with no job runner takes payments and never sends a receipt, so set one up before you sell: see [Cron URLs](docs/operations/cron-urls). On a local site, run `tcms jobs:process` by hand to send what is waiting.
+
+## Accounts for guest buyers
+
+A buyer who is not signed in gets a receipt with a signed link to their order, and nothing more. They have no page that lists their orders, and what they bought belongs to no account.
+
+Turn on **Create an Account for Guest Buyers** in **Settings → Commerce** to put each of those orders in an account. It needs a **Customer Accounts Collection**. With none chosen, the setting does nothing.
+
+When a guest's order is paid, the store looks for an account with the order's email address in that collection. Capital letters and spaces around the address make no difference.
+
+| The address has | What happens |
+|---|---|
+| No account | An account is made, and the order is put in it. The buyer is emailed a link to set a password. |
+| One active account | The order is put in that account. Nobody is signed in, and no email about the account is sent. |
+| An account that is not active | The order stays a guest order. This is an account whose email address was never confirmed, or one you switched off. |
+| More than one account | The order stays a guest order. |
+
+An order that stays a guest order is paid and delivered as usual. Its buyer still has the signed link in the receipt.
+
+The account is made when the payment is confirmed, never when checkout starts. A checkout that nobody finishes makes no account.
+
+### The new account
+
+The account gets the buyer's email address, and the name the order was billed to, or the name it ships to. An order that asks for no address has no name, so the account has none until its owner adds one.
+
+It gets the access groups a visitor gets by registering for that collection: the collection's **Registration Groups** and the `publicRegistrationGroup` setting. It never gets the admin group.
+
+It has a password that nobody knows, so nobody can sign in to it yet. The buyer gets there in one of two ways, and both go through their mailbox:
+
+- The link in the new account email. It opens your reset password page, where they choose a password. The link works for 30 days, and stops working once the account has a password of its owner's choosing.
+- **Forgot password** on your sign-in page, at any time.
+
+The account is active from the start, also on a collection with **Require Email Verification** on. Only somebody who can read mail sent to the address can get in, and that is what verification proves.
+
+Buying never signs anybody in.
+
+> **Turn on Require Email Verification for the collection first.** Without it, somebody can register with another person's email address and choose the password. That account is active, so the other person's guest orders would be put in it. With verification on, the account is not active until its address is confirmed, and an account that is not active never receives an order.
+
+### The new account email
+
+`tcms commerce:install` adds a mailer template called `commerce-account`. Run the command again on a store that was installed before this setting existed: it adds the template and leaves the rest alone. Edit it under **Mailer**, or choose another template under **New Account Email**.
+
+It is sent once, for the order that made the account. In the template the order is `data`, and `cms.commerce.accountUrl(data)` is the link where the buyer sets a password:
+
+```twig
+{% set link = cms.commerce.accountUrl(data) %}
+{% if link %}
+	<a href="{{ link|e('html_attr') }}">Set your password</a>
+{% endif %}
+```
+
+The function gives a link only to a mailer, and only for the order that made the account. It gives nothing once the account has a password of its owner's choosing.
+
+Like a receipt, this email is sent by the job runner.
+
+### What a listener sees
+
+The `customer` of the [`order.paid` event](docs/commerce/events-and-extensions) is the account the order was put in, new or old. An extension that delivers something to a customer's account needs no change for guest buyers.
+
+A subscription that a guest buys belongs to the same account, and so does every renewal.
+
+### What it does not change
+
+- A guest still cannot buy a [membership](docs/commerce/memberships). A membership is added to an account, so its buyer signs in first.
+- A signed-in customer's order is theirs, whatever email address they type at checkout.
+- The checkout form tells a guest that an account will be made. See [Cart and Checkout](docs/commerce/cart-and-checkout#carts-and-accounts).
 
 ## Stacks sites
 
