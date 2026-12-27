@@ -412,12 +412,7 @@ class ObjectRepository extends StorageRepository
 
 			// Any other object holding the value is a duplicate. The object
 			// itself is left out, so saving it again with its own value passes.
-			$others = $this->indexRepository->find(
-				$collection,
-				RowQuery::all()->where($property, $value)->where('id', $object->id, '!=')->limit(1),
-			);
-
-			if ($others->rows !== []) {
+			if ($this->indexRepository->find($collection, RowQuery::holding($property, $value, $object->id))->rows !== []) {
 				$label = $propertyConfig['label'] ?? $property;
 				throw new UniqueValueException((string)$label, (string)$value);
 			}

@@ -42,6 +42,20 @@ final readonly class RowQuery
 	}
 
 	/**
+	 * The object, other than `$exceptId`, that holds exactly this value of a
+	 * property: one row at most. Text is compared exactly and by case. This
+	 * is the one comparison behind a unique property: the check on save and
+	 * the answer a form gets while its visitor types. A collection URL keyed
+	 * on the property finds its object with the same `where`.
+	 */
+	public static function holding(string $property, mixed $value, string $exceptId = ''): self
+	{
+		$query = self::all()->where($property, $value);
+
+		return ($exceptId === '' ? $query : $query->where('id', $exceptId, '!='))->limit(1);
+	}
+
+	/**
 	 * @param string $op '=', '!=', '<', '<=', '>', '>=', 'in' (the value is a list) or 'prefix'
 	 */
 	public function where(string $column, mixed $value, string $op = '='): self

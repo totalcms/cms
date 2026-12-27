@@ -9,8 +9,11 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\ObjectUrlBuilder;
+use TotalCMS\Domain\Property\Service\PropertyFactory;
 use TotalCMS\Domain\Schema\Data\SchemaData;
+use TotalCMS\Domain\Schema\Service\DeckCompatibilityChecker;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
+use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
 
 #[AllowMockObjectsWithoutExpectations]
 final class ObjectUrlBuilderTest extends TestCase
@@ -21,7 +24,26 @@ final class ObjectUrlBuilderTest extends TestCase
 	protected function setUp(): void
 	{
 		$this->schemaFetcher = $this->createMock(SchemaFetcher::class);
-		$this->builder       = new ObjectUrlBuilder($this->schemaFetcher);
+		$this->builder       = new ObjectUrlBuilder(
+			$this->schemaFetcher,
+			new TableLayoutFactory($this->schemaFetcher, new PropertyFactory($this->schemaFetcher, $this->createMock(DeckCompatibilityChecker::class))),
+		);
+	}
+
+	/**
+	 * The `blog` schema, with these properties beside its id.
+	 *
+	 * @param array<string,array<string,mixed>> $properties
+	 * @param list<string>                      $required
+	 */
+	private function schemaWith(array $properties, array $required = []): void
+	{
+		$schema             = new SchemaData();
+		$schema->id         = 'blog';
+		$schema->properties = ['id' => ['type' => 'string', 'field' => 'id']] + $properties;
+		$schema->required   = $required;
+
+		$this->schemaFetcher->method('fetchSchema')->willReturn($schema);
 	}
 
 	private function createCollection(string $url, bool $prettyUrl = true): CollectionData
@@ -317,6 +339,98 @@ final class ObjectUrlBuilderTest extends TestCase
 		$fields = $this->builder->extractTemplateFields('/news/my-post');
 
 		expect($fields)->toBe([]);
+	}
+
+	// =========================================================================
+	// A URL keyed on a unique property
+	// =========================================================================
+
+	private const array HANDLE = ['type' => 'string', 'field' => 'text', 'unique' => true];
+
+	public function testAPatternWithAUniqueTextPropertyAndNoIdIsKeyedOnIt(): void
+	{
+		$this->schemaWith(['handle' => self::HANDLE, 'city' => ['type' => 'string', 'field' => 'text']]);
+
+		expect($this->builder->keyOf($this->createCollection('/@{handle}')))->toBe('handle')
+			->and($this->builder->keyOf($this->createCollection('/people/{{ city }}/{{ handle }}')))->toBe('handle');
+	}
+
+	public function testTheIdIsTheKeyWheneverThePatternHasIt(): void
+	{
+		$this->schemaWith(['handle' => self::HANDLE]);
+
+		expect($this->builder->keyOf($this->createCollection('/@{handle}/{id}')))->toBeNull()
+			->and($this->builder->buildUrl($this->createCollection('/@{handle}/{id}'), ['id' => 'm1', 'handle' => 'joe']))->toBe('/@joe/m1');
+	}
+
+	public function testAPlainPrefixAndAPatternWithNoUniquePropertyAreFoundById(): void
+	{
+		$this->schemaWith(['city' => ['type' => 'string', 'field' => 'text']]);
+
+		expect($this->builder->keyOf($this->createCollection('/people')))->toBeNull()
+			->and($this->builder->keyOf($this->createCollection('/people/{city}')))->toBeNull()
+			// As before: the id is added to the end.
+			->and($this->builder->buildUrl($this->createCollection('/people/{city}'), ['id' => 'm1', 'city' => 'San Diego']))->toBe('/people/san-diego/m1');
+	}
+
+	public function testAUniquePropertyThatIsNotPlainTextCannotBeTheKey(): void
+	{
+		$this->schemaWith([
+			'number' => ['type' => 'integer', 'field' => 'number', 'unique' => true],
+			'secret' => ['$ref' => 'https://www.totalcms.co/schemas/properties/password.json', 'field' => 'password', 'unique' => true],
+			'tags'   => ['type' => 'array', 'field' => 'list', 'unique' => true],
+		]);
+
+		expect($this->builder->keyOf($this->createCollection('/n/{number}')))->toBeNull()
+			->and($this->builder->keyOf($this->createCollection('/n/{secret}')))->toBeNull()
+			->and($this->builder->keyOf($this->createCollection('/n/{tags}')))->toBeNull()
+			->and($this->builder->buildUrl($this->createCollection('/n/{number}'), ['id' => 'm1', 'number' => 7]))->toBe('/n/7/m1');
+	}
+
+	public function testAKeyedUrlHoldsTheValueAndNoId(): void
+	{
+		$this->schemaWith(['handle' => self::HANDLE, 'city' => ['type' => 'string', 'field' => 'text']]);
+
+		expect($this->builder->buildUrl($this->createCollection('/@{handle}'), ['id' => 'm1', 'handle' => 'joe']))->toBe('/@joe')
+			// The other placeholders are still made URL-safe.
+			->and($this->builder->buildUrl($this->createCollection('/people/{city}/{handle}'), ['id' => 'm1', 'handle' => 'joe', 'city' => 'San Diego']))->toBe('/people/san-diego/joe');
+	}
+
+	public function testTheKeyGoesIntoTheUrlAsItIsSaved(): void
+	{
+		$this->schemaWith(['handle' => self::HANDLE]);
+		$members = $this->createCollection('/@{{ handle | lower }}');
+
+		// Not lowered, not made a slug: the router looks this exact value up.
+		expect($this->builder->buildUrl($members, ['id' => 'm1', 'handle' => 'Joe_W']))->toBe('/@Joe_W')
+			->and($this->builder->buildUrl($members, ['id' => 'm2', 'handle' => 'a b&c']))->toBe('/@a%20b%26c');
+	}
+
+	public function testAnObjectWithoutItsKeyHasNoUrl(): void
+	{
+		$this->schemaWith(['handle' => self::HANDLE]);
+		$members = $this->createCollection('/@{handle}');
+
+		foreach ([[], ['handle' => ''], ['handle' => null], ['handle' => 'a/b'], ['handle' => '..'], ['handle' => ['x']]] as $without) {
+			expect($this->builder->buildUrl($members, ['id' => 'm1'] + $without))->toBe('');
+		}
+	}
+
+	public function testTheKeyIsNotReportedAsNotRequired(): void
+	{
+		$this->schemaWith(['handle' => self::HANDLE, 'city' => ['type' => 'string', 'field' => 'text']]);
+
+		expect($this->builder->validateTemplateFields('/people/{city}/{handle}', 'blog'))
+			->toBe(['notIndexed' => [], 'notRequired' => ['city'], 'notKey' => []]);
+	}
+
+	public function testAUniquePropertyThatCannotBeTheKeyIsReported(): void
+	{
+		$this->schemaWith(['number' => ['type' => 'integer', 'field' => 'number', 'unique' => true]], ['number']);
+
+		expect($this->builder->validateTemplateFields('/n/{number}', 'blog')['notKey'])->toBe(['number'])
+			// With the id in the pattern there is nothing to report: the id is the key.
+			->and($this->builder->validateTemplateFields('/n/{number}/{id}', 'blog')['notKey'])->toBe([]);
 	}
 
 	// =========================================================================

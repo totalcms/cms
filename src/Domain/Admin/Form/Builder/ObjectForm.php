@@ -10,6 +10,7 @@ use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Object\Data\ObjectData;
+use TotalCMS\Domain\Object\Service\UniqueValueChecker;
 use TotalCMS\Domain\Property\Data\DateData;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
 use TotalCMS\Domain\Schema\Data\SchemaData;
@@ -299,7 +300,27 @@ class ObjectForm extends TotalForm
 			$options['settings'] = array_merge($defaults['settings'], $options['settings']);
 		}
 
-		return array_merge($defaults, $options);
+		return $this->withUniqueCheck($name, array_merge($defaults, $options));
+	}
+
+	/**
+	 * Switch on the field's live "already in use" check (`uniqueCheck` in
+	 * its settings, which the browser reads) for a unique property this
+	 * viewer would be answered about ({@see UniqueValueChecker::answers()}).
+	 * Nobody else gets the script, so it never asks in vain. A form that sets
+	 * `uniqueCheck` itself keeps its own value: false switches the check off.
+	 *
+	 * @param array<string,mixed> $options
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function withUniqueCheck(string $name, array $options): array
+	{
+		if ($this->services->uniques?->answers($this->services->actors?->current(), $this->collection, $name) === true) {
+			$options['settings'] = (array)($options['settings'] ?? []) + ['uniqueCheck' => true];
+		}
+
+		return $options;
 	}
 
 	/** @return array<string,mixed> */

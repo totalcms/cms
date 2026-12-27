@@ -43,6 +43,47 @@ The pattern is enforced at JSON Schema validation time (rejects raw input
 that wouldn't be a valid snake_case id even after slugification — e.g.
 identifiers starting with a digit).
 
+## A Slug on Another Property
+
+The ID field is also the field for any other value that has to be a slug: a
+member's handle, a product's short code. Give the property the slug type and
+the `id` field:
+
+```json
+{
+	"handle": {
+		"$ref"     : "https://www.totalcms.co/schemas/properties/slug.json",
+		"field"    : "id",
+		"label"    : "Handle",
+		"unique"   : true,
+		"settings" : { "publicUniqueCheck" : true }
+	}
+}
+```
+
+How it differs from the object's own ID:
+
+* **It may be empty**, unless you list it in the schema's `required`.
+* **It stays editable.** Only the object's own `id` locks once the object
+  exists. To lock another one, set `"readonly": true` in its settings.
+* **It is slugged like the ID, in the form and again when it is saved**, so a
+  value that arrives through the API, an import or a public form is stored
+  the same way: `Joe Smith` is saved as `joe-smith`. Use the slug type
+  (`$ref` above) for this. A plain `"type": "string"` with the `id` field is
+  slugged by the form only.
+* **With `unique`, the form says "Already in use" while a taken value is
+  typed**, as it does for any unique property: see
+  [The check while typing](docs/schemas/validation#the-check-while-typing).
+  The check compares the slug of what was typed, so `Joe Smith` is taken when
+  `joe-smith` is.
+
+A unique slug is the natural key for a collection URL with no ID in it:
+`/@{handle}` gives that member the address `/@joe-smith`. See
+[URLs keyed on a unique field](docs/twig/object-linking#urls-keyed-on-a-unique-field).
+
+*Before 3.7.0 a slug on another property could not be left empty, and its
+input was read-only once it had a value.*
+
 ## Regenerate When a Toggle Turns On
 
 `regenerateOn` names another field in the same form, usually a toggle. Each

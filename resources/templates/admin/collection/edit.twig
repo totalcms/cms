@@ -2,7 +2,7 @@
 
 {# URL Template Warnings #}
 {% set urlValidation = cms.collection.validateUrlTemplateFields(url.collection) %}
-{% if urlValidation.prettyUrlDisabled or urlValidation.notIndexed is not empty or urlValidation.notRequired is not empty %}
+{% if urlValidation.prettyUrlDisabled or urlValidation.notIndexed is not empty or urlValidation.notRequired is not empty or urlValidation.notKey is not empty %}
 <div class="warning-box url-template-warning">
 	<div>
 		<strong>URL Template Warning:</strong>
@@ -24,6 +24,13 @@
 			The following fields are <strong>not required</strong>:
 			<strong>{{ urlValidation.notRequired | join(', ') }}</strong>.
 			Empty values will cause broken URLs with missing segments.
+		</p>
+		{% endif %}
+		{% if urlValidation.notKey is not empty %}
+		<p>
+			The following unique fields <strong>cannot find an object</strong>:
+			<strong>{{ urlValidation.notKey | join(', ') }}</strong>.
+			Only a unique text field can stand in for the ID, so the ID is added to the end of each URL.
 		</p>
 		{% endif %}
 	</div>

@@ -18,10 +18,13 @@ class IdField extends FormField
 			$this->required = true;
 		}
 
-		// Only set readonly if we have a value AND we're not in duplicate mode or template form
+		// Only the object's own id locks, and only once it has a value: an
+		// id-type field on another property (a slug, such as a member's
+		// handle) is an ordinary value that stays editable, as the form's
+		// script already treats it. A schema locks one with `readonly`.
 		// In duplicate mode, user needs to edit the ID before saving
 		// Template forms support rename/move, so the ID must remain editable
-		if (!empty($this->value) && !$this->form->isDuplicate && $this->form->getFormType() !== 'template') {
+		if ($this->name === 'id' && !empty($this->value) && !$this->form->isDuplicate && $this->form->getFormType() !== 'template') {
 			$this->readonly = true;
 		}
 	}

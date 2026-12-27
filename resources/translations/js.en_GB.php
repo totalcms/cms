@@ -81,6 +81,7 @@ return [
 	'form.item_id_empty'        => 'Item ID cannot be empty',
 	'form.invalid_json'         => 'Invalid JSON format.',
 	'form.id_exists'            => 'ID already exists',
+	'form.value_taken'          => 'Already in use',
 
 	// ── Form drafts (a new object's form, restored after a reload) ──────────
 	'draft.restored'            => 'Your unsaved work is back.',

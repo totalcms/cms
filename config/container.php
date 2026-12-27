@@ -236,6 +236,7 @@ use TotalCMS\Domain\Object\Service\ObjectFactory;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectFileCodec;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
+use TotalCMS\Domain\Object\Service\UniqueValueChecker;
 use TotalCMS\Domain\Property\Service\ExternalFieldStore;
 use TotalCMS\Domain\Property\Service\PropertyDataProcessor;
 use TotalCMS\Domain\Property\Service\PropertyDataProcessorInterface;
@@ -753,6 +754,7 @@ return [
 		mailers                 : $container->get(MailerFetcher::class),
 		uploads                 : $container->get(PublicUploadPolicy::class),
 		paymentProviders        : $container->get(PaymentProviderRegistry::class),
+		uniques                 : $container->get(UniqueValueChecker::class),
 	),
 
 	// Built with the engine, and given the core and extension assets then.

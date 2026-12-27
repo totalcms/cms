@@ -81,6 +81,7 @@ return [
 	'form.item_id_empty'        => 'Het item-ID mag niet leeg zijn',
 	'form.invalid_json'         => 'Ongeldig JSON-formaat.',
 	'form.id_exists'            => 'Dit ID bestaat al',
+	'form.value_taken'          => 'Al in gebruik',
 
 	// ── Form drafts (a new object's form, restored after a reload) ──────────
 	'draft.restored'            => 'Uw niet-opgeslagen werk is terug.',

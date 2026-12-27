@@ -1,6 +1,7 @@
 import TotalDispatcher from "./dispatcher";
 import Autogen from "./autogen";
 import Calc from "./calc";
+import { attachUniqueCheck, keepTaken } from "./unique-check.mjs";
 
 //-----------------------------------------------
 // Total CMS Generic Field
@@ -60,6 +61,8 @@ export default class TotalField {
 		this.changeListener();
 		this.initAutogen();
 		this.initCalc();
+		// A unique property says so when its value is already in use.
+		attachUniqueCheck(this);
 		if (this.settings.sortOptions) {
 			this.sortOptions();
 		} else {
@@ -415,6 +418,7 @@ export default class TotalField {
     changed() {
 		this.input.setCustomValidity("");
 		this.container.classList.remove("error");
+		keepTaken(this);
 
 		// Check if value actually changed first - if not, return early.
 		// Compare by value: composite fields (card/image/file/deck/gallery) return

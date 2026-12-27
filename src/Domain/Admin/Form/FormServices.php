@@ -24,6 +24,7 @@ use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Media\Service\PublicUploadPolicy;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Object\Service\UniqueValueChecker;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaLister;
@@ -78,6 +79,7 @@ final readonly class FormServices
 		public ?MailerFetcher $mailers = null,
 		public ?PublicUploadPolicy $uploads = null,
 		public ?PaymentProviderRegistry $paymentProviders = null,
+		public ?UniqueValueChecker $uniques = null,
 	) {
 		$this->logger = $logger ?? new NullLogger();
 	}

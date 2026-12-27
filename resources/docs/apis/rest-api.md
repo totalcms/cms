@@ -534,6 +534,33 @@ POST /api/collections/{collection}/{id}/{property}/decrement/{amount}
 
 Decrements a numeric property value. Defaults to decrementing by 1. The responses and the limit are the same as for Increment Property.
 
+### Check a Unique Value
+
+*Since 3.7.0.*
+
+```http
+GET /api/collections/{collection}/unique/{property}?value={value}&except={id}
+```
+
+Says whether an object holds a value of a [`unique`](docs/schemas/validation#unique-values) property, without saving anything. Forms call it while a value is typed. `except` names the object being edited, which may keep its own value; leave it out for a new object.
+
+```bash
+curl -H "X-API-Key: $KEY" "https://yoursite.com/api/collections/members/unique/handle?value=joe"
+```
+
+**Response (200 OK):** There is no `data` wrapper.
+```json
+{
+    "taken": true
+}
+```
+
+The value is compared as a save would store and compare it: exactly, by case, after the property's own clean-up (a `textTransform`, an email's). An empty value, and a value the property would refuse, are not taken.
+
+**Response (404 Not Found):** The property is not unique, is the `id`, or has nothing to compare (a password, a secret, a list).
+
+**Who is answered.** A caller who may read the whole collection. Anyone else, signed in or not, only when the property's settings carry `publicUniqueCheck: true`; without it they get the usual 401 or 403. Callers answered by that setting alone may ask 30 times a minute from one IP address (`unique-check` in `rateLimits`).
+
 ## Property Metadata
 
 Update metadata associated with individual files or items within a property (e.g., alt text on an image, captions on gallery items).
@@ -1279,7 +1306,7 @@ A `401` and a `403` for an API key need different fixes. After a `401`, check th
 
 ## Rate Limiting
 
-Of the collection endpoints, two are rate limited: Increment Property and Decrement Property allow 60 calls a minute from one IP address when the caller has no API key and no session. A call with an API key or a signed-in session is not counted.
+Of the collection endpoints, three are rate limited. Increment Property and Decrement Property allow 60 calls a minute from one IP address when the caller has no API key and no session; a call with an API key or a signed-in session is not counted. Check a Unique Value allows 30 a minute from one IP address to callers answered only by the property's `publicUniqueCheck`; a caller who may read the collection is not counted.
 
 **Headers on those responses:**
 - `X-RateLimit-Limit` - Requests allowed in the window

@@ -50,6 +50,11 @@ readonly class ObjectFactory
 		if (($schema->properties['id']['settings']['snakeCase'] ?? false) === true) {
 			$idSlug = str_replace('-', '_', $idSlug);
 		}
+		// The slug type allows an empty value (an optional slug property may
+		// be left empty), so this is what refuses an id that slugs to nothing.
+		if ($idSlug === '') {
+			throw new \UnexpectedValueException('Object ID has no characters an ID can hold.');
+		}
 		$objectData['id'] = $idSlug;
 
 		$properties = $this->generateProperties($collection, $objectData, $schema);

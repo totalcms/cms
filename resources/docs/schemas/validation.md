@@ -426,6 +426,48 @@ When a duplicate value is detected, users will see an error message like:
 Email must be unique. The value 'john@example.com' already exists in another object.
 ```
 
+### The check while typing
+
+*Since 3.7.0.* A form field for a unique property does not wait for the save. While the value is typed, and when the field is left, the form asks the server whether another object holds it, and marks the field ("Already in use") the way the ID field marks a taken ID. The save still checks: the live check is a convenience, not the rule.
+
+The answer tells the person asking that a value exists. For a username that is the point. For an email address it tells a stranger who has an account. So who is answered depends on who asks:
+
+- **Somebody who may read the whole collection** (an admin, an API key, a member whose access group grants Read on it) is always answered. They can list the objects anyway.
+- **Everybody else** (a visitor on a sign-up form, and a member who sees only their own objects) is answered only for a property that says so:
+
+```json
+{
+	"username": {
+		"type": "string",
+		"field": "text",
+		"label": "Username",
+		"unique": true,
+		"settings": { "publicUniqueCheck": true }
+	}
+}
+```
+
+Leave `publicUniqueCheck` off a unique `email` unless you have decided that anyone may learn which addresses are registered. A password or secret is never answered, with the setting or without.
+
+A form gets the check only when its viewer would be answered, so a public form asks nothing about the properties that have not opted in. To switch it off for one field, pass `settings: {uniqueCheck: false}` to that field in the form builder.
+
+Answers under `publicUniqueCheck` are limited to 30 a minute from one IP address, tunable as `unique-check` in [`rateLimits`](docs/operations/security). A caller who may read the collection is not counted. Past the limit the form says nothing, and the save decides.
+
+Every answer is also sent as a `unique-check` event that bubbles from the field, so a page can show its own text:
+
+```js
+document.addEventListener('unique-check', event => {
+	const { field, value, taken } = event.detail;
+	hint.textContent = taken ? `${value} is taken` : `${value} is available`;
+});
+```
+
+The value is checked as it would be saved: a property with `textTransform: lowercase` treats `JOE` as `joe`, and a [slug](docs/fields/id#a-slug-on-another-property) treats `Joe Smith` as `joe-smith`. The endpoint is in the [REST API](docs/apis/rest-api#check-a-unique-value).
+
+### A unique property as the URL
+
+A collection URL can find its object by a unique text property and leave the ID out: `/@{handle}`. See [URLs keyed on a unique field](docs/twig/object-linking#urls-keyed-on-a-unique-field).
+
 **Schema setup example with index:**
 ```json
 {

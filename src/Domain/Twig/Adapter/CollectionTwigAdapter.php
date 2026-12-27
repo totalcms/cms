@@ -324,20 +324,21 @@ readonly class CollectionTwigAdapter
 
 	/**
 	 * Validate URL template fields against schema index and required fields.
-	 * Returns array with 'notIndexed', 'notRequired', and 'prettyUrlDisabled' fields.
+	 * Returns array with 'notIndexed', 'notRequired', 'notKey' and 'prettyUrlDisabled' fields.
 	 *
-	 * @return array{notIndexed: array<string>, notRequired: array<string>, prettyUrlDisabled: bool}
+	 * @return array{notIndexed: array<string>, notRequired: array<string>, notKey: array<string>, prettyUrlDisabled: bool}
 	 */
 	public function validateUrlTemplateFields(string $collectionId): array
 	{
-		$empty = ['notIndexed' => [], 'notRequired' => [], 'prettyUrlDisabled' => false];
+		$empty = ['notIndexed' => [], 'notRequired' => [], 'notKey' => [], 'prettyUrlDisabled' => false];
 
 		$collection = $this->collectionFetcher->fetchCollection($collectionId);
 		if (!$collection instanceof CollectionData) {
 			return $empty;
 		}
 
-		if (!$this->objectUrlBuilder->isTemplateUrl($collection->url)) {
+		// `{name}` and `{{ name }}` are the same placeholder: check both spellings.
+		if (!$this->objectUrlBuilder->isTemplateUrl($this->objectUrlBuilder->normalizeUrlPattern($collection->url))) {
 			return $empty;
 		}
 

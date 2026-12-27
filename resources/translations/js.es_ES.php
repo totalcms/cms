@@ -81,6 +81,7 @@ return [
 	'form.item_id_empty'        => 'El ID del elemento no puede estar vacío',
 	'form.invalid_json'         => 'Formato JSON no válido.',
 	'form.id_exists'            => 'El ID ya existe',
+	'form.value_taken'          => 'Ya está en uso',
 
 	// ── Form drafts (a new object's form, restored after a reload) ──────────
 	'draft.restored'            => 'Su trabajo sin guardar ha vuelto.',

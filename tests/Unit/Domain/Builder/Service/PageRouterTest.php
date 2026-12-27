@@ -13,6 +13,7 @@ use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Collection\Service\ObjectUrlBuilder;
 use TotalCMS\Domain\Index\Data\IndexData;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -53,6 +54,7 @@ final class PageRouterTest extends TestCase
 			$this->collectionLister,
 			$this->urlBuilder,
 			$this->objectFetcher,
+			$this->createStub(IndexRepository::class),
 		);
 	}
 

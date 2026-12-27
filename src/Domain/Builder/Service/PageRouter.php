@@ -9,8 +9,10 @@ use TotalCMS\Domain\Builder\Data\RouteMatch;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Collection\Service\ObjectUrlBuilder;
+use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 
 readonly class PageRouter
 {
@@ -20,6 +22,7 @@ readonly class PageRouter
 		private CollectionLister $collectionLister,
 		private ObjectUrlBuilder $urlBuilder,
 		private ObjectFetcher $objectFetcher,
+		private IndexRepository $index,
 	) {
 	}
 
@@ -236,11 +239,95 @@ readonly class PageRouter
 	 */
 	private function matchTemplateUrl(string $path, CollectionData $collection, string $url): ?RouteMatch
 	{
+		// A pattern keyed on a unique property (`/@{{ handle }}`) finds its
+		// object by that value. The builder decides which patterns are, so
+		// the address it prints is the address that is routed.
+		$key = $this->urlBuilder->keyOf($collection);
+		if ($key !== null) {
+			return $this->matchKeyedUrl($path, $collection, $url, $key);
+		}
+
 		// Auto-append {{ id }} if not present (same as ObjectUrlBuilder)
 		if (!str_contains($url, '{{ id') && !str_contains($url, '{{id')) {
 			$url = rtrim($url, '/') . '/{{ id }}';
 		}
 
+		$params = $this->capture($path, $url);
+
+		// The object ID should be in the params
+		$objectId = $params['id'] ?? '';
+		if ($objectId === '') {
+			return null;
+		}
+
+		return $this->buildCollectionMatch($collection, $objectId, $params ?? []);
+	}
+
+	/**
+	 * Match a pattern whose object is found by a unique property, not by id.
+	 *
+	 * The value in the address is looked up as the unique check compares it:
+	 * exactly, and by case. Nothing, or more than one object (values saved
+	 * before the property was unique), is no page.
+	 *
+	 * Such a pattern had the id added at its end before it had a key. That
+	 * older address still answers, by sending the visitor to the new one.
+	 */
+	private function matchKeyedUrl(string $path, CollectionData $collection, string $url, string $key): ?RouteMatch
+	{
+		$params = $this->capture($path, $url);
+		if ($params === null) {
+			return $this->matchFormerUrl($path, $collection, $url);
+		}
+
+		$value = rawurldecode($params[$key] ?? '');
+		if ($this->urlBuilder->keySegment($value) === null) {
+			return null;
+		}
+
+		try {
+			$rows = $this->index->find($collection->id, RowQuery::all()->where($key, $value)->limit(2))->rows;
+		} catch (\Throwable) {
+			return null;
+		}
+
+		$objectId = count($rows) === 1 ? ($rows[0]['id'] ?? '') : '';
+		if (!is_string($objectId) || $objectId === '') {
+			return null;
+		}
+
+		return $this->buildCollectionMatch($collection, $objectId, [$key => $value] + $params);
+	}
+
+	/**
+	 * The address a keyed pattern's object had when the id was still added to
+	 * the pattern: a permanent redirect to the address it has now. Null when
+	 * the path is not that older form, or the object has no page.
+	 */
+	private function matchFormerUrl(string $path, CollectionData $collection, string $url): ?RouteMatch
+	{
+		$params   = $this->capture($path, $this->urlBuilder->withId($url));
+		$objectId = $params['id'] ?? '';
+		if ($objectId === '') {
+			return null;
+		}
+
+		$match = $this->buildCollectionMatch($collection, $objectId, $params ?? []);
+		$now   = $match instanceof RouteMatch ? $this->urlBuilder->buildUrl($collection, $match->pageData) : '';
+
+		return $match instanceof RouteMatch && $now !== ''
+			? new RouteMatch($match->template, $match->pageData, $match->params, $match->collection, 301, $now)
+			: null;
+	}
+
+	/**
+	 * What a path holds for each placeholder of a pattern, or null when the
+	 * path is not of that pattern. One placeholder is one path segment.
+	 *
+	 * @return array<string,string>|null
+	 */
+	private function capture(string $path, string $url): ?array
+	{
 		// Extract field names from the template
 		$fields = $this->urlBuilder->extractTemplateFields($url);
 
@@ -259,13 +346,7 @@ readonly class PageRouter
 			$params[$field] = $matches[$i + 1] ?? '';
 		}
 
-		// The object ID should be in the params
-		$objectId = $params['id'] ?? '';
-		if ($objectId === '') {
-			return null;
-		}
-
-		return $this->buildCollectionMatch($collection, $objectId, $params);
+		return $params;
 	}
 
 	/**

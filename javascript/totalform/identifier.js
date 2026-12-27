@@ -222,6 +222,13 @@ export default class Identifier extends TotalField {
 			this.valid = true;
 		}
 
+		// The id field type on another property (a slug, such as a member's
+		// handle) is an ordinary value: empty is fine, and the input's own
+		// `required` says when it is not.
+		if (this.property !== "id" && this.getValue() === "") {
+			this.valid = true;
+		}
+
 		// If ID has a value and no custom validity error, assume valid
 		// (handles race condition where validateIdExists API call hasn't responded yet)
 		if (this.getValue() !== "" && this.input.validationMessage === "") {

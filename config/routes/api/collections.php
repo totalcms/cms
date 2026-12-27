@@ -19,6 +19,7 @@ use TotalCMS\Middleware\Response\NoCacheMiddleware;
 use TotalCMS\Middleware\Security\ExternalCorsMiddleware;
 use TotalCMS\Middleware\Security\IncrementRateLimitMiddleware;
 use TotalCMS\Middleware\Security\PublicUploadGuardMiddleware;
+use TotalCMS\Middleware\Security\UniqueCheckRateLimitMiddleware;
 
 return function (RouteCollectorProxyInterface $app): void {
 	$app->group('/collections', function (RouteCollectorProxy $group): void {
@@ -52,6 +53,12 @@ return function (RouteCollectorProxyInterface $app): void {
 		// Collection Index
 		$group->get('/{collection}/index', Collection\Index\IndexGetAction::class)->setName('collection-fetch-index');
 		$group->put('/{collection}/index', Collection\Index\IndexBuildAction::class)->setName('collection-reindex');
+
+		// Whether a value of a unique property is taken, for a form to say so
+		// while its visitor types. A property with `publicUniqueCheck` in its
+		// settings answers anyone, rate-limited per IP; any other answers only
+		// a caller who may read the whole collection.
+		$group->get('/{collection}/unique/{property}', Property\PropertyUniqueCheckAction::class)->setName('property-unique-check')->add(UniqueCheckRateLimitMiddleware::class);
 
 		// Objects
 		$group->post('/{collection}', Action\Object\ObjectSaveAction::class)->setName('object-save');

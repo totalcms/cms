@@ -91,6 +91,7 @@ readonly class OperationDetector
 		'object-fetch',
 		'deck-item-fetch',
 		'object-exists',
+		'property-unique-check', // id-less: the access middleware reads it as an Export, so only a reader of the whole collection is answered
 		'collections-list',     // Collection metadata
 		'collection-fetch',     // Collection metadata
 		'collection-exists',    // Collection metadata

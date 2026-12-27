@@ -81,6 +81,7 @@ return [
 	'form.item_id_empty'        => 'Identyfikator elementu nie może być pusty',
 	'form.invalid_json'         => 'Nieprawidłowy format JSON.',
 	'form.id_exists'            => 'Ten identyfikator już istnieje',
+	'form.value_taken'          => 'Już w użyciu',
 
 	// ── Form drafts (a new object's form, restored after a reload) ──────────
 	'draft.restored'            => 'Niezapisana praca została przywrócona.',

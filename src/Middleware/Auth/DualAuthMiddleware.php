@@ -28,6 +28,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Media\Data\PublicUploadGrant;
 use TotalCMS\Domain\Media\Service\PublicUploadPolicy;
+use TotalCMS\Domain\Object\Service\UniqueValueChecker;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;
 use TotalCMS\Domain\Security\CSRF\CSRFRequestValidator;
 use TotalCMS\Factory\LogChannel;
@@ -94,7 +95,7 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 		}
 
 		// Check if this is a public operation request (bypasses authentication)
-		if ($this->isPublicCollectionRequest($request)) {
+		if ($this->isPublicUniqueCheck($request) || $this->isPublicCollectionRequest($request)) {
 			// Mark as public submission for downstream middleware
 			$request = $request->withAttribute('publicSubmission', true);
 
@@ -251,6 +252,15 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 	 */
 	private function propertyAllowsPublicIncrement(string $collectionId, string $property): bool
 	{
+		return $this->propertyOptsIn($collectionId, $property, 'publicIncrement');
+	}
+
+	/**
+	 * Whether a property's settings switch on one of the grants the public
+	 * gets per property (`publicIncrement`, `publicUniqueCheck`).
+	 */
+	private function propertyOptsIn(string $collectionId, string $property, string $setting): bool
+	{
 		if ($property === '') {
 			return false;
 		}
@@ -261,7 +271,7 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 			return false;
 		}
 
-		return ($meta['settings']['publicIncrement'] ?? false) === true;
+		return ($meta['settings'][$setting] ?? false) === true;
 	}
 
 	private function propertyHasPublicUpload(string $collectionId, string $property): bool
@@ -297,6 +307,48 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 		}
 
 		return $this->guard->groupAllows($this->actorResolver->fromSession(), $collectionId, Operation::Update->value, $objectId);
+	}
+
+	/**
+	 * Whether a caller asking about a property anyone may ask about should be
+	 * authenticated rather than treated as a visitor: anyone sending an API
+	 * key, and a signed-in user who may read the whole collection. They are
+	 * stamped with `authMethod`, which spares them the visitor's rate limit
+	 * (an admin's own form must not run out of answers). A signed-in member
+	 * with no such right stays a visitor, and the property's grant answers.
+	 */
+	private function readsWithOwnRights(ServerRequestInterface $request, string $collectionId): bool
+	{
+		if ($this->authenticator->hasApiKeyHeader($request)) {
+			return true;
+		}
+
+		if (!$this->accessManager->sessionHasUser() && !$this->persistentLoginService->restoreFromPersistentToken()) {
+			return false;
+		}
+
+		return $this->guard->can($this->actorResolver->fromSession(), $collectionId, Operation::Export)->passes();
+	}
+
+	/**
+	 * "Is this value taken" is granted per property, like a counter: a
+	 * unique property with `publicUniqueCheck: true` in its settings answers
+	 * anyone, and nothing else about the collection opens up. The answer
+	 * tells a stranger whether a value exists (an email address, say), so
+	 * the collection's public Read or Create never opens it: the route is in
+	 * no list of public routes.
+	 */
+	private function isPublicUniqueCheck(ServerRequestInterface $request): bool
+	{
+		$route = RouteContext::fromRequest($request)->getRoute();
+		if (!$route instanceof RouteInterface || (string)$route->getName() !== 'property-unique-check') {
+			return false;
+		}
+
+		$collectionId = (string)$route->getArgument('collection');
+
+		return $this->propertyOptsIn($collectionId, (string)$route->getArgument('property'), UniqueValueChecker::PUBLIC_SETTING)
+			&& !$this->readsWithOwnRights($request, $collectionId);
 	}
 
 	private function isPublicCollectionRequest(ServerRequestInterface $request): bool

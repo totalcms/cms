@@ -81,6 +81,7 @@ return [
 	'form.item_id_empty'        => 'Die Eintrags-ID darf nicht leer sein',
 	'form.invalid_json'         => 'Ungültiges JSON-Format.',
 	'form.id_exists'            => 'Diese ID existiert bereits',
+	'form.value_taken'          => 'Wird bereits verwendet',
 
 	// ── Form drafts (a new object's form, restored after a reload) ──────────
 	'draft.restored'            => 'Ihre ungespeicherte Arbeit ist wieder da.',

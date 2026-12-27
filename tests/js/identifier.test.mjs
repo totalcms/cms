@@ -236,3 +236,48 @@ describe('Identifier regenerateOn', () => {
 		expect(id.getValue()).toBe('sharedkey');
 	});
 });
+
+//-----------------------------------------------
+// The id field type on another property (a slug such as a member's handle)
+// is an ordinary value: it may be empty unless the input is required, and it
+// keeps the error another check put on it.
+//-----------------------------------------------
+describe('Identifier.validate', () => {
+	function withInput({ property, value = '', required = false, custom = '' }) {
+		const id = Object.create(Identifier.prototype);
+		const input = document.createElement('input');
+		input.required = required;
+		input.value = value;
+		input.setCustomValidity(custom);
+		id.input = input;
+		id.property = property;
+		id.isInDeck = false;
+		id.valid = false; // as the constructor leaves it
+		id.isVisible = () => true;
+		id.getValue = () => input.value;
+		id.errors = [];
+		id.error = message => id.errors.push(message);
+		return id;
+	}
+
+	test('an empty slug on a property that is not the id is valid', () => {
+		const handle = withInput({ property: 'handle' });
+		expect(handle.validate()).toBe(true);
+		expect(handle.errors).toEqual([]);
+	});
+
+	test('unless the property is required', () => {
+		expect(withInput({ property: 'handle', required: true }).validate()).toBe(false);
+	});
+
+	test('an empty id is still refused', () => {
+		expect(withInput({ property: 'id' }).validate()).toBe(false);
+	});
+
+	test('a value marked as taken is refused', () => {
+		const handle = withInput({ property: 'handle', value: 'joe', custom: 'Already in use' });
+		handle.valid = true;
+		expect(handle.validate()).toBe(false);
+		expect(handle.errors).toEqual(['Already in use']);
+	});
+});

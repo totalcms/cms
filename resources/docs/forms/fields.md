@@ -199,6 +199,18 @@ Prevent a field from being changed after the initial object creation. When `lock
 
 > **Note:** Both `readonly` and `disabled` HTML attributes are set because `readonly` does not apply to `<select>` elements per the HTML spec. Values from locked fields are still included when saving because the form collects data via JavaScript, not HTML form submission.
 
+## Unique Values
+
+A field whose property is [`unique`](docs/schemas/validation#unique-values) says "Already in use" while a taken value is typed, the way the ID field does for a taken ID. It works in the admin and in forms on your own pages. On a public form it is on only for properties whose settings carry `publicUniqueCheck: true`: see [The check while typing](docs/schemas/validation#the-check-while-typing) for why, and for the `unique-check` event your page can listen to.
+
+```twig
+{% set form = cms.form.builder('members', {register: true}) %}
+{% do form.addField('username') %}
+{# Off for this field: the save still refuses a duplicate. #}
+{% do form.addField('code', {settings: {uniqueCheck: false}}) %}
+{{ form.build() }}
+```
+
 ## ID Auto-generation
 
 Configure automatic ID generation based on other field values:

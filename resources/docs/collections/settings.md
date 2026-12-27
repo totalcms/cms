@@ -197,6 +197,8 @@ The URL path to individual object pages on your site. Used for generating links 
 <a href="{{ post.url }}">{{ post.title }}</a>
 ```
 
+The URL can hold fields of the object as placeholders: `/blog/{category}/{id}`. A URL has to say which object it is for, so it holds `{id}`, or one field the schema marks `unique` (`/@{handle}`), which then finds the object in its place. With neither, the ID is added to the end. See [Object Linking](docs/twig/object-linking#url-templating).
+
 ---
 
 ### prettyUrl

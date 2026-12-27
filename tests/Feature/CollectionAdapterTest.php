@@ -108,9 +108,9 @@ test('hasTemplateUrl(), urlTemplateFields() and objectUrlHasEmptySegments() desc
 test('validateUrlTemplateFields() flags fields that are not indexed or not required, and a disabled pretty URL', function (): void {
 	// `note` is in the URL but neither indexed nor required; `category` is
 	// indexed but not required; pretty URLs are off on `loose`.
-	expect($this->collection->validateUrlTemplateFields('loose'))->toBe(['notIndexed' => ['note'], 'notRequired' => ['note'], 'prettyUrlDisabled' => true])
-		->and($this->collection->validateUrlTemplateFields('templated'))->toBe(['notIndexed' => [], 'notRequired' => ['category'], 'prettyUrlDisabled' => false])
+	expect($this->collection->validateUrlTemplateFields('loose'))->toBe(['notIndexed' => ['note'], 'notRequired' => ['note'], 'notKey' => [], 'prettyUrlDisabled' => true])
+		->and($this->collection->validateUrlTemplateFields('templated'))->toBe(['notIndexed' => [], 'notRequired' => ['category'], 'notKey' => [], 'prettyUrlDisabled' => false])
 		// Not a template: nothing to validate.
-		->and($this->collection->validateUrlTemplateFields('pretty'))->toBe(['notIndexed' => [], 'notRequired' => [], 'prettyUrlDisabled' => false])
-		->and($this->collection->validateUrlTemplateFields('nope'))->toBe(['notIndexed' => [], 'notRequired' => [], 'prettyUrlDisabled' => false]);
+		->and($this->collection->validateUrlTemplateFields('pretty'))->toBe(['notIndexed' => [], 'notRequired' => [], 'notKey' => [], 'prettyUrlDisabled' => false])
+		->and($this->collection->validateUrlTemplateFields('nope'))->toBe(['notIndexed' => [], 'notRequired' => [], 'notKey' => [], 'prettyUrlDisabled' => false]);
 });
