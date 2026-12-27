@@ -234,6 +234,21 @@ describe('what the admin is told', function (): void {
 		'pinned to Pinky'     => [fn () => inkyRendererEngine(), 'pinky', 'Pinky (Inky 1), chosen in Settings → Mailer.'],
 		'pinned, missing'     => [fn () => inkyRendererEngine(installed: false), 'inky2', 'Pinky (Inky 1). Inky 2 is chosen in Settings → Mailer but is not installed.'],
 	]);
+
+	// The Server Check page draws the same facts as a badge and a note. Green
+	// is Inky 2 at work, gray is Pinky by choice or by default, and amber is
+	// Pinky standing in for an Inky 2 the site asked for.
+	it('gives the page a badge, its color and a note', function (Inky2 $inky2, ?string $setting, string $badge, string $level, string $note): void {
+		$status = ($this->renderer)($inky2, $setting)->status();
+
+		expect([$status['badge'], $status['level'], $status['note']])->toBe([$badge, $level, $note]);
+	})->with([
+		'not installed'       => [fn () => inkyRendererEngine(installed: false), null, 'Pinky', 'muted', 'Inky 2 is not installed.'],
+		'running'             => [fn () => inkyRendererEngine(), null, 'Inky 2', 'success', '2.0.0-test'],
+		'installed, unusable' => [fn () => inkyRendererEngine(why: 'FFI is off.'), null, 'Pinky', 'warning', 'Inky 2 is installed but cannot run here: FFI is off.'],
+		'pinned to Pinky'     => [fn () => inkyRendererEngine(), 'pinky', 'Pinky', 'muted', 'Chosen in Settings → Mailer.'],
+		'pinned, missing'     => [fn () => inkyRendererEngine(installed: false), 'inky2', 'Pinky', 'warning', 'Inky 2 is chosen in Settings → Mailer but is not installed.'],
+	]);
 });
 
 describe('the real package', function (): void {

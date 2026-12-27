@@ -82,23 +82,34 @@ final class InkyRenderer
 	}
 
 	/**
-	 * What the Server Check page and `tcms check` are told.
+	 * What the Server Check page and `tcms check` are told. `badge`, `level`
+	 * and `note` are for the page: the engine's name, the color of its badge
+	 * (`success` for Inky 2 at work, `muted` for Pinky by choice or default,
+	 * `warning` for Pinky standing in for an Inky 2 the site asked for) and
+	 * the sentence beside it.
 	 *
-	 * @return array{engine:string,setting:string,installed:bool,version:string,reason:?string}
+	 * @return array{engine:string,setting:string,installed:bool,version:string,reason:?string,badge:string,level:string,note:string}
 	 */
 	public function status(): array
 	{
-		$setting = $this->setting();
-		$engine  = $this->engine();
+		$setting   = $this->setting();
+		$engine    = $this->engine();
+		$installed = $this->inky2->installed();
+		// Pinned to Pinky, Inky 2 is never asked, so there is no reason to give.
+		$reason    = $setting === self::PINKY || !$installed ? null : $this->unusableReason();
+		$status    = ['engine' => $engine, 'setting' => $setting, 'installed' => $installed, 'version' => '', 'reason' => $reason];
 
-		return [
-			'engine'    => $engine,
-			'setting'   => $setting,
-			'installed' => $this->inky2->installed(),
-			'version'   => $engine === self::INKY2 ? $this->version : '',
-			// Pinned to Pinky, Inky 2 is never asked, so there is no reason to give.
-			'reason'    => $setting === self::PINKY || !$this->inky2->installed() ? null : $this->unusableReason(),
-		];
+		if ($engine === self::INKY2) {
+			return ['version' => $this->version, 'badge' => 'Inky 2', 'level' => 'success', 'note' => $this->version] + $status;
+		}
+		$wanted = $reason !== null || $setting === self::INKY2;
+
+		return $status + ['badge' => 'Pinky', 'level' => $wanted ? 'warning' : 'muted', 'note' => match (true) {
+			$setting === self::PINKY => 'Chosen in Settings → Mailer.',
+			$reason !== null         => "Inky 2 is installed but cannot run here: {$reason}",
+			$setting === self::INKY2 => 'Inky 2 is chosen in Settings → Mailer but is not installed.',
+			default                  => 'Inky 2 is not installed.',
+		}];
 	}
 
 	/** The status in one line. */
@@ -109,12 +120,7 @@ final class InkyRenderer
 			return $status['version'] === '' ? 'Inky 2' : "Inky 2 ({$status['version']})";
 		}
 
-		return 'Pinky (Inky 1)' . match (true) {
-			$status['setting'] === self::PINKY => ', chosen in Settings → Mailer.',
-			$status['reason'] !== null         => ". Inky 2 is installed but cannot run here: {$status['reason']}",
-			$status['setting'] === self::INKY2 => '. Inky 2 is chosen in Settings → Mailer but is not installed.',
-			default                            => '. Inky 2 is not installed.',
-		};
+		return 'Pinky (Inky 1)' . ($status['setting'] === self::PINKY ? ', ' . lcfirst($status['note']) : '. ' . $status['note']);
 	}
 
 	/** Why Inky 2 cannot render here, or null when it can. Asks the package once per process. */

@@ -166,7 +166,7 @@ Inky 2 also needs PHP to allow FFI:
 - **Command line** (the `tcms jobs:process` cron job that sends queued mail): FFI is on by default.
 - **Web requests** (a form's mailer action, a test send, the `/cron/jobs` URL): PHP's default is `ffi.enable=preload`, which does not allow it. Set `ffi.enable=true` in `php.ini`, or keep `preload` and point `opcache.preload` at the `preload.php` file in the package, then restart PHP. Many shared hosts have no FFI at all.
 
-**You do not have to get this right for mail to go out.** When Inky 2 is installed but cannot run, Pinky renders the email and the reason is written once to the email log. If Inky 2 fails on one email, Pinky renders that email. **Utilities → Server Check** shows the engine in use as **Email Layout Engine**, with the reason when Inky 2 is installed and not used. It reports the PHP that answered the page: the cron job on the command line can have FFI when web requests do not, so `tcms check` is the one to read for queued mail.
+**You do not have to get this right for mail to go out.** When Inky 2 is installed but cannot run, Pinky renders the email and the reason is written once to the email log. If Inky 2 fails on one email, Pinky renders that email. **Utilities → Server Check** shows the engine in use as **Email Layout Engine**, with a badge: green for Inky 2, gray for Pinky on a site that has not installed Inky 2 or has chosen Pinky, and amber for Pinky standing in for an Inky 2 that is installed and cannot run, with the reason beside it. It reports the PHP that answered the page: the cron job on the command line can have FFI when web requests do not, so `tcms check` is the one to read for queued mail.
 
 **Inky Engine** in **Settings → Mailer** (`mailer.inkyEngine`) sets the choice:
 

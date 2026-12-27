@@ -135,6 +135,48 @@ test('Server Check says why Inky 2 is not used when it is installed and cannot r
 		->toBe('Pinky (Inky 1). Inky 2 is installed but cannot run here: Could not find libinky shared library');
 });
 
+describe('the Server Check page', function (): void {
+	beforeEach(function (): void {
+		signInAs($this->app, 'admin-user-test-com', 'auth');
+		$this->row = function (): string {
+			$html = (string)get('/admin/utils/server-checker')->assertOk()->getBody();
+			preg_match('/<td>Email Layout Engine<\/td>\s*<td>(.*?)<\/td>/s', $html, $found);
+
+			return trim((string)preg_replace('/\s+/', ' ', $found[1] ?? ''));
+		};
+	});
+
+	test('badges Inky 2 green when it lays out email', function (): void {
+		$this->c->set(Inky2::class, ($this->inky2)());
+
+		expect(($this->row)())->toBe('<span class="dash-badge sm success">Inky 2</span> 2.0.0-test');
+	});
+
+	test('badges the fallback amber, with the reason, when Inky 2 is installed and cannot run', function (): void {
+		$this->c->set(Inky2::class, new class extends Inky2 {
+			public function installed(): bool
+			{
+				return true;
+			}
+
+			public function version(): string
+			{
+				throw new \RuntimeException('Could not find <libinky>');
+			}
+		});
+
+		expect(($this->row)())->toBe('<span class="dash-badge sm warning">Pinky</span> Inky 2 is installed but cannot run here: Could not find &lt;libinky&gt;');
+	});
+
+	test('badges Pinky gray on a site that has not installed Inky 2', function (): void {
+		if (class_exists('Inky\\Inky')) {
+			$this->markTestSkipped('foundation/inky is installed here.');
+		}
+
+		expect(($this->row)())->toBe('<span class="dash-badge sm muted">Pinky</span> Inky 2 is not installed.');
+	});
+});
+
 test('Settings → Mailer offers the three choices', function (): void {
 	signInAs($this->app, 'admin-user-test-com', 'auth');
 	$html = (string)get('/admin/settings/mailer')->getBody();
