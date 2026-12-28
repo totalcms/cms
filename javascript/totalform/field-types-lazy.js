@@ -12,6 +12,9 @@ const lazy = (loader) => ({ lazy: loader });
 const checklist     = lazy(() => import('./checklist.js'));
 const localized     = lazy(() => import('./localizedtext.js'));
 
+// One module, two classes: each loader hands back its own as the default.
+const engagement    = (name) => lazy(() => import('./engagement.js').then(module => ({ default: module[name] })));
+
 export const lazyFieldTypes = {
 	checklist           : checklist,
 	multicheckbox       : checklist,
@@ -40,4 +43,6 @@ export const lazyFieldTypes = {
 	properties          : lazy(() => import('./properties.js')),
 	customProperties    : lazy(() => import('./customProperties.js')),
 	schemaProperties    : lazy(() => import('./schemaProperties.js')),
+	rating              : engagement('RatingField'),
+	comments            : engagement('CommentsField'),
 };

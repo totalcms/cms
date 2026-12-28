@@ -219,6 +219,9 @@ return [
 	'collection.add_new'            => 'Add new {label} to collection',
 	'collection.new_item'           => '+ New {label}',
 	'collection.actions'            => 'Collection Actions',
+	'collection.pending'            => 'Pending',
+	'collection.pending_title'      => 'Reviews and comments waiting for approval',
+	'collection.show_all'           => 'Show all',
 	'collection.edit_schema'        => 'Edit Schema',
 	'collection.preview'            => 'Preview',
 	'collection.download_zip'       => 'Download Zip',
@@ -1874,6 +1877,27 @@ return [
 
 	// ── Date Field ──────────────────────────────────────────────────────────
 	'date.clear'                    => 'Clear date',
+
+	// ── Rating Field ────────────────────────────────────────────────────────
+	'rating.unset'                  => 'Ratings are not set up for this collection',
+	'rating.view'                   => 'View reviews',
+	'rating.none'                   => 'No reviews yet',
+	'rating.likes'                  => '{count} likes',
+	'rating.likes_one'              => '{count} like',
+	'rating.summary'                => '{average} from {count} reviews',
+	'rating.summary_one'            => '{average} from {count} review',
+	'rating.summary_scale'          => '{average} of {max} from {count} reviews',
+	'rating.summary_scale_one'      => '{average} of {max} from {count} review',
+	'rating.stars'                  => '{average} of {max}',
+
+	// ── Comments Field ──────────────────────────────────────────────────────
+	'comments.unset'                => 'Comments are not set up for this collection',
+	'comments.view'                 => 'View comments',
+	'comments.none'                 => 'No comments yet',
+	'comments.count'                => '{count} comments',
+	'comments.count_one'            => '{count} comment',
+	'comments.summary'              => '{count} comments, latest {date}',
+	'comments.summary_one'          => '{count} comment, latest {date}',
 
 	// ── Depot Field ─────────────────────────────────────────────────────────
 	'depot.filter_placeholder'          => 'Filter files...',

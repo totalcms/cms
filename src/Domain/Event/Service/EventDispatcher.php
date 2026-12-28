@@ -37,6 +37,9 @@ final class EventDispatcher
 	/** @var array<string,bool> Collections currently mid-import — object.* events skip these */
 	private array $suspendedImports = [];
 
+	/** @var array<string,true> the suspended collections whose import is one object on its own */
+	private array $singleImports = [];
+
 	/** @var array<string,bool> Collections with suspended per-object index rebuilds (bulk-delete batch) */
 	private array $suspendedIndexCollections = [];
 
@@ -51,13 +54,29 @@ final class EventDispatcher
 	 * `object.updated` events for this collection are NOT dispatched —
 	 * importers fire `import.created` / `import.updated` instead.
 	 *
+	 * `$single` marks an import of one object that owns its own suspension
+	 * ({@see isSingleImport()}).
+	 *
 	 * Importers MUST pair this with {@see resumeForImport()} (typically via
 	 * dispatching `import.completed` at the end of the batch, which the
 	 * dispatcher catches and auto-resumes).
 	 */
-	public function suspendForImport(string $collection): void
+	public function suspendForImport(string $collection, bool $single = false): void
 	{
 		$this->suspendedImports[$collection] = true;
+		if ($single) {
+			$this->singleImports[$collection] = true;
+		}
+	}
+
+	/**
+	 * Whether the import under way in a collection is one object on its own
+	 * (a queued job, a single create): no `import.completed` follows it, so a
+	 * listener that waits for the end of a batch must not wait here.
+	 */
+	public function isSingleImport(string $collection): bool
+	{
+		return isset($this->singleImports[$collection]);
 	}
 
 	/**
@@ -65,7 +84,7 @@ final class EventDispatcher
 	 */
 	public function resumeForImport(string $collection): void
 	{
-		unset($this->suspendedImports[$collection]);
+		unset($this->suspendedImports[$collection], $this->singleImports[$collection]);
 	}
 
 	/**

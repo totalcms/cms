@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Schema\Service;
 
+use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Collection\Service\CollectionLister;
+use TotalCMS\Domain\Engagement\Service\ResponseCollections;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\DeckCompatibilityChecker;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
@@ -68,7 +71,12 @@ function makeLinter(array $store, array $flattened = [], ?SchemaValidator $valid
 		$validator->method('validateSchema')->willReturn(true);
 	}
 
-	return new SchemaLinter($fetcher, $validator, new DeckCompatibilityChecker());
+	return new SchemaLinter(
+		$fetcher,
+		$validator,
+		new DeckCompatibilityChecker(),
+		new ResponseCollections($fetcher, test()->createStub(CollectionFetcher::class), test()->createStub(CollectionLister::class)),
+	);
 }
 
 it('passes a clean schema with no findings', function (): void {

@@ -33,6 +33,7 @@ readonly class AdminTableRenderer
 		private PhpSession $session,
 		private CardSummary $cardSummary,
 		private ImpersonationServiceInterface $impersonation,
+		private StarColumn $starColumn,
 	) {
 	}
 
@@ -80,6 +81,8 @@ readonly class AdminTableRenderer
 				'editable' => InlineEditable::allows($schemaData->properties[$property] ?? []) && $userMayInlineEdit,
 				// The sub-field a card cell leads with; null falls back to a join
 				'summary'  => $type === 'card' ? $this->cardSummary->field($schemaData->properties[$property] ?? []) : null,
+				// A review's own value, drawn as that many stars
+				'stars'    => $this->starColumn->applies($collection, $property),
 			];
 		}
 

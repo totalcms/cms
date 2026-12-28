@@ -10351,6 +10351,263 @@
                 ]
             }
         },
+        "/api/comments/{responses}/{target}/{targetId}": {
+            "post": {
+                "operationId": "comment-create",
+                "tags": [
+                    "comments"
+                ],
+                "parameters": [
+                    {
+                        "name": "responses",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "target",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "targetId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/api/comments/{responses}/{target}/{targetId}",
+                "x-tcms-action": "CommentCreateAction",
+                "x-tcms-middleware": [
+                    "OptionalSessionMiddleware",
+                    "RatingsEditionMiddleware",
+                    "CommentsRateLimitMiddleware",
+                    "NoCacheMiddleware",
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware"
+                ]
+            }
+        },
+        "/api/comments/{responses}/{target}/{targetId}/list": {
+            "get": {
+                "operationId": "comment-list",
+                "tags": [
+                    "comments"
+                ],
+                "parameters": [
+                    {
+                        "name": "responses",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "target",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "targetId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/api/comments/{responses}/{target}/{targetId}/list",
+                "x-tcms-action": "ResponseListAction",
+                "x-tcms-middleware": [
+                    "RatingsEditionMiddleware",
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware"
+                ]
+            }
+        },
+        "/api/comments/{responses}/{target}/{targetId}/{commentId}": {
+            "put": {
+                "operationId": "comment-update",
+                "tags": [
+                    "comments"
+                ],
+                "parameters": [
+                    {
+                        "name": "responses",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "target",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "targetId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "commentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [
+                    {
+                        "SessionAuth": [],
+                        "CsrfToken": []
+                    }
+                ],
+                "x-tcms-route": "/api/comments/{responses}/{target}/{targetId}/{commentId}",
+                "x-tcms-action": "CommentUpdateAction",
+                "x-tcms-middleware": [
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware",
+                    "NoCacheMiddleware",
+                    "CommentsRateLimitMiddleware",
+                    "SessionOnlyMiddleware",
+                    "RatingsEditionMiddleware",
+                    "DualAuthMiddleware"
+                ]
+            },
+            "delete": {
+                "operationId": "comment-delete",
+                "tags": [
+                    "comments"
+                ],
+                "parameters": [
+                    {
+                        "name": "responses",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "target",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "targetId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "commentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [
+                    {
+                        "SessionAuth": [],
+                        "CsrfToken": []
+                    }
+                ],
+                "x-tcms-route": "/api/comments/{responses}/{target}/{targetId}/{commentId}",
+                "x-tcms-action": "CommentDeleteAction",
+                "x-tcms-middleware": [
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware",
+                    "NoCacheMiddleware",
+                    "CommentsRateLimitMiddleware",
+                    "SessionOnlyMiddleware",
+                    "RatingsEditionMiddleware",
+                    "DualAuthMiddleware"
+                ]
+            }
+        },
         "/api/dataviews/test": {
             "post": {
                 "operationId": "dataview-test",
@@ -13446,6 +13703,232 @@
                     "OAuthBearerMiddleware",
                     "PlaygroundAccessMiddleware",
                     "AuthMiddleware"
+                ]
+            }
+        },
+        "/api/ratings/{responses}/{target}/{targetId}": {
+            "get": {
+                "operationId": "rating-mine",
+                "tags": [
+                    "ratings"
+                ],
+                "parameters": [
+                    {
+                        "name": "responses",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "target",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "targetId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [
+                    {
+                        "SessionAuth": []
+                    }
+                ],
+                "x-tcms-route": "/api/ratings/{responses}/{target}/{targetId}",
+                "x-tcms-action": "RatingMineAction",
+                "x-tcms-middleware": [
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware",
+                    "NoCacheMiddleware",
+                    "SessionOnlyMiddleware",
+                    "RatingsEditionMiddleware",
+                    "DualAuthMiddleware"
+                ]
+            },
+            "put": {
+                "operationId": "rating-save",
+                "tags": [
+                    "ratings"
+                ],
+                "parameters": [
+                    {
+                        "name": "responses",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "target",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "targetId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [
+                    {
+                        "SessionAuth": [],
+                        "CsrfToken": []
+                    }
+                ],
+                "x-tcms-route": "/api/ratings/{responses}/{target}/{targetId}",
+                "x-tcms-action": "RatingSaveAction",
+                "x-tcms-middleware": [
+                    "RatingsRateLimitMiddleware",
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware",
+                    "NoCacheMiddleware",
+                    "SessionOnlyMiddleware",
+                    "RatingsEditionMiddleware",
+                    "DualAuthMiddleware"
+                ]
+            },
+            "delete": {
+                "operationId": "rating-delete",
+                "tags": [
+                    "ratings"
+                ],
+                "parameters": [
+                    {
+                        "name": "responses",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "target",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "targetId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [
+                    {
+                        "SessionAuth": [],
+                        "CsrfToken": []
+                    }
+                ],
+                "x-tcms-route": "/api/ratings/{responses}/{target}/{targetId}",
+                "x-tcms-action": "RatingDeleteAction",
+                "x-tcms-middleware": [
+                    "RatingsRateLimitMiddleware",
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware",
+                    "NoCacheMiddleware",
+                    "SessionOnlyMiddleware",
+                    "RatingsEditionMiddleware",
+                    "DualAuthMiddleware"
+                ]
+            }
+        },
+        "/api/ratings/{responses}/{target}/{targetId}/list": {
+            "get": {
+                "operationId": "rating-list",
+                "tags": [
+                    "ratings"
+                ],
+                "parameters": [
+                    {
+                        "name": "responses",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "target",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "targetId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [],
+                "x-tcms-route": "/api/ratings/{responses}/{target}/{targetId}/list",
+                "x-tcms-action": "ResponseListAction",
+                "x-tcms-middleware": [
+                    "RatingsEditionMiddleware",
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware"
                 ]
             }
         },

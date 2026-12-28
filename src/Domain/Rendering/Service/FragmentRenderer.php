@@ -33,13 +33,19 @@ final readonly class FragmentRenderer
 	/**
 	 * @param array<string,mixed> $context Twig context — conventionally `object` plus `collection`
 	 *
-	 * @throws HttpBadRequestException when no template id is given
+	 * @throws HttpBadRequestException when no template id is given, or it is a path out of the templates folder
 	 * @throws HttpForbiddenException  when the edition has no templates feature
 	 */
 	public function render(ServerRequestInterface $request, string $template, array $context): string
 	{
 		if ($template === '') {
 			throw new HttpBadRequestException($request, 'The "template" parameter is required for HTML format.');
+		}
+
+		// The id comes from the request: it names a template, never a path
+		// out of the templates folder.
+		if (TemplatePath::climbs($template)) {
+			throw new HttpBadRequestException($request, 'The "template" parameter is not a template id.');
 		}
 
 		if (!$this->editions->can(EditionFeature::TEMPLATES)) {

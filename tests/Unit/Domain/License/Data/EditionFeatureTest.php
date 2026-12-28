@@ -107,6 +107,13 @@ final class EditionFeatureTest extends TestCase
 		$this->assertSame(Edition::PRO, EditionFeature::OAUTH_SERVER->requiredEdition());
 	}
 
+	public function testRatingsIsAStandardFeature(): void
+	{
+		$this->assertSame('ratings', EditionFeature::RATINGS->value);
+		$this->assertSame(Edition::STANDARD, EditionFeature::RATINGS->requiredEdition());
+		$this->assertSame('Ratings, Reviews & Comments', EditionFeature::RATINGS->label());
+	}
+
 	public function testAllFeaturesHaveLabels(): void
 	{
 		foreach (EditionFeature::cases() as $feature) {

@@ -12,6 +12,7 @@ use Slim\Exception\HttpForbiddenException;
 use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Domain\Admin\Table\CardSummary;
 use TotalCMS\Domain\Admin\Table\InlineEditable;
+use TotalCMS\Domain\Admin\Table\StarColumn;
 use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\Domain\Auth\Service\AccessControlService;
 use TotalCMS\Domain\Object\Data\ObjectData;
@@ -54,6 +55,7 @@ readonly class AdminCellAction
 		private AccessControlService $accessControl,
 		private PhpSession $session,
 		private CardSummary $cardSummary,
+		private StarColumn $starColumn,
 	) {
 	}
 
@@ -145,6 +147,7 @@ readonly class AdminCellAction
 				'type'     => $type,
 				'editable' => $editable,
 				'summary'  => $type === 'card' ? $this->cardSummary->field($meta) : null,
+				'stars'    => $this->starColumn->applies($collection, $property),
 			],
 			'_collection' => $collection,
 		]);

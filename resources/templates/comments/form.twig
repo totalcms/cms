@@ -1,0 +1,45 @@
+{#
+	The comment form, and what the visitor is told about it. It works as an
+	HTMX form, which swaps the widget it sits in, and as a plain form, which
+	returns to the page.
+
+	`mode` is `form` or `refused`; `note` says why there is no form
+	("Comments are closed."). A signed-in member writes only the comment. A
+	visitor also gives a name, and their form carries `botFields`: keep both
+	of those inputs, or the comment is dropped as a bot's.
+#}
+{% if error %}<p class="cms-response-error" role="alert">{{ error|e }}</p>{% endif %}
+{% if notice %}<p class="cms-response-notice" role="status">{{ notice|e }}</p>{% endif %}
+{% if mode == 'form' %}
+	<form class="cms-comments-form" method="post" action="{{ actionUrl|e }}" hx-post="{{ actionUrl|e }}" hx-target="closest .cms-comments-widget" hx-swap="outerHTML">
+		{% if csrfToken %}<input type="hidden" name="csrf_token" value="{{ csrfToken|e }}">{% endif %}
+		{% if only %}<input type="hidden" name="only" value="{{ only|e }}">{% endif %}
+		{% for key, value in options|default({}) %}<input type="hidden" name="{{ key|e }}" value="{{ value|e }}">{% endfor %}
+		{% if not signedIn %}
+			<label class="cms-comments-name">Name
+				<input type="text" name="name" maxlength="80" autocomplete="name" value="{{ values.name|e }}" required>
+			</label>
+			<label class="cms-comments-email">Email (not shown)
+				<input type="email" name="email" maxlength="254" autocomplete="email" value="{{ values.email|e }}">
+			</label>
+			<label class="cms-comments-website">Website
+				<input type="url" name="website" maxlength="2000" autocomplete="url" value="{{ values.website|e }}">
+			</label>
+		{% endif %}
+		<label class="cms-comments-body">Comment
+			<textarea name="body" rows="4" maxlength="5000" required>{{ values.body|e }}</textarea>
+		</label>
+		{% if botFields %}
+			{# Hidden from people; a program that fills it in gives itself away. #}
+			<div class="cms-bot-field" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden">
+				<label>Leave this field empty
+					<input type="text" name="{{ botFields.honeypot|e }}" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
+				</label>
+			</div>
+			<input type="hidden" name="{{ botFields.tokenField|e }}" value="{{ botFields.token|e }}">
+		{% endif %}
+		<button type="submit" class="cms-comments-submit">Post comment</button>
+	</form>
+{% elseif note %}
+	<p class="cms-comments-note">{{ note|e }}</p>
+{% endif %}

@@ -110,7 +110,8 @@ readonly class QueryPipeline
 	 * - `ids`: an explicit set of ids (comma-separated). The collection
 	 *   table's "show selected" view uses it to render only the rows the
 	 *   operator ticked, whatever filter is active;
-	 * - `filter`: the table's filter box (see containsTerm());
+	 * - `filter`: the table's filter box (see containsTerm()), within
+	 *   `include` / `exclude` when they are given too;
 	 * - `include` / `exclude`: the ObjectFilter grammar.
 	 *
 	 * Null when the parameters filter nothing. A search is not part of it: it
@@ -133,8 +134,18 @@ readonly class QueryPipeline
 
 		if ($filter !== '') {
 			$term = mb_strtolower(trim($filter));
+			if ($term === '') {
+				return null;
+			}
 
-			return $term === '' ? null : static fn (array $item): bool => self::containsTerm($item, $term);
+			// The box narrows what include/exclude already keep to (the
+			// reviews of one object, the ones still waiting): it never
+			// widens it.
+			$options = $this->objectFilter->extractFilterOptions($params);
+
+			return $options === []
+				? static fn (array $item): bool => self::containsTerm($item, $term)
+				: fn (array $item): bool => self::containsTerm($item, $term) && $this->objectFilter->matchesFilter($item, $options);
 		}
 
 		if (($params['search'] ?? '') !== '') {

@@ -133,6 +133,7 @@ use TotalCMS\Domain\Event\Listener\DeckFileCleanupListener;
 use TotalCMS\Domain\Event\Listener\FragmentCacheInvalidationListener;
 use TotalCMS\Domain\Event\Listener\IndexBuildListener;
 use TotalCMS\Domain\Event\Listener\McpResourceSubscriptionListener;
+use TotalCMS\Domain\Event\Listener\ResponseAggregateListener;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
 use TotalCMS\Domain\Extension\Service\EnvironmentResolver;
@@ -293,12 +294,14 @@ use TotalCMS\Domain\Twig\Adapter\BadgeTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\BuilderTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\CartTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\CollectionTwigAdapter;
+use TotalCMS\Domain\Twig\Adapter\CommentsTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\CommerceTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\DataTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\EditionTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\FeedTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\LocaleTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\MediaTwigAdapter;
+use TotalCMS\Domain\Twig\Adapter\RatingTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\RenderTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\SchemaTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\SeoTwigAdapter;
@@ -783,6 +786,8 @@ return [
 			new BadgeTwigAdapter(),
 			$container->get(CartTwigAdapter::class),
 			$container->get(CommerceTwigAdapter::class),
+			$container->get(RatingTwigAdapter::class),
+			$container->get(CommentsTwigAdapter::class),
 			// Lazy: the engine's `cms` global is this adapter.
 			fn (): TwigEngine => $container->get(TwigEngine::class),
 		);
@@ -965,6 +970,20 @@ return [
 		// bulk.deleted — one build after a bulk delete batch, which also
 		// puts the collection's object count right.
 		$dispatcher->listen('bulk.deleted', $lazy(IndexBuildListener::class, 'onBulkDeleted'), -100);
+
+		// ResponseAggregateListener — a rated or commented object keeps the
+		// count of its approved reviews and comments. Priority -40: after the
+		// -100 listeners above have put the response collection's own
+		// bookkeeping right, before extension listeners at 0.
+		foreach ([CoreEvent::OBJECT_CREATED, CoreEvent::OBJECT_UPDATED, CoreEvent::OBJECT_DELETED] as $event) {
+			$dispatcher->listen($event, $lazy(ResponseAggregateListener::class, 'onObjectChanged'), -40);
+		}
+		foreach ([CoreEvent::IMPORT_CREATED, CoreEvent::IMPORT_UPDATED] as $event) {
+			$dispatcher->listen($event, $lazy(ResponseAggregateListener::class, 'onImportObject'), -40);
+		}
+		foreach ([CoreEvent::BULK_DELETED, CoreEvent::IMPORT_COMPLETED] as $event) {
+			$dispatcher->listen($event, $lazy(ResponseAggregateListener::class, 'onBatchEnd'), -40);
+		}
 
 		// DataViewListener
 		$dispatcher->listen('object.created', $lazy(DataViewListener::class, 'onObjectChanged'), -100);

@@ -628,6 +628,46 @@ Super admins bypass all access checks and have full access to everything.
 }
 ```
 
+## Letting Members Review
+
+A [rating field](docs/fields/rating) or a [comments field](docs/fields/comments) keeps its reviews or comments in a collection of its own. Access groups on that collection decide who may write and who may moderate. In the examples below, `product-reviews` and `product-comments` are those collections.
+
+**Members who review.** A member needs `create` on the reviews collection, and nothing else:
+
+```json
+"collections": {
+    "operations": ["create"],
+    "all": false,
+    "allowed": ["product-reviews"]
+}
+```
+
+- Without the grant, the member sees the rating but gets no form, and the rating route answers `403`.
+- The member does not need `read`, `update` or `delete`. They read, change and remove their own review through the rating route, and the list of reviews is public. Whether they may change a review is the field's `allowChange` setting, not a grant.
+- The grant does not let a member create reviews any other way. A new review or comment through the ordinary collection API, a form or MCP is refused for everyone but a super admin or an API key. This is what keeps a member from writing a review in another member's name.
+- Do not give members `update` or `delete` on the collection. Those are the moderator's grants, and they cover every review in it.
+
+To give every new member the group, name it in the member collection's [Registration Groups](docs/collections/settings#registrationgroups).
+
+**Members who comment.** It depends on the field's `requireLogin` setting:
+
+| `requireLogin` | What a member needs |
+|---|---|
+| `false` (default) | Nothing. Visitors and members comment without a grant. |
+| `true` | `create` on the comments collection |
+
+**Moderators.** A moderator approves a review or a comment by setting its status, and rejects one by deleting it. Give them `read`, `update` and `delete` on the reviews and comments collections:
+
+```json
+"collections": {
+    "operations": ["read", "update", "delete"],
+    "all": false,
+    "allowed": ["product-reviews", "product-comments"]
+}
+```
+
+A moderator cannot change who wrote a review or a comment, or which object it is about. Those fields are set by the site.
+
 ## Best Practices
 
 1. **Use UI Controls Everywhere**: Always check permissions before showing links, buttons, or forms. Don't rely on middleware alone - good UX means hiding what users can't access.

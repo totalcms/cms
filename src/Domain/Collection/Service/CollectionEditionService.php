@@ -13,6 +13,7 @@ use TotalCMS\Domain\Schema\Service\SchemaLister;
  * Service for checking collection accessibility based on license edition.
  *
  * - Blog, blog-legacy, depot schemas require Standard edition
+ * - Reviews and comments schemas, and schemas inheriting them, require Standard edition
  * - Custom schemas require Pro edition
  * - All other reserved schemas are available to all editions
  */
@@ -20,6 +21,9 @@ readonly class CollectionEditionService
 {
 	/** Schemas that need the blog edition feature. */
 	private const array BLOG_SCHEMAS = ['blog', 'blog-legacy', 'blogdown'];
+
+	/** Schemas that hold reviews and comments; they need the ratings feature. */
+	private const array RESPONSE_SCHEMAS = ['reviews', 'comments'];
 
 	public function __construct(
 		private EditionFeatureService $editionFeatures,
@@ -49,11 +53,20 @@ readonly class CollectionEditionService
 	 *
 	 * - Blog/blog-legacy schemas require BLOG_SCHEMA feature (Standard+)
 	 * - Depot schema requires DEPOT_SCHEMA feature (Standard+)
+	 * - Reviews and comments schemas require RATINGS (Standard+); a custom
+	 *   schema inheriting one needs CUSTOM_SCHEMAS as well
 	 * - Custom schemas require CUSTOM_SCHEMAS feature (Pro)
 	 * - All other reserved schemas are always accessible
 	 */
 	public function isSchemaAccessible(string $schemaId): bool
 	{
+		// Reviews and comments, before the custom check: an inheritor is
+		// custom, and needs both features
+		if ($this->schemaFetcher->inheritsAny($schemaId, self::RESPONSE_SCHEMAS)) {
+			return $this->editionFeatures->can(EditionFeature::RATINGS)
+				&& (!$this->schemaFetcher->isCustomSchema($schemaId) || $this->editionFeatures->can(EditionFeature::CUSTOM_SCHEMAS));
+		}
+
 		// Check blog schemas (Standard+)
 		if (in_array($schemaId, self::BLOG_SCHEMAS, true)) {
 			return $this->editionFeatures->can(EditionFeature::BLOG_SCHEMA);
@@ -119,6 +132,13 @@ readonly class CollectionEditionService
 			$inaccessible[] = 'depot';
 		}
 
+		// Check the reviews and comments schemas
+		foreach (self::RESPONSE_SCHEMAS as $schemaId) {
+			if (!$this->isSchemaAccessible($schemaId)) {
+				$inaccessible[] = $schemaId;
+			}
+		}
+
 		// Check all custom schemas
 		foreach ($this->schemaLister->listCustomSchemas() as $schema) {
 			if (!$this->isSchemaAccessible($schema->id)) {
@@ -157,6 +177,11 @@ readonly class CollectionEditionService
 		// Custom schemas require Pro
 		if ($this->schemaFetcher->isCustomSchema($schemaId)) {
 			return Edition::PRO;
+		}
+
+		// Reviews and comments require Standard
+		if (in_array($schemaId, self::RESPONSE_SCHEMAS, true)) {
+			return Edition::STANDARD;
 		}
 
 		// Reserved schemas are available to all editions

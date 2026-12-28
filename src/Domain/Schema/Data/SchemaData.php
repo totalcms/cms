@@ -38,6 +38,7 @@ class SchemaData
 		'blogdown',
 		'code',
 		'color',
+		'comments',
 		'commerce-address',
 		'commerce-cart',
 		'commerce-collections',
@@ -74,6 +75,7 @@ class SchemaData
 		'builder-page',
 		'playground',
 		'preset-item',
+		'reviews',
 		'seo',
 		'seo-collection',
 		'seo-site',
@@ -280,6 +282,7 @@ class SchemaData
 		'card',
 		'code',
 		'color',
+		'comments',
 		'date',
 		'deck',
 		'depot',
@@ -294,6 +297,7 @@ class SchemaData
 		'number',
 		'password',
 		'phone',
+		'rating',
 		'slug',
 		'string',
 		'svg',
@@ -353,6 +357,7 @@ class SchemaData
 		'card'          => 'https://www.totalcms.co/schemas/properties/card.json',
 		'code'          => 'https://www.totalcms.co/schemas/properties/code.json',
 		'color'         => 'https://www.totalcms.co/schemas/properties/color.json',
+		'comments'      => 'https://www.totalcms.co/schemas/properties/comments.json',
 		'date'          => 'https://www.totalcms.co/schemas/properties/date.json',
 		'deck'          => 'https://www.totalcms.co/schemas/properties/deck.json',
 		'depot'         => 'https://www.totalcms.co/schemas/properties/depot.json',
@@ -372,6 +377,17 @@ class SchemaData
 		'url'           => 'https://www.totalcms.co/schemas/properties/url.json',
 		'video'         => 'https://www.totalcms.co/schemas/properties/video.json',
 	];
+
+	/**
+	 * Field types whose value only the site writes, whether or not the
+	 * property says `"serverOnly": true`: the aggregates kept from an
+	 * object's reviews and comments. SchemaSaver writes the flag into a
+	 * schema it saves; AccessGuard holds the value for a schema file that
+	 * never passed the saver (a reserved schema, one an extension ships).
+	 *
+	 * @var list<string>
+	 */
+	public const SERVER_OWNED_FIELDS = ['comments', 'rating'];
 
 	public string $id          = '';
 	public string $formgrid    = '';

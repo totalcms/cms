@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TotalCMS\Domain\Engagement\Service;
+
+use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Data\ResponseTarget;
+use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
+use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Query\Service\TemplateQuery;
+use TotalCMS\Domain\Schema\Service\SchemaFetcher;
+use TotalCMS\Support\Config;
+
+/**
+ * What the public is shown of a review or a comment, and the pages of them
+ * an object has.
+ */
+final class ResponseQuery
+{
+	/** Never shown, whatever a schema lists: who wrote it, and how to reach them. */
+	public const array PRIVATE_FIELDS = ['userId', 'userCollection', 'email'];
+
+	/** @var array<string,list<string>> The fields shown, by response collection. */
+	private array $shown = [];
+
+	public const int LIMIT_DEFAULT = 10;
+	public const int LIMIT_MAX     = 50;
+
+	/** What a list may be sorted by, per kind. Never a field that says who wrote an item. */
+	private const array SORTS = [
+		'reviews'  => ['created', 'value'],
+		'comments' => ['created'],
+	];
+
+	private const array DEFAULT_SORT = [
+		'reviews'  => 'created:desc',
+		'comments' => 'created:asc',
+	];
+
+	public function __construct(
+		private readonly SchemaFetcher $schemas,
+		private readonly TemplateQuery $templates,
+		private readonly ObjectFetcher $objects,
+		private readonly Config $config,
+	) {
+	}
+
+	/**
+	 * One page of an object's approved reviews or comments, as the public
+	 * sees them.
+	 *
+	 * @param array<mixed> $options `page` (from 1), `limit` (10, at most 50), `sort` (`created` or, for
+	 *                              reviews, `value`, with `:asc` or `:desc`)
+	 *
+	 * @throws ResponseRefused 400 for a sort that is not offered
+	 *
+	 * @return array{items: list<array<string,mixed>>, total: int, page: int, pages: int, hasMore: bool}
+	 */
+	public function page(ResponseTarget $target, array $options, ?Actor $viewer = null): array
+	{
+		$viewer ??= Actor::anonymous();
+		$limit = self::limit($options);
+		$page  = max(1, self::whole($options['page'] ?? 1) ?? 1);
+
+		$result = $this->templates->collection($target->responses, [
+			'filter' => [
+				['property' => 'targetCollection', 'value' => $target->collection],
+				['property' => 'targetId', 'value' => $target->id],
+				['property' => 'status', 'value' => 'approved'],
+			],
+			'sort'  => self::sort($target->kind, $options),
+			'limit' => $limit,
+			'page'  => $page,
+		]);
+
+		$items = [];
+		foreach ($result->items as $row) {
+			$id = is_string($row['id'] ?? null) ? $row['id'] : '';
+
+			try {
+				// The listing has no body; the stored object does.
+				$items[] = $this->publicItem($target->responses, $this->objects->fetchObject($target->responses, $id)->toArray(), $viewer);
+			} catch (\Throwable) {
+				// Deleted since the listing was read: leave it out.
+			}
+		}
+
+		$pages = (int)ceil($result->total / $limit);
+
+		return ['items' => $items, 'total' => $result->total, 'page' => $page, 'pages' => $pages, 'hasMore' => $page < $pages];
+	}
+
+	/**
+	 * The address of another page of the same list, for a "More" button.
+	 *
+	 * @param array<mixed> $options the options of the page shown, and `template`, `buttonLabel`, `buttonClass`
+	 */
+	public function moreUrl(ResponseTarget $target, array $options, int $nextPage): string
+	{
+		$query = ['page' => $nextPage, 'limit' => self::limit($options)];
+		foreach (['sort', 'template', 'buttonLabel', 'buttonClass'] as $key) {
+			if (is_string($options[$key] ?? null) && $options[$key] !== '') {
+				$query[$key] = $options[$key];
+			}
+		}
+
+		return sprintf(
+			'%s/api/%s/%s/%s/%s/list?%s',
+			rtrim($this->config->api, '/'),
+			$target->kind === ResponseKind::Review ? 'ratings' : 'comments',
+			rawurlencode($target->responses),
+			rawurlencode($target->collection),
+			rawurlencode($target->id),
+			http_build_query($query),
+		);
+	}
+
+	/**
+	 * A stored review or comment as the public may see it: the fields its
+	 * schema lists, a comment's website and the body, without the private ones. `mine` says
+	 * whether $actor wrote it.
+	 *
+	 * The one place that decides this, for the routes and the templates.
+	 *
+	 * @param array<string,mixed> $stored
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function publicItem(string $responses, array $stored, Actor $actor): array
+	{
+		$item = [];
+		foreach ($this->shownFields($responses) as $field) {
+			if (array_key_exists($field, $stored)) {
+				$item[$field] = $stored[$field];
+			}
+		}
+
+		$item['mine'] = $actor->userId !== ''
+			&& ($stored['userId'] ?? '') === $actor->userId
+			&& ($stored['userCollection'] ?? '') === $actor->authCollection;
+
+		return $item;
+	}
+
+	/** @return list<string> */
+	private function shownFields(string $responses): array
+	{
+		return $this->shown[$responses] ??= array_values(array_diff(
+			// Kept out of the index, shown on the page: the words, and the
+			// website a commenter gave to be shown beside their name.
+			array_unique([...$this->schemas->fetchSchemaForCollection($responses)->listed(), 'website', 'body']),
+			self::PRIVATE_FIELDS,
+		));
+	}
+
+	/** @param array<mixed> $options */
+	private static function limit(array $options): int
+	{
+		$limit = self::whole($options['limit'] ?? null);
+
+		return $limit === null || $limit < 1 ? self::LIMIT_DEFAULT : min($limit, self::LIMIT_MAX);
+	}
+
+	private static function whole(mixed $value): ?int
+	{
+		if (is_int($value)) {
+			return $value;
+		}
+
+		return is_string($value) && preg_match('/^-?[0-9]{1,9}\z/', $value) === 1 ? (int)$value : null;
+	}
+
+	/**
+	 * @param array<mixed> $options
+	 *
+	 * @throws ResponseRefused
+	 */
+	private static function sort(ResponseKind $kind, array $options): string
+	{
+		$sort = $options['sort'] ?? '';
+		if ($sort === '') {
+			return self::DEFAULT_SORT[$kind->value];
+		}
+
+		$fields = implode('|', self::SORTS[$kind->value]);
+		if (!is_string($sort) || preg_match('/^(' . $fields . ')(?::(asc|desc))?\z/', $sort, $m) !== 1) {
+			throw new ResponseRefused('Unsupported sort.', 400);
+		}
+
+		return $m[1] . ':' . ($m[2] ?? 'asc');
+	}
+}

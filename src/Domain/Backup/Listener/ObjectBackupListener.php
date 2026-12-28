@@ -7,6 +7,7 @@ namespace TotalCMS\Domain\Backup\Listener;
 use TotalCMS\Domain\Backup\Service\BackupStore;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Engagement\Data\AggregateProperty;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Support\Config;
@@ -61,6 +62,12 @@ readonly class ObjectBackupListener
 			return;
 		}
 
+		// The site counting an object's reviews or comments again is not a
+		// version of it: ten of those would push every edit out of the history.
+		if (self::onlyCountsChanged($previous, $payload['object'] ?? null)) {
+			return;
+		}
+
 		$collection = (string)($payload['collection'] ?? '');
 		if (!$this->keepsHistory($collection)) {
 			return;
@@ -71,6 +78,32 @@ readonly class ObjectBackupListener
 			(string)($payload['id'] ?? ''),
 			$previous->toArray(),
 		);
+	}
+
+	/**
+	 * Whether the save changed something, and nothing but the counts the
+	 * site keeps on a `rating` or `comments` property.
+	 */
+	private static function onlyCountsChanged(ObjectData $previous, mixed $current): bool
+	{
+		if (!$current instanceof ObjectData) {
+			return false;
+		}
+
+		$before  = $previous->toArray();
+		$after   = $current->toArray();
+		$changed = 0;
+		foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $name) {
+			if (($before[$name] ?? null) == ($after[$name] ?? null)) {
+				continue;
+			}
+			if (!AggregateProperty::is($current->properties->get($name)) && !AggregateProperty::is($previous->properties->get($name))) {
+				return false;
+			}
+			++$changed;
+		}
+
+		return $changed > 0;
 	}
 
 	/**

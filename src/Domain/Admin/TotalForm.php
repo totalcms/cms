@@ -100,6 +100,11 @@ class TotalForm implements \Stringable
 			'localizedtextarea',
 			'localizedstyledtext',
 		],
+		// Kept by the site from what visitors send; the form shows them to read.
+		'Engagement Fields' => [
+			'comments',
+			'rating',
+		],
 	];
 
 	/**
@@ -111,6 +116,7 @@ class TotalForm implements \Stringable
 		'checkbox'            => 'boolean',
 		'code'                => 'code',
 		'color'               => 'color',
+		'comments'            => 'comments',
 		'date'                => 'date',
 		'datetime'            => 'date',
 		'deck'                => 'deck',
@@ -140,6 +146,7 @@ class TotalForm implements \Stringable
 		'price'               => 'number',
 		'radio'               => 'string',
 		'range'               => 'number',
+		'rating'              => 'rating',
 		'secret'              => 'string',
 		'select'              => 'string',
 		'styledmarkdown'      => 'string',
@@ -272,6 +279,7 @@ class TotalForm implements \Stringable
 		'checkbox',
 		'code',
 		'color',
+		'comments',
 		'date',
 		'datetime',
 		'deck',
@@ -297,6 +305,7 @@ class TotalForm implements \Stringable
 		'price',
 		'radio',
 		'range',
+		'rating',
 		'secret',
 		'select',
 		'styledmarkdown',

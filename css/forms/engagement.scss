@@ -1,0 +1,86 @@
+//--------------------------------
+// Rating and Comments Fields
+//--------------------------------
+// Cards to read: the site keeps both values from what visitors send, so
+// there is nothing to edit. The stars are also the cells of the collection
+// table (`.rating-data`, and a review's own `value`).
+
+// One row of stars, filled from the left as far as `--rating` reaches on a
+// scale of `--rating-max`.
+.engagement-stars {
+	--_size    : 1.1em;
+	--_star    : url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.95 6.2 6.8.9-4.98 4.72 1.26 6.74L12 17.77l-6.03 3.29 1.26-6.74L2.25 9.6l6.8-.9z'/%3E%3C/svg%3E");
+	display        : inline-block;
+	flex           : none;
+	width          : calc(var(--rating-max, 5) * var(--_size));
+	height         : var(--_size);
+	vertical-align : -0.15em;
+	background     : linear-gradient(90deg, oklch(var(--totalform-accent)) calc(var(--rating, 0) / var(--rating-max, 5) * 100%), oklch(var(--totalform-border-color)) 0);
+	mask           : var(--_star) 0 0 / var(--_size) var(--_size) repeat-x;
+}
+.engagement-count {
+	color : oklch(var(--totalform-darkgray));
+}
+.engagement-likes {
+	color : oklch(var(--totalform-accent));
+}
+
+.rating-field,
+.comments-field {
+
+	.engagement-card {
+		display          : flex;
+		flex-wrap        : wrap;
+		align-items      : center;
+		gap              : .5rem .75rem;
+		width            : 100%;
+		padding          : .75rem 1rem;
+		border           : 1px solid oklch(var(--totalform-border-color));
+		border-radius    : var(--totalform-radius);
+		background-color : oklch(var(--totalform-nearwhite));
+	}
+
+	.engagement-summary {
+		color : oklch(var(--totalform-text-color));
+	}
+
+	.engagement-note {
+		margin : 0;
+		color  : oklch(var(--totalform-darkgray));
+	}
+
+	// The link sits at the end of the first line, whatever comes before it.
+	.engagement-link {
+		margin-left : auto;
+		color       : oklch(var(--totalform-accent));
+	}
+
+	// One bar per value of the scale, each as long as its share of the reviews.
+	.engagement-histogram {
+		display               : grid;
+		grid-template-columns : max-content minmax(4rem, 16rem) max-content;
+		gap                   : .25rem .5rem;
+		align-items           : center;
+		flex-basis            : 100%;
+		order                 : 1;
+		margin                : 0;
+		padding               : 0;
+		list-style            : none;
+		font-size             : .875em;
+		color                 : oklch(var(--totalform-darkgray));
+	}
+
+	.engagement-bar-row {
+		display : contents;
+	}
+
+	.engagement-bar {
+		height           : .5rem;
+		border-radius    : .25rem;
+		background-image : linear-gradient(90deg, oklch(var(--totalform-accent)) var(--share, 0%), oklch(var(--totalform-border-color)) 0);
+	}
+
+	.engagement-bar-count {
+		font-variant-numeric : tabular-nums;
+	}
+}

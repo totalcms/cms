@@ -54,6 +54,9 @@ use TotalCMS\Support\Config;
  */
 readonly class DualAuthMiddleware implements MiddlewareInterface
 {
+	/** What a session request is told when it does not show it came from this site. */
+	public const string CSRF_MESSAGE = 'CSRF validation failed. Session-authenticated API requests must come from this site, or carry the CSRF token (X-CSRF-Token header or csrf_token field). Use an API key for scripted access.';
+
 	private LoggerInterface $logger;
 
 	public function __construct(
@@ -198,7 +201,7 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 		if (!$this->csrfValidator->passes($request)) {
 			return $this->jsonRenderer->json(
 				$this->responseFactory->createResponse()->withStatus(403),
-				['error' => ['message' => 'CSRF validation failed. Session-authenticated API requests must come from this site, or carry the CSRF token (X-CSRF-Token header or csrf_token field). Use an API key for scripted access.']]
+				['error' => ['message' => self::CSRF_MESSAGE]]
 			);
 		}
 

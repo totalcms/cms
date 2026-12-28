@@ -58,6 +58,10 @@ enum EditionFeature: string
 	// `totalcms/commerce` entitlement, which CommerceGate checks.
 	case COMMERCE = 'commerce';
 
+	// Engagement: the rating and comments fields, the reviews and comments
+	// schemas and the routes members write through
+	case RATINGS = 'ratings';
+
 	/**
 	 * Get a human-readable label for this feature.
 	 */
@@ -87,6 +91,7 @@ enum EditionFeature: string
 			self::AUTOMATIONS            => 'Automations',
 			self::IMAGE_LAYERS           => 'Layered Image Marks',
 			self::COMMERCE               => 'Commerce',
+			self::RATINGS                => 'Ratings, Reviews & Comments',
 		};
 	}
 
@@ -128,6 +133,7 @@ enum EditionFeature: string
 			self::PASSKEYS,
 			self::ACCESS_GROUPS,
 			self::BARCODES,
+			self::RATINGS,
 			// Standard and above. MCP is deliberately not a Lite feature: Lite
 			// exists as a free way in, and the AI surface is not what we give
 			// away. Standard grants the anonymous PUBLIC_ persona only — the

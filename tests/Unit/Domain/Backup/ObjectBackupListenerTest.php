@@ -14,6 +14,9 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Event\Payload\ObjectEventPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Object\Data\ObjectData;
+use TotalCMS\Domain\Property\Data\CommentsData;
+use TotalCMS\Domain\Property\Data\RatingData;
+use TotalCMS\Domain\Property\Data\StringData;
 use TotalCMS\Support\Config;
 
 /**
@@ -87,6 +90,38 @@ final class ObjectBackupListenerTest extends TestCase
 		$this->store->expects($this->never())->method('snapshotObject');
 
 		$this->dispatcher->dispatch('object.deleted', new ObjectEventPayload('posts', 'post-1'));
+	}
+
+	public function testACountOfReviewsOrCommentsIsNotAVersion(): void
+	{
+		// The site counts again with every review. Ten of those would push
+		// every version an editor made out of the history.
+		$this->store->expects($this->never())->method('snapshotObject');
+
+		$previous = $this->product('Hello', ['max' => 5, 'total' => 1, 'sum' => 4, 'average' => 4.0], []);
+		$this->dispatcher->dispatch('object.updated', new ObjectEventPayload('posts', 'post-1', $this->product('Hello', ['max' => 5, 'total' => 2, 'sum' => 9, 'average' => 4.5], []), $previous));
+		$this->dispatcher->dispatch('object.updated', new ObjectEventPayload('posts', 'post-1', $this->product('Hello', ['max' => 5, 'total' => 1, 'sum' => 4, 'average' => 4.0], ['total' => 1, 'latest' => '2026-09-05T14:02:11+00:00']), $previous));
+	}
+
+	public function testAnEditThatAlsoMovesTheCountIsAVersion(): void
+	{
+		$previous = $this->product('Hello', ['max' => 5, 'total' => 1, 'sum' => 4, 'average' => 4.0], []);
+		$this->store->expects($this->once())->method('snapshotObject')->with('posts', 'post-1', $previous->toArray());
+
+		$this->dispatcher->dispatch('object.updated', new ObjectEventPayload('posts', 'post-1', $this->product('Goodbye', ['max' => 5, 'total' => 2, 'sum' => 9, 'average' => 4.5], []), $previous));
+	}
+
+	/**
+	 * @param array<string,mixed> $rating
+	 * @param array<string,mixed> $comments
+	 */
+	private function product(string $title, array $rating, array $comments): ObjectData
+	{
+		return new ObjectData('post-1', [
+			'title'    => new StringData($title),
+			'rating'   => new RatingData($rating, ['max' => 5]),
+			'comments' => new CommentsData($comments),
+		]);
 	}
 
 	public function testACartKeepsNoHistoryWhateverItsCollectionIsCalled(): void

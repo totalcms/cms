@@ -362,6 +362,49 @@ pre code {
 	font-family : var(--sans);
 }
 
+/* Comments under a post. The widget (cms.comments.widget) takes its colors
+   from the page; the two variables set its dates and its rules. */
+.post-comments {
+	--cms-response-muted : var(--muted);
+	--cms-response-line  : var(--rule);
+	margin-top           : 3.5rem;
+	padding-top          : 1.5rem;
+	border-top           : 1px solid var(--rule);
+}
+
+.post-comments h2 {
+	font-size     : 1.5rem;
+	margin-bottom : 1.25rem;
+}
+
+.post-comments .cms-comments-form {
+	margin-top  : 2rem;
+	font-family : var(--sans);
+	font-size   : 0.95rem;
+}
+
+.post-comments input,
+.post-comments textarea {
+	padding       : 0.55rem 0.7rem;
+	background    : #fff;
+	border-radius : 3px;
+}
+
+.post-comments button {
+	padding       : 0.6rem 1.25rem;
+	border        : 0;
+	border-radius : 3px;
+	background    : var(--ink);
+	color         : var(--paper);
+	font          : inherit;
+	font-weight   : 600;
+	cursor        : pointer;
+}
+
+.post-comments button:hover {
+	background : var(--accent);
+}
+
 /* Reading pages (About, Getting Started) and 404 */
 .prose {
 	padding : clamp(2.5rem, 6vw, 4rem) 0 1rem;

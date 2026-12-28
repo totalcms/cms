@@ -4,11 +4,13 @@ namespace TotalCMS\Domain\Object\Service;
 
 use TotalCMS\Domain\Auth\Data\Operation;
 use TotalCMS\Domain\Collection\Service\OidAllocator;
+use TotalCMS\Domain\Engagement\Data\AggregateProperty;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Payload\ObjectEventPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
+use TotalCMS\Domain\Property\Data\PropertyData;
 
 readonly class ObjectCloner
 {
@@ -40,6 +42,15 @@ readonly class ObjectCloner
 
 		if ($this->storage->existsObject($to['collection'], $to['id'])) {
 			throw new \DomainException(sprintf('Object with id %s already exists in %s', $to['id'], $to['collection']));
+		}
+
+		// The reviews and comments stay with the object they were written
+		// about: the copy starts with none.
+		foreach ($object->properties as $name => $property) {
+			$emptied = AggregateProperty::emptied($property);
+			if ($emptied instanceof PropertyData) {
+				$object->properties->put($name, $emptied);
+			}
 		}
 
 		// Reset onCreate and onUpdate date fields to current time

@@ -1,0 +1,11 @@
+{#
+	The rating widget: the summary and the form in one wrapper. An HTMX form
+	swaps the whole wrapper for the one the route sends back, so keep the
+	class `cms-rating-widget` on the outer element.
+
+	`only` is `form` when `cms.rating.form()` put the form on the page alone.
+#}
+<div class="cms-rating-widget" data-collection="{{ target.collection|e }}" data-id="{{ target.id|e }}">
+	{% if only != 'form' %}{% include 'rating/summary.twig' %}{% endif %}
+	{% include 'rating/form.twig' %}
+</div>

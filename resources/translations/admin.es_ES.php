@@ -219,6 +219,9 @@ return [
 	'collection.add_new'            => 'Añadir nuevo {label} a la Collection',
 	'collection.new_item'           => '+ Nuevo {label}',
 	'collection.actions'            => 'Acciones de Collection',
+	'collection.pending'            => 'Pendientes',
+	'collection.pending_title'      => 'Reseñas y comentarios a la espera de aprobación',
+	'collection.show_all'           => 'Mostrar todo',
 	'collection.edit_schema'        => 'Editar Schema',
 	'collection.preview'            => 'Vista previa',
 	'collection.download_zip'       => 'Descargar Zip',
@@ -1874,6 +1877,27 @@ return [
 
 	// ── Date Field ──────────────────────────────────────────────────────────
 	'date.clear'                    => 'Borrar fecha',
+
+	// ── Rating Field ────────────────────────────────────────────────────────
+	'rating.unset'                  => 'Las valoraciones no están configuradas para esta Collection',
+	'rating.view'                   => 'Ver reseñas',
+	'rating.none'                   => 'Aún no hay reseñas',
+	'rating.likes'                  => '{count} me gusta',
+	'rating.likes_one'              => '{count} me gusta',
+	'rating.summary'                => '{average} con {count} reseñas',
+	'rating.summary_one'            => '{average} con {count} reseña',
+	'rating.summary_scale'          => '{average} sobre {max} con {count} reseñas',
+	'rating.summary_scale_one'      => '{average} sobre {max} con {count} reseña',
+	'rating.stars'                  => '{average} de {max}',
+
+	// ── Comments Field ──────────────────────────────────────────────────────
+	'comments.unset'                => 'Los comentarios no están configurados para esta Collection',
+	'comments.view'                 => 'Ver comentarios',
+	'comments.none'                 => 'Aún no hay comentarios',
+	'comments.count'                => '{count} comentarios',
+	'comments.count_one'            => '{count} comentario',
+	'comments.summary'              => '{count} comentarios, el último el {date}',
+	'comments.summary_one'          => '{count} comentario, el último el {date}',
 
 	// ── Depot Field ─────────────────────────────────────────────────────────
 	'depot.filter_placeholder'          => 'Filtrar archivos...',

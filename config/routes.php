@@ -39,6 +39,7 @@ return function (App $app): void {
 		(require __DIR__ . '/routes/api/passkeys.php')($api);
 		(require __DIR__ . '/routes/api/cache.php')($api);
 		(require __DIR__ . '/routes/api/emergency.php')($api);
+		(require __DIR__ . '/routes/api/engagement.php')($api);
 		(require __DIR__ . '/routes/api/collections.php')($api);
 		(require __DIR__ . '/routes/api/docs.php')($api);
 		(require __DIR__ . '/routes/api/import.php')($api);

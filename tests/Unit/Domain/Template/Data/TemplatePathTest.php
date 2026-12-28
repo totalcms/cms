@@ -68,3 +68,13 @@ describe('TemplatePath::loaderPath', function (): void {
 		expect(TemplatePath::loaderPath('templates/blog/card.twig'))->toBe('templates/blog/card.twig');
 	});
 });
+
+describe('TemplatePath::climbs', function (): void {
+	test('an id that stays where it is put does not climb', function (string $id): void {
+		expect(TemplatePath::climbs($id))->toBeFalse();
+	})->with(['myblog', 'grids/card', 'templates/myblog.twig', '/reviews/item', 'a..b/c', 'notes.v2/item']);
+
+	test('an id with a dot segment climbs', function (string $id): void {
+		expect(TemplatePath::climbs($id))->toBeTrue();
+	})->with(['../pages/home', 'templates/../pages/home', 'grids/../../layouts/base', './card', 'grids/./card', '..', '..\\pages\\home', "grids/card\0.twig"]);
+});

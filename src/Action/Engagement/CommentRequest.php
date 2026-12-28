@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TotalCMS\Action\Engagement;
+
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Exception\Refusal;
+use TotalCMS\Domain\Engagement\Service\CommentsWidget;
+
+/**
+ * What the three comment routes have in common: who is asking, and the
+ * answer in the caller's terms.
+ */
+final readonly class CommentRequest
+{
+	/** What the author is told when their comment is stored but not yet shown. */
+	public const string WAITING = 'Your comment is waiting for approval.';
+
+	public function __construct(
+		private ActorContext $actors,
+		private EngagementResponder $responder,
+		private CommentsWidget $widgets,
+	) {
+	}
+
+	/**
+	 * Run $do and answer with what it returns.
+	 *
+	 * @param array<string,string>                               $args the route's `responses`, `target` and `targetId`
+	 * @param \Closure(Actor, array<mixed>): array<string,mixed> $do   given the request body; throws a Refusal to turn the caller down
+	 */
+	public function handle(ServerRequestInterface $request, ResponseInterface $response, array $args, \Closure $do): ResponseInterface
+	{
+		$responses  = $args['responses'] ?? '';
+		$collection = $args['target'] ?? '';
+		$id         = $args['targetId'] ?? '';
+		$actor      = $this->actors->current();
+		$body       = $this->responder->body($request);
+
+		$widget = new WidgetReply(
+			ResponseKind::Comment,
+			$collection,
+			$id,
+			fn (array $state): string => $this->widgets->forRoute($responses, $collection, $id, $actor, $state + ['input' => $body]),
+		);
+
+		try {
+			$json = $do($actor, $body);
+		} catch (Refusal $refusal) {
+			return $this->responder->refuse($request, $response, $refusal, $widget);
+		}
+
+		$visible = ($json['visible'] ?? true) !== false;
+
+		return $this->responder->respond(
+			$request,
+			$response,
+			$json,
+			$widget,
+			$visible ? '' : self::WAITING,
+			// Shown in the widget even when the thread's first page does not reach it.
+			['posted' => $visible && is_array($json['comment'] ?? null) ? $json['comment'] : null],
+		);
+	}
+}

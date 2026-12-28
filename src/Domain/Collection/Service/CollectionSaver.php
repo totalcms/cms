@@ -552,6 +552,8 @@ readonly class CollectionSaver
 			'blog-legacy' => EditionFeature::BLOG_SCHEMA,
 			'blogdown'    => EditionFeature::BLOG_SCHEMA,
 			'depot'       => EditionFeature::DEPOT_SCHEMA,
+			'reviews'     => EditionFeature::RATINGS,
+			'comments'    => EditionFeature::RATINGS,
 		];
 
 		// Check if this schema requires a specific edition feature

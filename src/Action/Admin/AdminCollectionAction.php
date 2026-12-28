@@ -9,6 +9,8 @@ use TotalCMS\Domain\Auth\Service\RegistrationCollections;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\SingletonCollectionResolver;
+use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Service\ResponseCollections;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Renderer\RedirectRenderer;
 use TotalCMS\Renderer\TwigRenderer;
@@ -27,6 +29,7 @@ readonly class AdminCollectionAction
 		private SingletonCollectionResolver $singletonResolver,
 		private Config $config,
 		private RegistrationCollections $registrationCollections,
+		private ResponseCollections $responseCollections,
 	) {
 	}
 
@@ -102,8 +105,15 @@ readonly class AdminCollectionAction
 				'page'       => 'collections',
 				'collection' => $args['collection'] ?? '',
 				'id'         => $args['id'] ?? '',
+				// Text the collection's table starts out filtered by.
+				'filter'     => $this->tableParam($request, 'filter'),
+				// What the table keeps to whatever is typed in its filter box:
+				// the reviews of one object, or the ones still waiting.
+				'include'    => $this->tableParam($request, 'include'),
 			],
 			'singleton' => $collectionData instanceof CollectionData && $collectionData->singleton,
+			// A collection of reviews or comments gets a link to the ones waiting for a moderator.
+			'holdsResponses' => $this->holdsResponses($collectionData),
 			// The "Impersonate User" action: the default auth collection and any collection that may register.
 			// Reuses the record fetched above rather than fetching it again.
 			'canImpersonateUsers' => $collectionData instanceof CollectionData
@@ -117,6 +127,21 @@ readonly class AdminCollectionAction
 		}
 
 		return $this->twigRenderer->template($response, 'admin/collection.twig', $templateData);
+	}
+
+	/** Whether the collection's schema is `reviews` or `comments`, or inherits one of them. */
+	private function holdsResponses(?CollectionData $collection): bool
+	{
+		return $collection instanceof CollectionData
+			&& $this->responseCollections->kindOf($collection->id) instanceof ResponseKind;
+	}
+
+	/** The `filter` or `include` of the page address, or '' when there is none to use. */
+	private function tableParam(ServerRequestInterface $request, string $name): string
+	{
+		$value = $request->getQueryParams()[$name] ?? '';
+
+		return is_string($value) ? trim($value) : '';
 	}
 
 	private function notFound(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface

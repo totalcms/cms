@@ -27,6 +27,14 @@
 			<div class="post-body narrow">{{ post.content | raw }}</div>
 		{% endif %}
 
+		{# The comments of the post and the form to write one. A comment waits
+		   for a moderator: approve it in the Blog Comments collection. Take
+		   this line out to have no comments. #}
+		<section class="post-comments narrow">
+			<h2>Comments</h2>
+			{{ cms.comments.widget('blog', post) }}
+		</section>
+
 		<footer class="post-footer narrow">
 			<a href="/blog">&larr; Back to all posts</a>
 		</footer>

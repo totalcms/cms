@@ -18,6 +18,7 @@
 		'media'
 		'gallery'
 		'extra'
+		'comments'
 		'updated'
 		'created';
 	grid-template-columns: 1fr;
@@ -37,6 +38,7 @@
 			'media media'
 			'gallery gallery'
 			'extra extra'
+			'comments comments'
 			'updated created';
 		grid-template-columns: repeat(2, 1fr);
 	}

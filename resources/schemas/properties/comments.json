@@ -1,0 +1,28 @@
+{
+	"$schema"     : "https://json-schema.org/draft/2020-12/schema",
+	"$id"         : "https://www.totalcms.co/schemas/properties/comments.json",
+	"anyOf"       : [
+		{
+			"type"        : "array",
+			"maxItems"    : 0,
+			"description" : "No comments counted yet: an empty aggregate encodes as an empty array"
+		},
+		{
+			"type"        : "object",
+			"description" : "The aggregate of an object's approved comments. Written by the site as comments change; the comments are objects in the collection the field's `collection` setting names.",
+			"required"    : ["total", "latest"],
+			"properties"  : {
+				"total": {
+					"$comment" : "How many approved comments there are",
+					"type"     : "integer",
+					"minimum"  : 0
+				},
+				"latest": {
+					"$comment" : "When the newest approved comment was written (ISO 8601); empty when there are none",
+					"type"     : "string"
+				}
+			}
+		}
+	],
+	"examples"    : [{"total": 42, "latest": "2026-09-05T14:02:11+00:00"}]
+}

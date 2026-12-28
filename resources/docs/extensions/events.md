@@ -8,6 +8,8 @@ since: "3.5.0"
 
 Extensions can subscribe to events fired by Total CMS after core operations complete. Events are synchronous and fire after the operation succeeds. If a listener throws an exception, it is caught and logged without affecting the core operation or other listeners.
 
+Two events fire before a write instead, and let a listener refuse it: see [Guard Events](#guard-events).
+
 ## Subscribing to Events
 
 ```php
@@ -403,13 +405,78 @@ $context->addEventListener('stock.out', function (array $payload): void {
 });
 ```
 
+## Guard Events
+
+Every event above reports something that already happened. The two guard events are different: they fire **before** a write, and a listener can refuse it.
+
+| Event | Fired before |
+|---|---|
+| `ratings.before_write` | A member's [review](docs/fields/rating) is saved, changed or removed through the rating route |
+| `comments.before_write` | A [comment](docs/fields/comments) is added, changed or removed through the comment route |
+
+Use them to check a review or a comment with a rule of your own: only buyers may review, a spam filter has to pass the comment, a banned word list.
+
+Both carry the same payload:
+
+| Key | Type | Description |
+|---|---|---|
+| `operation` | `string` | `save` or `delete` for a review. `create`, `update` or `delete` for a comment |
+| `collection` | `string` | The reviews or comments collection |
+| `targetCollection` | `string` | The collection of the object being rated or commented on |
+| `targetId` | `string` | That object's ID |
+| `userCollection` | `string` | The author's auth collection, or `''` for a visitor |
+| `userId` | `string` | The author's ID, or `''` for a visitor |
+| `data` | `array` | The fields about to be written, after validation. A review: `value`, `title`, `body`. A new comment: `body`, `name`, `email`, `website`. A changed comment: `body`. Empty on a delete |
+| `existing` | `?array` | The stored review or comment on a change or a delete. `null` for a new one |
+| `verdict` | `ResponseVerdict` | Call `deny()` on it to refuse the write |
+| `actor` | `array` | [Who caused the event](#who-caused-the-event) |
+
+To refuse, call `deny()` on the verdict (`TotalCMS\Domain\Engagement\Data\ResponseVerdict`) with the message the visitor should see:
+
+```php
+$context->addEventListener('ratings.before_write', function (array $payload): void {
+    if ($payload['operation'] !== 'save') {
+        return;
+    }
+
+    if (!$this->hasBought($payload['userId'], $payload['targetId'])) {
+        $payload['verdict']->deny('Only customers who bought this can review it.');
+    }
+});
+```
+
+```php
+$context->addEventListener('comments.before_write', function (array $payload): void {
+    if ($payload['operation'] === 'delete') {
+        return;
+    }
+
+    if ($this->looksLikeSpam($payload['data']['body'] ?? '')) {
+        $payload['verdict']->deny('That looks like spam.');
+    }
+});
+```
+
+`hasBought()` and `looksLikeSpam()` stand for checks of your own.
+
+What to know:
+
+- **A refusal answers `403`** with your message. Nothing is written. `deny()` with no message gives "Your review was not accepted." or "Your comment was not accepted."
+- **The first refusal wins.** A later `deny()` changes nothing. `$payload['verdict']->denied()` tells a listener that an earlier one already refused.
+- **A listener that throws does not block the write.** The exception is logged like any other listener's, and the review or comment is saved as if the listener had not run. If your check calls an outside service and the write must not go through when that service is down, catch the failure yourself and call `deny()`.
+- **`data` is a copy.** Changing it does not change what is written.
+- **A removal can be refused too.** Check `operation` if your rule is only about new text.
+- **Only the routes ask.** A moderator who edits or deletes a review in the admin, an import, and `tcms responses:rebuild --prune` do not fire a guard event. Those fire `object.updated`, `object.deleted` and the other events above. A comment turned away by the [bot check](docs/fields/comments#spam-protection) never reaches the listeners.
+
+In PHP, the names are also the constants `CoreEvent::RATINGS_BEFORE_WRITE` and `CoreEvent::COMMENTS_BEFORE_WRITE` (`TotalCMS\Domain\Event\Data\CoreEvent`).
+
 ## Listener Isolation
 
 Each listener is wrapped in a try/catch. If your listener throws:
 
 1. The exception is logged to `extensions.log` in the [logs directory](docs/operations/filesystem)
 2. Other listeners for the same event continue executing
-3. The core operation that triggered the event is not affected (it already completed)
+3. The core operation that triggered the event is not affected (it already completed). For a [guard event](#guard-events), the write goes ahead
 
 This means you should not rely on events for critical side effects that must succeed. Events are best for notifications, caching, analytics, and other non-critical reactions to content changes.
 

@@ -1,51 +1,44 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "examples": [
-    {
-      "counts": [
-        "0",
-        "0",
-        "2",
-        "5",
-        "3"
-      ],
-      "max": 5,
-      "total": 10,
-      "rating": 4.5
-    }
-  ],
-  "properties": {
-    "counts": {
-      "items": {
-        "type": "integer",
-        "minimum": 0
-      },
-      "$comment": "A summary of all the ratings. How many 1 star, 2 star to to the max value",
-      "type": "array"
-    },
-    "max": {
-      "type": "integer",
-      "$comment": "The maximum value of a rating",
-      "minimum": 1
-    },
-    "total": {
-      "type": "integer",
-      "$comment": "The total number of ratings used to generate the average",
-      "minimum": 0
-    },
-    "rating": {
-      "minimum": 0,
-      "$comment": "The current averaged rating",
-      "type": "number"
-    }
-  },
-  "$id": "https://www.totalcms.co/schemas/properties/rating.json",
-  "type": "object",
-  "description": "Object to store a rating data",
-  "required": [
-    "max",
-    "rating",
-    "total",
-    "counts"
-  ]
+	"$schema"     : "https://json-schema.org/draft/2020-12/schema",
+	"$id"         : "https://www.totalcms.co/schemas/properties/rating.json",
+	"anyOf"       : [
+		{
+			"type"        : "array",
+			"maxItems"    : 0,
+			"description" : "No reviews counted yet: an empty aggregate encodes as an empty array"
+		},
+		{
+			"type"        : "object",
+			"description" : "The aggregate of an object's approved reviews. Written by the site as reviews change; the reviews are objects in the collection the field's `reviews` setting names.",
+			"required"    : ["max", "total", "sum", "average"],
+			"properties"  : {
+				"max": {
+					"$comment" : "The top of the scale when the aggregate was computed: 1 is a like, 2 to 10 a star row, above 10 a number",
+					"type"     : "integer",
+					"minimum"  : 1
+				},
+				"total": {
+					"$comment" : "How many approved reviews there are",
+					"type"     : "integer",
+					"minimum"  : 0
+				},
+				"sum": {
+					"$comment" : "The sum of their values",
+					"type"     : "integer",
+					"minimum"  : 0
+				},
+				"average": {
+					"$comment" : "sum / total, rounded to two places; 0 when there are no reviews",
+					"type"     : "number",
+					"minimum"  : 0
+				},
+				"counts": {
+					"$comment" : "How many reviews gave each value: counts[0] is for 1. Only on a scale of up to 10.",
+					"type"     : "array",
+					"items"    : {"type": "integer", "minimum": 0}
+				}
+			}
+		}
+	],
+	"examples"    : [{"max": 5, "total": 128, "sum": 566, "average": 4.42, "counts": [2, 5, 14, 23, 84]}]
 }

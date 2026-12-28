@@ -54,7 +54,28 @@ final class CoreEvent
 	public const string STOCK_OUT     = 'stock.out';
 
 	/**
-	 * Every core event, in a sensible display order.
+	 * Guard events: asked before a review or comment is written, so a
+	 * listener can refuse it through the payload's verdict
+	 * ({@see \TotalCMS\Domain\Event\Payload\ResponseWritePayload}).
+	 */
+	public const string RATINGS_BEFORE_WRITE  = 'ratings.before_write';
+	public const string COMMENTS_BEFORE_WRITE = 'comments.before_write';
+
+	/**
+	 * The guard events. They are questions, not things that happened, so
+	 * they are kept out of {@see ALL}: no automation triggers on one and
+	 * the activity log does not record them.
+	 *
+	 * @var list<string>
+	 */
+	public const array GUARD = [
+		self::RATINGS_BEFORE_WRITE,
+		self::COMMENTS_BEFORE_WRITE,
+	];
+
+	/**
+	 * Every core event that reports something that happened, in a sensible
+	 * display order. The {@see GUARD} events are not among them.
 	 *
 	 * @var list<string>
 	 */

@@ -7,7 +7,7 @@
 	"inheritFrom": [
 		"blog"
 	],
-	"formgrid": "id id\ntitle title\ndraft featured\ndate author\nimage image\ncategories categories\ntags tags\nsummary summary\ncontent content\nmedia media\ngallery gallery\nextra extra\nupdated created",
+	"formgrid": "id id\ntitle title\ndraft featured\ndate author\nimage image\ncategories categories\ntags tags\nsummary summary\ncontent content\nmedia media\ngallery gallery\nextra extra\ncomments comments\nupdated created",
 	"properties": {
 		"summary": {
 			"type": "string",

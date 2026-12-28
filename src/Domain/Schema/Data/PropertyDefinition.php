@@ -25,6 +25,7 @@ readonly class PropertyDefinition
 		'gallery'       => 'array',
 		'card'          => 'object',
 		'color'         => 'object',
+		'comments'      => 'object',
 		'deck'          => 'object',
 		'depot'         => 'object',
 		'file'          => 'object',
@@ -222,8 +223,8 @@ readonly class PropertyDefinition
 	 * The JSON type a property's values take, resolved through its `$ref` when
 	 * the definition declares none: the property schemas under
 	 * resources/schemas/properties/ declare `array` for list and gallery,
-	 * `object` for card, depot, file, folder, image, properties, rating and
-	 * video (color, deck, localizedtext and json store objects too), and
+	 * `object` for card, comments, depot, file, folder, image, properties,
+	 * rating and video (color, deck, localizedtext and json store objects too), and
 	 * `string` (or a format on a string) for every other one. An explicit `type` wins. Null
 	 * for a definition with neither `type` nor `$ref` (the field decides;
 	 * callers read that as a string) and for an unrecognised `$ref`.

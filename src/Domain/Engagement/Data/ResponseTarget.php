@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TotalCMS\Domain\Engagement\Data;
+
+/**
+ * The field of one object that a review or comment belongs to, with the
+ * field's settings as they apply to that object (schema, then collection,
+ * then the object's own).
+ */
+final readonly class ResponseTarget
+{
+	/**
+	 * @param string              $collection the collection of the object responded to
+	 * @param string              $id         that object's id
+	 * @param string              $property   its `rating` or `comments` property
+	 * @param string              $responses  the collection the responses live in
+	 * @param array<string,mixed> $settings   the field's resolved settings
+	 */
+	public function __construct(
+		public string $collection,
+		public string $id,
+		public string $property,
+		public string $responses,
+		public array $settings,
+		public ResponseKind $kind,
+	) {
+	}
+
+	/** The top of the rating scale; 0 for a comments field. */
+	public function max(): int
+	{
+		$max = $this->settings['max'] ?? 0;
+
+		return is_int($max) ? $max : 0;
+	}
+
+	/** A boolean setting, or $default when the field does not set it. */
+	public function flag(string $setting, bool $default): bool
+	{
+		$value = $this->settings[$setting] ?? $default;
+
+		return is_bool($value) ? $value : in_array($value, [1, '1', 'true', 'on'], true);
+	}
+}

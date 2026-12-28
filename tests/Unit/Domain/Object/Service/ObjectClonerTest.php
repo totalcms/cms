@@ -69,7 +69,7 @@ final class ObjectClonerTest extends TestCase
 		$loggers      = $this->createStub(LoggerFactory::class);
 		$guard        = new AccessGuard($this->createStub(SchemaFetcher::class), $this->createStub(ObjectFetcher::class), $this->createStub(OwnerPropertyResolver::class), $config, $loggers);
 
-		return new ObjectWriteGate($actors, $this->eventDispatcher, $guard, new AccessDenials($loggers, new OAuthActivityLogger(new NullLogger()), $this->eventDispatcher), idleEmailChangeHold());
+		return new ObjectWriteGate($actors, $this->eventDispatcher, $guard, new AccessDenials($loggers, new OAuthActivityLogger(new NullLogger()), $this->eventDispatcher), idleEmailChangeHold(), noResponseCollections());
 	}
 
 	public function testACloneAdvancesTheLifetimeCount(): void

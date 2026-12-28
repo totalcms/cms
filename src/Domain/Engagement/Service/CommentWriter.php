@@ -1,0 +1,351 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TotalCMS\Domain\Engagement\Service;
+
+use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Engagement\Data\CommentAggregate;
+use TotalCMS\Domain\Engagement\Data\ResponseTarget;
+use TotalCMS\Domain\Engagement\Data\ResponseVerdict;
+use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
+use TotalCMS\Domain\Engagement\Exception\ResponseValidationException;
+use TotalCMS\Domain\Event\Data\CoreEvent;
+use TotalCMS\Domain\Event\Payload\ResponseWritePayload;
+use TotalCMS\Domain\Event\Service\EventDispatcher;
+use TotalCMS\Domain\Object\Exception\ObjectExistsException;
+use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Object\Service\ObjectRemover;
+use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Object\Service\ObjectUpdater;
+
+/**
+ * Stores a comment on an object, from a signed-in member or a visitor.
+ *
+ * The caller has already been let in ({@see CommentGate}). This checks what
+ * was sent, asks the `comments.before_write` listeners, and writes as the
+ * system: who wrote a comment, what it is about and whether it is approved
+ * are never taken from the request. A member's name comes from their user
+ * record; a visitor gives one. The aggregate on the object follows through
+ * {@see ResponseAggregator}'s listener, during the write.
+ */
+final readonly class CommentWriter
+{
+	public const int BODY_MAX    = 5000;
+	public const int NAME_MAX    = 80;
+	public const int EMAIL_MAX   = 254;
+	public const int WEBSITE_MAX = 2000;
+
+	private const string APPROVED = 'approved';
+	private const string PENDING  = 'pending';
+
+	public function __construct(
+		private ObjectFetcher $objects,
+		private ObjectSaver $saver,
+		private ObjectUpdater $updater,
+		private ObjectRemover $remover,
+		private ActorContext $actors,
+		private EventDispatcher $events,
+		private ResponseQuery $query,
+		private AuthorName $names,
+	) {
+	}
+
+	/**
+	 * Add a comment.
+	 *
+	 * @param array<mixed> $input `body` (required), `website`, and from a visitor `name` (required) and `email`
+	 *
+	 * @throws ResponseValidationException a field is missing, too long or not what it should be
+	 * @throws ResponseRefused             a listener said no
+	 *
+	 * @return array{comment: array<string,mixed>, aggregate: array{total: int, latest: string}, visible: bool}
+	 */
+	public function create(ResponseTarget $target, Actor $actor, array $input): array
+	{
+		$data = $this->validated($actor, $input);
+		$this->ask('create', $target, $actor, $data, null);
+
+		$fields = $this->fields($target, $actor, $data);
+		$this->actors->runAs(Actor::system(), function () use ($target, &$fields): void {
+			// An id is twelve random hex digits: one already taken is not
+			// expected, and a second draw settles it.
+			for ($try = 0; ; ++$try) {
+				try {
+					$this->saver->saveObject($target->responses, $fields);
+
+					return;
+				} catch (ObjectExistsException $taken) {
+					if ($try >= 3) {
+						throw $taken;
+					}
+					$fields['id'] = self::newId();
+				}
+			}
+		});
+
+		return $this->answer($target, $actor, $this->stored($target->responses, $fields['id']) ?? $fields);
+	}
+
+	/**
+	 * What {@see create()} would have answered, with nothing written and no
+	 * listener asked: the answer a bot gets, so it cannot tell it was caught.
+	 *
+	 * @param array<mixed> $input
+	 *
+	 * @throws ResponseValidationException as a real comment would be refused
+	 *
+	 * @return array{comment: array<string,mixed>, aggregate: array{total: int, latest: string}, visible: bool}
+	 */
+	public function decoy(ResponseTarget $target, Actor $actor, array $input): array
+	{
+		$now    = date(DATE_ATOM);
+		$fields = $this->fields($target, $actor, $this->validated($actor, $input)) + ['created' => $now, 'updated' => $now];
+		$answer = $this->answer($target, $actor, $fields);
+
+		if ($answer['visible']) {
+			$answer['aggregate'] = ['total' => $answer['aggregate']['total'] + 1, 'latest' => $now];
+		}
+
+		return $answer;
+	}
+
+	/**
+	 * Change the words of the caller's own comment.
+	 *
+	 * @param array<mixed> $input `body`; anything else is ignored
+	 *
+	 * @throws ResponseValidationException the words are missing or too long
+	 * @throws ResponseRefused             nobody is signed in (401), there is no such comment here (404),
+	 *                                     it is not the caller's, or a listener said no
+	 *
+	 * @return array{comment: array<string,mixed>, aggregate: array{total: int, latest: string}, visible: bool}
+	 */
+	public function update(ResponseTarget $target, Actor $actor, string $commentId, array $input): array
+	{
+		$existing = $this->own($target, $actor, $commentId);
+		$body     = self::body($input);
+		$this->ask('update', $target, $actor, ['body' => $body], $existing);
+
+		// Changed words wait for a moderator again where comments are moderated.
+		$status = ($existing['status'] ?? '') === self::APPROVED ? self::APPROVED : self::PENDING;
+		if ($target->flag('moderate', true) && $body !== ($existing['body'] ?? '')) {
+			$status = self::PENDING;
+		}
+
+		$this->actors->runAs(Actor::system(), fn (): mixed => $this->updater->updateObject(
+			$target->responses,
+			$commentId,
+			['body' => $body, 'status' => $status] + $existing,
+		));
+
+		return $this->answer($target, $actor, $this->stored($target->responses, $commentId) ?? []);
+	}
+
+	/**
+	 * Remove the caller's own comment.
+	 *
+	 * @throws ResponseRefused as {@see update()}
+	 *
+	 * @return array{aggregate: array{total: int, latest: string}}
+	 */
+	public function delete(ResponseTarget $target, Actor $actor, string $commentId): array
+	{
+		$existing = $this->own($target, $actor, $commentId);
+		$this->ask('delete', $target, $actor, [], $existing);
+
+		$this->actors->runAs(Actor::system(), fn (): bool => $this->remover->deleteObject($target->responses, $commentId));
+
+		return ['aggregate' => $this->aggregate($target)];
+	}
+
+	/**
+	 * The object's aggregate as it is stored now.
+	 *
+	 * @return array{total: int, latest: string}
+	 */
+	public function aggregate(ResponseTarget $target): array
+	{
+		$stored = $this->stored($target->collection, $target->id)[$target->property] ?? [];
+
+		return CommentAggregate::fromArray(is_array($stored) ? $stored : [])->toArray();
+	}
+
+	/**
+	 * @param array<string,mixed> $comment the comment as stored
+	 *
+	 * @return array{comment: array<string,mixed>, aggregate: array{total: int, latest: string}, visible: bool}
+	 */
+	private function answer(ResponseTarget $target, Actor $actor, array $comment): array
+	{
+		return [
+			'comment'   => $this->query->publicItem($target->responses, $comment, $actor),
+			'aggregate' => $this->aggregate($target),
+			'visible'   => ($comment['status'] ?? '') === self::APPROVED,
+		];
+	}
+
+	/**
+	 * The comment $commentId of this target, written by $actor.
+	 *
+	 * @throws ResponseRefused
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function own(ResponseTarget $target, Actor $actor, string $commentId): array
+	{
+		if ($actor->userId === '') {
+			throw new ResponseRefused('Sign in to comment.', 401);
+		}
+
+		// An id is one name in the comments folder, never a path out of it.
+		$stored = preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]*\z/', $commentId) === 1 ? $this->stored($target->responses, $commentId) : null;
+		if ($stored === null || ($stored['targetCollection'] ?? '') !== $target->collection || ($stored['targetId'] ?? '') !== $target->id) {
+			throw new ResponseRefused('Comment not found.', 404);
+		}
+		if (($stored['userId'] ?? '') !== $actor->userId || ($stored['userCollection'] ?? '') !== $actor->authCollection) {
+			throw new ResponseRefused('You can only change your own comments.');
+		}
+
+		return $stored;
+	}
+
+	/** @return array<string,mixed>|null */
+	private function stored(string $collection, string $id): ?array
+	{
+		return $this->objects->existsObject($collection, $id) ? $this->objects->fetchObject($collection, $id)->toArray() : null;
+	}
+
+	/**
+	 * Everything a new comment is stored with. Only $data came from the caller.
+	 *
+	 * @param array{body: string, name: string, email: string, website: string} $data
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function fields(ResponseTarget $target, Actor $actor, array $data): array
+	{
+		return [
+			'id'               => self::newId(),
+			'targetCollection' => $target->collection,
+			'targetId'         => $target->id,
+			'userCollection'   => $actor->userId === '' ? '' : $actor->authCollection,
+			'userId'           => $actor->userId,
+			'name'             => $data['name'],
+			'email'            => $data['email'],
+			'website'          => $data['website'],
+			'body'             => $data['body'],
+			'status'           => $target->flag('moderate', true) ? self::PENDING : self::APPROVED,
+		];
+	}
+
+	private static function newId(): string
+	{
+		return 'c' . bin2hex(random_bytes(6));
+	}
+
+	/**
+	 * The words, and who they are from. A member's name is the one on their
+	 * record and their email is not kept here; a visitor gives both.
+	 *
+	 * @param array<mixed> $input
+	 *
+	 * @throws ResponseValidationException
+	 *
+	 * @return array{body: string, name: string, email: string, website: string}
+	 */
+	private function validated(Actor $actor, array $input): array
+	{
+		$body    = self::body($input);
+		$website = self::text($input, 'website');
+		if ($website !== '' && !self::isWebAddress($website)) {
+			throw new ResponseValidationException('Website must be an http or https address.');
+		}
+
+		if ($actor->userId !== '') {
+			return ['body' => $body, 'name' => mb_substr($this->names->of($actor), 0, self::NAME_MAX), 'email' => '', 'website' => $website];
+		}
+
+		$name = (string)preg_replace('/\s+/u', ' ', self::text($input, 'name'));
+		if ($name === '') {
+			throw new ResponseValidationException('Name is required.');
+		}
+		if (mb_strlen($name) > self::NAME_MAX) {
+			throw new ResponseValidationException('Name is too long.');
+		}
+
+		$email = self::text($input, 'email');
+		if ($email !== '' && (strlen($email) > self::EMAIL_MAX || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
+			throw new ResponseValidationException('Email address is not valid.');
+		}
+
+		return ['body' => $body, 'name' => $name, 'email' => $email, 'website' => $website];
+	}
+
+	/**
+	 * @param array<mixed> $input
+	 *
+	 * @throws ResponseValidationException
+	 */
+	private static function body(array $input): string
+	{
+		$body = self::text($input, 'body');
+		if ($body === '') {
+			throw new ResponseValidationException('Comment is required.');
+		}
+		if (mb_strlen($body) > self::BODY_MAX) {
+			throw new ResponseValidationException('Comment is too long.');
+		}
+
+		return $body;
+	}
+
+	/** @param array<mixed> $input */
+	private static function text(array $input, string $key): string
+	{
+		$value = $input[$key] ?? '';
+
+		return is_string($value) || is_int($value) || is_float($value) ? trim((string)$value) : '';
+	}
+
+	private static function isWebAddress(string $url): bool
+	{
+		if (strlen($url) > self::WEBSITE_MAX || filter_var($url, FILTER_VALIDATE_URL) === false) {
+			return false;
+		}
+		$parts = parse_url($url);
+
+		return is_array($parts)
+			&& in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+			&& ($parts['host'] ?? '') !== '';
+	}
+
+	/**
+	 * Let the `comments.before_write` listeners refuse.
+	 *
+	 * @param array<string,mixed>      $data
+	 * @param array<string,mixed>|null $existing
+	 *
+	 * @throws ResponseRefused
+	 */
+	private function ask(string $operation, ResponseTarget $target, Actor $actor, array $data, ?array $existing): void
+	{
+		$verdict = ResponseVerdict::forComment();
+		$this->events->dispatch(CoreEvent::COMMENTS_BEFORE_WRITE, new ResponseWritePayload(
+			$operation,
+			$target->responses,
+			$target->collection,
+			$target->id,
+			$actor->userId === '' ? '' : $actor->authCollection,
+			$actor->userId,
+			$data,
+			$existing,
+			$verdict,
+		));
+
+		if ($verdict->denied()) {
+			throw new ResponseRefused($verdict->message());
+		}
+	}
+}

@@ -6,7 +6,7 @@
 {% endset %}
 
 
-{% macro collectionHeader(collection, page, canImpersonateUsers = false) %}
+{% macro collectionHeader(collection, page, canImpersonateUsers = false, holdsResponses = false, scoped = false) %}
 	<header>
 		{% if page and not collection.singleton|default(false) %}
 		<h1><a href="collections">collections</a> / <a href="collections/{{ collection.id }}">{{ collection.id }}</a> / <span>{{ page | lower }}</span></h1>
@@ -14,6 +14,14 @@
 		<h1><a href="collections">collections</a> / <a href="collections/{{ collection.id }}"><span>{{ collection.id }}</span></a></h1>
 		{% endif %}
 		<div class="actions">
+			{# Reviews and comments waiting for a moderator: the table, filtered. #}
+			{% if holdsResponses and not scoped %}
+				<a class="dash-button transparent" href="collections/{{ collection.id }}?include=status%3Apending" title="{{ t('collection.pending_title') }}">{{ t('collection.pending') }}</a>
+			{% endif %}
+			{# The table is kept to part of the collection (the Pending link, a link from an object to its reviews): the way back. #}
+			{% if scoped %}
+				<a class="dash-button transparent" href="collections/{{ collection.id }}">{{ t('collection.show_all') }}</a>
+			{% endif %}
 			{% if cms.auth.canAccessCollectionsMetaOperation('read') %}
 				<a class="dash-button transparent" href="collections/{{ collection.id }}/edit" title="{{ t('collection.edit') }}">{{ t('collection.edit') }}</a>
 			{% endif %}
@@ -127,7 +135,7 @@
 		{% include "admin/collection/new.twig" %}
 
 	{% elseif url.id is empty %}
-		{{ _self.collectionHeader(collection, labelPlural, canImpersonateUsers|default(false)) }}
+		{{ _self.collectionHeader(collection, labelPlural, canImpersonateUsers|default(false), holdsResponses|default(false), url.include|default('') != '') }}
 		{# Active singletons redirect to the object before reaching here, so a
 		   singleton rendering the list is always dormant (more than one object). #}
 		{% if collection.singleton %}

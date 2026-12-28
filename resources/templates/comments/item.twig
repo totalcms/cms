@@ -1,0 +1,12 @@
+{#
+	One comment in a list. `object` is the public comment: id, name, website,
+	body, status, created, updated and `mine`. Never an email address.
+#}
+<article class="cms-comment{% if object.mine %} cms-comment-mine{% endif %}" id="comment-{{ object.id|e }}">
+	<header class="cms-comment-head">
+		<strong class="cms-comment-name">{{ object.name|e }}</strong>
+		{% if object.website %}<span class="cms-comment-website">{{ object.website|e }}</span>{% endif %}
+		{% if object.created %}<time class="cms-comment-date" datetime="{{ object.created|e }}">{{ object.created|date('M j, Y') }}</time>{% endif %}
+	</header>
+	<p class="cms-comment-body">{{ object.body|e|nl2br }}</p>
+</article>

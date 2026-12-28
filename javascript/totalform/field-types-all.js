@@ -24,6 +24,7 @@ import DeckTableField from './deckTable';
 import PropertiesField from './properties';
 import CustomPropertiesField from './customProperties';
 import SchemaPropertiesField from './schemaProperties';
+import { RatingField, CommentsField } from './engagement';
 
 //-----------------------------------------------
 // Every field class, imported statically. admin.js registers this map so
@@ -60,4 +61,6 @@ export const allFieldTypes = {
 	properties          : PropertiesField,
 	customProperties    : CustomPropertiesField,
 	schemaProperties    : SchemaPropertiesField,
+	rating              : RatingField,
+	comments            : CommentsField,
 };

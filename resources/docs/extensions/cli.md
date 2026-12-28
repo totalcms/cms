@@ -1167,6 +1167,59 @@ Nothing was changed. Run without --check to rebuild the index from the files.
 
 ---
 
+### `responses:rebuild`
+
+Recount the reviews or comments of a collection and store the totals on the objects they belong to. A [rating field](docs/fields/rating) and a [comments field](docs/fields/comments) keep those totals up to date on every save, approval and delete, so this is for what happens behind the site's back: a restored backup, review or comment files edited or removed by hand, a lowered `max`, or a field pointed at another collection.
+
+```bash
+tcms responses:rebuild product-reviews
+tcms responses:rebuild --all
+tcms responses:rebuild product-reviews --prune
+tcms responses:rebuild --all --json
+```
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `collection` | No | ID of a reviews or comments collection: one whose schema is `reviews` or `comments`, or inherits one of them. Not the collection of the rated objects. Omit and use `--all` for every one |
+
+| Option | Description |
+|--------|-------------|
+| `--all` | Rebuild every reviews and comments collection on the site |
+| `--prune` | Delete the orphans. It does not ask first |
+
+`ratings:rebuild` and `comments:rebuild` are aliases. All three names run the same command and take either kind of collection.
+
+The command visits every object whose field names the collection, counts its approved reviews or comments, and saves the object only when the stored numbers differ. An object whose reviews are all gone is reset to none. Running it twice in a row changes nothing the second time.
+
+```
+  product-reviews: 3 updated, 118 unchanged, 2 orphans
+
+An orphan is a review or comment whose object no longer exists. Run again with --prune to delete them.
+```
+
+- **updated**: objects whose stored numbers were wrong and were saved
+- **unchanged**: objects whose numbers were already right
+- **orphans**: reviews or comments whose object no longer exists. Deleting a rated object leaves its reviews behind, so this is where they show up. They count toward nothing; `--prune` deletes them, and the line then ends with `2 orphans, 2 removed`
+
+With `--json`:
+
+```json
+{
+    "collections": {
+        "product-reviews": {
+            "updated": 3,
+            "unchanged": 118,
+            "orphans": 2,
+            "pruned": 0
+        }
+    }
+}
+```
+
+Exits `1` when neither a collection nor `--all` is given (`Specify a collection or --all.`), and when the ID is not a reviews or comments collection, including one that does not exist (`Not a reviews or comments collection: products`). With `--all` on a site that has none, it prints `This site has no reviews or comments collections.` and exits `0`.
+
+---
+
 ### `twig:check`
 
 Check every template for Twig features that stop working in Total CMS 3.8, which moves to Twig 4. It compiles each template the site owns (the builder folders and extension templates) and lists what it finds, with the problems pages recorded as they rendered, such as a macro called with an extra argument. The same report is in **Utilities → Twig Debugger**. See [Preparing for Twig 4](docs/twig/twig-4) for how to fix each problem.

@@ -1,0 +1,134 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://www.totalcms.co/schemas/comments.json",
+	"id": "comments",
+	"type": "object",
+	"description": "One comment on one object, by a member or a visitor. Written by the comment routes; the count lives on the commented object.",
+	"formgrid": "id id\ntargetCollection targetId\nuserCollection userId\nname email\nwebsite status\nbody body\ncreated updated",
+	"properties": {
+		"id": {
+			"$ref": "https://www.totalcms.co/schemas/properties/slug.json",
+			"label": "ID",
+			"help": "A random id the site gives each comment. Never edit.",
+			"field": "id",
+			"settings": {
+				"readonly": true
+			}
+		},
+		"targetCollection": {
+			"type": "string",
+			"label": "Target Collection",
+			"help": "Collection of the object this comment is about. Set by the site.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"targetId": {
+			"type": "string",
+			"label": "Target",
+			"help": "ID of the object this comment is about. Set by the site.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"userCollection": {
+			"type": "string",
+			"label": "Author Collection",
+			"help": "Auth collection of the author. Empty for a visitor who was not signed in.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"userId": {
+			"type": "string",
+			"label": "Author",
+			"help": "ID of the author. Empty for a visitor who was not signed in.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"name": {
+			"type": "string",
+			"label": "Name",
+			"help": "The author's name: from the user record for a member, from the form for a visitor. Set by the site.",
+			"field": "text",
+			"maxLength": 80,
+			"serverOnly": true
+		},
+		"email": {
+			"$ref": "https://www.totalcms.co/schemas/properties/email.json",
+			"label": "Email",
+			"help": "Optional, for the site owner only. Never shown, never listed and never sent to an AI agent.",
+			"field": "email",
+			"serverOnly": true,
+			"mcp": {
+				"expose": false,
+				"description": "Private. A commenter's email address is never exposed to MCP responses."
+			}
+		},
+		"website": {
+			"$ref": "https://www.totalcms.co/schemas/properties/url.json",
+			"label": "Website",
+			"help": "Optional. The default template shows it as text, never as a link.",
+			"field": "url",
+			"serverOnly": true
+		},
+		"body": {
+			"type": "string",
+			"label": "Comment",
+			"help": "The comment text. Plain text; it is escaped when shown.",
+			"field": "textarea",
+			"maxLength": 5000
+		},
+		"status": {
+			"type": "string",
+			"label": "Status",
+			"help": "Only approved comments count and show. Approve one by setting this; reject one by deleting it.",
+			"field": "select",
+			"default": "pending",
+			"options": [
+				{
+					"value": "pending",
+					"label": "Pending"
+				},
+				{
+					"value": "approved",
+					"label": "Approved"
+				}
+			]
+		},
+		"created": {
+			"$ref": "https://www.totalcms.co/schemas/properties/date.json",
+			"label": "Created",
+			"help": "When the comment was written",
+			"field": "datetime",
+			"factory": "iso8601",
+			"settings": {
+				"onCreate": true,
+				"readonly": true
+			}
+		},
+		"updated": {
+			"$ref": "https://www.totalcms.co/schemas/properties/date.json",
+			"label": "Updated",
+			"help": "When the comment was last changed",
+			"field": "datetime",
+			"factory": "iso8601",
+			"settings": {
+				"onUpdate": true,
+				"readonly": true
+			}
+		}
+	},
+	"required": [
+		"id",
+		"status"
+	],
+	"index": [
+		"id",
+		"targetCollection",
+		"targetId",
+		"userCollection",
+		"userId",
+		"name",
+		"status",
+		"created",
+		"updated"
+	]
+}

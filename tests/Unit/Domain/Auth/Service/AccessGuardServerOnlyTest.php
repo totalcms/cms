@@ -24,7 +24,7 @@ use TotalCMS\Support\Config;
 
 beforeEach(function (): void {
 	/** @param array<string,mixed>|null $existing stored object, or null for a create */
-	$this->guardFor = function (?array $existing = null, bool $authEnabled = true): AccessGuard {
+	$this->guardFor = function (?array $existing = null, bool $authEnabled = true, array $moreProperties = []): AccessGuard {
 		$schema             = new SchemaData();
 		$schema->id         = 'orders';
 		$schema->properties = [
@@ -33,7 +33,7 @@ beforeEach(function (): void {
 			'total'  => ['serverOnly' => true],
 			'status' => ['serverOnly' => true],
 			'flag'   => ['serverOnly' => false],
-		];
+		] + $moreProperties;
 
 		$schemas = $this->createStub(SchemaFetcher::class);
 		$schemas->method('fetchSchemaForCollection')->willReturn($schema);
@@ -130,4 +130,18 @@ test('server-only fields count as fields the site sets', function (): void {
 
 	expect($guard->protectedFieldsFor('orders'))->toBe(['total', 'status'])
 		->and($guard->stripProtected('orders', ['note' => 'n', 'total' => 1]))->toBe(['note' => 'n']);
+});
+
+test('a rating or comments field is server-only by its type', function (): void {
+	// A schema file an extension ships never passes the schema saver, so the
+	// flag may be missing. The stored aggregate must hold all the same.
+	$guard = ($this->guardFor)(
+		['id' => 'o1', 'rating' => ['total' => 3], 'comments' => ['total' => 2]],
+		moreProperties: ['rating' => ['field' => 'rating'], 'comments' => ['field' => 'comments']],
+	);
+
+	expect($guard->serverOnlyFieldsFor('orders'))->toContain('rating', 'comments')
+		->and($guard->applyWrite(serverOnlyWriters()['admin'], 'orders', 'o1', ['id' => 'o1', 'rating' => ['total' => 0], 'comments' => ['total' => 0]]))
+		->toBe(['id' => 'o1', 'rating' => ['total' => 3], 'comments' => ['total' => 2]])
+		->and($guard->canWriteProperty(serverOnlyWriters()['admin'], 'orders', 'rating'))->toBeFalse();
 });

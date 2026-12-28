@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TotalCMS\Domain\Twig\Adapter;
+
+use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Data\ResponseTarget;
+use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
+use TotalCMS\Domain\Engagement\Service\CommentsWidget;
+use TotalCMS\Domain\Engagement\Service\CommentWriter;
+use TotalCMS\Domain\Engagement\Service\ResponseQuery;
+use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
+
+/**
+ * `cms.comments`: an object's comments in a site's own templates, and the
+ * form a visitor or a member comments with.
+ *
+ * `objectOrId` is the object a template already holds, or its id. The count
+ * is read from the object when it carries it. `options.property` picks the
+ * comments field of a schema that has more than one.
+ *
+ * Nothing here throws into a page: a target that takes no comments gives
+ * the empty value and a warning in the Twig log. It keeps nothing between
+ * calls.
+ */
+final readonly class CommentsTwigAdapter
+{
+	public function __construct(
+		private EngagementTwigGuard $guard,
+		private ResponseTargetResolver $targets,
+		private CommentsWidget $widgets,
+		private CommentWriter $comments,
+		private ResponseQuery $query,
+		private ActorContext $actors,
+	) {
+	}
+
+	/**
+	 * How many comments are shown.
+	 *
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options    `property`
+	 */
+	public function count(string $collection, array|string $objectOrId, array $options = []): int
+	{
+		return $this->guard->run('cms.comments.count', $collection, $objectOrId, 0, function () use ($collection, $objectOrId, $options): int {
+			$property = $this->targets->property(ResponseKind::Comment, $collection, EngagementTwigGuard::property($options))
+				?? throw new TargetNotConfigured(ResponseKind::Comment);
+
+			$held = is_array($objectOrId) ? ($objectOrId[$property] ?? null) : null;
+			if (is_array($held) && is_int($held['total'] ?? null)) {
+				return max(0, $held['total']);
+			}
+
+			return $this->comments->aggregate($this->target($collection, $objectOrId, ['property' => $property]))['total'];
+		});
+	}
+
+	/**
+	 * A page of the approved comments, the oldest first.
+	 *
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options    `limit`, `page`, `sort` (`created`, with `:asc` or `:desc`), `property`
+	 *
+	 * @return array{items: list<array<string,mixed>>, total: int, page: int, pages: int, hasMore: bool}
+	 */
+	public function list(string $collection, array|string $objectOrId, array $options = []): array
+	{
+		return $this->guard->run('cms.comments.list', $collection, $objectOrId, EngagementTwigGuard::EMPTY_PAGE, fn (): array => $this->query->page(
+			$this->target($collection, $objectOrId, $options),
+			$options,
+			$this->actors->current(),
+		));
+	}
+
+	/**
+	 * The comment form: empty when the thread is closed, or when it asks
+	 * for a sign-in and the visitor has none.
+	 *
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options    `property`
+	 */
+	public function form(string $collection, array|string $objectOrId, array $options = []): string
+	{
+		return $this->guard->run('cms.comments.form', $collection, $objectOrId, '', fn (): string => $this->widgets->form(
+			$this->target($collection, $objectOrId, $options),
+			$this->actors->current(),
+		));
+	}
+
+	/**
+	 * The thread and the form in one wrapper, which an HTMX form swaps for
+	 * the new one.
+	 *
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options    `limit` and `sort` of the comments shown, `property`
+	 */
+	public function widget(string $collection, array|string $objectOrId, array $options = []): string
+	{
+		return $this->guard->run('cms.comments.widget', $collection, $objectOrId, '', fn (): string => $this->widgets->widget(
+			$this->target($collection, $objectOrId, $options),
+			$this->actors->current(),
+			array_intersect_key($options, ['limit' => 1, 'sort' => 1]),
+		));
+	}
+
+	/**
+	 * The address the comments are listed at, for `hx-get`: the list route,
+	 * rendering each comment with `options.template`.
+	 *
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options    `template`, `limit`, `page`, `sort`, `buttonLabel`, `buttonClass`, `property`
+	 */
+	public function listUrl(string $collection, array|string $objectOrId, array $options = []): string
+	{
+		return $this->guard->run('cms.comments.listUrl', $collection, $objectOrId, '', fn (): string => $this->query->moreUrl(
+			$this->target($collection, $objectOrId, $options),
+			$options,
+			EngagementTwigGuard::page($options),
+		));
+	}
+
+	/**
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options
+	 */
+	private function target(string $collection, array|string $objectOrId, array $options): ResponseTarget
+	{
+		return $this->targets->forProperty(ResponseKind::Comment, $collection, EngagementTwigGuard::id($objectOrId), EngagementTwigGuard::property($options));
+	}
+}

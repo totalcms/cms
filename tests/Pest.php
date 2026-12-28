@@ -66,6 +66,7 @@ use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Cache\CacheReporter;
 use TotalCMS\Domain\Cache\CacheSizingAdvisor;
 use TotalCMS\Domain\Cache\Service\DevModeManager;
+use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionEditionService;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
@@ -88,6 +89,8 @@ use TotalCMS\Domain\Commerce\Service\LicenseCommerceGate;
 use TotalCMS\Domain\Commerce\Subscription\SubscriptionQuery;
 use TotalCMS\Domain\Cron\Service\CronTokenProvider;
 use TotalCMS\Domain\DataView\Service\DataViewFilter;
+use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Service\ReviewId;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
 use TotalCMS\Domain\Extension\Service\EnvironmentResolver;
@@ -121,6 +124,7 @@ use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Object\Service\ObjectWriteGate;
 use TotalCMS\Domain\Package\Service\PackageInstaller;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;
@@ -311,7 +315,33 @@ function systemActors(): ActorContext
  */
 function systemWriteGate(?ActorContext $actors = null): ObjectWriteGate
 {
-	return new ObjectWriteGate($actors ?? systemActors(), new EventDispatcher(new NullLogger()), (new ReflectionClass(AccessGuard::class))->newInstanceWithoutConstructor(), (new ReflectionClass(AccessDenials::class))->newInstanceWithoutConstructor(), idleEmailChangeHold());
+	return new ObjectWriteGate($actors ?? systemActors(), new EventDispatcher(new NullLogger()), (new ReflectionClass(AccessGuard::class))->newInstanceWithoutConstructor(), (new ReflectionClass(AccessDenials::class))->newInstanceWithoutConstructor(), idleEmailChangeHold(), noResponseCollections());
+}
+
+/**
+ * The response collections of a site that has none, for a hand-built write
+ * gate in a test that is not about reviews or comments: no collection holds
+ * either, so the gate's rule for them stands aside.
+ */
+function noResponseCollections(): ResponseCollections
+{
+	$none = new class () extends CollectionFetcher {
+		public function __construct()
+		{
+		}
+
+		#[Override]
+		public function fetchCollection(string $collectionId): ?CollectionData
+		{
+			return null;
+		}
+	};
+
+	return new ResponseCollections(
+		(new ReflectionClass(SchemaFetcher::class))->newInstanceWithoutConstructor(),
+		$none,
+		(new ReflectionClass(CollectionLister::class))->newInstanceWithoutConstructor(),
+	);
 }
 
 /**
@@ -2866,4 +2896,311 @@ function stagedToken(string $html): string
 	preg_match('/name="token" value="([0-9a-f]{32})"/', $html, $m);
 
 	return $m[1] ?? '';
+}
+
+/**
+ * The decoded JSON body of a test response.
+ *
+ * @return array<string,mixed>
+ */
+function responseJson(ResponseInterface|TestResponse $response): array
+{
+	return (array)json_decode((string)$response->getBody(), true);
+}
+
+const ENGAGEMENT_PRODUCT_UPDATED = '2020-01-02T03:04:05+00:00';
+
+/**
+ * A site with something to rate and comment on, for the engagement tests:
+ * `products` (schema `product`) has a `rating` field kept from
+ * `product-reviews` on a scale of 5 and a `comments` field kept from
+ * `product-comments`. `p1` and `p2` are published, `hidden` is a draft; all
+ * three were last updated on ENGAGEMENT_PRODUCT_UPDATED. `other-reviews` is
+ * a reviews collection no field names.
+ *
+ * Built once per worker and copied back for each test (see bootKeptSite());
+ * the admin is signed in when it returns. Every engagement test file starts
+ * from this one site, so the name is shared between them on purpose.
+ */
+function bootEngagementSite(): void
+{
+	$build = bootKeptSite('engagement');
+	signInAs(test()->keptApp, 'admin-user-test-com', 'auth');
+
+	// The per-IP limits count across the tests of a worker (the cache is the
+	// worker's), so they are off here; the tests of the limits set their own.
+	$config             = test()->keptApp->getContainer()->get(Config::class);
+	$config->rateLimits = ['ratings' => ['max' => 0], 'comments' => ['max' => 0]] + $config->rateLimits;
+
+	if (!$build) {
+		return;
+	}
+
+	foreach (['product-reviews' => 'reviews', 'other-reviews' => 'reviews', 'product-comments' => 'comments'] as $id => $schema) {
+		TotalCMS\Slim\Pest\postJson('/api/collections', ['id' => $id, 'schema' => $schema])->assertOk();
+	}
+
+	TotalCMS\Slim\Pest\postJson('/api/schemas', [
+		'id'          => 'product',
+		'description' => 'Things members rate and comment on',
+		'properties'  => [
+			'id'       => ['$ref' => 'https://www.totalcms.co/schemas/properties/slug.json', 'label' => 'ID', 'help' => 'Slug', 'field' => 'id'],
+			'title'    => ['type' => 'string', 'label' => 'Title', 'help' => 'Name', 'field' => 'text'],
+			'draft'    => ['type' => 'boolean', 'label' => 'Draft', 'help' => 'Not yet public', 'field' => 'toggle', 'default' => false],
+			'locked'   => ['type' => 'boolean', 'label' => 'Locked', 'help' => 'No more comments', 'field' => 'toggle', 'default' => false],
+			'updated'  => ['$ref' => 'https://www.totalcms.co/schemas/properties/date.json', 'label' => 'Updated', 'help' => 'When the product last changed', 'field' => 'datetime', 'settings' => ['onUpdate' => true]],
+			'rating'   => ['$ref' => 'https://www.totalcms.co/schemas/properties/rating.json', 'label' => 'Rating', 'help' => 'Kept from the reviews', 'field' => 'rating', 'settings' => ['max' => 5, 'reviews' => 'product-reviews']],
+			'comments' => ['$ref' => 'https://www.totalcms.co/schemas/properties/comments.json', 'label' => 'Comments', 'help' => 'Kept from the comments', 'field' => 'comments', 'settings' => ['collection' => 'product-comments']],
+		],
+		'required' => ['id'],
+		'index'    => ['id', 'title', 'draft', 'updated', 'rating', 'comments'],
+	])->assertOk();
+	TotalCMS\Slim\Pest\postJson('/api/collections', ['id' => 'products', 'schema' => 'product'])->assertOk();
+
+	// Saved with a date in the past, so a test can tell a save that moved
+	// `updated` from one that left it alone.
+	$saver = test()->keptApp->getContainer()->get(ObjectSaver::class);
+	foreach (['p1' => ['title' => 'Pro Pack'], 'p2' => ['title' => 'Starter Pack'], 'hidden' => ['title' => 'Not out yet', 'draft' => true]] as $id => $fields) {
+		$saver->saveObject('products', ['id' => $id, 'updated' => ENGAGEMENT_PRODUCT_UPDATED] + $fields, preserveDates: true);
+	}
+
+	keepSite('engagement');
+}
+
+/** A service of the engagement site's container. */
+function engagementService(string $class): mixed
+{
+	return test()->keptApp->getContainer()->get($class);
+}
+
+/**
+ * Store a review or comment on the engagement site the way the routes do: as
+ * the system, which is the only actor that may set who wrote it and what it
+ * is about. Returns the stored object.
+ *
+ * @param array<string,mixed> $fields
+ *
+ * @return array<string,mixed>
+ */
+function seedResponse(string $collection, array $fields): array
+{
+	$c = test()->keptApp->getContainer();
+
+	return $c->get(ActorContext::class)
+		->runAs(Actor::system(), fn () => $c->get(ObjectSaver::class)->saveObject($collection, $fields, preserveDates: true))
+		->toArray();
+}
+
+/**
+ * The stored file of an object on the test site, or null when there is none.
+ *
+ * @return array<string,mixed>|null
+ */
+function storedObject(string $collection, string $id): ?array
+{
+	$file = cmsDataDir() . "{$collection}/{$id}.json";
+
+	return is_file($file) ? (array)json_decode((string)file_get_contents($file), true) : null;
+}
+
+/**
+ * A review on the engagement site, stored as the routes store one. $fields
+ * overrides: `target` (a product id, default p1), `user`, `value`, `status`
+ * and any field of the reviews schema.
+ *
+ * @param array<string,mixed> $fields
+ *
+ * @return array<string,mixed>
+ */
+function seedReview(string $id, array $fields = []): array
+{
+	$target = (string)($fields['target'] ?? 'p1');
+	$user   = (string)($fields['user'] ?? 'blogger-user-test-com');
+	unset($fields['target'], $fields['user']);
+
+	return seedResponse('product-reviews', $fields + [
+		'id'               => $id,
+		'targetCollection' => 'products',
+		'targetId'         => $target,
+		'userCollection'   => 'auth',
+		'userId'           => $user,
+		'name'             => 'A Member',
+		'value'            => 5,
+		'status'           => 'approved',
+	]);
+}
+
+/** The stored review of a member on a product of the engagement site, or null. */
+function memberReview(string $product = 'p1', string $user = 'editor-user-test-com'): ?array
+{
+	return storedObject('product-reviews', ReviewId::derive('products', $product, 'auth', $user));
+}
+
+/**
+ * A member's own review of a product, stored under the id the routes give
+ * it, so it is the one `mine` finds.
+ *
+ * @param array<string,mixed> $fields as for seedReview()
+ *
+ * @return array<string,mixed>
+ */
+function seedMemberReview(array $fields = [], string $user = 'editor-user-test-com'): array
+{
+	return seedReview(ReviewId::derive('products', (string)($fields['target'] ?? 'p1'), 'auth', $user), ['user' => $user] + $fields);
+}
+
+/**
+ * A comment on the engagement site, stored as the routes store one.
+ *
+ * @param array<string,mixed> $fields
+ *
+ * @return array<string,mixed>
+ */
+function seedComment(string $id, array $fields = []): array
+{
+	$target = (string)($fields['target'] ?? 'p1');
+	unset($fields['target']);
+
+	return seedResponse('product-comments', $fields + [
+		'id'               => $id,
+		'targetCollection' => 'products',
+		'targetId'         => $target,
+		'name'             => 'A Visitor',
+		'body'             => 'Nice.',
+		'status'           => 'approved',
+	]);
+}
+
+/**
+ * The rating aggregate stored on a product of the engagement site.
+ *
+ * @return array<string,mixed>
+ */
+function productRating(string $id): array
+{
+	return (array)(storedObject('products', $id)['rating'] ?? []);
+}
+
+/**
+ * The comments aggregate stored on a product of the engagement site.
+ *
+ * @return array<string,mixed>
+ */
+function productComments(string $id): array
+{
+	return (array)(storedObject('products', $id)['comments'] ?? []);
+}
+
+/**
+ * Make the engagement site write its Twig log into the list this returns,
+ * as "level: message". Call before the first `cms.rating` / `cms.comments`
+ * helper of the test is used.
+ *
+ * @return ArrayObject<int,string>
+ */
+function recordTwigLog(): ArrayObject
+{
+	$records = new ArrayObject();
+	$logger  = new class ($records) extends Psr\Log\AbstractLogger {
+		/** @param ArrayObject<int,string> $records */
+		public function __construct(private readonly ArrayObject $records)
+		{
+		}
+
+		public function log($level, string|Stringable $message, array $context = []): void
+		{
+			$this->records->append($level . ': ' . $message);
+		}
+	};
+
+	test()->keptApp->getContainer()->set(LoggerFactory::class, new class ($logger) extends LoggerFactory {
+		public function __construct(private readonly LoggerInterface $recording)
+		{
+		}
+
+		public function channelLogger(LogChannel $channel, ?Level $level = null): LoggerInterface
+		{
+			return $channel === LogChannel::Twig ? $this->recording : new NullLogger();
+		}
+	});
+
+	return $records;
+}
+
+/** The engagement site on an edition that has no ratings. */
+function withoutRatingsEdition(): void
+{
+	$editions = test()->createStub(EditionFeatureService::class);
+	$editions->method('can')->willReturnCallback(static fn (EditionFeature $feature): bool => $feature !== EditionFeature::RATINGS);
+	test()->keptApp->getContainer()->set(EditionFeatureService::class, $editions);
+}
+
+/** The `error.message` of a JSON answer, or '' when it has none. */
+function engagementError(mixed $response): string
+{
+	return (string)(responseJson($response)['error']['message'] ?? '');
+}
+
+/** Change fields of a product of the engagement site, as the site. */
+function changeProduct(string $id, array $fields): void
+{
+	asTheSite(static function () use ($id, $fields): void {
+		$stored = engagementService(ObjectFetcher::class)->fetchObject('products', $id)->toArray();
+		engagementService(ObjectUpdater::class)->updateObject('products', $id, $fields + $stored);
+	});
+}
+
+/** Run $fn as the site itself, on the engagement site. */
+function asTheSite(Closure $fn): mixed
+{
+	return engagementService(ActorContext::class)->runAs(Actor::system(), $fn);
+}
+
+/** Sign a member of the default auth collection in on the engagement site. */
+function signInMember(string $userId = 'editor-user-test-com'): void
+{
+	signInAs(test()->keptApp, $userId, '');
+
+	// As the start of a request does, so a helper called outside one (a Twig
+	// adapter) sees the member too.
+	$c = test()->keptApp->getContainer();
+	$c->get(ActorContext::class)->reset($c->get(ActorResolver::class)->fromSession(...));
+}
+
+/** Nobody is signed in on the engagement site, and signing in is required. */
+function signOutOfEngagementSite(): void
+{
+	$c       = test()->keptApp->getContainer();
+	$session = $c->get(PhpSession::class);
+	if (!$session->isStarted()) {
+		$session->start();
+	}
+	$session->delete(SessionKeys::AUTH_USER);
+	$session->delete(SessionKeys::AUTH_COLLECTION);
+	// Written out, because the next request opens the session again from
+	// what was last saved: the requests that built the site saved the admin.
+	$session->save();
+	$c->get(ActorContext::class)->reset();
+}
+
+/**
+ * Change the settings of the engagement site's rating or comments field,
+ * for the `products` collection.
+ *
+ * @param array<string,mixed> $settings
+ */
+function engagementFieldSettings(string $property, array $settings): void
+{
+	$defaults = ['rating' => ['max' => 5, 'reviews' => 'product-reviews'], 'comments' => ['collection' => 'product-comments']];
+
+	engagementService(CollectionSaver::class)->patchCollection('products', [
+		'properties' => [$property => ['field' => $property, 'settings' => $settings + $defaults[$property]]],
+	]);
+}
+
+/** Set the status of a stored review or comment, as a moderator's save would. Call inside asTheSite(). */
+function seedResponseStatus(string $collection, string $id, string $status): void
+{
+	engagementService(ObjectUpdater::class)
+		->updateObject($collection, $id, ['status' => $status] + (array)storedObject($collection, $id));
 }

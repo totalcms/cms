@@ -2,10 +2,33 @@
 	The inside of one collection-table cell. Shared by table-row.twig (every
 	column of every row) and AdminCellAction (one cell, re-rendered after an
 	inline edit), so the two can never drift. Receives `object`, `col`
-	({name, type, editable}) and `_collection`.
+	({name, type, editable, stars}) and `_collection`.
 #}
 {% set value = attribute(object, col.name) %}
 {% if value is null or value == '' %}
+{% elseif col.stars|default(false) %}
+	{# A review's own value: that many stars up to ten, the number above. #}
+	{% if value is not iterable and value >= 1 and value <= 10 %}
+		<span class="engagement-stars" role="img" aria-label="{{ value|e }}" style="--rating: {{ value|e }}; --rating-max: {{ value|e }}"></span>
+	{% else %}
+		{{ value is iterable ? '' : value|e }}
+	{% endif %}
+{% elseif col.type == 'rating' %}
+	{# The aggregate kept from the approved reviews. A scale of one counts
+	   likes; above ten there are no stars. Nothing until somebody rated. #}
+	{% if value.total|default(0) > 0 %}
+		{% set max = value.max|default(5) %}
+		{% if max == 1 %}
+			<span class="engagement-likes">&#9829; {{ value.total|e }}</span>
+		{% else %}
+			{% if max <= 10 %}<span class="engagement-stars" role="img" aria-label="{{ value.average|e }} of {{ max|e }}" style="--rating: {{ value.average|e }}; --rating-max: {{ max|e }}"></span>{% endif %}
+			<span class="engagement-average">{{ value.average|e }}{% if max > 10 %} / {{ max|e }}{% endif %}</span>
+			<span class="engagement-count">({{ value.total|e }})</span>
+		{% endif %}
+	{% endif %}
+{% elseif col.type == 'comments' %}
+	{# The number of approved comments. Nothing until there is one. #}
+	{% if value.total|default(0) > 0 %}{{ value.total|e }}{% endif %}
 {% elseif col.type == 'boolean' %}
 	{{ value ? '&#10004;' : '' }}
 {% elseif col.type == 'date' %}

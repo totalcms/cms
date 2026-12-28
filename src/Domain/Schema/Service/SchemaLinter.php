@@ -6,6 +6,8 @@ namespace TotalCMS\Domain\Schema\Service;
 
 use TotalCMS\Domain\Admin\Form\Layout\FormGridBuilder;
 use TotalCMS\Domain\Admin\TotalForm;
+use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Service\ResponseCollections;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 
@@ -27,6 +29,7 @@ readonly class SchemaLinter
 		private SchemaFetcher $schemaFetcher,
 		private SchemaValidator $schemaValidator,
 		private DeckCompatibilityChecker $deckChecker,
+		private ResponseCollections $responseCollections,
 	) {
 	}
 
@@ -99,10 +102,15 @@ readonly class SchemaLinter
 			array_push($errors, ...$this->lintProtected($name, $property));
 			array_push($errors, ...$this->lintServerOnly((string)$name, $property, $raw->required));
 			array_push($warnings, ...$this->lintFieldType($name, $property));
+			$engagement = $this->lintEngagementField((string)$name, $property, $flattened);
+			array_push($errors, ...$engagement['errors']);
+			array_push($warnings, ...$engagement['warnings']);
 			if (trim((string)($property['help'] ?? '')) === '') {
 				$warnings[] = "Property '{$name}' has no help text — help feeds the MCP tool catalog AI agents read.";
 			}
 		}
+
+		array_push($errors, ...$this->lintEngagementTargets($flattened));
 
 		foreach (new FormGridBuilder($raw->formgrid)->unevenRows() as $row) {
 			$errors[] = "formgrid row '{$row}' has a different number of names than the widest row. Every row needs the same count (pad with '.' or repeat a name), or the admin drops the form's layout.";
@@ -216,6 +224,116 @@ readonly class SchemaLinter
 		}
 
 		return [];
+	}
+
+	/**
+	 * A `rating` or `comments` field keeps an aggregate of the responses in
+	 * the collection its settings name. A wrong setting saves cleanly and
+	 * then switches the field off: the routes answer 403, the helpers render
+	 * nothing, the aggregator skips it. This is where the author is told why.
+	 *
+	 * A setting the schema leaves out may come from each collection, so its
+	 * absence is a warning; a setting that is there and wrong is an error.
+	 *
+	 * @param array<string,mixed> $property
+	 *
+	 * @return array{errors: list<string>, warnings: list<string>}
+	 */
+	private function lintEngagementField(string $name, array $property, SchemaData $flattened): array
+	{
+		$kind = ResponseKind::ofField((string)($property['field'] ?? ''));
+		if (!$kind instanceof ResponseKind) {
+			return ['errors' => [], 'warnings' => []];
+		}
+
+		$errors   = [];
+		$warnings = [];
+		$settings = is_array($property['settings'] ?? null) ? $property['settings'] : [];
+		$unset    = 'Every collection that uses this schema has to set it, or the field stays off there.';
+
+		if ($kind === ResponseKind::Review) {
+			if (!array_key_exists('max', $settings)) {
+				$warnings[] = "Property '{$name}' sets no max. {$unset}";
+			} elseif (!is_int($settings['max']) || $settings['max'] < 1) {
+				$errors[] = "Property '{$name}' has a max that is not a whole number of 1 or more.";
+			}
+		}
+
+		$collection = $settings[$kind->settingKey()] ?? '';
+		if (!is_string($collection) || $collection === '') {
+			$warnings[] = "Property '{$name}' names no {$kind->value} collection. {$unset}";
+		} else {
+			array_push($errors, ...$this->lintResponseCollection($name, $collection, $kind));
+		}
+
+		$closed = $settings['closedProperty'] ?? '';
+		if ($kind === ResponseKind::Comment && is_string($closed) && $closed !== '') {
+			$definition = $flattened->properties[$closed] ?? null;
+			if (!is_array($definition)) {
+				$errors[] = "Property '{$name}' has closedProperty '{$closed}', which is not a property of this schema.";
+			} elseif (PropertyDefinition::fromArray($definition)->effectiveJsonType() !== 'boolean') {
+				$errors[] = "Property '{$name}' has closedProperty '{$closed}', which is not a boolean property.";
+			}
+		}
+
+		if ($flattened->index !== [] && !in_array($name, $flattened->index, true)) {
+			$warnings[] = "Property '{$name}' is not in the index, so a query cannot sort or filter by it.";
+		}
+
+		return ['errors' => $errors, 'warnings' => $warnings];
+	}
+
+	/**
+	 * The collection a field names has to be there, and hold the right kind
+	 * of response.
+	 *
+	 * @return list<string>
+	 */
+	private function lintResponseCollection(string $name, string $collection, ResponseKind $kind): array
+	{
+		if (!$this->responseCollections->exists($collection)) {
+			return ["Property '{$name}' names the collection '{$collection}', which does not exist."];
+		}
+
+		if ($this->responseCollections->kindOf($collection) !== $kind) {
+			return ["Property '{$name}' names the collection '{$collection}', whose schema is not '{$kind->value}' and does not inherit it."];
+		}
+
+		return [];
+	}
+
+	/**
+	 * Two fields of one schema kept from the same collection: a review
+	 * names its object, not the field, so the routes could not tell which
+	 * of the two to count it in.
+	 *
+	 * @return list<string>
+	 */
+	private function lintEngagementTargets(SchemaData $flattened): array
+	{
+		$errors = [];
+		$seen   = [];
+		foreach ($flattened->properties as $name => $property) {
+			$kind = is_array($property) ? ResponseKind::ofField((string)($property['field'] ?? '')) : null;
+			if (!$kind instanceof ResponseKind) {
+				continue;
+			}
+
+			$collection = $property['settings'][$kind->settingKey()] ?? '';
+			if (!is_string($collection) || $collection === '') {
+				continue;
+			}
+
+			$key = $kind->value . "\0" . $collection;
+			if (isset($seen[$key])) {
+				$errors[] = "Properties '{$seen[$key]}' and '{$name}' are both kept from the collection '{$collection}'. One collection can feed one {$kind->fieldType()} property of a schema.";
+
+				continue;
+			}
+			$seen[$key] = (string)$name;
+		}
+
+		return $errors;
 	}
 
 	/**

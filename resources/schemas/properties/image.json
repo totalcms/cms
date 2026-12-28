@@ -2,10 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "Image object with supplemental data about the image",
   "properties": {
-    "rating": {
-      "$comment": "The rating of the image",
-      "$ref": "https://www.totalcms.co/schemas/properties/rating.json"
-    },
     "uploadDate": {
       "$comment": "The date the image was uploaded",
       "$ref": "https://www.totalcms.co/schemas/properties/date.json"
@@ -65,7 +61,7 @@
         "focalLength": {
           "type": "number"
         },
-		"iso": {
+        "iso": {
           "type": "number"
         }
       }
@@ -92,11 +88,21 @@
       "type": "object",
       "$comment": "Who made the image and where it came from, for a credit line. All keys optional.",
       "properties": {
-        "author": {"type": "string"},
-        "authorUrl": {"type": "string"},
-        "source": {"type": "string"},
-        "sourceUrl": {"type": "string"},
-        "license": {"type": "string"}
+        "author": {
+          "type": "string"
+        },
+        "authorUrl": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceUrl": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        }
       }
     },
     "focalpoint": {
@@ -140,12 +146,12 @@
       "$ref": "https://www.totalcms.co/schemas/properties/list.json"
     },
     "palette": {
-		"$comment": "The color palette extracted from the image. Two palettes are stored with a max of 6 hexidecimal color strings for primary and secondary colors",
-      	"type": "array",
-	  	"maxContains": 5,
-	  	"items": {
-			"pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-	  	}
+      "$comment": "The color palette extracted from the image. Two palettes are stored with a max of 6 hexidecimal color strings for primary and secondary colors",
+      "type": "array",
+      "maxContains": 5,
+      "items": {
+        "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+      }
     }
   },
   "required": [
@@ -159,18 +165,6 @@
   "type": "object",
   "examples": [
     {
-      "rating": {
-        "counts": [
-          "0",
-          "0",
-          "2",
-          "5",
-          "3"
-        ],
-        "max": 5,
-        "total": 10,
-        "rating": 4.5
-      },
       "uploadDate": "2018-08-02T08:59:28+00:00",
       "featured": false,
       "alt": "Alt Text",
@@ -203,12 +197,12 @@
         "tag2"
       ],
       "palette": [
-          "1e140e",
-          "7d3012",
-          "8f9217",
-          "c3bc25",
-          "c61d1d",
-          "e68685"
+        "1e140e",
+        "7d3012",
+        "8f9217",
+        "c3bc25",
+        "c61d1d",
+        "e68685"
       ]
     }
   ],

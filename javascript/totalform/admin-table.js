@@ -16,6 +16,9 @@ export default class AdminTable {
 		// The full sort sent to /query. It starts as the collection's Sort By,
 		// which can name several properties, and becomes the one clicked column.
 		this.sort       = this.table.dataset.sort || `${this.sortField}:${this.sortDir}`;
+		// What the table keeps to whatever is typed in the filter box (the
+		// reviews of one object, the ones still waiting).
+		this.include    = this.table.dataset.include || '';
 		this.searchInput = wrapper.querySelector('input[type="search"]');
 
 		// Bulk selection state. Keyed by object id so it survives the HTMX
@@ -134,6 +137,10 @@ export default class AdminTable {
 			_collection : this.collection,
 			_api        : this.api,
 		});
+
+		if (this.include) {
+			params.set('include', this.include);
+		}
 
 		// "Show selected" overrides the filter to render only the chosen ids.
 		if (this.showingSelected) {

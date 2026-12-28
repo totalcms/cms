@@ -12,6 +12,8 @@ use TotalCMS\Domain\Auth\Service\AccessDenials;
 use TotalCMS\Domain\Auth\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Auth\Service\EmailChangeHold;
+use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Service\ResponseCollections;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 
 /**
@@ -21,7 +23,8 @@ use TotalCMS\Domain\Event\Service\EventDispatcher;
  * route, an MCP tool, an extension) still cannot claim another member's
  * object, set a protected field, or let an API key limited to some
  * collections write to another. Nor can anyone but the site itself write a
- * record of the store's.
+ * record of the store's, or anyone but a trusted actor make a review or a
+ * comment outside the routes that decide who wrote it.
  *
  * Entry points still check first: they answer with a proper refusal, while
  * a refusal here is an {@see AccessDeniedException} (403) that means the
@@ -37,6 +40,7 @@ final readonly class ObjectWriteGate
 		private AccessGuard $guard,
 		private AccessDenials $denials,
 		private EmailChangeHold $emailChanges,
+		private ResponseCollections $responses,
 	) {
 	}
 
@@ -91,7 +95,8 @@ final readonly class ObjectWriteGate
 	 * Refuse a write to a collection only the site itself writes (an order,
 	 * a cart), for every actor but the system, and a write to a user of the
 	 * default auth collection by anyone but a trusted actor or that user
-	 * ({@see AccessGuard::adminOnlyWrite()}). The three methods above call
+	 * ({@see AccessGuard::adminOnlyWrite()}), and a new review or comment
+	 * from anyone but a trusted actor. The three methods above call
 	 * it; a writer that stores objects without ObjectSaver (the cloner, the
 	 * factory) calls it itself, so it cannot be the way round.
 	 */
@@ -109,6 +114,32 @@ final readonly class ObjectWriteGate
 
 			throw new AccessDeniedException(sprintf('Only an admin may %s users in "%s".', $operation->value, $collection));
 		}
+
+		$this->requireResponseRoute($actor, $collection, $id, $operation);
+	}
+
+	/**
+	 * Refuse a new review or comment from anyone but a trusted actor. The
+	 * rating and comment routes make them, as the system, after working out
+	 * who the author is; a create (or clone, or generated import) through
+	 * any generic path would let a member with a `create` grant write one in
+	 * another member's name, or take the id that member's review will get.
+	 * Updates and deletes keep the ordinary rules: a group with `update` on
+	 * the collection moderates it, and the identity fields are server-only.
+	 */
+	private function requireResponseRoute(Actor $actor, string $collection, string $id, Operation $operation): void
+	{
+		if ($actor->isTrusted() || !in_array($operation, [Operation::Create, Operation::Clone, Operation::Import], true)) {
+			return;
+		}
+
+		if (!$this->responses->kindOf($collection) instanceof ResponseKind) {
+			return;
+		}
+
+		$this->denials->write($actor, $collection, $id, $operation, Decision::DenyProtected);
+
+		throw new AccessDeniedException('Reviews and comments are created through the rating and comment routes.');
 	}
 
 	/**

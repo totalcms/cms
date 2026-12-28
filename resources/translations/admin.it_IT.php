@@ -219,6 +219,9 @@ return [
 	'collection.add_new'            => 'Aggiungi un nuovo {label} alla raccolta',
 	'collection.new_item'           => '+ Nuovo {label}',
 	'collection.actions'            => 'Azioni raccolta',
+	'collection.pending'            => 'In attesa',
+	'collection.pending_title'      => 'Recensioni e commenti in attesa di approvazione',
+	'collection.show_all'           => 'Mostra tutto',
 	'collection.edit_schema'        => 'Modifica schema',
 	'collection.preview'            => 'Anteprima',
 	'collection.download_zip'       => 'Scarica zip',
@@ -1874,6 +1877,27 @@ return [
 
 	// ── Date Field ──────────────────────────────────────────────────────────
 	'date.clear'                    => 'Cancella data',
+
+	// ── Rating Field ────────────────────────────────────────────────────────
+	'rating.unset'                  => 'Le valutazioni non sono configurate per questa raccolta',
+	'rating.view'                   => 'Vedi recensioni',
+	'rating.none'                   => 'Ancora nessuna recensione',
+	'rating.likes'                  => '{count} Mi piace',
+	'rating.likes_one'              => '{count} Mi piace',
+	'rating.summary'                => '{average} da {count} recensioni',
+	'rating.summary_one'            => '{average} da {count} recensione',
+	'rating.summary_scale'          => '{average} su {max} da {count} recensioni',
+	'rating.summary_scale_one'      => '{average} su {max} da {count} recensione',
+	'rating.stars'                  => '{average} su {max}',
+
+	// ── Comments Field ──────────────────────────────────────────────────────
+	'comments.unset'                => 'I commenti non sono configurati per questa raccolta',
+	'comments.view'                 => 'Vedi commenti',
+	'comments.none'                 => 'Ancora nessun commento',
+	'comments.count'                => '{count} commenti',
+	'comments.count_one'            => '{count} commento',
+	'comments.summary'              => '{count} commenti, ultimo il {date}',
+	'comments.summary_one'          => '{count} commento, ultimo il {date}',
 
 	// ── Depot Field ─────────────────────────────────────────────────────────
 	'depot.filter_placeholder'          => 'Filtra file...',

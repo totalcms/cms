@@ -666,6 +666,48 @@ DELETE /api/collections/{collection}/{id}/{property}/deck/{itemId}
 
 **Response (200 OK):** The updated parent object with the deck item removed.
 
+## Ratings and Comments API
+
+Reviews and comments are objects in collections of their own, but they are not created through the collection endpoints above. A `POST` of a new review or comment to `/api/collections/{collection}` is refused for everyone but a super admin or an API key. These routes create them instead, after working out who the author is. Reading, moderating (setting `status`) and deleting use the ordinary collection endpoints, with the ordinary access rules.
+
+In each route, `{responses}` is the reviews or comments collection, `{target}` is the collection of the object being rated or commented on, and `{targetId}` is that object's id. Ratings, reviews and comments need the Standard edition or above.
+
+### Ratings and Reviews
+
+```http
+GET    /api/ratings/{responses}/{target}/{targetId}
+PUT    /api/ratings/{responses}/{target}/{targetId}
+DELETE /api/ratings/{responses}/{target}/{targetId}
+GET    /api/ratings/{responses}/{target}/{targetId}/list
+```
+
+- `GET` returns the signed-in member's own review of the object.
+- `PUT` saves it: a new review, or a change to the member's review. The body takes `value`, and optionally `title` and `body`.
+- `DELETE` removes it.
+- `GET .../list` returns the approved reviews a page at a time. It is public.
+
+The first three need a signed-in member with a browser session. An API key or an OAuth token is refused with `403`.
+
+Request fields, responses, statuses and the HTML answers for htmx are on [cms.rating: Routes](docs/twig/ratings#routes).
+
+### Comments
+
+```http
+POST   /api/comments/{responses}/{target}/{targetId}
+PUT    /api/comments/{responses}/{target}/{targetId}/{commentId}
+DELETE /api/comments/{responses}/{target}/{targetId}/{commentId}
+GET    /api/comments/{responses}/{target}/{targetId}/list
+```
+
+- `POST` adds a comment. It is open to visitors unless the field has `requireLogin` on. The body takes `body`, and for a visitor `name`, and optionally `email` and `website`.
+- `PUT` changes the `body` of a comment the signed-in member wrote.
+- `DELETE` removes a comment the signed-in member wrote.
+- `GET .../list` returns the approved comments a page at a time. It is public.
+
+`PUT` and `DELETE` need a signed-in member with a browser session. An API key or an OAuth token is refused with `403`.
+
+Request fields, responses, statuses and the HTML answers for htmx are on [cms.comments: Routes](docs/twig/comments#routes).
+
 ## Reports API
 
 Export collection data as CSV or JSON with field selection.
@@ -1321,6 +1363,8 @@ X-RateLimit-Window: 60
 ```
 
 Over the limit, the answer is `429` with a `Retry-After` header that gives the seconds to wait.
+
+The [rating and comment routes](#ratings-and-comments-api) have limits of their own, counted for every caller: 30 rating saves and removals in 10 minutes from one IP address, and 5 comment posts, changes and removals in 10 minutes. The list routes and reading your own review are not limited. Both limits can be changed with the `ratings` and `comments` entries of [`rateLimits`](docs/operations/security#rate-limits).
 
 ## Pagination
 

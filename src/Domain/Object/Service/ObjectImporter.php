@@ -76,7 +76,7 @@ class ObjectImporter
 		// no-op and the outer lifecycle owns resume.
 		$wasSuspended = $this->eventDispatcher->isImportSuspended($collection);
 		if (!$wasSuspended) {
-			$this->eventDispatcher->suspendForImport($collection);
+			$this->eventDispatcher->suspendForImport($collection, single: true);
 		}
 
 		// Media the importer only had a URL for is fetched now, inside the
@@ -163,7 +163,7 @@ class ObjectImporter
 		// import.completed's auto-resume something to clean up.
 		$wasSuspended = $this->eventDispatcher->isImportSuspended($collection);
 		if (!$wasSuspended) {
-			$this->eventDispatcher->suspendForImport($collection);
+			$this->eventDispatcher->suspendForImport($collection, single: true);
 		}
 
 		try {

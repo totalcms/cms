@@ -219,6 +219,9 @@ return [
 	'collection.add_new'            => 'Nieuw(e) {label} toevoegen aan Collection',
 	'collection.new_item'           => '+ Nieuw(e) {label}',
 	'collection.actions'            => 'Collection-acties',
+	'collection.pending'            => 'In afwachting',
+	'collection.pending_title'      => 'Reviews en reacties die op goedkeuring wachten',
+	'collection.show_all'           => 'Alles tonen',
 	'collection.edit_schema'        => 'Schema bewerken',
 	'collection.preview'            => 'Voorbeeld',
 	'collection.download_zip'       => 'Zip downloaden',
@@ -1874,6 +1877,27 @@ return [
 
 	// ── Date Field ──────────────────────────────────────────────────────────
 	'date.clear'                    => 'Datum wissen',
+
+	// ── Rating Field ────────────────────────────────────────────────────────
+	'rating.unset'                  => 'Beoordelingen zijn niet ingesteld voor deze Collection',
+	'rating.view'                   => 'Reviews bekijken',
+	'rating.none'                   => 'Nog geen reviews',
+	'rating.likes'                  => '{count} likes',
+	'rating.likes_one'              => '{count} like',
+	'rating.summary'                => '{average} uit {count} reviews',
+	'rating.summary_one'            => '{average} uit {count} review',
+	'rating.summary_scale'          => '{average} van {max} uit {count} reviews',
+	'rating.summary_scale_one'      => '{average} van {max} uit {count} review',
+	'rating.stars'                  => '{average} van {max}',
+
+	// ── Comments Field ──────────────────────────────────────────────────────
+	'comments.unset'                => 'Reacties zijn niet ingesteld voor deze Collection',
+	'comments.view'                 => 'Reacties bekijken',
+	'comments.none'                 => 'Nog geen reacties',
+	'comments.count'                => '{count} reacties',
+	'comments.count_one'            => '{count} reactie',
+	'comments.summary'              => '{count} reacties, laatste op {date}',
+	'comments.summary_one'          => '{count} reactie, laatste op {date}',
 
 	// ── Depot Field ─────────────────────────────────────────────────────────
 	'depot.filter_placeholder'          => 'Bestanden filteren...',

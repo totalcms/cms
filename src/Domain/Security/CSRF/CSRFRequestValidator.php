@@ -60,6 +60,18 @@ readonly class CSRFRequestValidator
 	}
 
 	/**
+	 * Whether a state-changing request says it was sent by a page of another
+	 * site. For a write a visitor may make without signing in: there is no
+	 * session to protect, but a hidden form elsewhere must not post as each
+	 * of its visitors. A request with no browser headers is not one of these.
+	 */
+	public function fromAnotherSite(ServerRequestInterface $request): bool
+	{
+		return $this->methodRequiresValidation($request)
+			&& $this->originValidator->verdict($request) === OriginVerdict::CrossOrigin;
+	}
+
+	/**
 	 * Whether the request method is state-changing and therefore subject
 	 * to CSRF validation.
 	 */

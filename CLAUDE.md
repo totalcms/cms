@@ -181,7 +181,7 @@ local run for code CI then failed, so the local gate now always recomputes.
 
 ## Key Features
 
-- **Collection System**: 56 reserved schemas (`SchemaData::RESERVED_SCHEMAS` — blog, image, gallery, builder-page, automations, mcp-*, etc.) plus user-defined custom schemas, all stored as JSON files
+- **Collection System**: 58 reserved schemas (`SchemaData::RESERVED_SCHEMAS` — blog, image, gallery, builder-page, automations, reviews, comments, mcp-*, etc.) plus user-defined custom schemas, all stored as JSON files
 - **Collection Reports**: Reporting API and admin utility for collection data
 - **Data Views**: Saved, filtered, dependency-resolved views across collections, rebuilt on a schedule. Pro+ edition feature with its own access middleware; exposed to MCP via `list_views` / `get_view` / `query_view` / `describe_view`
 - **Search**: Pluggable `SearchProvider` abstraction (built-in `text` by default, Algolia optional), with index jobs and event listeners; `tcms search:reindex` rebuilds
@@ -380,7 +380,7 @@ These are non-obvious details that are important when working in these areas:
 ### CLI System (`tcms`)
 - **Framework**: Symfony Console via `CliApplication`
 - **Entry Point**: `resources/bin/tcms` (shipped; exposed as `vendor/bin/tcms` via Composer `bin`). In this repo run it as `php resources/bin/tcms` — there is no `bin/tcms` symlink.
-- **Commands**: `collection:list|get|create|update|delete|export|import|query|convert`, `access-group:list|get|set|patch`, `object:list|get|create|patch|export|delete`, `schema:list|get|export|import|lint|delete`, `jumpstart:export|import`, `builder:init|frontend|routes|history`, `extension:list|enable|disable|remove`, `update:check|apply|rollback`, `automations:process`, `jobs:process`, `mcp:status`, `mcp:test`, `oauth:setup`, `oauth:gc`, `repair:files`, `repair:index`, `rss:import`, `search:reindex`, `deck:import`, `cache:clear`, `skill:install`, `deploy`, `info`, `check`, `pull`, `push`
+- **Commands**: `collection:list|get|create|update|delete|export|import|query|convert`, `access-group:list|get|set|patch`, `object:list|get|create|patch|export|delete`, `schema:list|get|export|import|lint|delete`, `jumpstart:export|import`, `builder:init|frontend|routes|history`, `extension:list|enable|disable|remove`, `update:check|apply|rollback`, `automations:process`, `jobs:process`, `mcp:status`, `mcp:test`, `oauth:setup`, `oauth:gc`, `repair:files`, `repair:index`, `rss:import`, `search:reindex`, `responses:rebuild`, `deck:import`, `cache:clear`, `skill:install`, `deploy`, `info`, `check`, `pull`, `push`
 - **Extension Commands**: Loaded after core commands with collision protection (extensions cannot shadow built-in command names)
 - **Output Formats**: Human-readable tables by default, `--json` flag for machine-readable output
 
@@ -402,6 +402,17 @@ These are non-obvious details that are important when working in these areas:
 - **Providers**: `$settings['search']['activeProvider']` is `'text'` (built-in) or a registered provider id such as `'algolia'`. Providers register through the `SearchProvider` interface, so extensions can add their own.
 - **`indexOnSave` gotcha**: when true, `object.created` / `object.updated` events push straight to the active provider's `index()`. **Disable it during bulk imports** to avoid hammering an external embedding/index API, then re-enable and run `tcms search:reindex`.
 - **Structure**: `src/Domain/Search/` splits Data / Job / Listener / Service
+
+### Ratings, Reviews and Comments
+- **Concept**: a `rating` or `comments` property on any schema points at a collection on the reserved `reviews` or `comments` schema (`settings.reviews` / `settings.collection`). The reviews and comments are ordinary objects there; the rated object stores only the aggregate (`{max, total, sum, average, counts}` / `{total, latest}`), counted from the approved ones.
+- **Both properties are `serverOnly`**: nothing a client writes to them is kept. A reserved schema's JSON must say `"serverOnly": true` itself; `SchemaSaver` only adds it when a custom schema is saved.
+- **Writes go through their own routes** (`config/routes/api/engagement.php`: `/ratings/{responses}/{target}/{targetId}`, `/comments/...`), which decide who the author is and then write as the system. `ObjectWriteGate` refuses a create, clone or import in a reviews or comments collection from anyone but a trusted actor; update and delete keep the ordinary rules, which is how an admin moderates.
+- **Route arguments are never called `collection`**: `DualAuthMiddleware`'s public-operations path and the collection edition gate read that name.
+- **Aggregation**: `ResponseAggregateListener` (priority -40) hears every `object.created` / `object.updated` / `object.deleted` in a reviews or comments collection, whatever wrote it (the routes, an admin approving in the table, an import, a bulk delete), and `ResponseAggregator` recounts from the collection. The target is saved only when the numbers change, as the system, which fires `object.updated` on the target. In a batch each object is counted once at the end. `tcms responses:rebuild` recounts everything.
+- **Guard events**: `ratings.before_write` and `comments.before_write` (`CoreEvent::GUARD`, not in `CoreEvent::ALL`) carry a `ResponseVerdict` a listener can refuse through. A listener that throws does not block the write.
+- **Edition**: `EditionFeature::RATINGS` (Standard) via `RatingsEditionMiddleware` on the routes; the Twig helpers give their empty value and one notice per request in the Twig log when the edition lacks it.
+- **Twig**: `cms.rating.*` / `cms.comments.*` never throw into a page. Widget templates are core's own, in `resources/templates/{rating,comments}/` beside Commerce's, so a site file cannot replace one (no stale form copies, and they are not listed or exported as the site's templates); a site restyles with CSS or builds its own markup from the helpers and the routes.
+- **Key files**: `src/Domain/Engagement/`, `src/Action/Engagement/`, `RatingTwigAdapter`, `CommentsTwigAdapter`, `EngagementField` (admin cards), tests in `tests/Feature/Engagement/` (helpers `bootEngagementSite()`, `seedReview()`, `seedComment()` in `tests/Pest.php`)
 
 ### Data Views
 - **Concept**: A saved, filtered, dependency-resolved query across one or more collections, materialized on a schedule rather than computed per request. Stored via the reserved `dataviews` schema.

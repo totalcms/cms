@@ -3,10 +3,26 @@
 	"description": "Pages plus the blog reserved collection and sample blog posts to demonstrate the listing + detail pages.",
 	"version": "1.0.0",
 	"collections": {
+		"custom": [
+			{
+				"id": "blog-comments",
+				"schema": "comments",
+				"name": "Blog Comments"
+			}
+		],
 		"reserved": [
 			{
 				"id": "blog",
-				"url": "/blog/{id}"
+				"url": "/blog/{id}",
+				"properties": {
+					"comments": {
+						"settings": {
+							"collection": "blog-comments",
+							"moderate": true,
+							"requireLogin": false
+						}
+					}
+				}
 			}
 		]
 	},

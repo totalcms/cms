@@ -28,6 +28,7 @@ final class DefaultCollectionsTest extends TestCase
 	 */
 	private const EXCLUDED = [
 		'automation-trigger'           => 'embedded in automations via schemaref',
+		'comments'                     => 'built per target by the operator',
 		'commerce-address'             => 'embedded in commerce-order and commerce-subscription via schemaref',
 		'commerce-cart'                => 'provisioned by CommerceInstaller',
 		'commerce-collections'         => 'the collection pickers of Settings → Commerce, embedded via schemaref',
@@ -50,6 +51,7 @@ final class DefaultCollectionsTest extends TestCase
 		'mcp-property'                 => 'embedded sub-object, never standalone',
 		'mcp-tool'                     => 'embedded in mcp-collection via schemaref',
 		'preset-item'                  => 'embedded sub-object, never standalone',
+		'reviews'                      => 'built per target by the operator',
 		'seo'                          => 'embedded in builder-page (and opt-in schemas) via schemaref',
 		'feed-collection'              => 'embedded in collection via schemaref',
 		'seo-collection'               => 'embedded in collection via schemaref',

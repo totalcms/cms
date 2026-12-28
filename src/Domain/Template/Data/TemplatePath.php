@@ -84,6 +84,27 @@ final class TemplatePath
 	}
 
 	/**
+	 * Whether a template id tries to leave the folder it is resolved in: a
+	 * `.` or `..` segment, with either slash, or a NUL byte. An id that comes
+	 * from a request is refused when this is true, so `../pages/home` cannot
+	 * name a page template.
+	 */
+	public static function climbs(string $path): bool
+	{
+		if (str_contains($path, "\0")) {
+			return true;
+		}
+
+		foreach (preg_split('#[/\\\\]#', $path) ?: [] as $segment) {
+			if ($segment === '.' || $segment === '..') {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Builder-relative path a user template id resolves to, ready for the Twig
 	 * loader (whose roots are the builder read layers).
 	 *

@@ -1,0 +1,529 @@
+---
+title: "Ratings and Reviews in Twig"
+description: "Show an object's rating, let members rate and review it, and list its reviews with the cms.rating helpers and the rating routes."
+since: "3.7.0"
+updated: "2026-12-27"
+related:
+  - fields/rating
+  - twig/comments
+  - twig/htmx
+  - twig/load-more
+---
+
+# cms.rating
+
+`cms.rating` shows an object's rating, the form a member rates it with, and its reviews. It works on any object whose schema has a [rating field](docs/fields/rating).
+
+```twig
+{# Stars, average, count, and the form for a signed-in member #}
+{{ cms.rating.widget('products', product) }}
+```
+
+The widget needs the [core assets](docs/twig/overview) on the page: `content.css` styles it, and htmx lets the form save without a page reload. Without htmx the form still works, as a plain form that returns to the page.
+
+## Arguments
+
+Every helper takes the same three arguments:
+
+```twig
+cms.rating.summary(collection, objectOrId, options)
+```
+
+| Argument | What to pass |
+|---|---|
+| `collection` | The id of the collection that holds the **rated** object, such as `'products'`. Not the reviews collection. |
+| `objectOrId` | The object, or its id |
+| `options` | Optional. Each helper lists its own. |
+
+Every helper takes the `property` option: the name of the rating property to use. You need it only when the schema has more than one rating field.
+
+```twig
+{{ cms.rating.summary('products', product, {property: 'buildQuality'}) }}
+```
+
+## Numbers
+
+Pass the object when the template already holds it, as in a loop. The numbers are then read from the object's own rating, with no extra read. Pass an id and the object is read for you.
+
+### summary()
+
+The stars, the average and the count, as HTML.
+
+```twig
+{{ cms.rating.summary('products', product) }}
+```
+
+On a scale of 1 it prints a heart and the number of likes. On a scale above 10 it prints the average, `/ max` and the count, with no stars. The stars are drawn with CSS and carry a text label such as "4.5 of 5" for screen readers.
+
+**Returns:** `string`
+
+### average()
+
+The average of the approved reviews, rounded to two places. `0.0` when there are none.
+
+```twig
+{{ cms.rating.average('products', product) }}
+```
+
+**Returns:** `float`
+
+### count()
+
+How many approved reviews the object has.
+
+```twig
+{% set reviews = cms.rating.count('products', product) %}
+{{ reviews }} {{ reviews == 1 ? 'review' : 'reviews' }}
+```
+
+**Returns:** `int`
+
+### histogram()
+
+How many reviews gave each value, from 1 up. On a scale of 5, `[2, 5, 14, 23, 84]` means two reviews of one star and 84 of five. Empty on a scale above 10, and empty for an object with no reviews.
+
+```twig
+{% set counts = cms.rating.histogram('products', product) %}
+{% set total = cms.rating.count('products', product) %}
+{% for n in counts|keys|reverse %}
+    <div class="bar">
+        <span>{{ n + 1 }} stars</span>
+        <progress value="{{ counts[n] }}" max="{{ total }}"></progress>
+        <span>{{ counts[n] }}</span>
+    </div>
+{% endfor %}
+```
+
+**Returns:** `array` of integers
+
+## The Member's Own Review
+
+### mine()
+
+The signed-in member's review of the object, or `null` when nobody is signed in or the member has not reviewed it. A review still waiting for approval is returned too, with `status` set to `pending`.
+
+```twig
+{% set mine = cms.rating.mine('products', product) %}
+{% if mine %}
+    <p>You gave this {{ mine.value }} of 5.</p>
+{% endif %}
+```
+
+**Returns:** `array` or `null`. The keys are those of a [review item](#a-review-item).
+
+## Form and Widget
+
+### widget()
+
+The summary and the form in one wrapper. This is the helper most pages need.
+
+```twig
+{{ cms.rating.widget('products', product) }}
+```
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `valueOnly` | boolean | `false` | Leave out the title and the review text: a rating and nothing else |
+| `property` | string | | The rating property, when the schema has more than one |
+
+What the visitor sees depends on who they are:
+
+| Who | What the widget shows |
+|---|---|
+| Not signed in | The summary only |
+| A member whose access group has no `create` on the reviews collection | The summary only |
+| A member who may review | The summary and the form |
+| A member who has reviewed | The summary, and the form filled with their review, with **Update** and **Remove my review** |
+| A member who has reviewed, where `allowChange` is off | The summary and "You rated this 4 of 5." |
+
+A member whose review waits for approval sees "Your review is waiting for approval."
+
+The form follows the scale: one **Like** button on a scale of 1, a row of stars up to 10, a number input above that. See [Scales](docs/fields/rating#scales).
+
+**Returns:** `string`
+
+### form()
+
+The form on its own, without the summary. Use it when the summary sits somewhere else on the page.
+
+```twig
+<header>{{ cms.rating.summary('products', product) }}</header>
+...
+<aside>{{ cms.rating.form('products', product, {valueOnly: true}) }}</aside>
+```
+
+It takes the same options as `widget()`. It returns an empty string when the visitor gets no form: nobody is signed in, or the member may not review.
+
+A summary printed with `summary()` elsewhere on the page is not refreshed when this form saves. It shows the new numbers on the next page load. Use `widget()` when the numbers should change at once.
+
+**Returns:** `string`
+
+### How the form saves
+
+The form is an htmx form and a plain form at the same time.
+
+- **With htmx**, it sends the rating to the [rating route](#routes) and swaps the widget for the one the route sends back: new numbers, the member's stars, and a message when something was refused. Nothing else on the page reloads.
+- **Without htmx**, it posts to the same route, which redirects back to the page. The widget on that page shows the message once.
+
+When a rating is refused, for example because the value is missing, the widget comes back with the reason above the form and what the member typed still in the fields.
+
+## Listing Reviews
+
+### reviews()
+
+One page of the object's approved reviews.
+
+```twig
+{% set page = cms.rating.reviews('products', product, {limit: 5, sort: 'value:desc'}) %}
+
+{% for review in page.items %}
+    <article>
+        <h4>{{ review.title|e }}</h4>
+        <p>{{ review.value }} of 5, by {{ review.name|e }}</p>
+        <p>{{ review.body|e|nl2br }}</p>
+    </article>
+{% endfor %}
+```
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `limit` | integer | `10` | Reviews per page, up to 50 |
+| `page` | integer | `1` | The page to return |
+| `sort` | string | `created:desc` | `created` or `value`, with `:asc` or `:desc`. Without a direction it is ascending. |
+| `property` | string | | The rating property, when the schema has more than one |
+
+**Returns:** `array`
+
+| Key | What it holds |
+|---|---|
+| `items` | The reviews of this page |
+| `total` | How many approved reviews there are |
+| `page` | The page number |
+| `pages` | How many pages there are |
+| `hasMore` | `true` when another page follows |
+
+### A review item
+
+| Key | What it holds |
+|---|---|
+| `id` | The review's id |
+| `targetCollection`, `targetId` | The rated object |
+| `name` | The reviewer's name |
+| `value` | The rating |
+| `title` | The headline, or an empty string |
+| `body` | The text, or an empty string |
+| `status` | `approved`, or `pending` for the member's own waiting review |
+| `created`, `updated` | Dates |
+| `mine` | `true` when the signed-in member wrote it |
+
+Who wrote a review (`userCollection`, `userId`) is never in an item.
+
+**A reviewer wrote `name`, `title` and `body`. Always print them with `|e`.** Total CMS does not escape Twig output for you.
+
+If your reviews collection uses a schema that inherits `reviews` and adds properties, the ones listed in its `index` are in each item as well. Treat them as public.
+
+### reviewsUrl()
+
+The address of the [list route](#list-reviews) for the object, for an `hx-get`. The route renders each review with the template you name and ends with a **More** button while there are more.
+
+```twig
+{{ cms.rating.reviewsUrl('products', product, {template: 'reviews/item', limit: 5})|e }}
+```
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `template` | string | | The template for one review, relative to `builder/templates/`. It cannot name a file outside that folder. Without it, an htmx request gets the item template Total CMS ships. |
+| `limit` | integer | `10` | Reviews per page, up to 50 |
+| `page` | integer | `1` | The page the address asks for |
+| `sort` | string | `created:desc` | As for `reviews()` |
+| `buttonLabel` | string | `More` | The label of the button that loads the next page |
+| `buttonClass` | string | | A class added to that button |
+| `property` | string | | The rating property, when the schema has more than one |
+
+**Returns:** `string`. The address holds `&`, so print it with `|e` inside an attribute.
+
+## A Review Wall
+
+This example prints the first five reviews in the page, so they are in the HTML a search engine reads, and loads the rest five at a time.
+
+**1. The template for one review**, saved as `builder/templates/reviews/item.twig`. It receives the review as `object` and the scale as `max`.
+
+```twig
+<article class="review">
+    <p class="review-stars" aria-label="{{ object.value }} of {{ max }}">
+        {% for n in 1..max %}{{ n <= object.value ? '★' : '☆' }}{% endfor %}
+    </p>
+    {% if object.title %}<h4>{{ object.title|e }}</h4>{% endif %}
+    {% if object.body %}<p>{{ object.body|e|nl2br }}</p>{% endif %}
+    <footer>{{ object.name|e }}, {{ object.created|date('M j, Y') }}</footer>
+</article>
+```
+
+**2. The page.** The loop uses the same template, and the button asks the list route for page 2.
+
+```twig
+{% set options = {limit: 5, sort: 'created:desc'} %}
+{% set page = cms.rating.reviews('products', product, options) %}
+
+<section class="reviews">
+    <h2>{{ page.total }} reviews</h2>
+
+    {% for review in page.items %}
+        {% include 'templates/reviews/item.twig' with {object: review, max: 5} %}
+    {% else %}
+        <p>No reviews yet.</p>
+    {% endfor %}
+
+    {% if page.hasMore %}
+        <button type="button" class="cms-response-more"
+            hx-get="{{ cms.rating.reviewsUrl('products', product, options|merge({template: 'reviews/item', page: 2, buttonLabel: 'More reviews'}))|e }}"
+            hx-swap="outerHTML">More reviews</button>
+    {% endif %}
+</section>
+```
+
+The button replaces itself with the next five reviews and a new button for the page after. The last page has no button.
+
+## Your Own Markup
+
+The widget's templates are part of Total CMS, like the cart's. A file in your site's `builder/` folder does not take the place of one, so an update that changes the form reaches every site at once, and no site keeps an old copy of it.
+
+To change how the widget looks, see [Styling](#styling). To change the markup, leave the widget out and build your own from the same parts:
+
+| You want | Use |
+|---|---|
+| The numbers | [`average()`](#average), [`count()`](#count) and [`histogram()`](#histogram) |
+| The reviews | [`reviews()`](#reviews) in a loop of your own, or [`reviewsUrl()`](#reviewsurl) with a `template` of your own |
+| The member's own review | [`mine()`](#mine) |
+| A form | A form or a script of your own that sends to the [rating routes](#routes) |
+
+A form of your own sends `value`, and `title` and `body` when it has them, to the `PUT` route. Ask for JSON (`Accept: application/json`): an htmx request gets the shipped widget back, which is not what your page shows. From a page of this site the request needs no token.
+
+`|e` everything a member wrote: `name`, `title` and `body`.
+
+## Styling
+
+The styles are in `content.css`. Each rule is one class or weaker, so a rule of your own for the same class wins without `!important`. The colors follow the text color of your page.
+
+Set these custom properties on the widget, or on anything around it:
+
+| Property | What it sets | Default |
+|---|---|---|
+| `--cms-rating-color` | A lit star | The accent color |
+| `--cms-rating-empty` | An unlit star | A quarter of the text color |
+| `--cms-rating-size` | The size of a star | `1.15em` |
+| `--cms-response-muted` | Dates, counts and notes | Two thirds of the text color |
+| `--cms-response-line` | Field borders and the rule between entries | A quarter of the text color |
+
+```css
+.product-rating {
+    --cms-rating-color: #e0a100;
+    --cms-rating-size: 1.5em;
+}
+```
+
+The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-form`, `cms-rating-star`, `cms-rating-given`, `cms-review`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
+
+## When There Is Nothing to Show
+
+No helper throws an error into your page. Each returns its empty value instead: `''`, `0`, `0.0`, `[]`, `null`, or an empty page (`items` empty, `total` 0, `pages` 0, `hasMore` false).
+
+| Case | What you get | In the Twig log (`twig.log`) |
+|---|---|---|
+| The object is a draft | The empty value | Nothing |
+| The collection or the object does not exist | The empty value | A warning, such as `cms.rating.summary: ...` |
+| The schema has no rating field, or `property` names something else | The empty value | A warning |
+| The field has no `max` or no `reviews` collection | The empty value | A warning |
+| A `sort` that is not offered | An empty page | `cms.rating.reviews: Unsupported sort.` |
+| The edition does not include ratings | The empty value | One notice per request |
+
+So a template can call the helpers on every object. Where ratings are not set up, nothing prints.
+
+One exception to the draft row: `summary()`, `average()`, `count()` and `histogram()` read the rating a passed object already holds, without looking at its draft flag. A draft you pass as an object still prints its numbers. Passed as an id, it prints nothing.
+
+## Routes
+
+The form and the list use these routes. You can call them from your own script or your own htmx markup. All are under the API base, `/api` on most sites.
+
+In each address, `{responses}` is the reviews collection, `{target}` is the collection of the rated object and `{targetId}` is the object's id.
+
+| Method | Route | What it does |
+|---|---|---|
+| `GET` | `/api/ratings/{responses}/{target}/{targetId}` | The signed-in member's own review |
+| `PUT` | `/api/ratings/{responses}/{target}/{targetId}` | Save the member's review: a new one, or a change to theirs |
+| `DELETE` | `/api/ratings/{responses}/{target}/{targetId}` | Remove the member's review |
+| `GET` | `/api/ratings/{responses}/{target}/{targetId}/list` | The approved reviews, a page at a time |
+
+The first three need a signed-in member with a browser session. An API key or an OAuth token gets `403`. The list is public.
+
+### How a route answers
+
+The `PUT` and `DELETE` routes answer in one of three ways:
+
+| The request | The answer |
+|---|---|
+| Has `Accept: application/json` or a JSON body | JSON |
+| Comes from htmx (`HX-Request: true`) | The widget as HTML |
+| Anything else: a plain form | `303` back to the page the form was on |
+
+A refusal follows the same split:
+
+- **JSON:** the status of the refusal and `{"error": {"message": "..."}}`.
+- **htmx:** `200` with the widget, the reason above the form, and an `X-Response-Error` header that holds the status. For a `401` or a `404` there is no widget to show, so the answer is `<div class="cms-error cms-error-404" role="alert">` with the reason, sent with that status.
+- **Plain form:** `303` back to the page, where the widget shows the reason once.
+
+A plain form is sent back to the page it came from only when that page is on this site. Otherwise it goes to `/`.
+
+### Read your review
+
+```http
+GET /api/ratings/product-reviews/products/p1
+```
+
+```json
+{
+    "review": {
+        "id": "r3f9a1c2b4d5e6f70",
+        "targetCollection": "products",
+        "targetId": "p1",
+        "name": "Ada",
+        "value": 4,
+        "title": "Does the job",
+        "body": "Two months in and no complaints.",
+        "status": "approved",
+        "created": "2026-09-05T14:02:11+00:00",
+        "updated": "2026-09-05T14:02:11+00:00",
+        "mine": true
+    }
+}
+```
+
+`404` with "No review." when the member has not reviewed the object.
+
+### Save a review
+
+```http
+PUT /api/ratings/product-reviews/products/p1
+Content-Type: application/json
+
+{"value": 4, "title": "Does the job", "body": "Two months in and no complaints."}
+```
+
+| Field | Rules |
+|---|---|
+| `value` | Required. A whole number from 1 to the field's `max`. |
+| `title` | Optional, up to 200 characters |
+| `body` | Optional, up to 10,000 characters |
+
+When the member already has a review, the save changes it. A `title` or `body` you leave out keeps what is stored. Send an empty string to clear it.
+
+```json
+{
+    "review": {
+        "id": "r3f9a1c2b4d5e6f70",
+        "targetCollection": "products",
+        "targetId": "p1",
+        "name": "Ada",
+        "value": 4,
+        "title": "Does the job",
+        "body": "Two months in and no complaints.",
+        "status": "approved",
+        "created": "2026-09-05T14:02:11+00:00",
+        "updated": "2026-09-05T14:02:11+00:00",
+        "mine": true
+    },
+    "aggregate": { "max": 5, "total": 2, "sum": 6, "average": 3.0, "counts": [0, 1, 0, 1, 0] }
+}
+```
+
+`review` is a [review item](#a-review-item). `aggregate` is the object's rating after the save. A review that waits for approval has `status` `pending` and is not in the aggregate yet.
+
+A session request must carry the CSRF token, as a `csrf_token` field or an `X-CSRF-Token` header, or come from a page of this site. The shipped form sends it.
+
+### Remove a review
+
+```http
+DELETE /api/ratings/product-reviews/products/p1
+```
+
+```json
+{
+    "deleted": true,
+    "aggregate": { "max": 5, "total": 1, "sum": 2, "average": 2.0, "counts": [0, 1, 0, 0, 0] }
+}
+```
+
+### List reviews
+
+```http
+GET /api/ratings/product-reviews/products/p1/list?page=1&limit=10&sort=created:desc
+```
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `page` | `1` | The page. A page past the end is `200` with no items. |
+| `limit` | `10` | Reviews per page, up to 50. Anything that is not a number of 1 or more gives 10. |
+| `sort` | `created:desc` | `created` or `value`, with `:asc` or `:desc` |
+| `template` | | Render each review with this template (relative to `builder/templates/`) and answer with HTML |
+| `buttonLabel` | `More` | The label of the button that loads the next page, in an HTML answer |
+| `buttonClass` | | A class added to that button |
+
+Without `template`, a plain request gets JSON:
+
+```json
+{
+    "items": [
+        {
+            "id": "r3f9a1c2b4d5e6f70",
+            "targetCollection": "products",
+            "targetId": "p1",
+            "name": "Ada",
+            "value": 4,
+            "title": "Does the job",
+            "body": "Two months in and no complaints.",
+            "status": "approved",
+            "created": "2026-09-05T14:02:11+00:00",
+            "updated": "2026-09-05T14:02:11+00:00",
+            "mine": false
+        }
+    ],
+    "total": 12,
+    "page": 1,
+    "pages": 2,
+    "hasMore": true
+}
+```
+
+With `template`, or for an htmx request, the answer is HTML: each review through the template, then a button while there are more:
+
+```html
+<button type="button" class="cms-response-more" hx-get="/api/ratings/product-reviews/products/p1/list?page=2&amp;limit=10&amp;template=reviews%2Fitem" hx-swap="outerHTML">More</button>
+```
+
+Only approved reviews are listed. `mine` is `true` on the signed-in member's own.
+
+### Statuses
+
+| Status | When |
+|---|---|
+| `200` | Done |
+| `400` | The list was asked for a `sort` that is not offered ("Unsupported sort."), or for a `template` that is a path out of `builder/templates/` |
+| `401` | Nobody is signed in |
+| `403` | The member's access group has no `create` on the reviews collection ("You may not review here."). The object does not take reviews from this collection ("This object does not take reviews here."); a collection none of whose objects keeps reviews there gets this answer for every id, whether the object exists or not. The member already has a review and `allowChange` is off ("Reviews here cannot be changed."). An extension refused the review. The caller used an API key or an OAuth token. The CSRF check failed. The edition does not include ratings. |
+| `404` | `{responses}` is not a reviews collection ("Reviews collection not found."). The object does not exist or is a draft ("Not found."). There is no review to read or remove. |
+| `422` | The value is missing or not on the scale ("Rating must be a whole number from 1 to 5."). The title or the text is too long. |
+| `429` | Too many requests from one IP address |
+
+### Rate limit
+
+One IP address may send 30 `PUT` and `DELETE` requests in 10 minutes. Reading is not limited. Change the limit in `tcms.php`:
+
+```php
+return [
+	'rateLimits' => [
+		'ratings' => ['max' => 60, 'window' => 600],
+	],
+];
+```
+
+A `max` of `0` turns the limit off. See [Rate Limits](docs/operations/security#rate-limits).

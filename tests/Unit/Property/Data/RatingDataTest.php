@@ -5,48 +5,47 @@ declare(strict_types=1);
 use TotalCMS\Domain\Property\Data\PropertyData;
 use TotalCMS\Domain\Property\Data\RatingData;
 
-describe('RatingData', function (): void {
-	test('RatingData → creates rating data instance with id', function (): void {
-		$rating = new RatingData('rating-1');
+/*
+ * The `rating` property of a rated object: the aggregate the site keeps from
+ * the approved reviews.
+ */
 
-		expect($rating)->toBeInstanceOf(RatingData::class);
-		expect($rating->id)->toBe('rating-1');
-	});
+test('a stored aggregate is normalized', function (): void {
+	$rating = new RatingData(['max' => 5, 'total' => 1, 'sum' => 4, 'average' => 4]);
 
-	test('RatingData → inherits from PropertyData', function (): void {
-		$rating = new RatingData('test-id');
+	expect($rating)->toBeInstanceOf(PropertyData::class)
+		->and($rating->transform())->toBe(['max' => 5, 'total' => 1, 'sum' => 4, 'average' => 4.0]);
+});
 
-		expect($rating)->toBeInstanceOf(PropertyData::class);
-	});
+test('the histogram is kept', function (): void {
+	$stored = ['max' => 5, 'total' => 2, 'sum' => 9, 'average' => 4.5, 'counts' => [0, 0, 0, 1, 1]];
 
-	test('RatingData → has settings property from parent', function (): void {
-		$rating = new RatingData('test-id', ['min' => 1, 'max' => 5]);
+	expect(new RatingData($stored)->transform())->toBe($stored);
+});
 
-		expect($rating->settings)->toBe(['min' => 1, 'max' => 5]);
-	});
+test('it prints as the average with two decimals', function (): void {
+	expect((string)new RatingData(['max' => 5, 'total' => 3, 'sum' => 13, 'average' => 4.33]))->toBe('4.33')
+		->and((string)new RatingData(['max' => 5, 'total' => 1, 'sum' => 4, 'average' => 4]))->toBe('4.00')
+		->and((string)new RatingData())->toBe('0.00');
+});
 
-	test('RatingData → creates with empty settings by default', function (): void {
-		$rating = new RatingData('test-id');
+test('nothing stored stays nothing', function (): void {
+	expect(new RatingData()->transform())->toBe([])
+		->and(new RatingData([], ['max' => 5])->transform())->toBe([]);
+});
 
-		expect($rating->settings)->toBe([]);
-	});
+test('a missing max comes from the field settings', function (): void {
+	expect(new RatingData(['total' => 1, 'sum' => 4, 'average' => 4.0], ['max' => 5])->transform()['max'])->toBe(5);
+});
 
-	test('RatingData → is a concrete class not abstract', function (): void {
-		$reflection = new ReflectionClass(RatingData::class);
+test('a value that is not an aggregate is dropped', function (mixed $value): void {
+	expect(new RatingData($value, ['max' => 5])->transform())->toBe([]);
+})->with([5, 'five', true, null]);
 
-		expect($reflection->isAbstract())->toBe(false);
-		expect($reflection->isInstantiable())->toBe(true);
-	});
+test('a JSON string from a form is read', function (): void {
+	expect(new RatingData('{"max":5,"total":1,"sum":4,"average":4}')->transform())->toBe(['max' => 5, 'total' => 1, 'sum' => 4, 'average' => 4.0]);
+});
 
-	test('RatingData → transform returns null (default behavior)', function (): void {
-		$rating = new RatingData('test-id');
-
-		expect($rating->transform())->toBeNull();
-	});
-
-	test('RatingData → toString returns id', function (): void {
-		$rating = new RatingData('rating-123');
-
-		expect((string)$rating)->toBe('rating-123');
-	});
+test('the settings are kept', function (): void {
+	expect(new RatingData([], ['max' => 5, 'reviews' => 'product-reviews'])->settings)->toBe(['max' => 5, 'reviews' => 'product-reviews']);
 });

@@ -32,6 +32,7 @@ class CollectionSection
 		private readonly CollectionSaver $collectionSaver,
 		private readonly BackupStore $syncBackup,
 		private readonly BuilderOrderService $orderService,
+		private readonly ReservedProperties $reservedProperties,
 	) {
 	}
 
@@ -184,6 +185,15 @@ class CollectionSection
 				$this->upsertCollectionMeta($id, $entry, $collection, $run);
 
 				return;
+			}
+			if (array_key_exists('properties', $overrides)) {
+				// Per-property settings are merged into the collection's
+				// own, so a kit does not undo what the site set elsewhere.
+				$merged                  = $this->reservedProperties->merge($collection, $overrides['properties']);
+				$overrides['properties'] = $merged['properties'];
+				foreach ($merged['problems'] as $problem) {
+					$run->report->error(sprintf('Collection %s: %s', $id, $problem));
+				}
 			}
 			if ($overrides !== []) {
 				// Starter-kit semantics: shallow patch of the overrides on

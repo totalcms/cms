@@ -248,6 +248,20 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'commerce-account',
 		// A payment provider's webhook: opened by its signature, not by a login.
 		'commerce-webhook',
+		// Ratings and reviews: a signed-in member's own review. ReviewGate asks
+		// the access groups for `create` on the reviews collection itself.
+		'rating-delete',
+		'rating-mine',
+		'rating-save',
+		// Comments: posted by anyone where the comments field allows it;
+		// changed and removed only by their signed-in author. CommentGate
+		// asks the access groups for `create` where signing in is required.
+		'comment-create',
+		'comment-delete',
+		'comment-update',
+		// The approved reviews and comments of a published object: public.
+		'comment-list',
+		'rating-list',
 	];
 
 	$unaccounted = array_values(array_diff(array_keys($routeNames), $mapped, $exempt));

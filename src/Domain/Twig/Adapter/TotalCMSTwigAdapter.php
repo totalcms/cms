@@ -72,6 +72,8 @@ class TotalCMSTwigAdapter
 		public BadgeTwigAdapter $badge,
 		public CartTwigAdapter $cart,
 		public CommerceTwigAdapter $commerce,
+		public RatingTwigAdapter $rating,
+		public CommentsTwigAdapter $comments,
 		private readonly ?\Closure $twigEngineFactory = null,
 	) {
 		$this->logger     = $this->loggerFactory->channelLogger(LogChannel::Twig);

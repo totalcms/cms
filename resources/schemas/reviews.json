@@ -1,0 +1,132 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://www.totalcms.co/schemas/reviews.json",
+	"id": "reviews",
+	"type": "object",
+	"description": "One member's rating and optional review of one object. Written by the rating routes; the average and count live on the rated object.",
+	"formgrid": "id id\ntargetCollection targetId\nuserCollection userId\nname value\nstatus status\ntitle title\nbody body\ncreated updated",
+	"properties": {
+		"id": {
+			"$ref": "https://www.totalcms.co/schemas/properties/slug.json",
+			"label": "ID",
+			"help": "Derived from the rated object and the reviewer, so a member has one review per object. Never edit.",
+			"field": "id",
+			"settings": {
+				"readonly": true
+			}
+		},
+		"targetCollection": {
+			"type": "string",
+			"label": "Target Collection",
+			"help": "Collection of the object this review is about. Set by the site.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"targetId": {
+			"type": "string",
+			"label": "Target",
+			"help": "ID of the object this review is about. Set by the site.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"userCollection": {
+			"type": "string",
+			"label": "Reviewer Collection",
+			"help": "Auth collection of the reviewer. Set by the site.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"userId": {
+			"type": "string",
+			"label": "Reviewer",
+			"help": "ID of the reviewer. Set by the site.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"name": {
+			"type": "string",
+			"label": "Name",
+			"help": "The reviewer's name when the review was written. Set by the site.",
+			"field": "text",
+			"serverOnly": true
+		},
+		"value": {
+			"type": "integer",
+			"label": "Rating",
+			"help": "A whole number from 1 to the rating field's max",
+			"field": "number",
+			"minimum": 1
+		},
+		"title": {
+			"type": "string",
+			"label": "Title",
+			"help": "Optional headline",
+			"field": "text",
+			"maxLength": 200
+		},
+		"body": {
+			"type": "string",
+			"label": "Review",
+			"help": "Optional review text. Plain text; it is escaped when shown.",
+			"field": "textarea",
+			"maxLength": 10000
+		},
+		"status": {
+			"type": "string",
+			"label": "Status",
+			"help": "Only approved reviews count and show. Approve one by setting this; reject one by deleting it.",
+			"field": "select",
+			"default": "approved",
+			"options": [
+				{
+					"value": "pending",
+					"label": "Pending"
+				},
+				{
+					"value": "approved",
+					"label": "Approved"
+				}
+			]
+		},
+		"created": {
+			"$ref": "https://www.totalcms.co/schemas/properties/date.json",
+			"label": "Created",
+			"help": "When the review was written",
+			"field": "datetime",
+			"factory": "iso8601",
+			"settings": {
+				"onCreate": true,
+				"readonly": true
+			}
+		},
+		"updated": {
+			"$ref": "https://www.totalcms.co/schemas/properties/date.json",
+			"label": "Updated",
+			"help": "When the review was last changed",
+			"field": "datetime",
+			"factory": "iso8601",
+			"settings": {
+				"onUpdate": true,
+				"readonly": true
+			}
+		}
+	},
+	"required": [
+		"id",
+		"value",
+		"status"
+	],
+	"index": [
+		"id",
+		"targetCollection",
+		"targetId",
+		"userCollection",
+		"userId",
+		"name",
+		"value",
+		"title",
+		"status",
+		"created",
+		"updated"
+	]
+}

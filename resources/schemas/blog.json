@@ -4,7 +4,7 @@
 	"id": "blog",
 	"type": "object",
 	"description": "A schema for a Total CMS Blog object",
-	"formgrid": "id id\ntitle title\ndraft featured\ndate author\nimage image\ncategories categories\ntags tags\nsummary summary\ncontent content\nmedia media\ngallery gallery\nextra extra\nupdated created",
+	"formgrid": "id id\ntitle title\ndraft featured\ndate author\nimage image\ncategories categories\ntags tags\nsummary summary\ncontent content\nmedia media\ngallery gallery\nextra extra\ncomments comments\nupdated created",
 	"properties": {
 		"draft": {
 			"type"    : "boolean",
@@ -161,6 +161,16 @@
 				"description": "Image gallery for the post (array of image objects). Empty when the post has no gallery."
 			}
 		},
+		"comments": {
+			"$ref"       : "https://www.totalcms.co/schemas/properties/comments.json",
+			"label"      : "Comments",
+			"help"       : "How many approved comments the post has. The site keeps it. To switch comments on, set the comments collection for this field in the collection's Schema Overrides.",
+			"field"      : "comments",
+			"serverOnly" : true,
+			"mcp"        : {
+				"description": "The number of approved comments on the post and the date of the newest (total, latest). Kept by the site and ignored on write. Empty when the post has none or comments are not switched on."
+			}
+		},
 		"updated": {
 			"$ref"     : "https://www.totalcms.co/schemas/properties/date.json",
 			"label"    : "Updated Date",
@@ -207,6 +217,7 @@
 		"categories",
 		"tags",
 		"summary",
+		"comments",
 		"updated",
 		"created"
 	]

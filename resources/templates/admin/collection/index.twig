@@ -13,6 +13,11 @@
 {% set firstRule = tableSort|split(',')|first|split(':') %}
 {% set sortField = firstRule[0] %}
 {% set sortDir = firstRule[1] %}
+{# A filter in the page address is in the box and in the first load of the
+   rows from the start. An include (a link from an object to its reviews, the
+   Pending link) is what the table keeps to, whatever is typed in the box. #}
+{% set tableFilter = url.filter|default('') %}
+{% set tableInclude = url.include|default('') %}
 
 {% if actualObjectCount > 0 %}
 
@@ -35,18 +40,18 @@
 		</div>
 		{% endif %}
 		<header class="admin-table-header">
-			<input type="search" name="filter" placeholder="Filter {{ actualObjectCount|number_format }} {{ labelPlural }}"
+			<input type="search" name="filter" placeholder="Filter {{ actualObjectCount|number_format }} {{ labelPlural }}"{% if tableFilter != '' %} value="{{ tableFilter|e }}"{% endif %}
 				hx-get="{{ cms.api }}/collections/{{ url.collection }}/query"
 				hx-trigger="input changed delay:300ms, search"
 				hx-target="#table-body-{{ url.collection }}"
 				hx-swap="innerHTML"
-				hx-vals='{"format":"table","limit":"{{ limit }}","_collection":"{{ url.collection }}","sort":"{{ tableSort }}"}'
+				hx-vals='{"format":"table","limit":"{{ limit }}","_collection":"{{ url.collection }}","sort":"{{ tableSort }}"{% if tableInclude != '' %},"include":{{ tableInclude|json_encode|e }}{% endif %}}'
 				autocomplete="off" />
 		</header>
 		<div class="admin-table-scroll">
 			<table class="admin-table" data-collection="{{ url.collection }}"
 				data-default-sort="{{ sortField }}" data-default-sort-dir="{{ sortDir }}" data-sort="{{ tableSort }}"
-				data-api="{{ cms.api }}" data-limit="{{ limit }}">
+				data-api="{{ cms.api }}" data-limit="{{ limit }}"{% if tableInclude != '' %} data-include="{{ tableInclude|e }}"{% endif %}>
 				<thead>
 					<tr>
 						<th class="action"></th>
@@ -69,7 +74,7 @@
 					</tr>
 				</thead>
 				<tbody id="table-body-{{ url.collection }}"
-					hx-get="{{ cms.api }}/collections/{{ url.collection }}/query?format=table&limit={{ limit }}&sort={{ tableSort|url_encode }}&_collection={{ url.collection }}"
+					hx-get="{{ cms.api }}/collections/{{ url.collection }}/query?format=table&limit={{ limit }}&sort={{ tableSort|url_encode }}&_collection={{ url.collection }}{% if tableFilter != '' %}&filter={{ tableFilter|url_encode|e }}{% endif %}{% if tableInclude != '' %}&include={{ tableInclude|url_encode|e }}{% endif %}"
 					hx-trigger="load"
 					hx-swap="innerHTML">
 					<tr class="htmx-sentinel">

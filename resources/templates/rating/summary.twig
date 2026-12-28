@@ -1,0 +1,14 @@
+{#
+	An object's rating at a glance: the stars, the average and the count.
+	`aggregate` holds max, total, sum, average and (up to a scale of ten)
+	counts; `max` is the scale; `target` names the object.
+#}
+{% if max == 1 %}
+<span class="cms-rating-summary cms-rating-likes" role="img" aria-label="{{ aggregate.total }} {{ aggregate.total == 1 ? 'like' : 'likes' }}"><span class="cms-rating-heart" aria-hidden="true">♥</span> <span class="cms-rating-count">{{ aggregate.total }}</span></span>
+{% else %}
+<span class="cms-rating-summary">
+	{% if max <= 10 %}<span class="cms-rating-stars" role="img" aria-label="{{ aggregate.average }} of {{ max }}" style="--cms-rating: {{ aggregate.average }}; --cms-rating-max: {{ max }}"></span>{% endif %}
+	<span class="cms-rating-average">{{ aggregate.average }}{% if max > 10 %} / {{ max }}{% endif %}</span>
+	<span class="cms-rating-count">({{ aggregate.total }})</span>
+</span>
+{% endif %}

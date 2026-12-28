@@ -118,6 +118,7 @@ readonly class SchemaSaver
 		$schemaData['properties'] = self::expandPatternAliases($schemaData['properties']);
 		$schemaData['properties'] = self::propertyTypeToRef($schemaData['properties']);
 		$schemaData['properties'] = self::normalizeDefaultValues($schemaData['properties']);
+		$schemaData['properties'] = self::markServerOwned($schemaData['properties']);
 		$inheritedProperties      = $this->getInheritedPropertyNames($schemaData);
 		self::refuseCaseClash(array_map(strval(...), array_keys($schemaData['properties'])), $inheritedProperties);
 		$schemaData               = self::sanitizeRequiredAndIndex($schemaData, $inheritedProperties);
@@ -157,6 +158,27 @@ readonly class SchemaSaver
 		$this->eventDispatcher->dispatch(CoreEvent::SCHEMA_SAVED, new SchemaEventPayload($schema->id));
 
 		return $schema;
+	}
+
+	/**
+	 * Flag every rating and comments property `"serverOnly": true` when its
+	 * author left the key out. The site keeps these values from the reviews
+	 * and comments; nobody types them. A key that is there stays as written,
+	 * and the guard holds the value by type either way.
+	 *
+	 * @param array<int|string,mixed> $properties
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private static function markServerOwned(array $properties): array
+	{
+		foreach ($properties as $name => $property) {
+			if (is_array($property) && !array_key_exists('serverOnly', $property) && in_array($property['field'] ?? '', SchemaData::SERVER_OWNED_FIELDS, true)) {
+				$properties[$name]['serverOnly'] = true;
+			}
+		}
+
+		return $properties;
 	}
 
 	/**

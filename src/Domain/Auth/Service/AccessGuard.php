@@ -599,7 +599,9 @@ final class AccessGuard
 				continue;
 			}
 
-			if (($definition['serverOnly'] ?? false) === true) {
+			// By flag, or by type: an aggregate of reviews or comments is
+			// the site's even in a schema file that leaves the flag out.
+			if (($definition['serverOnly'] ?? false) === true || in_array($definition['field'] ?? '', SchemaData::SERVER_OWNED_FIELDS, true)) {
 				$serverOnly[] = (string)$name;
 			}
 

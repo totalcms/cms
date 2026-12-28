@@ -219,6 +219,9 @@ return [
 	'collection.add_new'            => 'Dodaj nowy element {label} do collection',
 	'collection.new_item'           => '+ Nowy: {label}',
 	'collection.actions'            => 'Akcje Collection',
+	'collection.pending'            => 'Oczekujące',
+	'collection.pending_title'      => 'Recenzje i komentarze oczekujące na zatwierdzenie',
+	'collection.show_all'           => 'Pokaż wszystko',
 	'collection.edit_schema'        => 'Edytuj Schema',
 	'collection.preview'            => 'Podgląd',
 	'collection.download_zip'       => 'Pobierz ZIP',
@@ -1874,6 +1877,27 @@ return [
 
 	// ── Date Field ──────────────────────────────────────────────────────────
 	'date.clear'                    => 'Wyczyść datę',
+
+	// ── Rating Field ────────────────────────────────────────────────────────
+	'rating.unset'                  => 'Oceny nie są skonfigurowane dla tej Collection',
+	'rating.view'                   => 'Zobacz recenzje',
+	'rating.none'                   => 'Brak recenzji',
+	'rating.likes'                  => 'Polubienia: {count}',
+	'rating.likes_one'              => 'Polubienia: {count}',
+	'rating.summary'                => '{average} · liczba recenzji: {count}',
+	'rating.summary_one'            => '{average} · liczba recenzji: {count}',
+	'rating.summary_scale'          => '{average} z {max} · liczba recenzji: {count}',
+	'rating.summary_scale_one'      => '{average} z {max} · liczba recenzji: {count}',
+	'rating.stars'                  => '{average} z {max}',
+
+	// ── Comments Field ──────────────────────────────────────────────────────
+	'comments.unset'                => 'Komentarze nie są skonfigurowane dla tej Collection',
+	'comments.view'                 => 'Zobacz komentarze',
+	'comments.none'                 => 'Brak komentarzy',
+	'comments.count'                => 'Liczba komentarzy: {count}',
+	'comments.count_one'            => 'Liczba komentarzy: {count}',
+	'comments.summary'              => 'Liczba komentarzy: {count}, ostatni {date}',
+	'comments.summary_one'          => 'Liczba komentarzy: {count}, ostatni {date}',
 
 	// ── Depot Field ─────────────────────────────────────────────────────────
 	'depot.filter_placeholder'          => 'Filtruj pliki...',

@@ -84,6 +84,31 @@ Common overrides:
 | `prettyUrl` | Toggle pretty URLs for non-templated URL prefixes (ignored when `url` contains placeholders). |
 | `sortBy` | Default sort (e.g. `date:desc`, `title:asc`). |
 | `name` | Display name shown in the admin sidebar. |
+| `properties` | Settings for single properties of this collection, keyed by property name. |
+
+`properties` sets what the collection's **Schema Overrides** hold: the label, help text or settings of one property, for this collection only. Write only what the kit changes:
+
+```json
+{
+  "collections": {
+    "reserved": [
+      {
+        "id": "blog",
+        "properties": {
+          "image": {
+            "help": "The cover photo of the post.",
+            "settings": { "watermark": { "marktext": "© Example Studio" } }
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+On a site that already has the collection, the entry is merged into the properties the collection has. Other properties keep their settings, and so do the other settings of the same property. A list (an array of values) is replaced as a whole. You do not need to write the property's `field`: it comes from the schema. A property the schema does not have is reported as an error and skipped; the rest of the entry still applies.
+
+This is how a starter kit installs on top of an existing site without undoing its setup. A sync (`tcms push` / `tcms pull`) is different: it makes the collection's settings equal to the source's.
 
 ### Access Groups
 
