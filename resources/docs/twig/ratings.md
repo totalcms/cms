@@ -12,7 +12,15 @@ related:
 
 # cms.rating
 
-`cms.rating` shows an object's rating, the form a member rates it with, and its reviews. It works on any object whose schema has a [rating field](docs/fields/rating).
+`cms.rating` shows an object's rating, the form a member rates it with, and its reviews. It works on any object whose schema has one of these fields:
+
+| Field | The form a member gets |
+|---|---|
+| [`like`](docs/fields/like) | One **Like** button |
+| [`rating`](docs/fields/rating) | Stars, or a number on a long scale |
+| [`reviews`](docs/fields/reviews) | Stars or a number, with a **Title** and a **Review** field |
+
+The helpers are the same for all three. The examples on this page use a `reviews` field.
 
 ```twig
 {# Stars, average, count, and the form for a signed-in member #}
@@ -35,7 +43,7 @@ cms.rating.summary(collection, objectOrId, options)
 | `objectOrId` | The object, or its id |
 | `options` | Optional. Each helper lists its own. |
 
-Every helper takes the `property` option: the name of the rating property to use. You need it only when the schema has more than one rating field.
+Every helper takes the `property` option: the name of the property to use. You need it only when the schema has more than one like, rating or reviews field.
 
 ```twig
 {{ cms.rating.summary('products', product, {property: 'buildQuality'}) }}
@@ -123,7 +131,7 @@ The summary and the form in one wrapper. This is the helper most pages need.
 
 | Option | Type | Default | What it does |
 |---|---|---|---|
-| `valueOnly` | boolean | `false` | Leave out the title and the review text: a rating and nothing else |
+| `valueOnly` | boolean | `false` | Leave out the title and the review text: a rating and nothing else. A like and a rating field never have them, so the option only changes a reviews field. |
 | `property` | string | | The rating property, when the schema has more than one |
 
 What the visitor sees depends on who they are:
@@ -138,7 +146,7 @@ What the visitor sees depends on who they are:
 
 A member whose review waits for approval sees "Your review is waiting for approval."
 
-The form follows the scale: one **Like** button on a scale of 1, a row of stars up to 10, a number input above that. See [Scales](docs/fields/rating#scales).
+The form follows the field and its scale: one **Like** button for a like field, a row of stars up to 10, a number input above that. Only a reviews field adds the title and the review text. See [Scales](docs/fields/rating#scales).
 
 **Returns:** `string`
 
@@ -412,8 +420,10 @@ Content-Type: application/json
 | Field | Rules |
 |---|---|
 | `value` | Required. A whole number from 1 to the field's `max`. |
-| `title` | Optional, up to 200 characters |
-| `body` | Optional, up to 10,000 characters |
+| `title` | Optional, up to 200 characters. A reviews field only. |
+| `body` | Optional, up to 10,000 characters. A reviews field only. |
+
+A like field takes `{"value": 1}` and a rating field takes a value. Either refuses a `title` or a `body` that is not empty.
 
 When the member already has a review, the save changes it. A `title` or `body` you leave out keeps what is stored. Send an empty string to clear it.
 
@@ -511,7 +521,7 @@ Only approved reviews are listed. `mine` is `true` on the signed-in member's own
 | `401` | Nobody is signed in |
 | `403` | The member's access group has no `create` on the reviews collection ("You may not review here."). The object does not take reviews from this collection ("This object does not take reviews here."); a collection none of whose objects keeps reviews there gets this answer for every id, whether the object exists or not. The member already has a review and `allowChange` is off ("Reviews here cannot be changed."). An extension refused the review. The caller used an API key or an OAuth token. The CSRF check failed. The edition does not include ratings. |
 | `404` | `{responses}` is not a reviews collection ("Reviews collection not found."). The object does not exist or is a draft ("Not found."). There is no review to read or remove. |
-| `422` | The value is missing or not on the scale ("Rating must be a whole number from 1 to 5."). The title or the text is too long. |
+| `422` | The value is missing or not on the scale ("Rating must be a whole number from 1 to 5."). The title or the text is too long. A title or text was sent to a like or a rating field ("No title or text is taken here."). |
 | `429` | Too many requests from one IP address |
 
 ### Rate limit

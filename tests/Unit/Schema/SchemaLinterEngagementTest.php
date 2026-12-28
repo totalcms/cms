@@ -141,6 +141,31 @@ it('refuses two comments fields kept from one comments collection', function ():
 	expect($errors)->toBe(["Properties 'comments' and 'notes' are both kept from the collection 'product-comments'. One collection can feed one comments property of a schema."]);
 });
 
+// Like and reviews are the rating field under two other names.
+it('asks a like field for no max: its scale is one', function (): void {
+	$result = lintEngagement(['likes' => ['field' => 'like'] + ratingProperty(['reviews' => 'product-reviews'])], ['id', 'likes']);
+
+	expect($result)->toBe(['errors' => [], 'warnings' => []]);
+});
+
+it('asks a reviews field for a max, as it does a rating', function (): void {
+	$warnings = lintEngagement(['reviews' => ['field' => 'reviews'] + ratingProperty(['reviews' => 'product-reviews'])], ['id', 'reviews'])['warnings'];
+
+	expect($warnings)->toBe(["Property 'reviews' sets no max. Every collection that uses this schema has to set it, or the field stays off there."]);
+});
+
+it('checks the collection a like or a reviews field names', function (string $field): void {
+	$errors = lintEngagement(['p' => ['field' => $field] + ratingProperty(['max' => 5, 'reviews' => 'product-comments'])])['errors'];
+
+	expect($errors)->toBe(["Property 'p' names the collection 'product-comments', whose schema is not 'reviews' and does not inherit it."]);
+})->with(['like', 'reviews']);
+
+it('refuses a like and a rating kept from one reviews collection', function (): void {
+	$errors = lintEngagement(['rating' => ratingProperty(), 'likes' => ['field' => 'like'] + ratingProperty()])['errors'];
+
+	expect($errors)->toBe(["Properties 'rating' and 'likes' are both kept from the collection 'product-reviews'. One collection can feed one like property of a schema."]);
+});
+
 it('passes two rating fields kept from two collections', function (): void {
 	expect(lintEngagement(['rating' => ratingProperty(), 'score' => ratingProperty(['max' => 10, 'reviews' => 'shop-reviews'])])['errors'])->toBe([]);
 });

@@ -14,9 +14,10 @@ final readonly class ResponseTarget
 	/**
 	 * @param string              $collection the collection of the object responded to
 	 * @param string              $id         that object's id
-	 * @param string              $property   its `rating` or `comments` property
+	 * @param string              $property   the property that keeps the aggregate
 	 * @param string              $responses  the collection the responses live in
 	 * @param array<string,mixed> $settings   the field's resolved settings
+	 * @param string              $field      the property's field type: `like`, `rating`, `reviews` or `comments`
 	 */
 	public function __construct(
 		public string $collection,
@@ -25,7 +26,14 @@ final readonly class ResponseTarget
 		public string $responses,
 		public array $settings,
 		public ResponseKind $kind,
+		public string $field = '',
 	) {
+	}
+
+	/** Whether a member may send a title and words with a value: a `reviews` field only. */
+	public function takesWords(): bool
+	{
+		return RatingFieldType::tryFrom($this->field)?->takesWords() ?? false;
 	}
 
 	/** The top of the rating scale; 0 for a comments field. */

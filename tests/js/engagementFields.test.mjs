@@ -78,6 +78,14 @@ describe('engagement field registration', () => {
 		expect(allFieldTypes.comments).toBe(CommentsField);
 	});
 
+	// A like and a review are a rating under another name: the same card.
+	test('a like and a reviews field are the rating card', async () => {
+		for (const type of ['like', 'reviews']) {
+			expect(allFieldTypes[type], type).toBe(RatingField);
+			expect((await lazyFieldTypes[type].lazy()).default, type).toBe(RatingField);
+		}
+	});
+
 	test('a public form loads each class on demand', async () => {
 		expect((await lazyFieldTypes.rating.lazy()).default).toBe(RatingField);
 		expect((await lazyFieldTypes.comments.lazy()).default).toBe(CommentsField);

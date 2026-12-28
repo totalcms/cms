@@ -48,7 +48,11 @@ happen. Every one of those has a field built for it.
 | one choice from a fixed list | `select` | Status, size, layout. `radio` shows two to five choices all at once. |
 | several choices from a fixed list | `checklist` | `multiselect` for a long list. |
 | tags or categories editors grow over time | `list` with `propertyOptions` | See [categories](#which-category-do-you-mean) below. |
-| a quantity, count, rating or sort order | `number` | Never `text`. |
+| a quantity, count, a score you set yourself, or sort order | `number` | Never `text`. |
+| a like button for members | [`like`](docs/fields/like) | The site keeps the count. |
+| a star rating from members | [`rating`](docs/fields/rating) | A value on a scale, no words. The site keeps the average and count. |
+| written reviews with a rating | [`reviews`](docs/fields/reviews) | Stars with a title and text, with optional moderation. |
+| a comment thread from visitors | [`comments`](docs/fields/comments) | The site keeps the count. |
 | money | `price` | Locale-aware. |
 | a bounded value, a percentage | `range` | `min`, `max`, `step`. |
 | a calendar date | `date` | Publish dates, event dates, deadlines. Enables date filters and sorting. |

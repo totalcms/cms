@@ -145,3 +145,16 @@ test('a rating or comments field is server-only by its type', function (): void 
 		->toBe(['id' => 'o1', 'rating' => ['total' => 3], 'comments' => ['total' => 2]])
 		->and($guard->canWriteProperty(serverOnlyWriters()['admin'], 'orders', 'rating'))->toBeFalse();
 });
+
+test('a like or reviews field is server-only by its type, as a rating is', function (string $field): void {
+	$guard = ($this->guardFor)(
+		['id' => 'o1', 'kept' => ['total' => 3]],
+		moreProperties: ['kept' => ['field' => $field]],
+	);
+
+	expect($guard->serverOnlyFieldsFor('orders'))->toContain('kept')
+		->and($guard->applyWrite(serverOnlyWriters()['admin'], 'orders', 'o1', ['id' => 'o1', 'kept' => ['total' => 0]]))
+		->toBe(['id' => 'o1', 'kept' => ['total' => 3]])
+		->and($guard->canWriteProperty(serverOnlyWriters()['admin'], 'orders', 'kept'))->toBeFalse();
+})->with(['like', 'reviews']);
+

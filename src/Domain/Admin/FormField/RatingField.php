@@ -13,6 +13,8 @@ use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
  * reviews", a bar per value of the scale, and a link to its reviews.
  *
  * A scale of one counts likes; a scale above ten has no stars and no bars.
+ * {@see LikeField} and {@see ReviewsField} are the same card under the two
+ * other names a schema can give the field.
  */
 class RatingField extends EngagementField
 {
@@ -21,20 +23,36 @@ class RatingField extends EngagementField
 	#[\Override]
 	protected function card(): string
 	{
-		$max     = ResponseTargetResolver::scale($this->settings['max'] ?? null);
+		$max     = $this->scale();
 		$reviews = $this->settings['reviews'] ?? '';
 		if ($max === null || !is_string($reviews) || $reviews === '') {
-			return $this->note($this->t('rating.unset', 'Ratings are not set up for this collection'));
+			return $this->note($this->wording('unset'));
 		}
 
 		$aggregate = RatingAggregate::fromArray($this->stored, $max);
-		$link      = $this->responsesLink($reviews, $this->t('rating.view', 'View reviews'));
+		$link      = $this->responsesLink($reviews, $this->wording('view'));
 
 		if ($aggregate->total === 0) {
-			return $this->note($this->t('rating.none', 'No reviews yet')) . $link;
+			return $this->note($this->wording('none')) . $link;
 		}
 
 		return $this->stars($aggregate) . $this->summary($this->sentence($aggregate)) . $this->histogram($aggregate) . $link;
+	}
+
+	/** A phrase of the card: `unset`, `view` or `none`. */
+	protected function wording(string $phrase): string
+	{
+		return match ($phrase) {
+			'unset' => $this->t('rating.unset', 'Ratings are not set up for this collection'),
+			'view'  => $this->t('rating.view', 'View reviews'),
+			default => $this->t('rating.none', 'No reviews yet'),
+		};
+	}
+
+	/** The top of the scale, from the `max` setting; null when it gives none. */
+	protected function scale(): ?int
+	{
+		return ResponseTargetResolver::scale($this->settings['max'] ?? null);
 	}
 
 	private function sentence(RatingAggregate $aggregate): string

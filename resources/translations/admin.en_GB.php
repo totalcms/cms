@@ -1889,6 +1889,9 @@ return [
 	'rating.summary_scale'          => '{average} of {max} from {count} reviews',
 	'rating.summary_scale_one'      => '{average} of {max} from {count} review',
 	'rating.stars'                  => '{average} of {max}',
+	'like.unset'                    => 'Likes are not set up for this collection',
+	'like.view'                     => 'View likes',
+	'like.none'                     => 'No likes yet',
 
 	// ── Comments Field ──────────────────────────────────────────────────────
 	'comments.unset'                => 'Comments are not set up for this collection',

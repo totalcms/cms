@@ -1889,6 +1889,9 @@ return [
 	'rating.summary_scale'          => '{average} sobre {max} con {count} reseñas',
 	'rating.summary_scale_one'      => '{average} sobre {max} con {count} reseña',
 	'rating.stars'                  => '{average} de {max}',
+	'like.unset'                    => 'Los me gusta no están configurados para esta Collection',
+	'like.view'                     => 'Ver los me gusta',
+	'like.none'                     => 'Aún no hay me gusta',
 
 	// ── Comments Field ──────────────────────────────────────────────────────
 	'comments.unset'                => 'Los comentarios no están configurados para esta Collection',

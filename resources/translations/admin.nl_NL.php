@@ -1889,6 +1889,9 @@ return [
 	'rating.summary_scale'          => '{average} van {max} uit {count} reviews',
 	'rating.summary_scale_one'      => '{average} van {max} uit {count} review',
 	'rating.stars'                  => '{average} van {max}',
+	'like.unset'                    => 'Likes zijn niet ingesteld voor deze Collection',
+	'like.view'                     => 'Likes bekijken',
+	'like.none'                     => 'Nog geen likes',
 
 	// ── Comments Field ──────────────────────────────────────────────────────
 	'comments.unset'                => 'Reacties zijn niet ingesteld voor deze Collection',

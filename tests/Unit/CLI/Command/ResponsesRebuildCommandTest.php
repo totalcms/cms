@@ -117,7 +117,7 @@ test('--all rebuilds every collection of reviews and comments', function (): voi
 	$report = json_decode($tester->getDisplay(), true);
 
 	expect($tester->getStatusCode())->toBe(0)
-		->and(array_keys($report['collections']))->toBe(['other-reviews', 'product-comments', 'product-reviews'])
+		->and(array_keys($report['collections']))->toBe(['article-likes', 'article-stars', 'other-reviews', 'product-comments', 'product-reviews'])
 		->and($report['collections']['product-reviews']['updated'])->toBe(1)
 		->and($report['collections']['product-comments']['updated'])->toBe(0)
 		->and(productRating('p1')['total'])->toBe(1);

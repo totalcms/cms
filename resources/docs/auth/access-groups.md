@@ -630,7 +630,7 @@ Super admins bypass all access checks and have full access to everything.
 
 ## Letting Members Review
 
-A [rating field](docs/fields/rating) or a [comments field](docs/fields/comments) keeps its reviews or comments in a collection of its own. Access groups on that collection decide who may write and who may moderate. In the examples below, `product-reviews` and `product-comments` are those collections.
+A [like](docs/fields/like), [rating](docs/fields/rating) or [reviews](docs/fields/reviews) field or a [comments field](docs/fields/comments) keeps its reviews or comments in a collection of its own. Access groups on that collection decide who may write and who may moderate. In the examples below, `product-reviews` and `product-comments` are those collections.
 
 **Members who review.** A member needs `create` on the reviews collection, and nothing else:
 

@@ -1889,6 +1889,9 @@ return [
 	'rating.summary_scale'          => '{average} z {max} · liczba recenzji: {count}',
 	'rating.summary_scale_one'      => '{average} z {max} · liczba recenzji: {count}',
 	'rating.stars'                  => '{average} z {max}',
+	'like.unset'                    => 'Polubienia nie są skonfigurowane dla tej Collection',
+	'like.view'                     => 'Zobacz polubienia',
+	'like.none'                     => 'Brak polubień',
 
 	// ── Comments Field ──────────────────────────────────────────────────────
 	'comments.unset'                => 'Komentarze nie są skonfigurowane dla tej Collection',

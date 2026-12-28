@@ -2912,11 +2912,13 @@ const ENGAGEMENT_PRODUCT_UPDATED = '2020-01-02T03:04:05+00:00';
 
 /**
  * A site with something to rate and comment on, for the engagement tests:
- * `products` (schema `product`) has a `rating` field kept from
- * `product-reviews` on a scale of 5 and a `comments` field kept from
+ * `products` (schema `product`) has a `rating` property, a `reviews` field
+ * kept from `product-reviews` on a scale of 5, and a `comments` field kept from
  * `product-comments`. `p1` and `p2` are published, `hidden` is a draft; all
  * three were last updated on ENGAGEMENT_PRODUCT_UPDATED. `other-reviews` is
- * a reviews collection no field names.
+ * a reviews collection no field names. `articles` (schema `article`) has
+ * `likes`, a `like` field kept from `article-likes`, and `stars`, a `rating`
+ * field kept from `article-stars` on a scale of 5; `a1` is its one object.
  *
  * Built once per worker and copied back for each test (see bootKeptSite());
  * the admin is signed in when it returns. Every engagement test file starts
@@ -2936,7 +2938,7 @@ function bootEngagementSite(): void
 		return;
 	}
 
-	foreach (['product-reviews' => 'reviews', 'other-reviews' => 'reviews', 'product-comments' => 'comments'] as $id => $schema) {
+	foreach (['product-reviews' => 'reviews', 'other-reviews' => 'reviews', 'product-comments' => 'comments', 'article-likes' => 'reviews', 'article-stars' => 'reviews'] as $id => $schema) {
 		TotalCMS\Slim\Pest\postJson('/api/collections', ['id' => $id, 'schema' => $schema])->assertOk();
 	}
 
@@ -2949,7 +2951,7 @@ function bootEngagementSite(): void
 			'draft'    => ['type' => 'boolean', 'label' => 'Draft', 'help' => 'Not yet public', 'field' => 'toggle', 'default' => false],
 			'locked'   => ['type' => 'boolean', 'label' => 'Locked', 'help' => 'No more comments', 'field' => 'toggle', 'default' => false],
 			'updated'  => ['$ref' => 'https://www.totalcms.co/schemas/properties/date.json', 'label' => 'Updated', 'help' => 'When the product last changed', 'field' => 'datetime', 'settings' => ['onUpdate' => true]],
-			'rating'   => ['$ref' => 'https://www.totalcms.co/schemas/properties/rating.json', 'label' => 'Rating', 'help' => 'Kept from the reviews', 'field' => 'rating', 'settings' => ['max' => 5, 'reviews' => 'product-reviews']],
+			'rating'   => ['$ref' => 'https://www.totalcms.co/schemas/properties/rating.json', 'label' => 'Rating', 'help' => 'Kept from the reviews', 'field' => 'reviews', 'settings' => ['max' => 5, 'reviews' => 'product-reviews']],
 			'comments' => ['$ref' => 'https://www.totalcms.co/schemas/properties/comments.json', 'label' => 'Comments', 'help' => 'Kept from the comments', 'field' => 'comments', 'settings' => ['collection' => 'product-comments']],
 		],
 		'required' => ['id'],
@@ -2957,12 +2959,29 @@ function bootEngagementSite(): void
 	])->assertOk();
 	TotalCMS\Slim\Pest\postJson('/api/collections', ['id' => 'products', 'schema' => 'product'])->assertOk();
 
+	// The two fields that take a value and nothing else: a like, whose scale
+	// is always one, and a rating, which is stars without words.
+	TotalCMS\Slim\Pest\postJson('/api/schemas', [
+		'id'          => 'article',
+		'description' => 'Things members like and rate',
+		'properties'  => [
+			'id'    => ['$ref' => 'https://www.totalcms.co/schemas/properties/slug.json', 'label' => 'ID', 'help' => 'Slug', 'field' => 'id'],
+			'title' => ['type' => 'string', 'label' => 'Title', 'help' => 'Name', 'field' => 'text'],
+			'likes' => ['$ref' => 'https://www.totalcms.co/schemas/properties/rating.json', 'label' => 'Likes', 'help' => 'Kept from the likes', 'field' => 'like', 'settings' => ['reviews' => 'article-likes']],
+			'stars' => ['$ref' => 'https://www.totalcms.co/schemas/properties/rating.json', 'label' => 'Stars', 'help' => 'Kept from the ratings', 'field' => 'rating', 'settings' => ['max' => 5, 'reviews' => 'article-stars']],
+		],
+		'required' => ['id'],
+		'index'    => ['id', 'title', 'likes', 'stars'],
+	])->assertOk();
+	TotalCMS\Slim\Pest\postJson('/api/collections', ['id' => 'articles', 'schema' => 'article'])->assertOk();
+
 	// Saved with a date in the past, so a test can tell a save that moved
 	// `updated` from one that left it alone.
 	$saver = test()->keptApp->getContainer()->get(ObjectSaver::class);
 	foreach (['p1' => ['title' => 'Pro Pack'], 'p2' => ['title' => 'Starter Pack'], 'hidden' => ['title' => 'Not out yet', 'draft' => true]] as $id => $fields) {
 		$saver->saveObject('products', ['id' => $id, 'updated' => ENGAGEMENT_PRODUCT_UPDATED] + $fields, preserveDates: true);
 	}
+	$saver->saveObject('articles', ['id' => 'a1', 'title' => 'First Post']);
 
 	keepSite('engagement');
 }

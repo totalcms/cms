@@ -1889,6 +1889,9 @@ return [
 	'rating.summary_scale'          => '{average} von {max} aus {count} Bewertungen',
 	'rating.summary_scale_one'      => '{average} von {max} aus {count} Bewertung',
 	'rating.stars'                  => '{average} von {max}',
+	'like.unset'                    => 'Likes sind für diese Collection nicht eingerichtet',
+	'like.view'                     => 'Likes ansehen',
+	'like.none'                     => 'Noch keine Likes',
 
 	// ── Comments Field ──────────────────────────────────────────────────────
 	'comments.unset'                => 'Kommentare sind für diese Collection nicht eingerichtet',

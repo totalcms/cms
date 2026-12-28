@@ -62,5 +62,7 @@ export const allFieldTypes = {
 	customProperties    : CustomPropertiesField,
 	schemaProperties    : SchemaPropertiesField,
 	rating              : RatingField,
+	like                : RatingField,
+	reviews             : RatingField,
 	comments            : CommentsField,
 };

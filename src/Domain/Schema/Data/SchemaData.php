@@ -387,7 +387,7 @@ class SchemaData
 	 *
 	 * @var list<string>
 	 */
-	public const SERVER_OWNED_FIELDS = ['comments', 'rating'];
+	public const SERVER_OWNED_FIELDS = ['comments', 'like', 'rating', 'reviews'];
 
 	public string $id          = '';
 	public string $formgrid    = '';

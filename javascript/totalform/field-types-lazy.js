@@ -44,5 +44,7 @@ export const lazyFieldTypes = {
 	customProperties    : lazy(() => import('./customProperties.js')),
 	schemaProperties    : lazy(() => import('./schemaProperties.js')),
 	rating              : engagement('RatingField'),
+	like                : engagement('RatingField'),
+	reviews             : engagement('RatingField'),
 	comments            : engagement('CommentsField'),
 };

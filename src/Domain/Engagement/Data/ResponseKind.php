@@ -13,13 +13,24 @@ enum ResponseKind: string
 	case Review  = 'reviews';
 	case Comment = 'comments';
 
-	/** The field type that keeps this kind's aggregate on the object. */
-	public function fieldType(): string
+	/**
+	 * The field types that keep this kind's aggregate on the object. Reviews
+	 * feed three: a like, a rating and a review ({@see RatingFieldType}).
+	 *
+	 * @return list<string>
+	 */
+	public function fieldTypes(): array
 	{
 		return match ($this) {
-			self::Review  => 'rating',
-			self::Comment => 'comments',
+			self::Review  => RatingFieldType::names(),
+			self::Comment => ['comments'],
 		};
+	}
+
+	/** Whether a field of this type keeps this kind's aggregate. */
+	public function keptBy(mixed $fieldType): bool
+	{
+		return is_string($fieldType) && in_array($fieldType, $this->fieldTypes(), true);
 	}
 
 	/** The field setting that names the collection the responses live in. */
@@ -34,10 +45,10 @@ enum ResponseKind: string
 	/** The kind whose aggregate a field of this type keeps, or null for any other field. */
 	public static function ofField(string $fieldType): ?self
 	{
-		return match ($fieldType) {
-			'rating'   => self::Review,
-			'comments' => self::Comment,
-			default    => null,
+		return match (true) {
+			self::Review->keptBy($fieldType)  => self::Review,
+			self::Comment->keptBy($fieldType) => self::Comment,
+			default                           => null,
 		};
 	}
 }

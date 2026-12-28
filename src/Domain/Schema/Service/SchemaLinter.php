@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Schema\Service;
 
 use TotalCMS\Domain\Admin\Form\Layout\FormGridBuilder;
 use TotalCMS\Domain\Admin\TotalForm;
+use TotalCMS\Domain\Engagement\Data\RatingFieldType;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Service\ResponseCollections;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
@@ -227,7 +228,7 @@ readonly class SchemaLinter
 	}
 
 	/**
-	 * A `rating` or `comments` field keeps an aggregate of the responses in
+	 * A `like`, `rating`, `reviews` or `comments` field keeps an aggregate of the responses in
 	 * the collection its settings name. A wrong setting saves cleanly and
 	 * then switches the field off: the routes answer 403, the helpers render
 	 * nothing, the aggregator skips it. This is where the author is told why.
@@ -251,7 +252,8 @@ readonly class SchemaLinter
 		$settings = is_array($property['settings'] ?? null) ? $property['settings'] : [];
 		$unset    = 'Every collection that uses this schema has to set it, or the field stays off there.';
 
-		if ($kind === ResponseKind::Review) {
+		// A like has no scale to set: it is always 1.
+		if ($kind === ResponseKind::Review && ($property['field'] ?? '') !== RatingFieldType::Like->value) {
 			if (!array_key_exists('max', $settings)) {
 				$warnings[] = "Property '{$name}' sets no max. {$unset}";
 			} elseif (!is_int($settings['max']) || $settings['max'] < 1) {
@@ -326,7 +328,7 @@ readonly class SchemaLinter
 
 			$key = $kind->value . "\0" . $collection;
 			if (isset($seen[$key])) {
-				$errors[] = "Properties '{$seen[$key]}' and '{$name}' are both kept from the collection '{$collection}'. One collection can feed one {$kind->fieldType()} property of a schema.";
+				$errors[] = "Properties '{$seen[$key]}' and '{$name}' are both kept from the collection '{$collection}'. One collection can feed one {$property['field']} property of a schema.";
 
 				continue;
 			}

@@ -359,11 +359,27 @@
 				"^[a-z0-9][a-z0-9_]*$": { "$ref": "https://www.totalcms.co/schemas/totalcms-item.json" }
 			}
 		},
+		"like": {
+			"$ref": "https://www.totalcms.co/schemas/properties/rating.json",
+			"label": "Likes",
+			"help": "like field. How many signed-in members liked the object: one tap each through cms.rating, no scale to set and no words. The site keeps the count, so the form shows it to read with a link to the likes. reviews names the collection that holds them; its schema is reviews or inherits it. Use for: a like or a favorite button, an upvote. Put it in the index to sort and filter by it.",
+			"field": "like",
+			"serverOnly": true,
+			"settings": { "reviews": "likes", "allowChange": true }
+		},
 		"rating": {
 			"$ref": "https://www.totalcms.co/schemas/properties/rating.json",
 			"label": "Rating",
-			"help": "rating field. The average and count of the approved reviews members leave through cms.rating. The site keeps it, so the form shows it to read with a link to the reviews. max sets the scale: 1 is a like button, 2 to 10 a row of stars, more a number. reviews names the collection that holds the reviews; its schema is reviews or inherits it. Use for: product ratings, likes, votes. Put it in the index to sort and filter by it.",
+			"help": "rating field. The average and count of the ratings members leave through cms.rating: a value on a scale and no words. The site keeps it, so the form shows it to read with a link to the ratings. max sets the scale: 2 to 10 a row of stars, more a number. reviews names the collection that holds the ratings; its schema is reviews or inherits it. Use for: star ratings, scores, votes. For a rating with a written review use the reviews field, for a like button the like field. Put it in the index to sort and filter by it.",
 			"field": "rating",
+			"serverOnly": true,
+			"settings": { "max": 5, "reviews": "ratings", "allowChange": true }
+		},
+		"reviews": {
+			"$ref": "https://www.totalcms.co/schemas/properties/rating.json",
+			"label": "Reviews",
+			"help": "reviews field. A rating with words: the average and count of the approved reviews members leave through cms.rating, each a value on the scale with an optional title and text. The site keeps it, so the form shows it to read with a link to the reviews. max sets the scale, reviews names the collection that holds the reviews (its schema is reviews or inherits it), and moderate holds a written review for approval. Use for: product reviews, testimonials with a score. Put it in the index to sort and filter by it.",
+			"field": "reviews",
 			"serverOnly": true,
 			"settings": { "max": 5, "reviews": "reviews", "moderate": false, "allowChange": true }
 		},

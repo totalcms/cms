@@ -101,9 +101,13 @@ class TotalForm implements \Stringable
 			'localizedstyledtext',
 		],
 		// Kept by the site from what visitors send; the form shows them to read.
+		// Like, rating and reviews are one engine under three names: what a
+		// member gives is one tap, a value, or a value with words.
 		'Engagement Fields' => [
 			'comments',
+			'like',
 			'rating',
+			'reviews',
 		],
 	];
 
@@ -129,6 +133,9 @@ class TotalForm implements \Stringable
 		'id'                  => 'slug',
 		'image'               => 'image',
 		'json'                => 'json',
+		// A like and a review are stored as a rating is: the same aggregate,
+		// kept by the same engine. The `field` says what a member may send.
+		'like'                => 'rating',
 		'list'                => 'list',
 		// All three localized field variants share a single stored type. The
 		// `field` value still distinguishes them at the rendering layer
@@ -147,6 +154,7 @@ class TotalForm implements \Stringable
 		'radio'               => 'string',
 		'range'               => 'number',
 		'rating'              => 'rating',
+		'reviews'             => 'rating',
 		'secret'              => 'string',
 		'select'              => 'string',
 		'styledmarkdown'      => 'string',
@@ -293,6 +301,7 @@ class TotalForm implements \Stringable
 		'image',
 		'json',
 		'checklist',
+		'like',
 		'list',
 		'localizedtext',
 		'localizedtextarea',
@@ -306,6 +315,7 @@ class TotalForm implements \Stringable
 		'radio',
 		'range',
 		'rating',
+		'reviews',
 		'secret',
 		'select',
 		'styledmarkdown',

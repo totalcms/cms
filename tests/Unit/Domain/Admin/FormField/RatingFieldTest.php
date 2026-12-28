@@ -148,5 +148,39 @@ it('is a field type the admin knows, listed under Engagement Fields', function (
 	expect(TotalForm::isKnownFieldType('rating'))->toBeTrue()
 		->and(TotalForm::isKnownFieldType('comments'))->toBeTrue()
 		->and(TotalForm::FIELDS)->toContain('rating', 'comments')
-		->and(TotalForm::getFieldsByType()['Engagement Fields'] ?? null)->toBe(['comments', 'rating']);
+		->and(TotalForm::getFieldsByType()['Engagement Fields'] ?? null)->toBe(['comments', 'like', 'rating', 'reviews']);
 });
+
+// ─── The same card under its two other names ─────────────────────────────
+
+it('counts likes for a like field, which has no max to set', function (): void {
+	$field = new TotalCMS\Domain\Admin\FormField\LikeField(form: ($this->form)(), name: 'likes', label: 'Likes', value: ['max' => 1, 'total' => 12, 'sum' => 12, 'average' => 1, 'counts' => [12]], settings: ['reviews' => 'post-likes']);
+	$html  = $field->build();
+
+	expect($html)->toContain('12 likes')
+		->toContain('like-field')
+		->not->toContain('not set up')
+		->not->toContain('class="engagement-stars"');
+});
+
+it('keeps a like on a scale of one whatever max its settings carry', function (): void {
+	$field = new TotalCMS\Domain\Admin\FormField\LikeField(form: ($this->form)(), name: 'likes', label: 'Likes', value: ['max' => 1, 'total' => 2, 'sum' => 2, 'average' => 1], settings: ['max' => 5, 'reviews' => 'post-likes']);
+
+	expect($field->build())->toContain('2 likes')->not->toContain('class="engagement-stars"');
+});
+
+it('shows a reviews field as the rating card', function (): void {
+	$field = new TotalCMS\Domain\Admin\FormField\ReviewsField(form: ($this->form)(), name: 'reviews', label: 'Reviews', value: RATING_STORED, settings: RATING_SETTINGS);
+
+	expect($field->build())->toContain('4.42 from 128 reviews')
+		->toContain('reviews-field')
+		->toContain('class="engagement-stars"');
+});
+
+it('speaks of likes, not reviews, on a like field', function (): void {
+	$like = fn (mixed $value, array $settings): string => (new TotalCMS\Domain\Admin\FormField\LikeField(form: ($this->form)(), name: 'likes', label: 'Likes', value: $value, settings: $settings))->build();
+
+	expect($like([], ['reviews' => 'post-likes']))->toContain('No likes yet')->toContain('>View likes</a>')->not->toContain('reviews yet')
+		->and($like([], []))->toContain('Likes are not set up for this collection');
+});
+

@@ -1,7 +1,7 @@
 import TotalField from './totalfield';
 
 //-----------------------------------------------
-// Total CMS Engagement Fields (rating, comments)
+// Total CMS Engagement Fields (like, rating, reviews, comments)
 //
 // Cards to read. The site keeps a rating from the approved reviews and a
 // comment count from the approved comments, and the server ignores whatever

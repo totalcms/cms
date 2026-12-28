@@ -180,6 +180,16 @@ final readonly class ReviewWriter
 			throw new ResponseValidationException(sprintf('Rating must be a whole number from 1 to %d.', $max));
 		}
 
+		// A like and a rating are a value and nothing else: words sent with
+		// one are refused, and any an older review holds are dropped.
+		if (!$target->takesWords()) {
+			if (self::text($input, 'title', null) !== '' || self::text($input, 'body', null) !== '') {
+				throw new ResponseValidationException('No title or text is taken here.');
+			}
+
+			return ['value' => $value, 'title' => '', 'body' => ''];
+		}
+
 		$title = self::text($input, 'title', $existing);
 		$body  = self::text($input, 'body', $existing);
 		if (mb_strlen($title) > self::TITLE_MAX) {

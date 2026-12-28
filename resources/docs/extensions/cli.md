@@ -1169,7 +1169,7 @@ Nothing was changed. Run without --check to rebuild the index from the files.
 
 ### `responses:rebuild`
 
-Recount the reviews or comments of a collection and store the totals on the objects they belong to. A [rating field](docs/fields/rating) and a [comments field](docs/fields/comments) keep those totals up to date on every save, approval and delete, so this is for what happens behind the site's back: a restored backup, review or comment files edited or removed by hand, a lowered `max`, or a field pointed at another collection.
+Recount the reviews or comments of a collection and store the totals on the objects they belong to. A [like](docs/fields/like), [rating](docs/fields/rating) or [reviews](docs/fields/reviews) field and a [comments field](docs/fields/comments) keep those totals up to date on every save, approval and delete, so this is for what happens behind the site's back: a restored backup, review or comment files edited or removed by hand, a lowered `max`, or a field pointed at another collection.
 
 ```bash
 tcms responses:rebuild product-reviews

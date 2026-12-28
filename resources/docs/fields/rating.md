@@ -1,10 +1,12 @@
 ---
 title: "Rating Field"
-description: "Let signed-in members rate an object with a like, stars or a number, and optionally write a review. The average and count are stored on the rated object."
+description: "Let signed-in members rate an object with stars or a number. The average and count are stored on the rated object."
 since: "3.7.0"
-updated: "2026-12-27"
+updated: "2026-12-28"
 related:
   - twig/ratings
+  - fields/reviews
+  - fields/like
   - fields/comments
   - auth/access-groups
   - extensions/cli
@@ -12,11 +14,21 @@ related:
 
 # Rating Field
 
-The rating field lets signed-in members rate an object and, if they want, write a review of it.
+The rating field lets signed-in members rate an object on a scale: a row of stars, or a number.
+
+It is one of three fields that work the same way and differ in what a member gives:
+
+| Field | A member gives | Use it for |
+|---|---|---|
+| [`like`](docs/fields/like) | One tap | A like or favorite button, an upvote |
+| `rating` | A value on a scale | Star ratings, scores |
+| [`reviews`](docs/fields/reviews) | A value with a title and text | Product reviews |
+
+This page covers what the three share. The other two pages cover what differs.
 
 Two things are stored:
 
-- **The reviews.** Each rating is one object in a collection of its own, whose schema is `reviews` or inherits it. That is where you moderate, list and delete them.
+- **The ratings.** Each rating is one object in a collection of its own, whose schema is `reviews` or inherits it. That is where you list and delete them. The same schema holds likes, ratings and written reviews, so the docs call these objects reviews.
 - **The aggregate.** The rated object stores the count, the sum and the average of its approved reviews. Templates, `cms.collection.query()`, the admin table and MCP read it as a plain property: `product.rating.average`.
 
 Nobody edits the field. The site keeps it up to date as reviews are saved, approved and deleted, and ignores any value a form or an API call sends for it.
@@ -59,11 +71,10 @@ The widget shows the stars, the average and the count, and a form for a signed-i
 |---|---|---|---|
 | `max` | integer | required | The top of the scale, 1 or more. See [Scales](#scales). |
 | `reviews` | string | required | The id of the collection that holds the reviews. Its schema must be `reviews` or inherit it. |
-| `moderate` | boolean | `false` | A review with a title or text waits for approval. A rating with no words is approved at once. See [Moderation](#moderation). |
 | `allowChange` | boolean | `true` | Members may change and remove their own review. Set it to `false` and a member's first review stands. |
 
 ```json
-{ "max": 5, "reviews": "product-reviews", "moderate": false, "allowChange": true }
+{ "max": 5, "reviews": "product-reviews", "allowChange": true }
 ```
 
 ### Where the settings can live
@@ -83,7 +94,7 @@ The settings are read from the schema first, then from the collection's [Schema 
 
 A field with no `max` or no `reviews` is off. The admin card says "Ratings are not set up for this collection", the rating routes refuse it, and the Twig helpers return nothing.
 
-Two rating properties of one schema cannot name the same reviews collection: the site could not tell which one a review belongs to.
+Two properties of one schema cannot name the same reviews collection, whichever of the three fields they are: the site could not tell which one a review belongs to. An object with a like and a rating needs a collection for each.
 
 ### Checking a schema
 
@@ -105,6 +116,10 @@ It warns when `max` or `reviews` is not set in the schema (every collection then
 | above `10` | A number input | The average, `/ max` and the count |
 
 A rating is always a whole number from 1 to `max`.
+
+A `max` of 1 is what the [like field](docs/fields/like) is. Use that field for a like button: it has no `max` to set.
+
+A rating takes a value and nothing else. A title or text sent to a rating field is refused with `422` ("No title or text is taken here."). For a rating members can write about, use the [reviews field](docs/fields/reviews).
 
 ## The Stored Value
 
@@ -149,8 +164,8 @@ Members cannot create a review any other way. A post to the collection's ordinar
 | `userCollection`, `userId` | The member who wrote it |
 | `name` | The member's name when they saved it |
 | `value` | The rating, from 1 to `max` |
-| `title` | Optional headline, up to 200 characters |
-| `body` | Optional text, up to 10,000 characters. Plain text. |
+| `title` | Optional headline, up to 200 characters. Empty unless the field is a [reviews field](docs/fields/reviews). |
+| `body` | Optional text, up to 10,000 characters. Plain text. Empty unless the field is a reviews field. |
 | `status` | `approved` or `pending` |
 | `created`, `updated` | Set by the site |
 
@@ -158,17 +173,9 @@ Members cannot create a review any other way. A post to the collection's ordinar
 
 ## Moderation
 
-With `moderate` on, words wait for a moderator and stars do not:
+A rating has no words, so nothing waits for a moderator: every rating is `approved` when it is saved. Written reviews can be held for approval. See [Moderation](docs/fields/reviews#moderation) on the reviews field.
 
-- A new review with a title or text is stored as `pending`. A rating with no words is `approved` at once.
-- Changing the title or text of an approved review sends it back to `pending`. Changing only the rating keeps its status.
-- Taking all the words out of a pending review approves it.
-
-A pending review is not counted and not listed. Its author sees "Your review is waiting for approval." in their form.
-
-To **approve** a review, set its **Status** to Approved, in the review's form or [in the table](docs/admin/dashboard#editing-in-the-table). To **reject** one, delete it. A moderator is anyone whose access group has `update` on the reviews collection.
-
-Without `moderate`, a review keeps the status it has when its author edits it. So a review you set to Pending by hand stays hidden until you approve it.
+A moderator can still hide a rating by setting its **Status** to Pending, and remove one by deleting it. A pending rating is not counted.
 
 ## Sorting and Filtering by Rating
 

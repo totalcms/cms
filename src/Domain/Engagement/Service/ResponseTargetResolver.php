@@ -8,6 +8,7 @@ use TotalCMS\Domain\Auth\Data\ReadScope;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
+use TotalCMS\Domain\Engagement\Data\RatingFieldType;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
@@ -110,7 +111,7 @@ final readonly class ResponseTargetResolver
 
 		foreach ($properties as $name => $definition) {
 			if (is_array($definition)
-				&& ($definition['field'] ?? '') === $kind->fieldType()
+				&& $kind->keptBy($definition['field'] ?? '')
 				&& ($property === '' || $property === (string)$name)) {
 				return (string)$name;
 			}
@@ -150,16 +151,30 @@ final readonly class ResponseTargetResolver
 
 		$property = array_key_first($fields);
 		$settings = $fields[$property];
+		$field    = $this->fieldType($targetCollection, $property);
 
 		if ($kind === ResponseKind::Review) {
-			$max = self::scale($settings['max'] ?? null);
+			// A like's scale is 1 whatever its settings say.
+			$max = RatingFieldType::tryFrom($field)?->scale($settings['max'] ?? null);
 			if ($max === null) {
 				return null;
 			}
 			$settings['max'] = $max;
 		}
 
-		return new ResponseTarget($targetCollection, $targetId, $property, $responses, $settings, $kind);
+		return new ResponseTarget($targetCollection, $targetId, $property, $responses, $settings, $kind, $field);
+	}
+
+	/** The field type of a property of the collection's schema, or ''. */
+	private function fieldType(string $collection, string $property): string
+	{
+		try {
+			$field = $this->schemas->fetchSchemaForCollection($collection)->properties[$property]['field'] ?? '';
+		} catch (\Throwable) {
+			return '';
+		}
+
+		return is_string($field) ? $field : '';
 	}
 
 	/**
@@ -232,7 +247,7 @@ final readonly class ResponseTargetResolver
 
 		$fields = [];
 		foreach ($properties as $name => $definition) {
-			if (!is_array($definition) || ($definition['field'] ?? '') !== $kind->fieldType()) {
+			if (!is_array($definition) || !$kind->keptBy($definition['field'] ?? '')) {
 				continue;
 			}
 

@@ -1889,6 +1889,9 @@ return [
 	'rating.summary_scale'          => '{average} su {max} da {count} recensioni',
 	'rating.summary_scale_one'      => '{average} su {max} da {count} recensione',
 	'rating.stars'                  => '{average} su {max}',
+	'like.unset'                    => 'I Mi piace non sono configurati per questa raccolta',
+	'like.view'                     => 'Vedi i Mi piace',
+	'like.none'                     => 'Ancora nessun Mi piace',
 
 	// ── Comments Field ──────────────────────────────────────────────────────
 	'comments.unset'                => 'I commenti non sono configurati per questa raccolta',

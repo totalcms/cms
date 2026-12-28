@@ -140,7 +140,8 @@ final readonly class RatingWidget
 			'mode'      => $mode,
 			'canRemove' => $mine !== null && $change,
 			'values'    => $this->values(is_array($state['input'] ?? null) ? $state['input'] : [], $mine ?? [], $state),
-			'valueOnly' => (bool)($state['valueOnly'] ?? false) || $max === 1,
+			// Only a `reviews` field has a title and words to leave out.
+			'valueOnly' => (bool)($state['valueOnly'] ?? false) || !$target->takesWords(),
 			'only'      => $state['only'] === 'form' ? 'form' : '',
 			'actionUrl' => sprintf(
 				'%s/api/ratings/%s/%s/%s',

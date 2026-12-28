@@ -91,6 +91,34 @@ describe('table cells', function (): void {
 	});
 });
 
+// Like and reviews are the rating property under two other field names: the
+// table and the form show them as they show a rating.
+describe('a like field in the admin', function (): void {
+	beforeEach(function (): void {
+		seedResponse('article-likes', [
+			'id' => 'l1', 'targetCollection' => 'articles', 'targetId' => 'a1', 'userCollection' => 'auth',
+			'userId' => 'blogger-user-test-com', 'name' => 'A Member', 'value' => 1, 'status' => 'approved',
+		]);
+	});
+
+	it('shows the likes in the table as a heart and the count, with no stars', function (): void {
+		$row = adminTableRow(adminTableRows('articles'), 'a1');
+
+		expect($row)->toContain('<span class="engagement-likes">&#9829; 1</span>')
+			->not->toContain('engagement-stars');
+	});
+
+	it('shows the like card on the object form, with a link to the likes of this object', function (): void {
+		$html = (string)get('/admin/collections/articles/a1')->assertOk()->getBody();
+
+		expect($html)->toContain('data-type="like"')
+			->toContain('1 like')
+			->toContain('/admin/collections/article-likes?include=targetCollection%3Aarticles%2CtargetId%3Aa1">View likes</a>')
+			->toContain('data-type="rating"')
+			->toContain('No reviews yet');
+	});
+});
+
 describe('finding the reviews of an object', function (): void {
 	it('lists only the reviews of the object the link names, not those that only mention its id', function (): void {
 		seedReview('on-first', ['target' => 'p1']);
@@ -203,7 +231,8 @@ describe('the object form', function (): void {
 
 		$html = (string)get('/admin/collections/products/p1')->assertOk()->getBody();
 
-		expect($html)->toContain('data-type="rating"')
+		// The products' `rating` property is a reviews field: the rating card.
+		expect($html)->toContain('data-type="reviews"')
 			->toContain('4.5 from 2 reviews')
 			->toContain('/admin/collections/product-reviews?include=targetCollection%3Aproducts%2CtargetId%3Ap1">View reviews</a>');
 	});

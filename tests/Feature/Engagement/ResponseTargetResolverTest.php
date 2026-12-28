@@ -33,7 +33,7 @@ test('a collection knows whether it holds reviews or comments', function (): voi
 });
 
 test('every response collection is listed', function (): void {
-	expect(engagementService(ResponseCollections::class)->all())->toBe(['other-reviews', 'product-comments', 'product-reviews']);
+	expect(engagementService(ResponseCollections::class)->all())->toBe(['article-likes', 'article-stars', 'other-reviews', 'product-comments', 'product-reviews']);
 });
 
 test('a collection made after the first question is still found', function (): void {
