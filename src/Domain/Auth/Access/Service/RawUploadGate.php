@@ -109,13 +109,9 @@ readonly class RawUploadGate
 
 	private function managedFileDenial(): ?string
 	{
-		if ($this->fileAccess->isProtectedByGroups()) {
-			if (!$this->fileAccess->sessionHasUser()) {
-				return 'Authentication required';
-			}
-			if (!$this->fileAccess->userHasAccess()) {
-				return 'Access denied';
-			}
+		$refusal = $this->fileAccess->decideLoaded()->refusal();
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		if ($this->fileAccess->isPasswordProtected() && !$this->isSuperAdmin()) {

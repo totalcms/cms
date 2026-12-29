@@ -4,6 +4,7 @@ namespace TotalCMS\Domain\Auth\Access\Service;
 
 use Odan\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
+use TotalCMS\Domain\Auth\Access\Data\FileDecision;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -65,42 +66,65 @@ class FileAccessManager
 		$this->collection = $collection;
 	}
 
-	public function sessionHasUser(): bool
+	/**
+	 * What a request for a file meets at its collection's access groups.
+	 *
+	 * Asked with the collection and whether the file answers to its groups,
+	 * not with a loaded file, so anything that serves a file can ask: core's
+	 * own links ask it of the file they loaded ({@see decideLoaded()}), and
+	 * an extension that keeps its files elsewhere (S3 Uploads) asks it with
+	 * its own "protected" answer. A file that is not protected, or whose
+	 * collection has no groups, is open, and the session is never read.
+	 *
+	 * @param bool $protected whether the file answers to its collection's groups: a file field's
+	 *                        `protected` flag, or whatever stands for it where the file is kept
+	 */
+	public function decide(string $collection, bool $protected): FileDecision
 	{
-		return SessionUser::fromSession($this->session) instanceof SessionUser;
+		return $this->decideFor($protected ? $this->groupsOf($collection) : []);
 	}
 
-	public function isProtectedByGroups(): bool
+	/** The same decision, for the file loaded with loadFile() or loadDepotFile(). */
+	public function decideLoaded(): FileDecision
 	{
-		// if the file is protected and the collection has groups, then it is protected by groups
-		return $this->file->protected && $this->collection->groups !== [];
+		return $this->decideFor($this->file->protected ? $this->collection->groups : []);
 	}
 
-	public function userHasAccess(): bool
+	/**
+	 * @param array<int|string,mixed> $groups the groups in front of the file; empty when nothing is
+	 */
+	private function decideFor(array $groups): FileDecision
 	{
+		if ($groups === []) {
+			return FileDecision::Open;
+		}
+
 		$user = SessionUser::fromSession($this->session);
 		if (!$user instanceof SessionUser) {
-			return false;
+			return FileDecision::Login;
 		}
 
 		if ($this->isSuperAdmin()) {
-			return true;
-		}
-
-		if ($this->collection->groups === []) {
-			// if the collection groups are empty, grant access
-			return true;
+			return FileDecision::Allow;
 		}
 
 		try {
-			if ($this->userValidator->validateFileAccess($user->id, $this->collection->groups, $user->collection)) {
-				return true;
+			if ($this->userValidator->validateFileAccess($user->id, $groups, $user->collection)) {
+				return FileDecision::Allow;
 			}
 		} catch (\Throwable $th) {
 			$this->logger->error($th->getMessage(), ['exception' => $th]);
 		}
 
-		return false;
+		return FileDecision::Deny;
+	}
+
+	/** @return array<int|string,mixed> */
+	private function groupsOf(string $collection): array
+	{
+		$info = $this->collectionFetcher->fetchCollection($collection);
+
+		return $info instanceof CollectionData ? $info->groups : [];
 	}
 
 	public function isPasswordProtected(): bool
@@ -122,6 +146,11 @@ class FileAccessManager
 		return password_verify($password, $this->file->password);
 	}
 
+	/**
+	 * Write a protected file's download to the file-access log, with the
+	 * member who took it. Nothing is written when nobody is signed in. Needs
+	 * no loaded file: the groups are the collection's.
+	 */
 	public function logDownload(string $collection, string $objectId, string $property, string $filename, ?string $subpath = null): void
 	{
 		$user = SessionUser::fromSession($this->session);
@@ -139,7 +168,7 @@ class FileAccessManager
 			'subpath'         => $subpath,
 			'timestamp'       => date('Y-m-d H:i:s'),
 			'is_super_admin'  => $this->isSuperAdmin(),
-			'user_groups'     => $this->collection->groups,
+			'user_groups'     => $this->groupsOf($collection),
 		];
 
 		$this->logger->info('Protected file downloaded', $logData);

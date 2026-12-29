@@ -45,13 +45,9 @@ abstract class StreamAction
 
 		$file->load($this->accessManager);
 
-		if ($this->accessManager->isProtectedByGroups()) {
-			if ($this->accessManager->sessionHasUser() === false) {
-				throw new HttpForbiddenException($request, 'Authentication required');
-			}
-			if ($this->accessManager->userHasAccess() === false) {
-				throw new HttpForbiddenException($request, 'Access denied');
-			}
+		$refusal = $this->accessManager->decideLoaded()->refusal();
+		if ($refusal !== null) {
+			throw new HttpForbiddenException($request, $refusal);
 		}
 
 		if ($this->accessManager->isPasswordProtected()) {

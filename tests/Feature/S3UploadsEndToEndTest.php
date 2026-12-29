@@ -249,6 +249,22 @@ test('a collection whose only group is "default" serves its files to any signed-
 		->and($response->getHeaderLine('Location'))->toStartWith('https://my-bucket.s3.us-west-2.amazonaws.com/site/docs/doc-one/brochure/');
 });
 
+test('a member outside the file\'s groups gets core\'s denied page from /download and a 403 from /stream', function (): void {
+	($this->upload)('a.pdf');
+	$this->app->getContainer()->get(CollectionSaver::class)->patchCollection('docs', ['groups' => ['vip']]);
+
+	signInAs($this->app, 'blogger-user-test-com', 'auth');
+	$download = get('/api/ext/totalcms/s3-uploads/download/docs/doc-one/brochure');
+	$stream   = get('/api/ext/totalcms/s3-uploads/stream/docs/doc-one/brochure');
+
+	// The page core's own /download shows: the admin layout, and the way back.
+	expect($download->getStatusCode())->toBe(403)
+		->and($download->hasHeader('Location'))->toBeFalse()
+		->and((string)$download->getBody())->toContain('<main class="login-layout admin-layout">')->toContain('http-equiv="refresh"')
+		->and($stream->getStatusCode())->toBe(403)
+		->and($stream->hasHeader('Location'))->toBeFalse();
+});
+
 test('in a collection whose members own their objects, the field works for the owner and for nobody else', function (): void {
 	$container = $this->app->getContainer();
 	$schema    = $container->get(SchemaFetcher::class)->fetchRawSchema('docs')->toArray();

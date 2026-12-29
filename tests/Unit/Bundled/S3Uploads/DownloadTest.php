@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Nyholm\Psr7\Factory\Psr17Factory;
+use Odan\Session\MemorySession;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
+use Slim\Exception\HttpForbiddenException;
 use Slim\Exception\HttpNotFoundException;
 use Tests\Fakes\RecordingHttpClient;
 use Tests\Fakes\RecordingLogger;
@@ -17,11 +19,18 @@ use TotalCMS\Bundled\S3Uploads\Storage\KeyBuilder;
 use TotalCMS\Bundled\S3Uploads\Storage\Pointer;
 use TotalCMS\Bundled\S3Uploads\Storage\S3Fields;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\FileAccessManager;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Property\Service\FileFetcher;
+use TotalCMS\Domain\Property\Service\PropertyFetcher;
+use TotalCMS\Domain\Session\SessionKeys;
+use TotalCMS\Factory\LoggerFactory;
+use TotalCMS\Renderer\TwigRenderer;
 
 require_once __DIR__ . '/helpers.php';
 
@@ -168,25 +177,37 @@ describe('DownloadRedirectAction', function (): void {
 		$collections        = $mock(CollectionFetcher::class);
 		$collections->method('fetchCollection')->willReturn($collection);
 
-		$manager = $mock(AccessManager::class);
-		$manager->method('sessionHasUser')->willReturnCallback(function () use ($kit, $with): bool {
+		// Core's own gate, as the extension takes it from the container: a
+		// session, and core's rule for who may have a file.
+		$session = new MemorySession();
+		if ($with['signedIn'] ?? false) {
+			$session->set(SessionKeys::AUTH_USER, 'member-1');
+			$session->set(SessionKeys::AUTH_COLLECTION, 'members');
+		}
+		$users = $mock(UserValidationService::class);
+		$users->method('isSuperAdmin')->willReturn($with['superAdmin'] ?? false);
+		$users->method('validateFileAccess')->willReturnCallback(function (string $userId, array $groups, string $userCollection) use ($kit, $with): bool {
 			$kit->access++;
-
-			return $with['signedIn'] ?? false;
-		});
-		$manager->method('userData')->willReturnCallback(fn (): array => ($with['signedIn'] ?? false) ? ['id' => 'member-1', 'collection' => 'members'] : []);
-		$manager->method('sessionIsSuperAdmin')->willReturn($with['superAdmin'] ?? false);
-		$manager->method('userHasAccess')->willReturnCallback(function () use ($kit, $with): bool {
-			$kit->access++;
+			$kit->asked[] = [$userId, $groups, $userCollection];
 
 			return $with['hasAccess'] ?? false;
 		});
 
 		$kit->downloaded = [];
 		$kit->accessLog  = new RecordingLogger();
+		$loggers         = $mock(LoggerFactory::class);
+		$loggers->method('channelLogger')->willReturn($kit->accessLog);
 		$events          = new EventDispatcher(new NullLogger());
 		$events->listen(CoreEvent::FILE_DOWNLOADED, function (array $payload) use ($kit): void {
 			$kit->downloaded[] = array_intersect_key($payload, array_flip(['collection', 'id', 'property', 'filename', 'subpath', 'protected']));
+		});
+
+		// Core's denied page, as far as this test needs it: a page, not a line of text.
+		$twig = $mock(TwigRenderer::class);
+		$twig->method('template')->willReturnCallback(function (ResponseInterface $response, string $template): ResponseInterface {
+			$response->getBody()->write('<html>' . $template . '</html>');
+
+			return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
 		});
 
 		$keys        = new KeyBuilder($settings->prefix);
@@ -194,22 +215,11 @@ describe('DownloadRedirectAction', function (): void {
 			new PointerLocator($settings, $objects, new S3Fields(s3SchemaFetcher($test, $with['properties'] ?? s3TestProperties())), $keys),
 			new UrlResolver($settings, s3Client(new RecordingHttpClient(), $with['settings'] ?? []), ''),
 			$kit->counter,
-			$collections,
-			new S3Access(
-				fn (): bool => !($with['authOff'] ?? false),
-				$manager,
-				fn (): bool => true,
-				// Core's own rule for who may have a file (UserValidationService::validateFileAccess).
-				function (string $userId, array $groups, string $userCollection) use ($kit, $with): bool {
-					$kit->access++;
-					$kit->asked[] = [$userId, $groups, $userCollection];
-
-					return $with['hasAccess'] ?? false;
-				},
-			),
+			new S3Access(fn (): bool => !($with['authOff'] ?? false), $mock(AccessManager::class), fn (): bool => true),
+			new FileAccessManager($session, $users, $loggers, $mock(PropertyFetcher::class), $collections, $mock(FileFetcher::class)),
 			fn (string $c, string $returnTo): string => '/admin/login?redirect=' . rawurlencode($returnTo),
+			$twig,
 			$events,
-			$kit->accessLog,
 		);
 
 		return $kit;
@@ -339,14 +349,34 @@ describe('DownloadRedirectAction', function (): void {
 			->and($location)->not->toContain('response-content-disposition');
 	});
 
-	test('a protected property sends a signed-out visitor to the login page', function () use ($build, $request): void {
+	test('a protected download sends a signed-out visitor to the login page, as core\'s /download does', function () use ($build, $request): void {
 		$kit      = $build($this, ['groups' => ['members']]);
-		$response = $request($kit, 'private');
+		$response = $request($kit, 'private', 'GET', [], 'download');
 
 		expect($response->getStatusCode())->toBe(302)
-			->and($response->getHeaderLine('Location'))->toBe('/admin/login?redirect=' . rawurlencode('https://example.com/api/ext/totalcms/s3-uploads/stream/blog/post-1/private'))
+			->and($response->getHeaderLine('Location'))->toBe('/admin/login?redirect=' . rawurlencode('https://example.com/api/ext/totalcms/s3-uploads/download/blog/post-1/private'))
 			->and($kit->counter->forObject('blog', 'post-1'))->toBe([]);
 	});
+
+	test('a protected download shows a member without access core\'s denied page', function () use ($build, $request): void {
+		$kit      = $build($this, ['groups' => ['members'], 'signedIn' => true]);
+		$response = $request($kit, 'private', 'GET', [], 'download');
+
+		expect($response->getStatusCode())->toBe(403)
+			->and($response->hasHeader('Location'))->toBeFalse()
+			->and((string)$response->getBody())->toBe('<html>admin/denied.twig</html>')
+			->and($kit->counter->forObject('blog', 'post-1'))->toBe([]);
+	});
+
+	test('a protected stream is a 403 for anyone it refuses: a player has no page to be sent to', function (array $with, string $message) use ($build, $request): void {
+		$kit = $build($this, ['groups' => ['members']] + $with);
+
+		expect(fn () => $request($kit, 'private'))->toThrow(HttpForbiddenException::class, $message)
+			->and($kit->counter->forObject('blog', 'post-1'))->toBe([]);
+	})->with([
+		'signed out'     => [[], 'Authentication required'],
+		'without access' => [['signedIn' => true], 'Access denied'],
+	]);
 
 	test('a protected property is served on a site with authentication switched off', function () use ($build, $request): void {
 		$kit      = $build($this, ['groups' => ['members'], 'authOff' => true]);
@@ -355,15 +385,6 @@ describe('DownloadRedirectAction', function (): void {
 		expect($response->getStatusCode())->toBe(302)
 			->and($response->getHeaderLine('Location'))->toStartWith('https://my-bucket.')
 			->and($kit->counter->count('blog', 'post-1', 'private'))->toBe(1);
-	});
-
-	test('a protected property refuses a member without access', function () use ($build, $request): void {
-		$kit      = $build($this, ['groups' => ['members'], 'signedIn' => true]);
-		$response = $request($kit, 'private');
-
-		expect($response->getStatusCode())->toBe(403)
-			->and($response->hasHeader('Location'))->toBeFalse()
-			->and($kit->counter->forObject('blog', 'post-1'))->toBe([]);
 	});
 
 	test('a protected property serves a member with access', function () use ($build, $request): void {
@@ -377,7 +398,7 @@ describe('DownloadRedirectAction', function (): void {
 
 	test('in a collection with groups a file is protected without any setting, as a core file is', function () use ($build, $request): void {
 		$kit      = $build($this, ['groups' => ['members']]);
-		$response = $request($kit, 'brochure');
+		$response = $request($kit, 'brochure', 'GET', [], 'download');
 
 		expect($response->getStatusCode())->toBe(302)
 			->and($response->getHeaderLine('Location'))->toStartWith('/admin/login');
@@ -397,7 +418,7 @@ describe('DownloadRedirectAction', function (): void {
 		$properties['private']['settings']['protectedByCollection'] = $flag;
 		$kit                                                        = $build($this, ['groups' => ['members'], 'properties' => $properties]);
 
-		expect($request($kit, 'private')->getHeaderLine('Location'))->toStartWith('/admin/login');
+		expect($request($kit, 'private', 'GET', [], 'download')->getHeaderLine('Location'))->toStartWith('/admin/login');
 	})->with([true, 'true', 1, 'yes', 'maybe', null]);
 
 	test('a member is checked by the rule core uses for files, with their own auth collection', function () use ($build, $request): void {

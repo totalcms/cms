@@ -8,6 +8,7 @@ use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use TotalCMS\Action\Download\DownloadAction;
+use TotalCMS\Domain\Auth\Access\Data\FileDecision;
 use TotalCMS\Domain\Auth\Access\Service\FileAccessManager;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Auth\Login\Service\AuthThrottle;
@@ -50,7 +51,7 @@ beforeEach(function (): void {
 	);
 
 	$this->access = $this->createMock(FileAccessManager::class);
-	$this->access->method('isProtectedByGroups')->willReturn(false);
+	$this->access->method('decideLoaded')->willReturn(FileDecision::Open);
 	$this->access->method('isPasswordProtected')->willReturn(true);
 
 	$this->twig = $this->createStub(TwigRenderer::class);

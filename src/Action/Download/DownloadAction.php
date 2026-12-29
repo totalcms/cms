@@ -6,6 +6,7 @@ use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
+use TotalCMS\Domain\Auth\Access\Data\FileDecision;
 use TotalCMS\Domain\Auth\Access\Service\FileAccessManager;
 use TotalCMS\Domain\Auth\Login\Service\AuthThrottle;
 use TotalCMS\Domain\Auth\Login\Service\LoginUrl;
@@ -65,14 +66,13 @@ abstract class DownloadAction
 		$flash->clear();
 
 		$file->load($this->accessManager);
+		$access = $this->accessManager->decideLoaded();
 
-		if ($this->accessManager->isProtectedByGroups()) {
-			if ($this->accessManager->sessionHasUser() === false) {
-				return $this->redirectToLogin($request, $response, $file->collection);
-			}
-			if ($this->accessManager->userHasAccess() === false) {
-				return $this->accessDenied($response);
-			}
+		if ($access === FileDecision::Login) {
+			return $this->redirectToLogin($request, $response, $file->collection);
+		}
+		if ($access === FileDecision::Deny) {
+			return $this->accessDenied($response);
 		}
 
 		if ($this->accessManager->isPasswordProtected()) {
@@ -99,7 +99,7 @@ abstract class DownloadAction
 		$record = $file->fetch();
 		$file->recordDownload($record);
 
-		if ($this->accessManager->isProtectedByGroups()) {
+		if ($access->isProtected()) {
 			$this->accessManager->logDownload($file->collection, $file->id, $file->property, $file->name, $file->subpath);
 		}
 
@@ -109,7 +109,7 @@ abstract class DownloadAction
 			$file->property,
 			$record->download,
 			(string)$file->subpath,
-			$this->accessManager->isProtectedByGroups() || $this->accessManager->isPasswordProtected(),
+			$access->isProtected() || $this->accessManager->isPasswordProtected(),
 		));
 
 		return $this->streamRenderer->download($response, $record->mime, $record->download, $file->open());

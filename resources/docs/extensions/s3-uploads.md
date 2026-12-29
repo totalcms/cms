@@ -278,7 +278,9 @@ With `direct: true` on a private bucket, `s3.url()` prints the signed link itsel
 
 ### Protected downloads
 
-S3 files follow the same rule as core files. When the collection has access groups, its files are protected: the `/stream` and `/download` links let through only a logged-in member of one of those groups. A visitor who is not logged in goes to the login page. A member without access gets a 403. Super admins always get the file, and the `default` group means any logged-in member.
+S3 files follow the same rule as core files. When the collection has access groups, its files are protected: the `/stream` and `/download` links let through only a logged-in member of one of those groups. Super admins always get the file, and the `default` group means any logged-in member.
+
+A refusal is answered as core's own file links answer it. The `/download` link sends a visitor who is not logged in to the login page, and brings them back to the file afterwards; a member without access sees the Access Denied page. The `/stream` link answers both with a 403, because a media player has no page to be sent to.
 
 A collection without access groups protects nothing.
 

@@ -6,16 +6,18 @@ namespace TotalCMS\Bundled\S3Uploads\Action;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Psr\Log\LoggerInterface;
+use Slim\Exception\HttpForbiddenException;
 use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Bundled\S3Uploads\Access\S3Access;
 use TotalCMS\Bundled\S3Uploads\Serving\DownloadCounter;
 use TotalCMS\Bundled\S3Uploads\Serving\PointerLocator;
 use TotalCMS\Bundled\S3Uploads\Serving\UrlResolver;
-use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Auth\Access\Data\FileDecision;
+use TotalCMS\Domain\Auth\Access\Service\FileAccessManager;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Payload\FileDownloadedPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
+use TotalCMS\Renderer\TwigRenderer;
 
 /**
  * GET|HEAD /api/ext/totalcms/s3-uploads/stream/{collection}/{id}/{property}[/{file}]
@@ -33,6 +35,12 @@ use TotalCMS\Domain\Event\Service\EventDispatcher;
  *   `file.downloaded`, and a protected one is written to the file-access log
  *   with the member who took it.
  *
+ * Who may have a protected file is core's decision, the one its own file
+ * links ask ({@see FileAccessManager::decide()}), and a refusal is answered as
+ * core answers it: `/download` sends a visitor to the login page and shows a
+ * member core's denied page; `/stream` has no page to show a player, so both
+ * are a 403.
+ *
  * The destination always comes from the stored pointer, never from the
  * request, so this cannot be used to redirect anywhere else. What is counted
  * is the redirect; the bucket serves the bytes, so whether the transfer
@@ -41,18 +49,17 @@ use TotalCMS\Domain\Event\Service\EventDispatcher;
 final readonly class DownloadRedirectAction
 {
 	/**
-	 * @param \Closure(string, string): string $loginUrl  the login page for a collection, returning to a URL afterwards
-	 * @param LoggerInterface                  $accessLog the file-access log core writes protected downloads to
+	 * @param \Closure(string, string): string $loginUrl the login page for a collection, returning to a URL afterwards
 	 */
 	public function __construct(
 		private PointerLocator $locator,
 		private UrlResolver $urls,
 		private DownloadCounter $counter,
-		private CollectionFetcher $collections,
 		private S3Access $access,
+		private FileAccessManager $files,
 		private \Closure $loginUrl,
+		private TwigRenderer $twig,
 		private EventDispatcher $events,
-		private LoggerInterface $accessLog,
 	) {
 	}
 
@@ -71,16 +78,15 @@ final readonly class DownloadRedirectAction
 		}
 		$pointer = $found['pointer'];
 
-		$groups = $this->protectingGroups($collection, $found['settings']);
-		$denied = $this->gate($request, $response, $collection, $groups);
-		if ($denied !== null) {
-			return $denied;
+		$access = $this->files->decide($collection, $this->answersToGroups($found['settings']));
+		if (!$access->passes()) {
+			return $this->refuse($request, $response, $collection, $access, $download);
 		}
 
 		if ($this->counts($request)) {
 			$this->counter->increment($collection, $id, $fileId === '' ? $property : $property . '/' . $fileId);
 			if ($download) {
-				$this->report($collection, $id, $property, $pointer->name, $groups);
+				$this->report($collection, $id, $property, $pointer->name, $access->isProtected());
 			}
 		}
 
@@ -94,80 +100,58 @@ final readonly class DownloadRedirectAction
 	}
 
 	/**
-	 * The access groups that protect this file: the collection's, unless the
-	 * property sets `protectedByCollection` to false. That is core's setting
-	 * for its own file fields, with core's default: in a collection with
-	 * groups a file is protected until the schema says otherwise. Empty when
-	 * the file is open to anyone.
+	 * Whether this file answers to its collection's access groups: it does,
+	 * unless the property sets `protectedByCollection` to false. That is
+	 * core's setting for its own file fields, with core's default: in a
+	 * collection with groups a file is protected until the schema says
+	 * otherwise.
 	 *
 	 * @param array<string,mixed> $settings
-	 *
-	 * @return array<int|string,mixed>
 	 */
-	private function protectingGroups(string $collection, array $settings): array
+	private function answersToGroups(array $settings): bool
 	{
-		// A hand-written schema may say "false" or 0. Only a clear no opens the
-		// file; anything else, a typo included, leaves it protected.
-		$protected = filter_var($settings['protectedByCollection'] ?? true, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true;
-
 		// A site with authentication switched off has no login to send anyone to.
-		if (!$protected || $this->access->open()) {
-			return [];
+		if ($this->access->open()) {
+			return false;
 		}
 
-		return $this->collections->fetchCollection($collection)->groups ?? [];
+		// A hand-written schema may say "false" or 0. Only a clear no opens the
+		// file; anything else, a typo included, leaves it protected.
+		return filter_var($settings['protectedByCollection'] ?? true, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true;
 	}
 
 	/**
-	 * Enforce the groups. Unprotected files never touch the session.
+	 * Answer a refusal as core's own file routes do.
 	 *
-	 * @param array<int|string,mixed> $groups
+	 * @throws HttpForbiddenException on `/stream`
 	 */
-	private function gate(ServerRequestInterface $request, ResponseInterface $response, string $collection, array $groups): ?ResponseInterface
+	private function refuse(ServerRequestInterface $request, ResponseInterface $response, string $collection, FileDecision $access, bool $download): ResponseInterface
 	{
-		if ($groups === []) {
-			return null;
+		if (!$download) {
+			throw new HttpForbiddenException($request, $access->refusal());
 		}
 
-		if (!$this->access->signedIn()) {
+		if ($access === FileDecision::Login) {
 			return $response->withStatus(302)->withHeader('Location', ($this->loginUrl)($collection, (string)$request->getUri()));
 		}
-		if (!$this->access->inGroups($groups)) {
-			$response->getBody()->write('You do not have access to this file.');
 
-			return $response->withStatus(403)->withHeader('Content-Type', 'text/plain; charset=utf-8');
-		}
-
-		return null;
+		return $this->twig->template($response->withStatus(403), 'admin/denied.twig');
 	}
 
 	/**
 	 * Tell the rest of the site about a counted download, as core does for its
 	 * own files. Bookkeeping only: it must never fail the download.
 	 *
-	 * @param array<int|string,mixed> $groups the groups protecting the file, empty when it is open
+	 * @param bool $protected whether access groups stand in front of the file
 	 */
-	private function report(string $collection, string $id, string $property, string $filename, array $groups): void
+	private function report(string $collection, string $id, string $property, string $filename, bool $protected): void
 	{
 		try {
-			$user = $groups === [] ? null : $this->access->user();
-			if ($user !== null) {
-				// The same record, in the same log, as FileAccessManager::logDownload().
-				$this->accessLog->info('Protected file downloaded', [
-					'user_id'         => $user['id'],
-					'user_collection' => $user['collection'],
-					'collection'      => $collection,
-					'object_id'       => $id,
-					'property'        => $property,
-					'filename'        => $filename,
-					'subpath'         => null,
-					'timestamp'       => date('Y-m-d H:i:s'),
-					'is_super_admin'  => $user['superAdmin'],
-					'user_groups'     => $groups,
-				]);
+			if ($protected) {
+				$this->files->logDownload($collection, $id, $property, $filename);
 			}
 
-			$this->events->dispatch(CoreEvent::FILE_DOWNLOADED, new FileDownloadedPayload($collection, $id, $property, $filename, '', $groups !== []));
+			$this->events->dispatch(CoreEvent::FILE_DOWNLOADED, new FileDownloadedPayload($collection, $id, $property, $filename, '', $protected));
 		} catch (\Throwable) {
 			// The file is still served.
 		}

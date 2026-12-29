@@ -8,6 +8,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Tests\Fakes\RecordingLogger;
+use TotalCMS\Domain\Auth\Access\Data\FileDecision;
 use TotalCMS\Domain\Auth\Access\Service\FileAccessManager;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -144,110 +146,56 @@ final class FileAccessManagerTest extends TestCase
 		$this->fileAccessManager->loadDepotFile('media', 'media-1', 'files');
 	}
 
-	// ==================== Session Has User Tests ====================
+	// ==================== Decision Tests: a loaded file ====================
 
-	public function testSessionHasUserReturnsTrueWhenBothKeysPresent(): void
+	public function testAFileThatIsNotProtectedIsOpenAndTheSessionIsNeverRead(): void
 	{
-		$this->setupSessionWithUser('user-1', 'auth');
+		$session = $this->createMock(SessionInterface::class);
+		$session->expects($this->never())->method('get');
+		$manager = new FileAccessManager($session, $this->userValidator, $this->loggerFactory, $this->propertyFetcher, $this->collectionFetcher, $this->fileFetcher);
 
-		$this->assertTrue($this->fileAccessManager->sessionHasUser());
+		$this->propertyFetcher->method('fetchProperty')->willReturn($this->createFileData(protected: false));
+		$this->collectionFetcher->method('fetchCollection')->willReturn($this->createCollectionData(groups: ['editors']));
+		$manager->loadFile('documents', 'doc-1', 'attachment');
+
+		$this->assertSame(FileDecision::Open, $manager->decideLoaded());
 	}
 
-	public function testSessionHasUserReturnsFalseWhenUserKeyMissing(): void
+	public function testAProtectedFileInACollectionWithoutGroupsIsOpen(): void
 	{
-		$this->session->method('get')
-			->willReturnMap([
-				[SessionKeys::AUTH_USER, null, null],
-				[SessionKeys::AUTH_COLLECTION, null, 'auth'],
-			]);
+		$this->loadFileWithData($this->createFileData(protected: true), $this->createCollectionData(groups: []));
 
-		$this->assertFalse($this->fileAccessManager->sessionHasUser());
+		$this->assertSame(FileDecision::Open, $this->fileAccessManager->decideLoaded());
 	}
 
-	// ==================== Protected By Groups Tests ====================
-
-	public function testIsProtectedByGroupsReturnsTrueWhenProtectedAndHasGroups(): void
+	public function testAProtectedFileAsksAVisitorToLogIn(): void
 	{
-		$fileData       = $this->createFileData(protected: true);
-		$collectionData = $this->createCollectionData(groups: ['editors', 'admins']);
+		$this->loadFileWithData($this->createFileData(protected: true), $this->createCollectionData(groups: ['editors']));
 
-		$this->loadFileWithData($fileData, $collectionData);
-
-		$this->assertTrue($this->fileAccessManager->isProtectedByGroups());
+		$this->assertSame(FileDecision::Login, $this->fileAccessManager->decideLoaded());
 	}
 
-	public function testIsProtectedByGroupsReturnsFalseWhenNotProtected(): void
+	public function testAProtectedDepotAsksAVisitorToLogIn(): void
 	{
-		$fileData       = $this->createFileData(protected: false);
-		$collectionData = $this->createCollectionData(groups: ['editors']);
+		$this->loadFileWithData($this->createDepotData(protected: true), $this->createCollectionData(groups: ['editors']));
 
-		$this->loadFileWithData($fileData, $collectionData);
-
-		$this->assertFalse($this->fileAccessManager->isProtectedByGroups());
+		$this->assertSame(FileDecision::Login, $this->fileAccessManager->decideLoaded());
 	}
 
-	public function testIsProtectedByGroupsReturnsFalseWhenNoGroups(): void
+	public function testASuperAdminIsAllowedWithoutAGroupCheck(): void
 	{
-		$fileData       = $this->createFileData(protected: true);
-		$collectionData = $this->createCollectionData(groups: []);
-
-		$this->loadFileWithData($fileData, $collectionData);
-
-		$this->assertFalse($this->fileAccessManager->isProtectedByGroups());
-	}
-
-	// ==================== User Has Access Tests ====================
-
-	public function testUserHasAccessReturnsFalseWhenNoSession(): void
-	{
-		$fileData       = $this->createFileData();
-		$collectionData = $this->createCollectionData();
-
-		$this->loadFileWithData($fileData, $collectionData);
-
-		$this->session->method('has')->willReturn(false);
-
-		$this->assertFalse($this->fileAccessManager->userHasAccess());
-	}
-
-	public function testUserHasAccessReturnsTrueForSuperAdmin(): void
-	{
-		$fileData       = $this->createFileData(protected: true);
-		$collectionData = $this->createCollectionData(groups: ['admins']);
-
-		$this->loadFileWithData($fileData, $collectionData);
-
+		$this->loadFileWithData($this->createFileData(protected: true), $this->createCollectionData(groups: ['admins']));
 		$this->setupSessionWithUser('admin-user', 'auth');
 
-		$this->userValidator->expects($this->once())
-			->method('isSuperAdmin')
-			->with('admin-user')
-			->willReturn(true);
+		$this->userValidator->expects($this->once())->method('isSuperAdmin')->with('admin-user')->willReturn(true);
+		$this->userValidator->expects($this->never())->method('validateFileAccess');
 
-		$this->assertTrue($this->fileAccessManager->userHasAccess());
+		$this->assertSame(FileDecision::Allow, $this->fileAccessManager->decideLoaded());
 	}
 
-	public function testUserHasAccessReturnsTrueWhenNoGroups(): void
+	public function testAMemberInTheGroupsIsAllowed(): void
 	{
-		$fileData       = $this->createFileData();
-		$collectionData = $this->createCollectionData(groups: []);
-
-		$this->loadFileWithData($fileData, $collectionData);
-
-		$this->setupSessionWithUser('user', 'auth');
-
-		$this->userValidator->method('isSuperAdmin')->willReturn(false);
-
-		$this->assertTrue($this->fileAccessManager->userHasAccess());
-	}
-
-	public function testUserHasAccessValidatesUserInGroups(): void
-	{
-		$fileData       = $this->createFileData(protected: true);
-		$collectionData = $this->createCollectionData(groups: ['editors']);
-
-		$this->loadFileWithData($fileData, $collectionData);
-
+		$this->loadFileWithData($this->createFileData(protected: true), $this->createCollectionData(groups: ['editors']));
 		$this->setupSessionWithUser('user-123', 'auth');
 
 		$this->userValidator->method('isSuperAdmin')->willReturn(false);
@@ -256,38 +204,76 @@ final class FileAccessManagerTest extends TestCase
 			->with('user-123', ['editors'], 'auth')
 			->willReturn(true);
 
-		$this->assertTrue($this->fileAccessManager->userHasAccess());
+		$this->assertSame(FileDecision::Allow, $this->fileAccessManager->decideLoaded());
 	}
 
-	public function testUserHasAccessReturnsFalseWhenNotInGroups(): void
+	public function testAMemberOutsideTheGroupsIsDenied(): void
 	{
-		$fileData       = $this->createFileData(protected: true);
-		$collectionData = $this->createCollectionData(groups: ['admins']);
-
-		$this->loadFileWithData($fileData, $collectionData);
-
+		$this->loadFileWithData($this->createFileData(protected: true), $this->createCollectionData(groups: ['admins']));
 		$this->setupSessionWithUser('user', 'auth');
 
 		$this->userValidator->method('isSuperAdmin')->willReturn(false);
 		$this->userValidator->method('validateFileAccess')->willReturn(false);
 
-		$this->assertFalse($this->fileAccessManager->userHasAccess());
+		$this->assertSame(FileDecision::Deny, $this->fileAccessManager->decideLoaded());
 	}
 
-	public function testUserHasAccessHandlesValidationException(): void
+	public function testACheckThatFailsDenies(): void
 	{
-		$fileData       = $this->createFileData(protected: true);
-		$collectionData = $this->createCollectionData(groups: ['editors']);
-
-		$this->loadFileWithData($fileData, $collectionData);
-
+		$this->loadFileWithData($this->createFileData(protected: true), $this->createCollectionData(groups: ['editors']));
 		$this->setupSessionWithUser('user', 'auth');
 
 		$this->userValidator->method('isSuperAdmin')->willReturn(false);
-		$this->userValidator->method('validateFileAccess')
-			->willThrowException(new \Exception('Validation error'));
+		$this->userValidator->method('validateFileAccess')->willThrowException(new \Exception('Validation error'));
 
-		$this->assertFalse($this->fileAccessManager->userHasAccess());
+		$this->assertSame(FileDecision::Deny, $this->fileAccessManager->decideLoaded());
+	}
+
+	// ==================== Decision Tests: no loaded file ====================
+
+	/** What a file kept outside core (S3 Uploads) asks: a collection, and its own "protected" answer. */
+	public function testTheSameDecisionIsMadeForACollectionWithoutLoadingAFile(): void
+	{
+		$this->propertyFetcher->expects($this->never())->method('fetchProperty');
+		$this->collectionFetcher->expects($this->once())->method('fetchCollection')->with('documents')->willReturn($this->createCollectionData(groups: ['editors']));
+		$this->setupSessionWithUser('user-123', 'members');
+
+		$this->userValidator->method('isSuperAdmin')->willReturn(false);
+		$this->userValidator->expects($this->once())
+			->method('validateFileAccess')
+			->with('user-123', ['editors'], 'members')
+			->willReturn(true);
+
+		$this->assertSame(FileDecision::Allow, $this->fileAccessManager->decide('documents', true));
+	}
+
+	public function testAFileThatDoesNotAnswerToItsCollectionsGroupsIsOpen(): void
+	{
+		$this->collectionFetcher->expects($this->never())->method('fetchCollection');
+
+		$this->assertSame(FileDecision::Open, $this->fileAccessManager->decide('documents', false));
+	}
+
+	public function testACollectionThatIsNotThereHasNoGroupsToAnswerTo(): void
+	{
+		$this->collectionFetcher->method('fetchCollection')->willReturn(null);
+
+		$this->assertSame(FileDecision::Open, $this->fileAccessManager->decide('gone', true));
+	}
+
+	public function testOnlyThePassingDecisionsPassAndEachRefusalHasItsWords(): void
+	{
+		$this->assertTrue(FileDecision::Open->passes());
+		$this->assertTrue(FileDecision::Allow->passes());
+		$this->assertFalse(FileDecision::Login->passes());
+		$this->assertFalse(FileDecision::Deny->passes());
+
+		$this->assertFalse(FileDecision::Open->isProtected());
+		$this->assertTrue(FileDecision::Allow->isProtected());
+
+		$this->assertNull(FileDecision::Allow->refusal());
+		$this->assertSame('Authentication required', FileDecision::Login->refusal());
+		$this->assertSame('Access denied', FileDecision::Deny->refusal());
 	}
 
 	// ==================== Password Protection Tests ====================
@@ -379,21 +365,32 @@ final class FileAccessManagerTest extends TestCase
 
 	// ==================== Log Download Tests ====================
 
-	public function testLogDownloadRecordsDownloadWhenUserLoggedIn(): void
+	public function testLogDownloadRecordsWhoTookTheFileWithoutALoadedFile(): void
 	{
-		$fileData       = $this->createFileData();
-		$collectionData = $this->createCollectionData(groups: ['editors']);
+		$logger  = new RecordingLogger();
+		$loggers = $this->createStub(LoggerFactory::class);
+		$loggers->method('channelLogger')->willReturn($logger);
+		$manager = new FileAccessManager($this->session, $this->userValidator, $loggers, $this->propertyFetcher, $this->collectionFetcher, $this->fileFetcher);
 
-		$this->loadFileWithData($fileData, $collectionData);
-
+		$this->collectionFetcher->method('fetchCollection')->willReturn($this->createCollectionData(groups: ['editors']));
 		$this->setupSessionWithUser('user-123', 'auth');
-
 		$this->userValidator->method('isSuperAdmin')->willReturn(false);
 
-		// Can't easily assert on logger->info call, but we can verify no exception is thrown
-		$this->fileAccessManager->logDownload('documents', 'doc-1', 'attachment', 'file.pdf', 'subfolder');
+		$manager->logDownload('documents', 'doc-1', 'attachment', 'file.pdf', 'subfolder');
 
-		$this->assertTrue(true); // If we got here, logging succeeded
+		$this->assertCount(1, $logger->records);
+		$this->assertSame('Protected file downloaded', $logger->records[0]['message']);
+		$this->assertSame([
+			'user_id'         => 'user-123',
+			'user_collection' => 'auth',
+			'collection'      => 'documents',
+			'object_id'       => 'doc-1',
+			'property'        => 'attachment',
+			'filename'        => 'file.pdf',
+			'subpath'         => 'subfolder',
+			'is_super_admin'  => false,
+			'user_groups'     => ['editors'],
+		], array_diff_key($logger->records[0]['context'], ['timestamp' => 1]));
 	}
 
 	public function testLogDownloadSkipsLoggingWhenNoUser(): void

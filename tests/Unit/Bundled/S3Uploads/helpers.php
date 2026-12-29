@@ -205,7 +205,7 @@ if (!function_exists('s3SchemaFetcher')) {
 			$kit->tokens,
 			$fetcher,
 			$patcher,
-			new S3Access(fn (): bool => !($with['authOff'] ?? false), $manager, $allowed, fn (): bool => true),
+			new S3Access(fn (): bool => !($with['authOff'] ?? false), $manager, $allowed),
 			new FileLock($kit->datadir),
 			fn (): int => $kit->clock->now,
 		);

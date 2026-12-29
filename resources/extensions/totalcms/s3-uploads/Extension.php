@@ -33,11 +33,10 @@ use TotalCMS\Bundled\S3Uploads\Upload\UploadService;
 use TotalCMS\Domain\Auth\Access\Data\Operation;
 use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\FileAccessManager;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Auth\Login\Service\LoginUrl;
-use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Automation\Data\AutomationContext;
-use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
@@ -54,8 +53,6 @@ use TotalCMS\Domain\Storage\AtomicJsonStore;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
 use TotalCMS\Domain\Twig\Extension\LazyTwigGlobal;
-use TotalCMS\Factory\LogChannel;
-use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
@@ -125,8 +122,6 @@ class Extension implements ExtensionInterface
 				// The decision core makes for its own routes: groups, then ownership.
 				fn (string $collection, Operation $operation, string $id): bool => $c->get(AccessGuard::class)
 					->can($c->get(ActorContext::class)->current(), $collection, $operation, $id)->passes(),
-				// The same rule core's /download and /stream apply to a protected file.
-				fn (string $userId, array $groups, string $userCollection): bool => $c->get(UserValidationService::class)->validateFileAccess($userId, array_values(array_map(strval(...), $groups)), $userCollection),
 			),
 		);
 		$context->addContainerDefinition(
@@ -284,11 +279,12 @@ class Extension implements ExtensionInterface
 				$c->get(PointerLocator::class),
 				$c->get(UrlResolver::class),
 				$c->get(DownloadCounter::class),
-				$c->get(CollectionFetcher::class),
 				$c->get(S3Access::class),
+				// Core's own gate for a protected file, and its log of who took one.
+				$c->get(FileAccessManager::class),
 				fn (string $collection, string $returnTo): string => $c->get(LoginUrl::class)->forCollection($collection, $returnTo),
+				$c->get(TwigRenderer::class),
 				$c->get(EventDispatcher::class),
-				$c->get(LoggerFactory::class)->channelLogger(LogChannel::FileAccess),
 			),
 		);
 
