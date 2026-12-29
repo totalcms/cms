@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Service;
+namespace TotalCMS\Domain\Mcp\Server\Service;
 
 use Mcp\Server\Event\ErrorEvent;
 use Psr\EventDispatcher\EventDispatcherInterface;

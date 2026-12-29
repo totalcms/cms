@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Service;
+namespace TotalCMS\Domain\Mcp\Server\Data;
 
 use Psr\Http\Message\ServerRequestInterface;
 

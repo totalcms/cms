@@ -8,7 +8,7 @@ use TotalCMS\Domain\Bundle\Service\BundleChecker;
 use TotalCMS\Domain\Cache\Service\OPcacheService;
 use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Domain\Mailer\Service\InkyRenderer;
-use TotalCMS\Domain\Mcp\Service\McpConnectionChecker;
+use TotalCMS\Domain\Mcp\Server\Service\McpConnectionChecker;
 use TotalCMS\Domain\Media\Service\HeicConverter;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 use TotalCMS\Domain\Media\Service\VipsSupport;

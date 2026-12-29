@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Mcp\Service;
 
-use TotalCMS\Domain\Mcp\Service\McpTransportSecurity;
+use TotalCMS\Domain\Mcp\Server\Service\McpTransportSecurity;
 
 it('is open when the allowlist is empty', function (): void {
 	expect(McpTransportSecurity::isOpen([]))->toBeTrue();

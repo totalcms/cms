@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Prompt\Handler;
+namespace TotalCMS\Domain\Mcp\Prompt\Listener;
 
 use TotalCMS\Domain\Mcp\Prompt\Service\PromptDiscoveryService;
 

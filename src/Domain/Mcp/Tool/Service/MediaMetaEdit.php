@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Tool\Admin;
+namespace TotalCMS\Domain\Mcp\Tool\Service;
 
 use Mcp\Server\Exception\ToolCallException;
+use TotalCMS\Domain\Mcp\Tool\Admin\FileTools;
 use TotalCMS\Domain\Property\Service\MediaMetaPolicy;
 
 /**

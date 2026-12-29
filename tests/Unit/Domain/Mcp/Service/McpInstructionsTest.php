@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Mcp\Auth\Data\McpCallerKind;
 use TotalCMS\Domain\Mcp\Auth\Data\McpPersona;
-use TotalCMS\Domain\Mcp\Service\McpInstructions;
+use TotalCMS\Domain\Mcp\Server\Service\McpInstructions;
 
 /**
  * The initialize-time instructions are the skill's judgment for MCP-only

@@ -7,7 +7,7 @@ namespace TotalCMS\Domain\Extension\Service;
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
 use TotalCMS\Domain\Extension\Exception\EntrypointLoadException;
 use TotalCMS\Domain\Extension\ExtensionInterface;
-use TotalCMS\Domain\Mcp\Service\LegacySdkNames;
+use TotalCMS\Domain\Mcp\Server\Service\LegacySdkNames;
 
 /**
  * Turns a manifest's entrypoint file into its ExtensionInterface class:

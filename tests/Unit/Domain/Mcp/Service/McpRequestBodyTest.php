@@ -6,7 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Service;
 
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Mcp\Service\McpRequestBody;
+use TotalCMS\Domain\Mcp\Server\Data\McpRequestBody;
 
 final class McpRequestBodyTest extends TestCase
 {

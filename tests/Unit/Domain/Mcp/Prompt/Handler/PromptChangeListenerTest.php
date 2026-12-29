@@ -8,9 +8,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Index\Service\IndexFilter;
-use TotalCMS\Domain\Mcp\Prompt\Handler\PromptChangeListener;
+use TotalCMS\Domain\Mcp\Content\Service\McpSchemaResolver;
+use TotalCMS\Domain\Mcp\Prompt\Listener\PromptChangeListener;
 use TotalCMS\Domain\Mcp\Prompt\Service\PromptDiscoveryService;
-use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 
 final class PromptChangeListenerTest extends TestCase
 {

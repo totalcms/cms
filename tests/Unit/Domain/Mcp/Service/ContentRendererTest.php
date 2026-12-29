@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Service;
 
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Mcp\Service\ContentRenderer;
+use TotalCMS\Domain\Mcp\Content\Service\ContentRenderer;
 use TotalCMS\Domain\Twig\Markdown\TiptapToMarkdownConverter;
 
 final class ContentRendererTest extends TestCase

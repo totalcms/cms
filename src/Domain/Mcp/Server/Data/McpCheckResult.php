@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Data;
+namespace TotalCMS\Domain\Mcp\Server\Data;
 
 /**
  * Outcome of a single MCP connection probe.

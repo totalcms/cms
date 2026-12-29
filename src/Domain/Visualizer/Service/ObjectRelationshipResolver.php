@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Visualizer\Service;
 
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Index\Service\IndexReader;
-use TotalCMS\Domain\Mcp\Service\ObjectTitleResolver;
+use TotalCMS\Domain\Mcp\Content\Service\ObjectTitleResolver;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 
 /**

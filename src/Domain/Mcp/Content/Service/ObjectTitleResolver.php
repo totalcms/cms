@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Service;
+namespace TotalCMS\Domain\Mcp\Content\Service;
 
 /**
  * Derives a single human-readable title for an MCP object, used by the

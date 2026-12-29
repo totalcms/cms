@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Service;
+namespace TotalCMS\Domain\Mcp\Session\Repository;
 
 use Mcp\Server\Session\SessionStoreInterface;
 use Psr\Log\LoggerInterface;

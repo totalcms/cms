@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Settings\Services;
 
 use TotalCMS\Domain\Cache\CacheManager;
-use TotalCMS\Domain\Mcp\Service\McpSessionInvalidator;
+use TotalCMS\Domain\Mcp\Session\Service\McpSessionInvalidator;
 use TotalCMS\Domain\Settings\Repository\SettingsRepository;
 use TotalCMS\Support\Config;
 

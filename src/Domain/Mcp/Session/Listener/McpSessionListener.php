@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Service;
+namespace TotalCMS\Domain\Mcp\Session\Listener;
+
+use TotalCMS\Domain\Mcp\Session\Service\McpSessionInvalidator;
 
 /**
  * Event listener that invalidates MCP client sessions when domain events

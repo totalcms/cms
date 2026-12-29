@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Mcp\Data\McpCheckResult;
-use TotalCMS\Domain\Mcp\Service\McpConnectionChecker;
+use TotalCMS\Domain\Mcp\Server\Data\McpCheckResult;
+use TotalCMS\Domain\Mcp\Server\Service\McpConnectionChecker;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;

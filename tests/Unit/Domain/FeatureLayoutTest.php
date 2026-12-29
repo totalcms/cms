@@ -89,4 +89,6 @@ it('keeps a repository in Repository, an exception in Exception and a listener i
 dataset('feature domains', [
 	'Commerce' => ['Commerce', ['Contract', 'Exception'], []],
 	'Package'  => ['Package', ['Exception'], []],
+	// Handler: what the MCP SDK calls. A tool is filed by who it is for, not by layer.
+	'Mcp'      => ['Mcp', [], ['*' => ['Handler'], 'Tool' => ['Admin', 'Compat', 'Content', 'Discovery', 'SavedQuery']]],
 ]);

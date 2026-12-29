@@ -7,11 +7,11 @@ namespace TotalCMS\Domain\Mcp\Resource\Service;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Mcp\Auth\Data\McpAccessLevel;
+use TotalCMS\Domain\Mcp\Content\Service\McpSchemaResolver;
 use TotalCMS\Domain\Mcp\Resource\Data\McpResourceDefinition;
 use TotalCMS\Domain\Mcp\Resource\Data\McpResourceTemplateDefinition;
 use TotalCMS\Domain\Mcp\Resource\Handler\CollectionObjectResource;
 use TotalCMS\Domain\Mcp\Resource\Handler\CollectionResource;
-use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
 
 /**
  * Registers per-collection MCP resources into the ResourceRegistry at

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Service;
 
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Mcp\Service\McpActiveSession;
-use TotalCMS\Domain\Mcp\Service\McpSessionInvalidator;
-use TotalCMS\Domain\Mcp\Service\McpSessionListener;
+use TotalCMS\Domain\Mcp\Session\Listener\McpSessionListener;
+use TotalCMS\Domain\Mcp\Session\Service\McpActiveSession;
+use TotalCMS\Domain\Mcp\Session\Service\McpSessionInvalidator;
 use TotalCMS\Support\Config;
 
 /**

@@ -6,7 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Service;
 
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
-use TotalCMS\Domain\Mcp\Service\McpDescriptionResolver;
+use TotalCMS\Domain\Mcp\Content\Service\McpDescriptionResolver;
 
 final class McpDescriptionResolverTest extends TestCase
 {

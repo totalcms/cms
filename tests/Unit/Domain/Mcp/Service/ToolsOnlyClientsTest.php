@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Mcp\Service;
 
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Mcp\Service\ToolsOnlyClients;
+use TotalCMS\Domain\Mcp\Server\Service\ToolsOnlyClients;
 
 final class ToolsOnlyClientsTest extends TestCase
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Service;
+namespace TotalCMS\Domain\Mcp\Server\Service;
 
-use TotalCMS\Domain\Mcp\Data\McpCheckResult;
+use TotalCMS\Domain\Mcp\Server\Data\McpCheckResult;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;
 

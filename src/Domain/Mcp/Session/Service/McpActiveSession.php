@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Service;
+namespace TotalCMS\Domain\Mcp\Session\Service;
 
 /**
  * Request-scoped record of the MCP session the current /mcp request belongs

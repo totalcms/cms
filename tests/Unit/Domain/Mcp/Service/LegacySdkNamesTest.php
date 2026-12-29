@@ -7,7 +7,7 @@ use Mcp\Schema\MessageFactory;
 use Mcp\Server\Capability\Registry\ReferenceHandler;
 use Mcp\Server\Exception\PromptGetException;
 use Mcp\Server\Exception\ToolCallException;
-use TotalCMS\Domain\Mcp\Service\LegacySdkNames;
+use TotalCMS\Domain\Mcp\Server\Service\LegacySdkNames;
 
 // Extensions written against mcp/sdk 0.9 name classes 0.10 moved. Names are
 // strings here: the old ones only exist through the alias.

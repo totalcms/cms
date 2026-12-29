@@ -9,7 +9,7 @@ use TotalCMS\Domain\Cache\Service\OPcacheService;
 use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Domain\Mailer\Service\Inky2;
 use TotalCMS\Domain\Mailer\Service\InkyRenderer;
-use TotalCMS\Domain\Mcp\Service\McpConnectionChecker;
+use TotalCMS\Domain\Mcp\Server\Service\McpConnectionChecker;
 use TotalCMS\Domain\Security\Request\ClientIpResolver;
 use TotalCMS\Infrastructure\Diagnostics\ServerChecker;
 use TotalCMS\Support\Config;

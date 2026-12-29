@@ -11,7 +11,7 @@ use Mcp\Server\Session\SessionInterface;
 use PHPUnit\Framework\TestCase;
 use Sentry\ClientInterface;
 use Sentry\SentrySdk;
-use TotalCMS\Domain\Mcp\Service\McpSentryErrorDispatcher;
+use TotalCMS\Domain\Mcp\Server\Service\McpSentryErrorDispatcher;
 
 final class McpSentryErrorDispatcherTest extends TestCase
 {

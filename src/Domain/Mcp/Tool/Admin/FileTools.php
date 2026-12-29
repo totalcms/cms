@@ -11,6 +11,7 @@ use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Mcp\Auth\Service\PersonaContext;
 use TotalCMS\Domain\Mcp\Tool\Data\McpToolDefinition;
 use TotalCMS\Domain\Mcp\Tool\Data\ToolRequirement;
+use TotalCMS\Domain\Mcp\Tool\Service\MediaMetaEdit;
 use TotalCMS\Domain\Mcp\Tool\Service\ToolRegistry;
 use TotalCMS\Domain\Media\Exception\UploadRejectedException;
 use TotalCMS\Domain\Media\Service\PropertyFileStore;

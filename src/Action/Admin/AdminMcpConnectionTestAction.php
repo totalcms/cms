@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Mcp\Service\McpConnectionChecker;
+use TotalCMS\Domain\Mcp\Server\Service\McpConnectionChecker;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**

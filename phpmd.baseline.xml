@@ -108,12 +108,12 @@
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/Domain/Mailer/Service/EmailSender.php" method="transmit"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Mailer/Service/EmailSender.php" method="transmit"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="src/Domain/Mcp/Prompt/Service/PromptRegistrar.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Mcp/Service/McpRequestAuthorizer.php" method="authorize"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="src/Domain/Mcp/Service/McpServerFactory.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="src/Domain/Mcp/Service/McpServerFactory.php" method="__construct"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Mcp/Service/McpServerFactory.php" method="build"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Mcp/Service/McpServerFactory.php" method="guardHandler"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Mcp/Service/McpServerFactory.php" method="guardHandler"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Mcp/Auth/Service/McpRequestAuthorizer.php" method="authorize"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="src/Domain/Mcp/Server/Service/McpServerFactory.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="src/Domain/Mcp/Server/Service/McpServerFactory.php" method="__construct"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Mcp/Server/Service/McpServerFactory.php" method="build"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Mcp/Server/Service/McpServerFactory.php" method="guardHandler"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Mcp/Server/Service/McpServerFactory.php" method="guardHandler"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Mcp/Tool/Admin/ObjectTools.php" method="register"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="src/Domain/Mcp/Tool/Admin/SchemaTools.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Mcp/Tool/Admin/SchemaTools.php" method="register"/>

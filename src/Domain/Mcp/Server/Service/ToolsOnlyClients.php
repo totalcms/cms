@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Mcp\Service;
+namespace TotalCMS\Domain\Mcp\Server\Service;
 
 /**
  * Decides whether a connecting MCP client should be served the tools-only

@@ -11,8 +11,8 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Mcp\Auth\Data\McpPersona;
 use TotalCMS\Domain\Mcp\Auth\Service\PersonaContext;
-use TotalCMS\Domain\Mcp\Service\McpObjectShaper;
-use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
+use TotalCMS\Domain\Mcp\Content\Service\McpObjectShaper;
+use TotalCMS\Domain\Mcp\Content\Service\McpSchemaResolver;
 
 /**
  * Handler for `resources/read tcms://{collection}/`.

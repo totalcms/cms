@@ -6,7 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Service;
 
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
-use TotalCMS\Domain\Mcp\Service\McpListeningStream;
+use TotalCMS\Domain\Mcp\Server\Service\McpListeningStream;
 use TotalCMS\Support\Config;
 
 final class McpListeningStreamTest extends TestCase

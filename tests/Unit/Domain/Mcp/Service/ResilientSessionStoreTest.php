@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Mcp\Server\Session\FileSessionStore;
 use Symfony\Component\Uid\Uuid;
-use TotalCMS\Domain\Mcp\Service\ResilientSessionStore;
+use TotalCMS\Domain\Mcp\Session\Repository\ResilientSessionStore;
 
 /**
  * Regression cover for Sentry TOTAL-CMS-KK: a corrupt MCP session file made

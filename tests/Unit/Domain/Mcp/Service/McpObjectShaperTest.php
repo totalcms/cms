@@ -7,9 +7,9 @@ namespace Tests\Unit\Domain\Mcp\Service;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\ObjectUrlBuilder;
-use TotalCMS\Domain\Mcp\Service\ContentRenderer;
-use TotalCMS\Domain\Mcp\Service\McpObjectShaper;
-use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
+use TotalCMS\Domain\Mcp\Content\Service\ContentRenderer;
+use TotalCMS\Domain\Mcp\Content\Service\McpObjectShaper;
+use TotalCMS\Domain\Mcp\Content\Service\McpSchemaResolver;
 
 // The per-item transform every read tool applies before returning an object:
 // drop properties the schema marks mcp.expose:false, render styledtext in

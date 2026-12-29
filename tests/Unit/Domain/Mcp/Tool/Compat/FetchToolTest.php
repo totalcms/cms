@@ -8,8 +8,8 @@ use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
-use TotalCMS\Domain\Mcp\Service\McpSchemaResolver;
-use TotalCMS\Domain\Mcp\Service\ObjectTitleResolver;
+use TotalCMS\Domain\Mcp\Content\Service\McpSchemaResolver;
+use TotalCMS\Domain\Mcp\Content\Service\ObjectTitleResolver;
 use TotalCMS\Domain\Mcp\Tool\Compat\FetchTool;
 use TotalCMS\Domain\Mcp\Tool\Content\GetObjectTool;
 
