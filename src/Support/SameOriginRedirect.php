@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace TotalCMS\Support;
 
+use Psr\Http\Message\ServerRequestInterface;
+
 /**
  * The open-redirect guard shared by every action that forwards a visitor to
- * a target that arrived from outside: the post-login `redirect`, and the
- * `verifyRedirect` a registration form carries through the verification email.
+ * a target that arrived from outside: the post-login `redirect`, the
+ * `verifyRedirect` a registration form carries through the verification
+ * email, and the Referer a storefront or review form is sent back to.
  *
  * A target survives only when it stays on this site: a path with a single
  * leading slash (`//host` is scheme-relative and leaves the site), a
@@ -22,6 +25,35 @@ namespace TotalCMS\Support;
  */
 final class SameOriginRedirect
 {
+	/**
+	 * Where a plain form came from, to send its visitor back there: the
+	 * request's Referer when that is a page of this site, else $fallback.
+	 *
+	 * This site is the same two hosts the CSRF check trusts: its own domain
+	 * and the host the request came to. They differ behind a proxy and on a
+	 * site that answers on more than one name.
+	 *
+	 * @param string $siteDomain the site's own domain, as `Config::$domain` holds it
+	 */
+	public static function referer(ServerRequestInterface $request, string $siteDomain, string $fallback = '/'): string
+	{
+		$referer = $request->getHeaderLine('Referer');
+		// A browser's Referer is a whole address. Anything else was not sent by one.
+		if (preg_match('#^\s*https?://#i', $referer) !== 1) {
+			return $fallback;
+		}
+
+		$hosts = [(string)parse_url('//' . $siteDomain, PHP_URL_HOST), $request->getUri()->getHost()];
+		foreach ($hosts as $host) {
+			$target = $host === '' ? '' : self::resolve($referer, $host, '');
+			if ($target !== '') {
+				return $target;
+			}
+		}
+
+		return $fallback;
+	}
+
 	public static function resolve(string $candidate, string $requestHost, string $fallback): string
 	{
 		if (preg_match('/[\\\\\x00-\x1F\x7F]/', $candidate) === 1) {

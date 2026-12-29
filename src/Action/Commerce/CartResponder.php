@@ -23,6 +23,7 @@ use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
+use TotalCMS\Support\SameOriginRedirect;
 
 /**
  * What every cart route has in common: it reads the request the same way,
@@ -35,6 +36,11 @@ use TotalCMS\Support\Config;
  * - A plain form gets a redirect back to the page it was on.
  *
  * Nothing here reads a price from the request.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects") the one place every cart
+ *                                                  route answers through: the
+ *                                                  cart, its views, the session
+ *                                                  and three kinds of reply
  */
 final readonly class CartResponder
 {
@@ -277,18 +283,7 @@ final readonly class CartResponder
 	 */
 	public function back(ServerRequestInterface $request): string
 	{
-		$referer = $request->getHeaderLine('Referer');
-		$from    = parse_url($referer);
-		$host    = is_array($from) && in_array($from['scheme'] ?? '', ['http', 'https'], true) ? strtolower($from['host'] ?? '') : '';
-
-		// The same two hosts the CSRF check trusts: the site's own domain and
-		// the host this request came to.
-		$ours = array_filter([
-			strtolower((string)parse_url('//' . $this->config->domain, PHP_URL_HOST)),
-			strtolower($request->getUri()->getHost()),
-		]);
-
-		return $host !== '' && in_array($host, $ours, true) ? $referer : '/';
+		return SameOriginRedirect::referer($request, $this->config->domain);
 	}
 
 	/**

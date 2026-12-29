@@ -11,6 +11,7 @@ use TotalCMS\Domain\Engagement\Data\ResponseFlash;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\Config;
+use TotalCMS\Support\SameOriginRedirect;
 
 /**
  * Answers a rating or comment request in the caller's own terms:
@@ -146,17 +147,6 @@ final readonly class EngagementResponder
 	 */
 	private function back(ServerRequestInterface $request): string
 	{
-		$referer = $request->getHeaderLine('Referer');
-		$from    = parse_url($referer);
-		$host    = is_array($from) && in_array($from['scheme'] ?? '', ['http', 'https'], true) ? strtolower($from['host'] ?? '') : '';
-
-		// The same two hosts the CSRF check trusts: the site's own domain and
-		// the host this request came to.
-		$ours = array_filter([
-			strtolower((string)parse_url('//' . $this->config->domain, PHP_URL_HOST)),
-			strtolower($request->getUri()->getHost()),
-		]);
-
-		return $host !== '' && in_array($host, $ours, true) ? $referer : '/';
+		return SameOriginRedirect::referer($request, $this->config->domain);
 	}
 }

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Support\SameOriginRedirect;
 
 // The one open-redirect rule every externally supplied redirect goes through:
@@ -72,4 +74,44 @@ describe('SameOriginRedirect::resolve', function (): void {
 	test('a scheme without a host is refused', function (string $candidate): void {
 		expect(SameOriginRedirect::resolve($candidate, 'example.com', '/fallback'))->toBe('/fallback');
 	})->with(['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'http:evil.example', 'https:/evil.example']);
+});
+
+// Where a storefront or review form sends its visitor back to: the Referer,
+// held to the same rule, with the site's own domain trusted beside the host
+// the request came to.
+describe('SameOriginRedirect::referer', function (): void {
+	$from = static function (string $referer): ServerRequestInterface {
+		$request = new Psr17Factory()->createServerRequest('POST', 'https://shop.example/cart/add');
+
+		return $referer === '' ? $request : $request->withHeader('Referer', $referer);
+	};
+
+	test('a page on the host the request came to', function () use ($from): void {
+		expect(SameOriginRedirect::referer($from('https://shop.example/coffee/latte?size=l'), 'www.example.com'))->toBe('https://shop.example/coffee/latte?size=l');
+	});
+
+	test('a page on the site\'s own domain, when the request came to another name', function () use ($from): void {
+		expect(SameOriginRedirect::referer($from('https://WWW.example.com/coffee'), 'www.example.com:8443'))->toBe('https://WWW.example.com/coffee');
+	});
+
+	test('anything else goes to the fallback', function (string $referer) use ($from): void {
+		expect(SameOriginRedirect::referer($from($referer), 'www.example.com'))->toBe('/')
+			->and(SameOriginRedirect::referer($from($referer), 'www.example.com', '/shop'))->toBe('/shop');
+	})->with([
+		'no referer'            => '',
+		'another site'          => 'https://evil.example/phish',
+		'a look-alike host'     => 'https://shop.example.evil.example/',
+		'scheme-relative'       => '//shop.example/coffee',
+		'not a whole address'   => '/coffee',
+		'a relative reference'  => 'evil.example/phish',
+		'not http'              => 'javascript://shop.example/%0aalert(1)',
+		'a backslash'           => 'https://shop.example\\@evil.example/',
+		// A line break cannot arrive in a header; a tab can, and browsers drop it from an address.
+		'a control character'   => "https://shop.example/cof\tfee",
+	]);
+
+	test('a site with no domain set trusts only the host the request came to', function () use ($from): void {
+		expect(SameOriginRedirect::referer($from('https://shop.example/coffee'), ''))->toBe('https://shop.example/coffee')
+			->and(SameOriginRedirect::referer($from('https://www.example.com/coffee'), ''))->toBe('/');
+	});
 });
