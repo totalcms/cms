@@ -87,13 +87,12 @@ readonly class AdminJumpStartAction
 	 */
 	private function review(ServerRequestInterface $request, ResponseInterface $response, array $body): ResponseInterface
 	{
-		$url     = $this->text($body, 'url');
-		$choices = $this->choices($body, $url);
-		$token   = $this->text($body, 'token');
+		$token = $this->text($body, 'token');
 		if ($token !== '') {
-			return $this->showReview($request, $response, $token, $choices, $url);
+			return $this->showReview($request, $response, $token, ImportChoices::fromForm($body));
 		}
 
+		$url  = $this->text($body, 'url');
 		$file = $request->getUploadedFiles()['jumpstart'] ?? null;
 		if ($file instanceof UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE) {
 			$path = $this->receive($file);
@@ -104,10 +103,12 @@ readonly class AdminJumpStartAction
 			throw PackageException::of(PackageException::INVALID_PACKAGE, 'Choose a JumpStart file to import.');
 		}
 
-		$token = $this->staging->stage($path);
+		// Where the file came from is kept with it: the next step reads it
+		// from there, not from the form.
+		$token = $this->staging->stage($path, $url);
 
 		try {
-			return $this->showReview($request, $response, $token, $this->choices($body, $url), $url);
+			return $this->showReview($request, $response, $token, ImportChoices::fromForm($body));
 		} catch (PackageException $e) {
 			// Not something this page can import: it does not wait for a yes.
 			$this->staging->discard($token);
@@ -117,10 +118,14 @@ readonly class AdminJumpStartAction
 	}
 
 	/**
+	 * @param ImportChoices $asked what the form chose; a file from a link is held to a package's rules whatever it says
+	 *
 	 * @throws PackageException
 	 */
-	private function showReview(ServerRequestInterface $request, ResponseInterface $response, string $token, ImportChoices $choices, string $url, string $error = ''): ResponseInterface
+	private function showReview(ServerRequestInterface $request, ResponseInterface $response, string $token, ImportChoices $asked, string $error = ''): ResponseInterface
 	{
+		$url     = $this->staging->origin($token);
+		$choices = $asked->forOrigin($url);
 		$preview = $this->installer->preview($this->staging->path($token), $choices);
 
 		return $this->twigRenderer->template($response->withStatus($error === '' ? 200 : 400), self::TEMPLATE, $this->page($request) + [
@@ -152,40 +157,28 @@ readonly class AdminJumpStartAction
 	}
 
 	/**
-	 * What the review form chose. A package that came from a link keeps to
-	 * a package's rules, whatever the form says: only its rows can be left out.
-	 *
-	 * @param array<mixed> $body
-	 */
-	private function choices(array $body, string $url): ImportChoices
-	{
-		$choices = ImportChoices::fromForm($body);
-
-		return $url === '' ? $choices : new ImportChoices(skip: $choices->skip);
-	}
-
-	/**
 	 * @param array<mixed> $body
 	 *
 	 * @throws PackageException
 	 */
 	private function install(ServerRequestInterface $request, ResponseInterface $response, array $body): ResponseInterface
 	{
-		$token   = $this->text($body, 'token');
-		$url     = $this->text($body, 'url');
-		$choices = $this->choices($body, $url);
+		$token = $this->text($body, 'token');
+		$asked = ImportChoices::fromForm($body);
+		// Where the file came from, as it was recorded when it was downloaded:
+		// it decides what the file may do, and it is the address the site
+		// remembers the package by.
+		$url = $this->staging->origin($token);
 
-		// The link is kept only as a record of where the file came from, and
-		// only when it is one this page could have downloaded.
 		try {
-			$result = $this->installer->install($this->staging->path($token), $this->hosts->allows($url) ? $url : '', $this->text($body, 'trust') === '1', $choices);
+			$result = $this->installer->install($this->staging->path($token), $url, $this->text($body, 'trust') === '1', $asked->forOrigin($url));
 		} catch (PackageException $e) {
 			if ($e->codeName !== PackageException::CONTAINS_CODE) {
 				throw $e;
 			}
 
 			// The box was not ticked: show the same file again, still waiting.
-			return $this->showReview($request, $response, $token, $choices, $url, 'Tick the box to say you trust this file, or cancel.');
+			return $this->showReview($request, $response, $token, $asked, 'Tick the box to say you trust this file, or cancel.');
 		}
 		$this->staging->discard($token);
 

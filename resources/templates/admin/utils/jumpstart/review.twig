@@ -24,7 +24,6 @@
 	<form method="post" action="{{ action|e }}" class="jump-review">
 		{{ csrf_field() }}
 		<input type="hidden" name="token" value="{{ token|e }}">
-		{% if source %}<input type="hidden" name="url" value="{{ source|e }}">{% endif %}
 
 		{% if error|default('') %}
 		<div class="warning-box" role="alert"><div>{{ error|e }}</div></div>

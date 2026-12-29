@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
+use TotalCMS\Domain\Package\Install\Repository\PackageStaging;
 use TotalCMS\Domain\Package\Install\Service\PackageDownloader;
 use TotalCMS\Domain\Package\Install\Service\PackageHosts;
+use TotalCMS\Domain\Package\Plan\Data\ImportChoices;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;
@@ -219,4 +222,50 @@ test('a package from a link only adds, whatever the form says', function (): voi
 	post(STORE_LINK, ['step' => 'install', 'token' => stagedToken($review), 'url' => $url, 'replace' => '1', 'users' => '1']);
 
 	expect($this->schemas->fetchSchema('pkgadmin-held')->properties)->not->toHaveKey('extra');
+});
+
+// Where a waiting file came from is kept with the file. It is not what the
+// form says: a post that leaves the address out is held to the same rules.
+test('a package from a link only adds, whatever the form leaves out', function (): void {
+	signInAs($this->app, 'admin-user-test-com', 'auth');
+	$first       = packageSchema('pkgadmin-origin');
+	$this->bytes = (string)file_get_contents(jumpStartPackage(['schemas' => [$first]], ['id' => 'acme/origin']));
+	$html        = (string)post(STORE_LINK, ['step' => 'review', 'url' => 'https://totalcms.co/origin.zip', 'sha256' => hash('sha256', $this->bytes)])->getBody();
+	post(STORE_LINK, ['step' => 'install', 'token' => stagedToken($html)]);
+
+	$changed                        = $first;
+	$changed['properties']['extra'] = ['type' => 'string', 'field' => 'text', 'label' => 'Extra'];
+	$this->bytes                    = (string)file_get_contents(jumpStartPackage(['schemas' => [$changed]], ['id' => 'acme/origin', 'version' => '1.1.0']));
+	$url                            = 'https://totalcms.co/origin-2.zip';
+	$review                         = (string)post(STORE_LINK, ['step' => 'review', 'url' => $url, 'sha256' => hash('sha256', $this->bytes)])->getBody();
+
+	// The review again, by its token alone, with the boxes a linked package never shows.
+	$again = (string)post(STORE_LINK, ['step' => 'review', 'token' => stagedToken($review), 'replace' => '1'])->getBody();
+	expect($again)->toContain('from totalcms.co', 'Keep yours')->not->toContain('>Replace<')->not->toContain('name="replace"');
+
+	post(STORE_LINK, ['step' => 'install', 'token' => stagedToken($again), 'replace' => '1', 'users' => '1']);
+
+	expect($this->schemas->fetchSchema('pkgadmin-origin')->properties)->not->toHaveKey('extra')
+		->and($this->app->getContainer()->get(InstalledPackages::class)->get('acme/origin'))->toMatchArray(['url' => $url, 'version' => '1.1.0']);
+});
+
+test('a file you chose yourself has no origin, and an address posted beside it does not give it one', function (): void {
+	$staging = $this->app->getContainer()->get(PackageStaging::class);
+	$path    = jumpStartPackage(['schemas' => [packageSchema('pkgadmin-own')]]);
+	$copy    = $staging->incomingPath();
+	copy($path, $copy);
+
+	$token  = $staging->stage($copy);
+	$linked = $staging->incomingPath();
+	copy($path, $linked);
+	$fromLink = $staging->stage($linked, 'https://totalcms.co/own.zip');
+
+	expect($staging->origin($token))->toBe('')
+		->and($staging->origin($fromLink))->toBe('https://totalcms.co/own.zip')
+		->and((new ImportChoices(replace: true, users: true, skip: ['a']))->forOrigin(''))->toEqual(new ImportChoices(replace: true, users: true, skip: ['a']))
+		->and((new ImportChoices(replace: true, users: true, skip: ['a']))->forOrigin('https://totalcms.co/own.zip'))->toEqual(new ImportChoices(skip: ['a']));
+
+	$staging->discard($fromLink);
+	expect(fn () => $staging->origin($fromLink))->toThrow(PackageException::class);
+	$staging->discard($token);
 });

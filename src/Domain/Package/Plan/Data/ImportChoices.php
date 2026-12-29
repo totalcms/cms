@@ -48,6 +48,17 @@ final readonly class ImportChoices
 		);
 	}
 
+	/**
+	 * The choices a file from this origin may have. One that was downloaded
+	 * from an address is held to a package's rules whatever was chosen: it
+	 * only adds and creates no users, and only its rows can be left out. A
+	 * file the operator chose themselves ('' for no address) keeps them all.
+	 */
+	public function forOrigin(string $origin): self
+	{
+		return $origin === '' ? $this : new self(skip: $this->skip);
+	}
+
 	public function skips(string $key): bool
 	{
 		return in_array($key, $this->skip, true);

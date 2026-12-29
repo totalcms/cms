@@ -16,6 +16,11 @@ use TotalCMS\Support\Config;
  * A staged file is known by a random token and lives in the temp folder for
  * an hour at most. The token is all the second step sends back, and it can
  * only name a file this class put there.
+ *
+ * Where the file came from is kept beside it: the address it was downloaded
+ * from, or nothing for a file the operator chose. What a file may do goes by
+ * that ({@see \TotalCMS\Domain\Package\Plan\Data\ImportChoices::forOrigin()}),
+ * so it is read from here and never from the form.
  */
 readonly class PackageStaging
 {
@@ -29,18 +34,40 @@ readonly class PackageStaging
 	/**
 	 * Take over the file at $path (it is moved) and return its token.
 	 *
+	 * @param string $origin the address the file was downloaded from; '' for a file the operator chose
+	 *
 	 * @throws PackageException
 	 */
-	public function stage(string $path): string
+	public function stage(string $path, string $origin = ''): string
 	{
 		$this->prune();
 
 		$token = bin2hex(random_bytes(16));
-		if (!FileUtils::ensureDirectory($this->folder(), 0700) || !rename($path, $this->file($token))) {
+		$kept  = FileUtils::ensureDirectory($this->folder(), 0700)
+			// The origin first: a file is never waiting without it.
+			&& ($origin === '' || file_put_contents($this->originFile($token), $origin) !== false)
+			&& rename($path, $this->file($token));
+		if (!$kept) {
+			$this->discard($token);
+
 			throw PackageException::of(PackageException::INVALID_PACKAGE, 'The package could not be kept for review: the temp folder is not writable.');
 		}
 
 		return $token;
+	}
+
+	/**
+	 * The address a waiting file was downloaded from, or '' for one the
+	 * operator chose.
+	 *
+	 * @throws PackageException when the token names nothing, or the file's hour is up
+	 */
+	public function origin(string $token): string
+	{
+		$this->path($token);
+		$origin = is_file($this->originFile($token)) ? file_get_contents($this->originFile($token)) : '';
+
+		return is_string($origin) ? $origin : '';
 	}
 
 	/**
@@ -57,8 +84,13 @@ readonly class PackageStaging
 
 	public function discard(string $token): void
 	{
-		if (preg_match('/^[0-9a-f]{32}$/', $token) === 1 && is_file($this->file($token))) {
-			unlink($this->file($token));
+		if (preg_match('/^[0-9a-f]{32}$/', $token) !== 1) {
+			return;
+		}
+		foreach ([$this->file($token), $this->originFile($token)] as $file) {
+			if (is_file($file)) {
+				unlink($file);
+			}
 		}
 	}
 
@@ -87,5 +119,10 @@ readonly class PackageStaging
 	private function file(string $token): string
 	{
 		return $this->folder() . '/' . $token . '.pkg';
+	}
+
+	private function originFile(string $token): string
+	{
+		return $this->folder() . '/' . $token . '.origin';
 	}
 }
