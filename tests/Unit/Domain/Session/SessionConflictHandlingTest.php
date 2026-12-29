@@ -20,6 +20,12 @@ class SessionConflictHandlingTest extends TestCase
 		if (session_status() === PHP_SESSION_ACTIVE) {
 			session_destroy();
 		}
+
+		// A session an earlier test in this process write-closed is not active,
+		// but its file and its id are still there: session_start() would resume
+		// it, keys and all. Same reset as bootstrap() in tests/Pest.php.
+		$_SESSION = [];
+		session_id('');
 	}
 
 	protected function tearDown(): void
