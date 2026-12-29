@@ -33,6 +33,8 @@ final class ExtensionEntrypointLoader
 			require_once $autoloadFile;
 		}
 
+		ExtensionAutoloader::register($manifest, $extPath);
+
 		$entrypointFile = $extPath . '/' . $manifest->entrypoint;
 		if (!is_file($entrypointFile)) {
 			throw new EntrypointLoadException("Entrypoint not found: {$manifest->entrypoint}");

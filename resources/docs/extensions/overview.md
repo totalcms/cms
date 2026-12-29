@@ -109,7 +109,7 @@ An update that changes the extension's source is treated like any other extensio
 }
 ```
 
-The `type` is what Total CMS looks for. The `autoload` block replaces the per-extension `vendor/autoload.php` a manually installed copy would carry: on a Composer install the project's own autoloader covers `src/`. The package name and the `id` in `extension.json` may differ; the id is what the admin, the CLI and the state files use. Publish it to Packagist, or to a private repository listed in the site's `composer.json`, and operators install it with `composer require`. The [extension-starter](https://github.com/totalcms/extension-starter) repo already ships this `composer.json` shape.
+The `type` is what Total CMS looks for. The `autoload` block replaces the per-extension `vendor/autoload.php` a manually installed copy would carry: on a Composer install the project's own autoloader covers `src/`. Put the same [`autoload`](docs/extensions/manifest#autoload) block in `extension.json` and a copy installed from a zip finds its classes too. The package name and the `id` in `extension.json` may differ; the id is what the admin, the CLI and the state files use. Publish it to Packagist, or to a private repository listed in the site's `composer.json`, and operators install it with `composer require`. The [extension-starter](https://github.com/totalcms/extension-starter) repo already ships this `composer.json` shape.
 
 If the same extension id exists in more than one location, the most specific copy wins: project over Composer over `tcms-data/extensions/` over bundled. A project copy is how a site patches a Composer-distributed extension without forking the package. A log entry is written whenever one copy shadows another.
 

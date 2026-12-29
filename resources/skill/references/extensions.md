@@ -134,6 +134,10 @@ Rules that bite:
 - **Settings read their schema defaults.** `$context->setting('width')` gives
   the saved value, else the `default` in the settings schema, else the second
   argument. Do not repeat a schema default in code.
+- **Own classes load from the manifest.** `"autoload": {"psr-4": {"Acme\\SeoPro\\": "src/"}}`
+  in `extension.json`, the block `composer.json` carries; no `require_once`
+  list and no `vendor/autoload.php` for the extension's own classes. A folder
+  outside the extension, or a namespace under `TotalCMS\`, stops it loading.
 - **Twig collision protection.** An extension cannot override a core Twig
   function or filter; namespace yours (`acme_price`, not `price`).
 - **CLI names cannot shadow built-ins.**

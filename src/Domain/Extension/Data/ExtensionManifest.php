@@ -49,6 +49,9 @@ final readonly class ExtensionManifest
 	 *                                                                product (`vendor/name` in the store) a site must own to use
 	 *                                                                the extension, on top of `min_edition`. Empty for an
 	 *                                                                extension that is not sold. See ExtensionLicense.
+	 * @param array<string,string>                    $autoload       Declared in the manifest JSON as `autoload.psr-4`, the
+	 *                                                                block a composer.json carries: namespace prefix => folder
+	 *                                                                inside the extension. See ExtensionAutoloader.
 	 * @param bool                                    $defaultEnabled Declared in the manifest JSON as `default_enabled`.
 	 *                                                                Only honoured for bundled extensions with no saved
 	 *                                                                state — see ExtensionStateRepository::isEnabled().
@@ -77,6 +80,7 @@ final readonly class ExtensionManifest
 		public bool $defaultEnabled = false,
 		public string $composerPackage = '',
 		public string $entitlement = '',
+		public array $autoload = [],
 	) {
 	}
 
@@ -120,7 +124,31 @@ final readonly class ExtensionManifest
 			reviewNote: (string)($data['reviewNote'] ?? ''),
 			defaultEnabled: (bool)($data['default_enabled'] ?? false),
 			entitlement: (string)($data['entitlement'] ?? ''),
+			autoload: self::parseAutoload($data['autoload'] ?? null),
 		);
+	}
+
+	/**
+	 * The `psr-4` map of the manifest's `autoload` block: one folder per
+	 * namespace. Anything else in the block is dropped.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function parseAutoload(mixed $raw): array
+	{
+		$psr4 = is_array($raw) ? ($raw['psr-4'] ?? null) : null;
+		if (!is_array($psr4)) {
+			return [];
+		}
+
+		$map = [];
+		foreach ($psr4 as $namespace => $folder) {
+			if (is_string($namespace) && $namespace !== '' && is_string($folder)) {
+				$map[$namespace] = $folder;
+			}
+		}
+
+		return $map;
 	}
 
 	/**
