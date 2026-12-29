@@ -211,11 +211,8 @@ final readonly class PaymentEventProcessor
 			return $this->machine->apply($order, $event);
 		}
 
-		// Another provider says it took money for this order. Nothing is
-		// fulfilled on that, and a person is told.
-		return $event->type === PaymentEventType::Paid && in_array($order->paymentStatus(), ['pending', 'failed'], true)
-			? Transition::to($order, ['paymentStatus' => self::REVIEW, 'needsAttention' => 'provider_mismatch'], [SideEffect::AdminNotice])
-			: Transition::ignored($order, 'provider_mismatch');
+		// Another provider speaks about this order.
+		return $this->machine->applyForeign($order, $event);
 	}
 
 	/** The ledger line for this event, or '' when it moved no money. */
@@ -313,7 +310,7 @@ final readonly class PaymentEventProcessor
 
 		// A second event for a payment already counted. If the first one's
 		// work was cut short and it is never sent again, this finishes it.
-		return $transition->reason === 'duplicate' ? $this->flagsFor([SideEffect::Inventory, SideEffect::Downloads, SideEffect::Receipt, SideEffect::DispatchPaid]) : [];
+		return $transition->reason === 'duplicate' ? $this->flagsFor(OrderStateMachine::PAID_EFFECTS) : [];
 	}
 
 	/**

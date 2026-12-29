@@ -31,6 +31,15 @@ final readonly class OrderStateMachine
 	private const string COMPLETED = 'completed';
 	private const string CANCELLED = 'cancelled';
 
+	/**
+	 * What a paid order is owed, in the order it is done. Also what is
+	 * finished for a payment counted twice, when the first count's work was
+	 * cut short.
+	 *
+	 * @var list<SideEffect>
+	 */
+	public const array PAID_EFFECTS = [SideEffect::Inventory, SideEffect::Downloads, SideEffect::Receipt, SideEffect::DispatchPaid];
+
 	public const string UNFULFILLED   = 'unfulfilled';
 	public const string PARTIAL       = 'partial';
 	public const string FULFILLED     = 'fulfilled';
@@ -57,6 +66,19 @@ final readonly class OrderStateMachine
 				? Transition::to($order, ['paymentStatus' => self::REFUNDED, 'needsAttention' => '', 'refundedTotal' => $order->grandTotal()], [SideEffect::DispatchRefunded])
 				: Transition::ignored($order, 'not_disputed'),
 		};
+	}
+
+	/**
+	 * An event from a provider other than the one the order answers to.
+	 * One that says it took money for an order still waiting to be paid
+	 * holds the order for a person to look at: nothing is fulfilled on it.
+	 * Any other changes nothing.
+	 */
+	public function applyForeign(OrderData $order, PaymentEvent $event): Transition
+	{
+		return $event->type === PaymentEventType::Paid && $this->awaitsPayment($order)
+			? Transition::to($order, ['paymentStatus' => self::REVIEW, 'needsAttention' => 'provider_mismatch'], [SideEffect::AdminNotice])
+			: Transition::ignored($order, 'provider_mismatch');
 	}
 
 	public function applyAdmin(OrderData $order, AdminEvent $event): Transition
@@ -164,7 +186,7 @@ final readonly class OrderStateMachine
 		return Transition::to(
 			$order,
 			['paymentStatus' => self::PAID, 'fulfillmentStatus' => $fulfillment, 'status' => $this->statusFor($status, self::PAID, $fulfillment), 'needsAttention' => ''],
-			[SideEffect::Inventory, SideEffect::Downloads, SideEffect::Receipt, SideEffect::DispatchPaid],
+			self::PAID_EFFECTS,
 		);
 	}
 
