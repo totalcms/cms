@@ -504,6 +504,17 @@ public function register(ExtensionContext $context): void
 
 Register services under your own vendor namespace. Core service IDs cannot be overridden — a definition whose ID belongs to Total CMS (the `TotalCMS\` namespace or any service the core container already defines) is skipped with a warning in `extensions.log`. The rest of your extension still loads.
 
+So do not put your classes under `TotalCMS\`: every service you register there is skipped. `TotalCMSExt\` is the namespace of the extensions Total CMS publishes itself (`TotalCMSExt\Screenshots`); use your own vendor name (`Acme\SeoPro`).
+
+The container has no `Psr\Log\LoggerInterface` of its own, because core's logs are separate channels and each service is given the one it writes to. A service of yours that logs takes the extensions logger from the context, in its factory:
+
+```php
+$context->addContainerDefinition(
+    SeoAnalyzer::class,
+    fn () => new SeoAnalyzer($context->logger())
+);
+```
+
 **Capability:** `container` — always-on infrastructure: it is applied whenever the extension is enabled and never appears as a permission toggle, since your other capabilities (routes, page middleware, Twig functions) resolve against these services.
 
 ## Page Middleware
@@ -822,6 +833,33 @@ private function createMember(array $record): void
 `runAs()` puts the previous actor back afterwards, even when the save throws. Events fired inside it still name the member who started the work: the payload's `actor.initiator` is the approver, and the Activity Log shows the system acting for them.
 
 Elevate only around the one write you have authorized yourself, never around a whole request handler. Code that runs as the system can change any field on any object.
+
+## HTTP Requests
+
+To call another service, use core's HTTP client and not `curl_*` or a client of your own:
+
+```php
+use TotalCMS\Support\HttpClientInterface;
+
+public function boot(ExtensionContext $context): void
+{
+    $this->http = $context->get(HttpClientInterface::class);
+}
+
+private function lookUp(string $query): ?array
+{
+    $response = $this->http->request('GET', 'https://api.example.com/search?q=' . rawurlencode($query), [
+        'headers' => ['Authorization: Bearer ' . $this->apiKey],
+        'timeout' => 10,
+    ]);
+
+    return $response->isSuccess() ? $response->json() : null;
+}
+```
+
+`request($method, $url, $options)` returns an `HttpResponse` with `statusCode`, `body`, `headers`, `json()` (null when the body is not JSON) and `isSuccess()` (a 2xx status). It throws a `RuntimeException` when the connection fails. The options are `headers` (a list of `"Name: value"` lines), `body`, `timeout` and `connect_timeout` in seconds, `follow_redirects`, `user_agent`, `sink` (a file path or stream to write the body to) and `max_bytes`.
+
+Two reasons to use it: raw `curl_*` calls in your source are listed on the pre-enable review screen, and in your tests you can bind the interface to a fake so that no test reaches the network.
 
 ## Logging
 

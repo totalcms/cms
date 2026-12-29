@@ -138,6 +138,8 @@ Rules that bite:
   in `extension.json`, the block `composer.json` carries; no `require_once`
   list and no `vendor/autoload.php` for the extension's own classes. A folder
   outside the extension, or a namespace under `TotalCMS\`, stops it loading.
+- **Namespaces.** Never `TotalCMS\` (service ids there are skipped);
+  `TotalCMSExt\` is for Total CMS's own extensions. Use the vendor's name.
 - **Own collection.** `$context->installCollection([...])` in `boot()`, after
   `installSchema()`: creates it once, leaves an existing one as its owner has
   it, throws when the id is taken on another schema. Never drive
@@ -145,6 +147,11 @@ Rules that bite:
 - **Run later.** `$context->queueAutomation('id', args: [...])` queues a run of
   the extension's own automation for the next tick. Do not write to the
   automation queue directly.
+- **A service that logs** takes `$context->logger()` in its factory; the
+  container has no `LoggerInterface`.
+- **HTTP calls** go through `TotalCMS\Support\HttpClientInterface`
+  (`$context->get()` in `boot()`), not `curl_*`: tests can fake it, and raw
+  curl is listed on the pre-enable review.
 - **Twig collision protection.** An extension cannot override a core Twig
   function or filter; namespace yours (`acme_price`, not `price`).
 - **CLI names cannot shadow built-ins.**
