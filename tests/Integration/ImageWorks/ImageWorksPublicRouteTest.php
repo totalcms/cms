@@ -35,6 +35,7 @@ function publicRouteGenerator(string $root, ?RenderSlots $slots = null, array $i
 	$storage = new StorageFilesystemAdapter(new Filesystem(new LocalFilesystemAdapter($root)));
 
 	$config             = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+	$config->datadir    = $root;
 	$config->imageworks = $imageworks + [
 		'sizeStep' => 50,
 		'presets'  => [],
@@ -116,6 +117,33 @@ describe('ImageWorks public route', function (): void {
 		}
 
 		expect(publicRouteCacheFiles($this->root))->toBe(1);
+	});
+
+	it('notes that a cached render was served, once a day, and leaves the day it was made alone', function (): void {
+		$generator = publicRouteGenerator($this->root);
+		publicRouteFetch($generator, ['w' => '350']);
+
+		$render = (glob($this->root . '/blog/post-1/image/' . GlideFactory::CACHEDIR . '/*/*') ?: [])[0];
+		$made   = time() - 40 * 86400;
+		touch($render, $made, $made);
+		clearstatcache();
+
+		publicRouteFetch($generator, ['w' => '350']);
+		clearstatcache();
+
+		// macOS and a `noatime` disk would both have left the access time where it was.
+		expect(time() - fileatime($render))->toBeLessThan(60)
+			->and(filemtime($render))->toBe($made)
+			->and(is_file($this->root . '/.system/imageworks-cache/since'))->toBeTrue();
+
+		// Served again the same day: nothing to write.
+		$earlier = time() - 3600;
+		touch($render, $made, $earlier);
+		clearstatcache();
+		publicRouteFetch($generator, ['w' => '350']);
+		clearstatcache();
+
+		expect(fileatime($render))->toBe($earlier);
 	});
 
 	it('keeps a picture width exact', function (): void {

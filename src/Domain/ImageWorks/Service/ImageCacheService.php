@@ -12,12 +12,19 @@ use TotalCMS\Support\Config;
  */
 readonly class ImageCacheService
 {
+	/** The ages, in days, the statistics count unused renders for. */
+	public const array UNUSED_DAYS = [30, 60, 90];
+
 	private const string CACHE_STATS_KEY = 'image_cache_stats';
 	private const CACHE_STATS_TTL        = 3 * 60 * 60; // 3 hours
+
+	/** In the system folder: when the daily clearing of unused renders last ran. */
+	private const string SWEEP_MARKER = 'imageworks-cache/swept';
 
 	public function __construct(
 		private Config $config,
 		private CacheManager $cacheManager,
+		private ImageCacheUsage $usage,
 	) {
 	}
 
@@ -49,14 +56,35 @@ readonly class ImageCacheService
 	 */
 	private function removeCacheDirectories(string $collection): int
 	{
+		$cachesCleared = 0;
+		foreach ($this->cacheDirectories($collection) as $cachePath) {
+			if (is_dir($cachePath)) {
+				$this->removeDirectory($cachePath);
+				$cachesCleared++;
+			}
+		}
+
+		return $cachesCleared;
+	}
+
+	/**
+	 * Every .cache directory beneath a collection.
+	 *
+	 * Collected before anything is deleted: removing directories while the
+	 * iterator is walking them is what this ordering avoids.
+	 *
+	 * @return list<string>
+	 *
+	 * @throws \RuntimeException if the collection does not exist or cannot be scanned
+	 */
+	private function cacheDirectories(string $collection): array
+	{
 		$collectionPath = $this->collectionPath($collection);
 
 		if (!is_dir($collectionPath)) {
 			throw new \RuntimeException("Collection directory does not exist: {$collectionPath}");
 		}
 
-		// Collect first, delete after: removing directories while the iterator
-		// is walking them is what this ordering avoids.
 		$cacheDirectories = [];
 
 		try {
@@ -74,15 +102,159 @@ readonly class ImageCacheService
 			throw new \RuntimeException('Failed to scan collection directory: ' . $e->getMessage(), $e->getCode(), $e);
 		}
 
-		$cachesCleared = 0;
-		foreach ($cacheDirectories as $cachePath) {
-			if (is_dir($cachePath)) {
-				$this->removeDirectory($cachePath);
-				$cachesCleared++;
+		return $cacheDirectories;
+	}
+
+	/**
+	 * Clear the renders nobody has asked for in `$days` days: in one
+	 * collection, or in all of them. A render is made again the next time it
+	 * is asked for, so the cost of clearing one that was wanted is a slower
+	 * first view.
+	 *
+	 * "Asked for" is what {@see ImageCacheUsage} has recorded, so nothing is
+	 * found until it has been recording for `$days` days: `ready_at` says
+	 * when that is. With `$dryRun` it counts and deletes nothing.
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
+	 *
+	 * @return array{days: int, files: int, bytes: int, collections: array<string,array{files: int, bytes: int}>, since: int, ready_at: int, errors: list<string>}
+	 *
+	 * @throws \InvalidArgumentException when `$days` is under 1 or the collection is not a single segment
+	 * @throws \RuntimeException when the named collection does not exist
+	 */
+	public function clearUnused(int $days, ?string $collection = null, bool $dryRun = false): array
+	{
+		if ($days < 1) {
+			throw new \InvalidArgumentException('Days must be 1 or more');
+		}
+
+		$since  = $this->usage->since();
+		$cutoff = time() - $days * ImageCacheUsage::DAY;
+		$result = [
+			'days'        => $days,
+			'files'       => 0,
+			'bytes'       => 0,
+			'collections' => [],
+			'since'       => $since,
+			'ready_at'    => $since + $days * ImageCacheUsage::DAY,
+			'errors'      => [],
+		];
+
+		foreach ($collection === null ? $this->collections() : [$collection] as $name) {
+			try {
+				$cleared = ['files' => 0, 'bytes' => 0];
+				foreach ($this->cacheDirectories($name) as $cachePath) {
+					$inDir = $this->clearUnusedIn($cachePath, $cutoff, $since, $dryRun);
+					$cleared['files'] += $inDir['files'];
+					$cleared['bytes'] += $inDir['bytes'];
+				}
+			} catch (\RuntimeException $e) {
+				// One named collection that is missing is the caller's mistake;
+				// one of many that cannot be read does not stop the rest.
+				if ($collection !== null) {
+					throw $e;
+				}
+				$result['errors'][] = "Failed to clear unused renders for collection '{$name}': " . $e->getMessage();
+				continue;
+			}
+
+			if ($cleared['files'] > 0) {
+				$result['collections'][$name] = $cleared;
+				$result['files'] += $cleared['files'];
+				$result['bytes'] += $cleared['bytes'];
 			}
 		}
 
-		return $cachesCleared;
+		if (!$dryRun && $result['files'] > 0) {
+			$this->clearCachedStats();
+		}
+
+		return $result;
+	}
+
+	/**
+	 * The unused renders of one .cache directory, and then the folders that
+	 * leaves empty, the directory itself among them.
+	 *
+	 * @return array{files: int, bytes: int}
+	 */
+	private function clearUnusedIn(string $cachePath, int $cutoff, int $since, bool $dryRun): array
+	{
+		$cleared = ['files' => 0, 'bytes' => 0];
+		$folders = [];
+
+		try {
+			// Children first, so a folder comes after everything in it.
+			$entries = new \RecursiveIteratorIterator(
+				new \RecursiveDirectoryIterator($cachePath, \RecursiveDirectoryIterator::SKIP_DOTS),
+				\RecursiveIteratorIterator::CHILD_FIRST
+			);
+
+			$unused = [];
+			foreach ($entries as $entry) {
+				if ($entry->isDir()) {
+					$folders[] = $entry->getPathname();
+				} elseif ($entry->isFile() && $this->usage->lastUsed($entry, $since) < $cutoff) {
+					$unused[$entry->getPathname()] = $entry->getSize();
+				}
+			}
+		} catch (\Exception) {
+			// A folder that went away, or cannot be read, has nothing to clear.
+			return $cleared;
+		}
+
+		foreach ($unused as $file => $size) {
+			if ($dryRun || @unlink($file)) {
+				$cleared['files']++;
+				$cleared['bytes'] += $size;
+			}
+		}
+
+		if (!$dryRun && $cleared['files'] > 0) {
+			// rmdir only removes an empty folder, which is the test wanted.
+			foreach ([...$folders, $cachePath] as $folder) {
+				@rmdir($folder);
+			}
+		}
+
+		return $cleared;
+	}
+
+	/**
+	 * At most once a day, clear the renders unused for the number of days in
+	 * the `imageworks.cacheUnusedDays` setting. 0, the default, clears
+	 * nothing. The job runner calls it (`tcms jobs:process` and the cron URL).
+	 *
+	 * Never throws: a sweep that fails is tried again tomorrow.
+	 *
+	 * @return int how many renders were cleared
+	 */
+	public function sweep(): int
+	{
+		try {
+			// Also what starts the recording on a site nobody has looked at.
+			$this->usage->since();
+
+			$days = (int)($this->config->imageworks['cacheUnusedDays'] ?? 0);
+			if ($days < 1) {
+				return 0;
+			}
+
+			$marker = $this->config->systemDir() . '/' . self::SWEEP_MARKER;
+			if (is_file($marker) && time() - (int)@file_get_contents($marker) < ImageCacheUsage::DAY) {
+				return 0;
+			}
+
+			// Marked first: a sweep that fails part-way waits a day like any other.
+			// Unmarked it would run on every tick of the cron, so it does not run.
+			if (@file_put_contents($marker, (string)time(), LOCK_EX) === false) {
+				return 0;
+			}
+
+			return $this->clearUnused($days)['files'];
+		} catch (\Throwable) {
+			return 0;
+		}
 	}
 
 	/**
@@ -100,6 +272,8 @@ readonly class ImageCacheService
 			'cached_files'      => 0,
 			'total_size_bytes'  => 0,
 			'exists'            => false,
+			// Days => what a clearing of renders unused that long would free.
+			'unused'            => array_fill_keys(self::UNUSED_DAYS, ['files' => 0, 'bytes' => 0, 'mb' => 0.0]),
 		];
 
 		if (!is_dir($collectionPath)) {
@@ -107,6 +281,8 @@ readonly class ImageCacheService
 		}
 
 		$stats['exists'] = true;
+		$since           = $this->usage->since();
+		$now             = time();
 
 		try {
 			$iterator = new \RecursiveIteratorIterator(
@@ -127,6 +303,14 @@ readonly class ImageCacheService
 						if ($cacheFile->isFile()) {
 							$stats['cached_files']++;
 							$stats['total_size_bytes'] += $cacheFile->getSize();
+
+							$idle = $now - $this->usage->lastUsed($cacheFile, $since);
+							foreach (self::UNUSED_DAYS as $days) {
+								if ($idle > $days * ImageCacheUsage::DAY) {
+									$stats['unused'][$days]['files']++;
+									$stats['unused'][$days]['bytes'] += $cacheFile->getSize();
+								}
+							}
 						}
 					}
 				}
@@ -137,6 +321,9 @@ readonly class ImageCacheService
 		}
 
 		$stats['total_size_mb'] = round($stats['total_size_bytes'] / 1024 / 1024, 2);
+		foreach (self::UNUSED_DAYS as $days) {
+			$stats['unused'][$days]['mb'] = round($stats['unused'][$days]['bytes'] / 1024 / 1024, 2);
+		}
 
 		return $stats;
 	}
@@ -189,13 +376,7 @@ readonly class ImageCacheService
 			return $results;
 		}
 
-		// Get all collection directories; dot folders (.system, .cache) are not collections
-		$collections = array_filter(
-			scandir($datadir) ?: [],
-			fn (string $item): bool => !str_starts_with($item, '.') && is_dir(PathUtils::absolutePath($datadir, $item))
-		);
-
-		foreach ($collections as $collection) {
+		foreach ($this->collections() as $collection) {
 			$stats = $this->getCollectionImageCacheStats($collection);
 			// Only include collections that have cached files
 			if ($stats['exists'] && $stats['cached_files'] > 0) {
@@ -227,13 +408,7 @@ readonly class ImageCacheService
 			throw new \RuntimeException("Data directory does not exist: {$datadir}");
 		}
 
-		// Get all collection directories; dot folders (.system, .cache) are not collections
-		$collections = array_filter(
-			scandir($datadir) ?: [],
-			fn (string $item): bool => !str_starts_with($item, '.') && is_dir(PathUtils::absolutePath($datadir, $item))
-		);
-
-		foreach ($collections as $collection) {
+		foreach ($this->collections() as $collection) {
 			try {
 				$results['cache_directories_cleared'] += $this->removeCacheDirectories($collection);
 				$results['collections_processed']++;
@@ -246,6 +421,31 @@ readonly class ImageCacheService
 		$this->clearCachedStats();
 
 		return $results;
+	}
+
+	/**
+	 * Every collection folder in the data dir. Dot folders (.system, .cache)
+	 * are not collections.
+	 *
+	 * @return list<string>
+	 */
+	private function collections(): array
+	{
+		$datadir = $this->config->datadir;
+
+		return array_values(array_filter(
+			is_dir($datadir) ? (scandir($datadir) ?: []) : [],
+			fn (string $item): bool => !str_starts_with($item, '.') && is_dir(PathUtils::absolutePath($datadir, $item))
+		));
+	}
+
+	/**
+	 * When the site began to record which renders it serves: no render can
+	 * be found unused for longer than this has been going.
+	 */
+	public function recordingSince(): int
+	{
+		return $this->usage->since();
 	}
 
 	/**

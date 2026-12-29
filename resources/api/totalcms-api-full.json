@@ -7487,6 +7487,36 @@
                 ]
             }
         },
+        "/api/cache/images/unused": {
+            "delete": {
+                "operationId": "unused-image-cache-delete",
+                "tags": [
+                    "cache"
+                ],
+                "responses": {
+                    "default": {
+                        "description": "Any response; the checks look at the status class."
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    },
+                    {
+                        "SessionAuth": [],
+                        "CsrfToken": []
+                    }
+                ],
+                "x-tcms-route": "/api/cache/images/unused",
+                "x-tcms-action": "UnusedImageCacheDeleteAction",
+                "x-tcms-middleware": [
+                    "OAuthRestScopeMiddleware",
+                    "OAuthBearerMiddleware",
+                    "CacheAccessMiddleware",
+                    "AuthMiddleware"
+                ]
+            }
+        },
         "/api/cache/watermarks": {
             "delete": {
                 "operationId": "watermark-cache-delete",

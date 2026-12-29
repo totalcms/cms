@@ -989,6 +989,24 @@ tcms imageworks:warm products mydeck/photo --picture
 
 You must give at least one of `--widths`, `--picture`, `--params`, `--preset` or `--url`. The summary lists objects, images, variants made (or would make), already cached, original and failed, then the first five failures. With `--json` it prints the same counts and the full failure list. The command exits **1** when anything failed. Run the command as the web server user; it warns when you are not the owner of the data folder. See [Warming the cache](docs/twig/imageworks#warming-the-cache) for choosing variants.
 
+### `imageworks:prune`
+
+Clear the ImageWorks cache files that nobody has requested in a number of days, and keep the rest. A cleared image is made again when it is next requested. It does the same work as **Clear Unused Images** on Utilities → Image Cache.
+
+```bash
+tcms imageworks:prune --dry-run
+tcms imageworks:prune --days=60
+tcms imageworks:prune blog --days=90
+```
+
+| Argument / Option | Description |
+|-------------------|-------------|
+| `collection` | Collection ID (default: every collection) |
+| `--days` | Clear images unused for this many days. Default: the `imageworks.cacheUnusedDays` setting, or 30 when that is 0 |
+| `--dry-run` | Count what would be cleared and clear nothing |
+
+The summary lists the files and megabytes for each collection, then the total. With `--json` it prints the same numbers in bytes. Total CMS has recorded which images are requested since the update to 3.7, so the command finds nothing until that many days have passed; it prints the date. To clear every day without a command of your own, set `cacheUnusedDays`. See [Clearing images nobody requests](docs/twig/imageworks#clearing-images-nobody-requests).
+
 ### `jobs:process`
 
 Process the pending job queue. This is typically run via cron.

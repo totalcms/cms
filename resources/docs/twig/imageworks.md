@@ -842,7 +842,35 @@ A card or deck image must be named as `parent/child`. Naming only the card or de
 
 Transformed images are cached automatically on disk. The cache directory is `.cache` within the image storage directory. When the source image changes, cached versions are regenerated on the next request.
 
-To make the cache ahead of time, see [Warming the cache](#warming-the-cache). To clear the ImageWorks cache, use the emergency cache clear endpoint or clear the `.cache` directories from storage.
+To make the cache ahead of time, see [Warming the cache](#warming-the-cache). To clear the cache of one collection, or of every collection, use **Utilities → Image Cache**.
+
+### Clearing images nobody requests
+
+Nothing removes a cached image by itself. When a template changes its sizes, when you change a preset, or when you turn on size rounding, the old sizes stay on disk. On a site with many images they can take more space than the sizes your pages still use.
+
+Total CMS records the day each cached image was last requested. With that it can find the ones that no page asks for any more, and clear only those. A cleared image is made again if somebody requests it later, so the only cost is a slower first view.
+
+There are three ways to clear them:
+
+- **By hand.** Go to **Utilities → Image Cache** and use **Clear Unused Images**. Choose 30, 60 or 90 days. The statistics table shows how much each choice frees in each collection.
+- **Every day.** Set **Clear Unused Images After (days)** on the ImageWorks settings page (or `cacheUnusedDays` in `tcms.php`). Once a day, Total CMS clears the images that were not requested for that many days. This runs with the job queue cron (`tcms jobs:process`, or its [cron URL](docs/operations/cron-urls)). The default is 0, which clears nothing. 30 is a good value.
+- **From a shell.** Run `tcms imageworks:prune --days=60`. Add `--dry-run` to count first. See [`imageworks:prune`](docs/extensions/cli#imageworksprune).
+
+```php
+return [
+    'imageworks' => [
+        'cacheUnusedDays' => 30,   // once a day, clear images unused for this many days; 0 = never (default)
+    ],
+];
+```
+
+Things to know:
+
+- **The record starts when you update to Total CMS 3.7.** Total CMS does not know what was requested before that. For this reason, it cannot find an image that is unused for 30 days until 30 days after the update. The Image Cache page shows the date.
+- **A request from a bot counts.** A crawler that loads every image keeps old sizes in the cache. [Size rounding](#request-limits) limits how many sizes a bot can make.
+- **A backup can count too.** On most Linux servers, a tool that reads every file (a backup, `rsync`, a copy) changes the same date that Total CMS uses. After that, the whole cache looks used, and an image only counts as unused again when the days have passed.
+- **A browser that has an image does not ask again.** ImageWorks tells browsers to keep an image for a year. An image that only returning visitors see can be cleared. They do not notice, and the image is made again for the next new visitor.
+- **Warm the cache as the web server user.** Total CMS can only update the date of a cached image that the web server user owns. An image that another user made with `imageworks:warm` is cleared although pages use it, and the web server then makes it again.
 
 ## Faster images with libvips
 

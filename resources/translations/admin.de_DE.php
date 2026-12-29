@@ -641,6 +641,12 @@ return [
 	'image_cache.clear_all'             => 'Alle Bild-Caches leeren',
 	'image_cache.clear_all_desc'        => 'Dies entfernt alle zwischengespeicherten Bildvarianten aus allen Collections.',
 	'image_cache.clear_all_confirm'     => 'Sind Sie sicher, dass Sie alle Bild-Caches für alle Collections leeren möchten? Dies kann nicht rückgängig gemacht werden.',
+	'image_cache.clear_unused'          => 'Ungenutzte Bilder entfernen',
+	'image_cache.clear_unused_desc'     => 'Dies entfernt die zwischengespeicherten Bildvarianten, die in der gewählten Anzahl von Tagen niemand angefordert hat, und behält den Rest. Eine entfernte Variante wird bei der nächsten Anfrage neu generiert.',
+	'image_cache.unused_for'            => 'Nicht angefordert seit',
+	'image_cache.days'                  => '{days} Tagen',
+	'image_cache.unused_days'           => '{days} Tage ungenutzt',
+	'image_cache.unused_recording'      => 'Total CMS zeichnet seit dem {since} auf, welche Bilder angefordert werden. Ab dem {ready} lässt sich erkennen, welche Bilder {days} Tage ungenutzt sind.',
 	'image_cache.clear_watermarks'      => 'Wasserzeichen-Cache leeren',
 	'image_cache.clear_watermarks_desc' => 'Dies entfernt alle zwischengespeicherten Wasserzeichenbilder. Wasserzeichen werden bei der nächsten Anfrage neu generiert.',
 

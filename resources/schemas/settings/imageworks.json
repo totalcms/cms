@@ -21,6 +21,16 @@
 			"min"         : 0,
 			"max"         : 1000
 		},
+		"cacheUnusedDays": {
+			"type"        : "number",
+			"field"       : "number",
+			"label"       : "Clear Unused Images After (days)",
+			"help"        : "Once a day, delete the cached image sizes that nobody has requested in this many days. Old sizes build up when templates change, and nothing else removes them. A deleted size is made again the next time it is requested, so the only cost is a slower first view. It runs with the job queue cron (<code>tcms jobs:process</code>, or its cron URL). Use 0 to keep everything. 30 is a good value.",
+			"placeholder" : "0",
+			"default"     : 0,
+			"min"         : 0,
+			"max"         : 3650
+		},
 		"watermarksGallery": {
 			"type"        : "string",
 			"field"       : "text",

@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\JobQueue\Service;
 
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
+use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
 use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Factory\LogChannel;
@@ -24,6 +25,7 @@ readonly class JobQueueUpkeep
 		private JobRepository $jobs,
 		private FileBackupStore $fileBackups,
 		private FileLock $locks,
+		private ImageCacheService $imageCache,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::JobRunner);
@@ -31,7 +33,8 @@ readonly class JobQueueUpkeep
 
 	/**
 	 * Prune old failed jobs, and once a day vacuum the queue, clear expired
-	 * file history and remove lock files nobody holds.
+	 * file history, remove lock files nobody holds and, where the site asks
+	 * for it, clear the image renders nobody requests any more.
 	 *
 	 * @return array{pruned: int, vacuumed: bool}
 	 */
@@ -47,12 +50,17 @@ readonly class JobQueueUpkeep
 		// Also once a day, and it never throws either.
 		$locks = $this->locks->sweep();
 
+		// Image renders unused for `imageworks.cacheUnusedDays` days: nothing
+		// when that is 0. Once a day too, and it never throws.
+		$renders = $this->imageCache->sweep();
+
 		$this->logger->info('Job queue maintenance completed', [
-			'pruned_jobs'       => $result['pruned'],
-			'days_old'          => $daysOld,
-			'vacuumed'          => $result['vacuumed'],
-			'kept_files_swept'  => $swept,
-			'lock_files_swept'  => $locks,
+			'pruned_jobs'           => $result['pruned'],
+			'days_old'              => $daysOld,
+			'vacuumed'              => $result['vacuumed'],
+			'kept_files_swept'      => $swept,
+			'lock_files_swept'      => $locks,
+			'image_renders_cleared' => $renders,
 		]);
 
 		return $result;

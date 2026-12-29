@@ -6,6 +6,7 @@ use Psr\Log\NullLogger;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
 use TotalCMS\Domain\DataView\Service\DataViewBuilder;
 use TotalCMS\Domain\Factory\Service\FactoryImporter;
+use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\JobQueue\Data\JobData;
@@ -95,6 +96,7 @@ function jobRunnerFrom(array $m, array $smtp = []): JobRunner
 			$m['jobRepository'],
 			$m['fileBackups'] ?? test()->createStub(FileBackupStore::class),
 			new FileLock($m['datadir'] ?? sys_get_temp_dir() . '/tcms-jobrunner-locks'),
+			test()->createStub(ImageCacheService::class),
 			$loggerFactory,
 		),
 		$loggerFactory,

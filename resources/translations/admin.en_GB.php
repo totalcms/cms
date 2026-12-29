@@ -641,6 +641,12 @@ return [
 	'image_cache.clear_all'             => 'Clear All Image Caches',
 	'image_cache.clear_all_desc'        => 'This will remove all cached image variants across every collection.',
 	'image_cache.clear_all_confirm'     => 'Are you sure you want to clear all image caches for every collection? This cannot be undone.',
+	'image_cache.clear_unused'          => 'Clear Unused Images',
+	'image_cache.clear_unused_desc'     => 'This removes the cached image variants that nobody has requested in the chosen number of days and keeps the rest. A removed variant is regenerated when it is next requested.',
+	'image_cache.unused_for'            => 'Not Requested In',
+	'image_cache.days'                  => '{days} days',
+	'image_cache.unused_days'           => 'Unused {days} Days',
+	'image_cache.unused_recording'      => 'Total CMS has recorded which images are requested since {since}. An image can be found unused for {days} days from {ready}.',
 	'image_cache.clear_watermarks'      => 'Clear Watermark Cache',
 	'image_cache.clear_watermarks_desc' => 'This will remove all cached watermark images. Watermarks will be regenerated on demand when next requested.',
 

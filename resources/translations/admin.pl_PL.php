@@ -641,6 +641,12 @@ return [
 	'image_cache.clear_all'                => 'Wyczyść wszystkie cache obrazów',
 	'image_cache.clear_all_desc'           => 'Usunie to wszystkie warianty obrazów z cache we wszystkich collections.',
 	'image_cache.clear_all_confirm'        => 'Czy na pewno chcesz wyczyścić wszystkie cache obrazów dla każdej collection? Tej operacji nie można cofnąć.',
+	'image_cache.clear_unused'             => 'Wyczyść nieużywane obrazy',
+	'image_cache.clear_unused_desc'        => 'Usunie to warianty obrazów z cache, o które nikt nie poprosił przez wybraną liczbę dni, i zachowa resztę. Usunięty wariant zostanie wygenerowany ponownie przy następnym żądaniu.',
+	'image_cache.unused_for'               => 'Bez żądań od',
+	'image_cache.days'                     => '{days} dni',
+	'image_cache.unused_days'              => 'Nieużywane {days} dni',
+	'image_cache.unused_recording'         => 'Total CMS zapisuje od {since}, o które obrazy są żądania. Od {ready} będzie wiadomo, które obrazy są nieużywane od {days} dni.',
 	'image_cache.clear_watermarks'         => 'Wyczyść cache znaków wodnych',
 	'image_cache.clear_watermarks_desc'    => 'Usunie to wszystkie obrazy znaków wodnych z cache. Znaki wodne zostaną wygenerowane ponownie na żądanie.',
 

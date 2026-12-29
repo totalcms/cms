@@ -641,6 +641,12 @@ return [
 	'image_cache.clear_all'             => 'Limpiar todas las cachés de imágenes',
 	'image_cache.clear_all_desc'        => 'Esto eliminará todas las variantes de imagen en caché de todas las Collections.',
 	'image_cache.clear_all_confirm'     => '¿Está seguro de que desea limpiar todas las cachés de imágenes de todas las Collections? Esta acción no se puede deshacer.',
+	'image_cache.clear_unused'          => 'Limpiar imágenes sin usar',
+	'image_cache.clear_unused_desc'     => 'Esto eliminará las variantes de imagen en caché que nadie ha solicitado en el número de días elegido y conservará el resto. Una variante eliminada se regenera cuando se vuelve a solicitar.',
+	'image_cache.unused_for'            => 'No solicitadas en',
+	'image_cache.days'                  => '{days} días',
+	'image_cache.unused_days'           => 'Sin usar {days} días',
+	'image_cache.unused_recording'      => 'Total CMS registra qué imágenes se solicitan desde el {since}. A partir del {ready} se podrá saber qué imágenes llevan {days} días sin usar.',
 	'image_cache.clear_watermarks'      => 'Limpiar caché de marcas de agua',
 	'image_cache.clear_watermarks_desc' => 'Esto eliminará todas las imágenes de marcas de agua en caché. Las marcas de agua se regenerarán a demanda cuando se soliciten.',
 

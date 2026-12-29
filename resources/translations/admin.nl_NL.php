@@ -641,6 +641,12 @@ return [
 	'image_cache.clear_all'             => 'Alle afbeeldingscaches wissen',
 	'image_cache.clear_all_desc'        => 'Dit verwijdert alle gecachte afbeeldingsvarianten van elke Collection.',
 	'image_cache.clear_all_confirm'     => 'Weet u zeker dat u alle afbeeldingscaches voor elke Collection wilt wissen? Dit kan niet ongedaan worden gemaakt.',
+	'image_cache.clear_unused'          => 'Ongebruikte afbeeldingen wissen',
+	'image_cache.clear_unused_desc'     => 'Dit verwijdert de gecachte afbeeldingsvarianten die in het gekozen aantal dagen door niemand zijn aangevraagd en behoudt de rest. Een verwijderde variant wordt opnieuw gegenereerd wanneer deze weer wordt aangevraagd.',
+	'image_cache.unused_for'            => 'Niet aangevraagd in',
+	'image_cache.days'                  => '{days} dagen',
+	'image_cache.unused_days'           => '{days} dagen ongebruikt',
+	'image_cache.unused_recording'      => 'Total CMS houdt sinds {since} bij welke afbeeldingen worden aangevraagd. Vanaf {ready} is te zien welke afbeeldingen {days} dagen ongebruikt zijn.',
 	'image_cache.clear_watermarks'      => 'Watermerk-cache wissen',
 	'image_cache.clear_watermarks_desc' => 'Dit verwijdert alle gecachte watermerkafbeeldingen. Watermerken worden opnieuw gegenereerd wanneer ze worden aangevraagd.',
 

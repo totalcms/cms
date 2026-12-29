@@ -35,6 +35,7 @@ class ImageGenerator
 		private readonly WatermarkFactory $watermarkFactory,
 		private readonly Config $config,
 		private ?RenderSlots $renderSlots = null,
+		private ?ImageCacheUsage $usage = null,
 	) {
 	}
 
@@ -144,8 +145,15 @@ class ImageGenerator
 
 			$make = fn (): ResponseInterface => $render['glide']->getImageResponse($imageData->name, $render['params']);
 
-			// A cached file costs no render, so it never waits for a slot.
-			return $this->limitRenders && !$this->isCached($render, $imageData)
+			if ($this->isCached($render, $imageData)) {
+				// Noted so the cleanup of unused renders can tell this one is not.
+				($this->usage ??= new ImageCacheUsage($this->config))->served($render['glide']->getCachePath($imageData->name, $render['params']));
+
+				// A cached file costs no render, so it never waits for a slot.
+				return $make();
+			}
+
+			return $this->limitRenders
 				? ($this->renderSlots ??= RenderSlots::fromConfig($this->config))->run($make)
 				: $make();
 		});

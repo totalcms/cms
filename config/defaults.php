@@ -395,6 +395,11 @@ $settings['imageworks'] = [
 	// the last ones. Cached images never wait.
 	'renderSlots'         => 0,
 	'renderWait'          => 30,
+	// Once a day, clear the renders nobody has requested in this many days
+	// (Utilities → Image Cache does the same by hand, `tcms imageworks:prune`
+	// from a shell). A cleared render is made again when it is next asked
+	// for. It runs with the job queue's cron; 0 never clears.
+	'cacheUnusedDays'     => 0,
 	// Photo filters for the `filt` parameter, name => recipe, e.g.
 	// 'site-look' => ['label' => 'Site look', 'steps' => [['sepia', 0.2]]].
 	// A name that matches a built-in filter replaces it; greyscale cannot be

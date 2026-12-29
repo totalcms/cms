@@ -641,6 +641,12 @@ return [
 	'image_cache.clear_all'                => 'Cancella tutte le cache immagini',
 	'image_cache.clear_all_desc'           => 'Questo rimuoverà tutte le varianti immagine in cache per ogni raccolta.',
 	'image_cache.clear_all_confirm'        => 'Sei sicuro di voler cancellare tutte le cache immagini per ogni raccolta? Questa azione non può essere annullata.',
+	'image_cache.clear_unused'             => 'Cancella immagini inutilizzate',
+	'image_cache.clear_unused_desc'        => 'Questo rimuoverà le varianti di immagine in cache che nessuno ha richiesto nel numero di giorni scelto e manterrà il resto. Una variante rimossa viene rigenerata alla richiesta successiva.',
+	'image_cache.unused_for'               => 'Non richieste da',
+	'image_cache.days'                     => '{days} giorni',
+	'image_cache.unused_days'              => 'Inutilizzate da {days} giorni',
+	'image_cache.unused_recording'         => 'Total CMS registra quali immagini vengono richieste dal {since}. Dal {ready} sarà possibile sapere quali immagini sono inutilizzate da {days} giorni.',
 	'image_cache.clear_watermarks'         => 'Cancella cache filigrane',
 	'image_cache.clear_watermarks_desc'    => 'Questo rimuoverà tutte le immagini filigrana in cache. Le filigrane verranno rigenerate su richiesta al prossimo accesso.',
 

@@ -8,6 +8,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
+use TotalCMS\Domain\ImageWorks\Service\ImageCacheUsage;
 use TotalCMS\Support\Config;
 
 class ImageCacheServiceTest extends TestCase
@@ -27,7 +28,7 @@ class ImageCacheServiceTest extends TestCase
 		mkdir($this->testDataDir);
 		$this->mockConfig->datadir = $this->testDataDir;
 
-		$this->service = new ImageCacheService($this->mockConfig, $this->mockCacheManager);
+		$this->service = new ImageCacheService($this->mockConfig, $this->mockCacheManager, new ImageCacheUsage($this->mockConfig));
 	}
 
 	protected function tearDown(): void
@@ -148,7 +149,7 @@ class ImageCacheServiceTest extends TestCase
 		// Test that constructor properly accepts Config and CacheManager dependencies
 		$config       = $this->createStub(Config::class);
 		$cacheManager = $this->createStub(CacheManager::class);
-		$service      = new ImageCacheService($config, $cacheManager);
+		$service      = new ImageCacheService($config, $cacheManager, new ImageCacheUsage($config));
 
 		$this->assertInstanceOf(ImageCacheService::class, $service);
 	}

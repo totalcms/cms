@@ -23,6 +23,10 @@
 
 	{% set forceRefresh = getData.refreshStats is defined %}
 	{% set imageCacheStats = cms.admin.imageCacheService.getAllCollectionImageCacheStats(forceRefresh) %}
+	{# No image can be found unused for N days until requests have been recorded for N days. #}
+	{% set unusedDays = constant('TotalCMS\\Domain\\ImageWorks\\Service\\ImageCacheService::UNUSED_DAYS') %}
+	{% set recordingSince = cms.admin.imageCacheService.recordingSince() %}
+	{% set now = 'now'|date('U') %}
 	{% if imageCacheStats|length > 0 %}
 		<h3 style="margin-top:2rem">{{ t('image_cache.stats_title') }}</h3>
 		<table class="admin-table">
@@ -31,6 +35,9 @@
 					<th>{{ t('label.collection') }}</th>
 					<th>{{ t('image_cache.cached_files') }}</th>
 					<th>{{ t('image_cache.total_size') }}</th>
+					{% for days in unusedDays %}
+					<th>{{ t('image_cache.unused_days', {days: days}) }}</th>
+					{% endfor %}
 				</tr>
 			</thead>
 			<tbody>
@@ -39,6 +46,10 @@
 					<td><strong>{{ stats.collection }}</strong></td>
 					<td>{{ stats.cached_files }}</td>
 					<td>{{ stats.total_size_mb }} MB</td>
+					{% for days in unusedDays %}
+					{% set unused = stats.unused[days] ?? null %}
+					<td>{% if unused is null or recordingSince + days * 86400 > now %}&mdash;{% else %}{{ unused.mb }} MB ({{ unused.files }}){% endif %}</td>
+					{% endfor %}
 				</tr>
 				{% endfor %}
 			</tbody>
@@ -50,6 +61,36 @@
 	{% else %}
 		<p style="margin-top:2rem"><em>{{ t('image_cache.empty') }}</em></p>
 	{% endif %}
+
+	<div style="display:grid;gap:0.5rem;margin-top:3rem">
+		<h2>{{ t('image_cache.clear_unused') }}</h2>
+		<p>{{ t('image_cache.clear_unused_desc') }}</p>
+
+		{% if recordingSince + unusedDays|first * 86400 > now %}
+		<div class="info-box">
+			<p>{{ t('image_cache.unused_recording', {
+				since : recordingSince|date('M j, Y'),
+				days  : unusedDays|first,
+				ready : (recordingSince + unusedDays|first * 86400)|date('M j, Y'),
+			}) }}</p>
+		</div>
+		{% endif %}
+
+		{% set unusedfields %}
+			{{ cms.form.field("select", "days", {
+				label   : t('image_cache.unused_for'),
+				class   : "no-change-listener",
+				value   : unusedDays|first,
+				options : unusedDays | map(d => { value : d, label : t('image_cache.days', {days: d}) }),
+			}) }}
+		{% endset %}
+
+		{{ cms.form.simple("/cache/images/unused", unusedfields, {
+			method  : "DELETE",
+			label   : t('image_cache.clear_unused'),
+			refresh : true,
+		}) }}
+	</div>
 
 	<div style="display:grid;gap:0.5rem;margin-top:3rem">
 		<h2>{{ t('image_cache.clear_all') }}</h2>

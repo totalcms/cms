@@ -211,6 +211,7 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'uploads-image-fetch',
 		'verify-email',
 		'unsubscribe', // Bulk Send link: the signed token is the authorization
+		'unused-image-cache-delete', // In the /cache group, as the other image cache routes: CacheAccessMiddleware
 		'watermark-cache-delete',
 		// Event webhooks: DualAuth + AdminOnly, an API key scoped to /webhooks or a super admin.
 		'webhook-list',

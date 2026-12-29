@@ -147,7 +147,7 @@ JSON files in the `tcms-data` directory. Text-based content is very compact — 
 Images, files, and depot uploads are the primary consumers of disk space. A single high-resolution photo can be 5-15 MB. A gallery-heavy site with hundreds of images can easily reach several gigabytes.
 
 **Image Cache**
-Every unique combination of image + processing parameters (size, crop, format, watermark) creates a cached file on disk. A single source image displayed at three different sizes creates three cached files. This can grow significantly on image-heavy sites.
+Every unique combination of image + processing parameters (size, crop, format, watermark) creates a cached file on disk. A single source image displayed at three different sizes creates three cached files. This can grow significantly on image-heavy sites. Sizes that your pages no longer use stay on disk until you clear them: see [Clearing images nobody requests](docs/twig/imageworks#clearing-images-nobody-requests).
 
 **Recommendations:**
 - **10 GB** — small sites with limited media
