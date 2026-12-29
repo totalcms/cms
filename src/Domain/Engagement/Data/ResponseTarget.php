@@ -44,6 +44,21 @@ final readonly class ResponseTarget
 		return is_int($max) ? $max : 0;
 	}
 
+	/**
+	 * The rating under which a review waits for approval (`moderateBelow`),
+	 * or 0 when every rating is taken as it comes. A `reviews` field only:
+	 * a rating with nothing to read gives a moderator nothing to judge.
+	 */
+	public function moderateBelow(): int
+	{
+		$below = $this->settings['moderateBelow'] ?? 0;
+		if (is_string($below) && ctype_digit($below)) {
+			$below = (int)$below;
+		}
+
+		return is_int($below) && $below > 1 && $this->takesWords() ? $below : 0;
+	}
+
 	/** A boolean setting, or $default when the field does not set it. */
 	public function flag(string $setting, bool $default): bool
 	{

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
 use TotalCMS\Domain\Engagement\Service\ReviewId;
@@ -106,6 +107,17 @@ test('a rating takes no title or words', function (array $words): void {
 		->and(presetError($response))->toBe('No title or text is taken here.')
 		->and(responseToA1('article-stars'))->toBeNull();
 })->with(['a title' => [['title' => 'Solid']], 'words' => [['body' => 'Does the job.']]]);
+
+test('a rating has nothing to read, so a low one is not held for a moderator', function (): void {
+	engagementService(CollectionSaver::class)->patchCollection('articles', [
+		'properties' => ['stars' => ['field' => 'rating', 'settings' => ['max' => 5, 'reviews' => 'article-stars', 'moderateBelow' => 3]]],
+	]);
+
+	putJson(STARS_A1, ['value' => 1])->assertOk();
+
+	expect(responseToA1('article-stars')['status'])->toBe('approved')
+		->and(storedObject('articles', 'a1')['stars']['total'])->toBe(1);
+});
 
 test('empty words with a rating are nothing to refuse', function (): void {
 	putJson(STARS_A1, ['value' => 3, 'title' => '', 'body' => '  '])->assertOk();

@@ -378,7 +378,7 @@
 		"reviews": {
 			"$ref": "https://www.totalcms.co/schemas/properties/rating.json",
 			"label": "Reviews",
-			"help": "reviews field. A rating with words: the average and count of the approved reviews members leave through cms.rating, each a value on the scale with an optional title and text. The site keeps it, so the form shows it to read with a link to the reviews. max sets the scale, reviews names the collection that holds the reviews (its schema is reviews or inherits it), and moderate holds a written review for approval. Use for: product reviews, testimonials with a score. Put it in the index to sort and filter by it.",
+			"help": "reviews field. A rating with words: the average and count of the approved reviews members leave through cms.rating, each a value on the scale with an optional title and text. The site keeps it, so the form shows it to read with a link to the reviews. max sets the scale, reviews names the collection that holds the reviews (its schema is reviews or inherits it), moderate holds a written review for approval, and moderateBelow (a number) holds every review rated under it. Use for: product reviews, testimonials with a score. Put it in the index to sort and filter by it.",
 			"field": "reviews",
 			"serverOnly": true,
 			"settings": { "max": 5, "reviews": "reviews", "moderate": false, "allowChange": true }

@@ -45,6 +45,7 @@ On a reviews field the form has the stars, a **Title** field and a **Review** fi
 | `max` | integer | required | The top of the scale, 1 or more. See [Scales](docs/fields/rating#scales). |
 | `reviews` | string | required | The id of the collection that holds the reviews. Its schema must be `reviews` or inherit it. |
 | `moderate` | boolean | `false` | A review with a title or text waits for approval. A rating with no words is approved at once. See [Moderation](#moderation). |
+| `moderateBelow` | integer | | A review rated under this number waits for approval, with or without words. `3` on a scale of 5 holds one and two stars and publishes the rest. See [Holding low ratings](#holding-low-ratings). |
 | `allowChange` | boolean | `true` | Members may change and remove their own review. Set it to `false` and a member's first review stands. |
 
 ## What a Member Sends
@@ -78,6 +79,25 @@ A pending review is not counted and not listed. Its author sees "Your review is 
 To **approve** a review, set its **Status** to Approved, in the review's form or [in the table](docs/admin/dashboard#editing-in-the-table). To **reject** one, delete it. A moderator is anyone whose access group has `update` on the reviews collection.
 
 Without `moderate`, a review keeps the status it has when its author edits it. So a review you set to Pending by hand stays hidden until you approve it.
+
+### Holding low ratings
+
+`moderateBelow` holds a review by its rating and not by its words. A low rating is often a customer who needs help, and sometimes not a real review at all, so you may want to read it before the site shows it:
+
+```json
+"settings": { "max": 5, "reviews": "product-reviews", "moderateBelow": 3 }
+```
+
+- A new review rated under the number is stored as `pending`, whether or not it has words. Here that is one and two stars; three and up are published at once.
+- Lowering an approved review under the number sends it back to `pending`.
+- A low review you approved stays approved until its author changes its rating or its words. Then it waits again.
+- Raising a pending review to the number or over it approves it.
+
+The two settings work together. With `moderate` on as well, every written review waits, and so does a low rating with no words. A review that waited for its words is not approved by raising its rating.
+
+A review you set to Pending by hand for any other reason stays hidden, as above. `moderateBelow` is a setting of the `reviews` field only: a `rating` field has no words to read, so it holds nothing.
+
+Hold a low review to check it and to answer the customer, then approve it. Keeping real low ratings hidden so the average looks better is against consumer protection rules in several countries, the US and the UK among them.
 
 ## Choosing a Field
 

@@ -244,28 +244,54 @@ final readonly class ReviewWriter
 	}
 
 	/**
-	 * Stars alone are never held back. Words wait for a moderator where the
-	 * field is moderated; changing them sends an approved review back.
-	 * Whatever a moderator set otherwise stays as it is.
+	 * Two settings hold a review back for a moderator. `moderate` holds
+	 * words: stars alone are not held, and changing the words sends an
+	 * approved review back. `moderateBelow` holds a low rating, with or
+	 * without words: a review rated under it waits, and waits again when its
+	 * author changes anything in it.
+	 *
+	 * A review that waited for one of those reasons is approved once none
+	 * holds any more (the words taken out, the rating raised). Whatever a
+	 * moderator set otherwise stays as it is.
 	 *
 	 * @param array{value: int, title: string, body: string} $data
 	 * @param array<string,mixed>|null                       $existing
 	 */
 	private function statusOf(ResponseTarget $target, array $data, ?array $existing): string
 	{
-		$moderated = $target->flag('moderate', false);
-		$hasWords  = $data['title'] !== '' || $data['body'] !== '';
-
 		if ($existing === null) {
-			return $moderated && $hasWords ? self::PENDING : self::APPROVED;
+			return self::held($target, $data) ? self::PENDING : self::APPROVED;
 		}
 
-		$current = ($existing['status'] ?? '') === self::PENDING ? self::PENDING : self::APPROVED;
-		$changed = $data['title'] !== ($existing['title'] ?? '') || $data['body'] !== ($existing['body'] ?? '');
-		if (!$moderated || !$changed) {
-			return $current;
+		$current      = ($existing['status'] ?? '') === self::PENDING ? self::PENDING : self::APPROVED;
+		$hasWords     = $data['title'] !== '' || $data['body'] !== '';
+		$wordsChanged = $data['title'] !== ($existing['title'] ?? '') || $data['body'] !== ($existing['body'] ?? '');
+		$changed      = $wordsChanged || $data['value'] !== ($existing['value'] ?? null);
+		$low          = $data['value'] < $target->moderateBelow();
+
+		if (($target->flag('moderate', false) && $wordsChanged && $hasWords) || ($low && $changed)) {
+			return self::PENDING;
+		}
+		if ($current === self::PENDING && self::held($target, $existing) && !self::held($target, $data)) {
+			return self::APPROVED;
 		}
 
-		return $hasWords ? self::PENDING : self::APPROVED;
+		return $current;
+	}
+
+	/**
+	 * Whether the field's settings hold a review with this rating and these
+	 * words for a moderator.
+	 *
+	 * @param array<string,mixed> $review
+	 */
+	private static function held(ResponseTarget $target, array $review): bool
+	{
+		$value = $review['value'] ?? null;
+		if (is_int($value) && $value < $target->moderateBelow()) {
+			return true;
+		}
+
+		return $target->flag('moderate', false) && (($review['title'] ?? '') !== '' || ($review['body'] ?? '') !== '');
 	}
 }
