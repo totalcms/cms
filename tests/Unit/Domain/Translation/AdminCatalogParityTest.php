@@ -21,3 +21,17 @@ test('{0} carries the same keys as en_US', function (string $catalog): void {
 	expect(array_values(array_diff($en, $keys)))->toBe([], "$catalog is missing keys")
 		->and(array_values(array_diff($keys, $en)))->toBe([], "$catalog has keys en_US does not");
 })->with($catalogs);
+
+/*
+ * PHP keeps the last of two array entries with one key and says nothing, so
+ * a key added at the foot of a catalog replaces the text an earlier line
+ * gave it, in every place that already used it.
+ */
+test('{0} writes no key twice', function (string $catalog): void {
+	$source = (string)file_get_contents(dirname(__DIR__, 4) . '/resources/translations/' . $catalog . '.php');
+	preg_match_all("/^\\s*'([^']+)'\\s*=>/m", $source, $found);
+
+	$twice = array_keys(array_filter(array_count_values($found[1]), fn (int $times): bool => $times > 1));
+
+	expect($twice)->toBe([], "$catalog writes these keys more than once");
+})->with($catalogs);
