@@ -48,11 +48,7 @@ readonly class FirstLoginChecker
 		// it (copied in from a backup, or a table that would not open), and
 		// "no users" from a copy must never be believed.
 		try {
-			$users = $this->index->holdsData($this->collection)
-				? $this->index->fetchObjectIdsFromTable($this->collection)
-				: $this->index->fetchObjectIdsFromDisk($this->collection);
-
-			return $users === [];
+			return $this->index->fetchStoredObjectIds($this->collection) === [];
 		} catch (\Throwable) {
 			// Could not look: assume there are users.
 			return false;

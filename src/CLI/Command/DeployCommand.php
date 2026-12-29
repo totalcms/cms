@@ -9,6 +9,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\CLI\Formatter\TableHelper;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
+use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Domain\Migration\Service\MigrationRunner;
 use TotalCMS\Support\Config;
@@ -137,11 +138,12 @@ class DeployCommand extends BaseCommand
 	{
 		$container = $this->totalcms->container();
 		$queuer    = $container->get(JobQueuer::class);
+		$builder   = $container->get(IndexBuilder::class);
 		$queued    = 0;
 
 		foreach ($container->get(CollectionLister::class)->listAllCollections() as $collection) {
 			// A sqlite collection has no object files for a deploy to have changed.
-			if ($collection->isSqlite()) {
+			if (!$builder->rebuildsFromFiles($collection->id)) {
 				continue;
 			}
 			$queuer->queueBuildIndex($collection->id);

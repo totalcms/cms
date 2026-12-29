@@ -2,7 +2,6 @@
 
 namespace TotalCMS\Domain\Object\Repository;
 
-use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -10,7 +9,6 @@ use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Exception\UniqueValueException;
 use TotalCMS\Domain\Object\Service\ObjectFactory;
-use TotalCMS\Domain\Object\Service\ObjectFileCodec;
 use TotalCMS\Domain\Property\Service\ExternalFieldStore;
 use TotalCMS\Domain\Schema\Exception\MissingParentSchemaException;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
@@ -37,9 +35,6 @@ class ObjectRepository extends StorageRepository
 	 */
 	private array $requestCache = [];
 
-	/** @var array<string,?string> collection id → body property, for this request */
-	private array $bodyPropertyCache = [];
-
 	/**
 	 * Request-level memo for fetchObjectFresh(): contents read from disk in
 	 * this request. Kept apart from $requestCache, whose entries may have come
@@ -58,8 +53,8 @@ class ObjectRepository extends StorageRepository
 		private readonly SchemaFetcher $schemaFetcher,
 		private readonly IndexRepository $indexRepository,
 		private readonly ExternalFieldStore $externalFields,
-		private readonly ObjectFileCodec $codec,
-		private readonly LoggerInterface $logger,
+		private readonly ObjectStore $fileStore,
+		private readonly ObjectStore $tableStore,
 	) {
 		parent::__construct($filesystem);
 	}
@@ -103,39 +98,15 @@ class ObjectRepository extends StorageRepository
 		foreach ($persisted as $name) {
 			$data[$name] = '';
 		}
-		$cacheKey = "object:{$collection}:{$object->id}";
-
-		if ($collectionInfo->isSqlite()) {
-			// The row is the object: there is no file. Written first, then
-			// the caches dropped, so nothing can cache the old row after.
-			$this->indexRepository->putObject($collection, $data);
-			$this->invalidateObjectCache($cacheKey, $collection);
-
-			return;
-		}
-
-		$objectFile = $this->writePath($collection, $object->id);
-		$contents   = $this->codec->encode($data, $this->format($collection), $this->bodyProperty($collection));
-
-		// The file and its row are written under one lock, the file first:
-		// it is the truth, and two saves of one object at once must not
-		// leave one's file with the other's row. A row that cannot be
-		// written does not fail the save (see IndexRepository::putObject()).
-		$this->indexRepository->putObject($collection, $data, function () use ($objectFile, $contents, $cacheKey, $collection): void {
-			$this->filesystem->write($objectFile, $contents);
-
-			// Invalidate object cache when saved (data has changed)
-			$this->invalidateObjectCache($cacheKey, $collection);
-		});
+		// Stored first, then the caches dropped, so nothing can cache the
+		// old object after.
+		$this->store($collection)->write($collection, $data);
+		$this->invalidateObjectCache("object:{$collection}:{$object->id}", $collection);
 	}
 
 	public function existsObject(string $collection, string $id): bool
 	{
-		if ($this->isSqlite($collection)) {
-			return $this->indexRepository->hasObject($collection, $id);
-		}
-
-		return $this->objectPath($collection, $id) !== null;
+		return $this->store($collection)->exists($collection, $id);
 	}
 
 	public function fetchObject(string $collection, string $id): ?ObjectData
@@ -265,37 +236,11 @@ class ObjectRepository extends StorageRepository
 
 	public function deleteObject(string $collection, string $id): bool
 	{
-		$filesPath = $this->buildObjectFilesPath($collection, $id);
-
-		if ($this->isSqlite($collection)) {
-			// The row first: it is the object. Its uploaded files go after,
-			// so a failure leaves files without an object, never the reverse.
-			$deleted = $this->indexRepository->hasObject($collection, $id);
-			$this->indexRepository->removeObject($collection, $id);
-			$this->filesystem->deleteDirectory($filesPath);
-			$this->invalidateObjectCache("object:{$collection}:{$id}", $collection);
-
-			return $deleted;
-		}
-
-		$this->filesystem->deleteDirectory($filesPath);
-		$deleted = false;
-
-		// The file and its row go under one lock, like a save's. Whether or
-		// not a file was there: a row with no file must go too.
-		$this->indexRepository->removeObject($collection, $id, function () use ($collection, $id, &$deleted): void {
-			foreach ([CollectionData::FORMAT_JSON, CollectionData::FORMAT_MARKDOWN] as $format) {
-				$path = PathUtils::buildPath(collection: $collection, filename: $id . $this->codec->extension($format));
-				if ($this->filesystem->fileExists($path)) {
-					$deleted = $this->filesystem->delete($path) || $deleted;
-				}
-			}
-
-			// Invalidate object cache when deleted
-			if ($deleted) {
-				$this->invalidateObjectCache("object:{$collection}:{$id}", $collection);
-			}
-		});
+		// The object first, the files uploaded to it after: a failure leaves
+		// files without an object, never the reverse.
+		$deleted = $this->store($collection)->delete($collection, $id);
+		$this->filesystem->deleteDirectory($this->buildObjectFilesPath($collection, $id));
+		$this->invalidateObjectCache("object:{$collection}:{$id}", $collection);
 
 		return $deleted;
 	}
@@ -425,119 +370,32 @@ class ObjectRepository extends StorageRepository
 	}
 
 	/**
-	 * Not memoized here — `CollectionFetcher` already holds the request-level
-	 * cache and is the single invalidation point (`clearCache()`). Memoizing
-	 * a second time in this class would let a format flip mid-request (e.g.
-	 * the markdown converter) go unnoticed by `writePath()`/`objectPath()`.
+	 * Where the collection keeps its objects: the rows of its table (a
+	 * sqlite collection) or files. Asked of the index, which is also what
+	 * decides whether a table may be rebuilt from files or thrown away, so
+	 * the two can never disagree about a collection. Not memoized: a
+	 * collection that changes format mid-request (the converter) must get
+	 * its other store on the next call.
 	 */
-	private function format(string $collection): string
+	private function store(string $collection): ObjectStore
 	{
-		$info = $this->collectionFetcher->fetchCollection($collection);
-
-		return $info instanceof CollectionData ? $info->format : CollectionData::FORMAT_JSON;
+		return $this->indexRepository->holdsData($collection) ? $this->tableStore : $this->fileStore;
 	}
 
 	/**
-	 * The collection keeps its objects as rows of its table, with no object
-	 * files.
-	 */
-	private function isSqlite(string $collection): bool
-	{
-		return $this->format($collection) === CollectionData::FORMAT_SQLITE;
-	}
-
-	private function bodyProperty(string $collection): ?string
-	{
-		if (!array_key_exists($collection, $this->bodyPropertyCache)) {
-			try {
-				$schema                               = $this->schemaFetcher->fetchSchemaForCollection($collection);
-				$this->bodyPropertyCache[$collection] = $this->codec->bodyProperty($schema->properties);
-			} catch (\Throwable) {
-				$this->bodyPropertyCache[$collection] = null;
-			}
-		}
-
-		return $this->bodyPropertyCache[$collection];
-	}
-
-	/** The path a write goes to: always the collection's format. */
-	private function writePath(string $collection, string $id): string
-	{
-		return PathUtils::buildPath(collection: $collection, filename: $id . $this->codec->extension($this->format($collection)));
-	}
-
-	/**
-	 * The file the object actually has, or null. The collection's format is
-	 * tried first, then the other extension, so a half-converted collection
-	 * and a file dropped in by hand both load.
+	 * The file the object actually has, or null.
 	 *
 	 * Always null for a sqlite collection, which has no object files: a
 	 * caller that needs the object itself reads it with fetchStored().
 	 */
 	public function objectPath(string $collection, string $id): ?string
 	{
-		$preferred = $this->format($collection);
-		if ($preferred === CollectionData::FORMAT_SQLITE) {
-			return null;
-		}
-
-		return $this->objectFile($collection, $id, $preferred);
+		return $this->store($collection)->path($collection, $id);
 	}
 
-	/**
-	 * An object file with the id, whatever format the collection has now.
-	 * For the format converter: after a collection becomes sqlite its old
-	 * object files are still there to remove, and objectPath() no longer
-	 * names them.
-	 */
-	public function objectFile(string $collection, string $id, string $preferred = CollectionData::FORMAT_JSON): ?string
-	{
-		$other     = $preferred === CollectionData::FORMAT_MARKDOWN ? CollectionData::FORMAT_JSON : CollectionData::FORMAT_MARKDOWN;
-		foreach ([$preferred, $other] as $format) {
-			$path = PathUtils::buildPath(collection: $collection, filename: $id . $this->codec->extension($format));
-			if ($this->filesystem->fileExists($path)) {
-				return $path;
-			}
-		}
-
-		return null;
-	}
-
-	/** Format of an existing file, from its extension. */
-	private function formatOf(string $path): string
-	{
-		return str_ends_with($path, '.md') ? CollectionData::FORMAT_MARKDOWN : CollectionData::FORMAT_JSON;
-	}
-
-	/** @return array<string,mixed>|null null when the object is not there, or its file is unparseable */
+	/** @return array<string,mixed>|null null when the object is not there, or what is stored cannot be read */
 	private function readContents(string $collection, string $id): ?array
 	{
-		if ($this->isSqlite($collection)) {
-			return $this->indexRepository->getObject($collection, $id);
-		}
-
-		$path = $this->objectPath($collection, $id);
-		if ($path === null) {
-			return null;
-		}
-		try {
-			$data = $this->codec->decode($this->filesystem->read($path), $this->formatOf($path), $this->bodyProperty($collection));
-			// The file name is the object's identity, not whatever an `id:`
-			// line in hand-edited frontmatter says (it's optional, and wrong
-			// or absent values must not matter). Applies to both formats so a
-			// stray/mismatched `id` in a JSON file can't confuse it either.
-			$data['id'] = $id;
-
-			return $data;
-		} catch (\UnexpectedValueException $e) {
-			$this->logger->warning('Skipping unreadable object file', [
-				'collection' => $collection,
-				'id'         => $id,
-				'path'       => $path,
-				'error'      => $e->getMessage(),
-			]);
-
-			return null;
-		}
+		return $this->store($collection)->read($collection, $id);
 	}
 }

@@ -160,6 +160,38 @@ describe('a database that holds a collection\'s objects says so itself', functio
 		expect($this->databases->tableIds('posts', false))->toBe(['one', 'three', 'two']);
 	});
 
+	it('is where its objects are read, saved, deleted and counted, whatever the collection record says', function (): void {
+		$this->converter->convert('posts', 'sqlite');
+		$meta           = json_decode((string)file_get_contents(metaPath('posts')), true);
+		$meta['format'] = 'json';
+		file_put_contents(metaPath('posts'), (string)json_encode($meta));
+		$this->c->get(CollectionFetcher::class)->clearCache('posts');
+		CollectionDatabases::resetAll();
+
+		$objects = $this->c->get(ObjectRepository::class);
+		$objects->clearCollectionCache('posts');
+
+		// Read from the rows: there is no file to read.
+		expect($objects->existsObject('posts', 'two'))->toBeTrue();
+		expect($objects->fetchObjectFromDisk('posts', 'two')?->toArray()['title'])->toBe('Two');
+		expect($objects->objectPath('posts', 'two'))->toBeNull();
+		expect($this->index->fetchStoredObjectIds('posts'))->toBe(['one', 'three', 'two']);
+
+		// A save is a row, with no file beside it for a rebuild to believe.
+		$this->saver->saveObject('posts', ['id' => 'four', 'title' => 'Four', 'content' => '<p>four</p>']);
+		expect(($this->files)())->toBe([]);
+		expect($this->databases->tableIds('posts', false))->toBe(['four', 'one', 'three', 'two']);
+
+		// A delete removes the row.
+		expect($objects->deleteObject('posts', 'one'))->toBeTrue();
+		expect($this->databases->tableIds('posts', false))->toBe(['four', 'three', 'two']);
+
+		// And the count is of the rows, not of the files that are not there.
+		$this->c->get(CollectionSaver::class)->recountTotalObjects('posts');
+		$this->c->get(CollectionFetcher::class)->clearCache('posts');
+		expect($this->c->get(CollectionFetcher::class)->fetchCollection('posts')->totalObjects)->toBe(3);
+	});
+
 	it('is never deleted as if it were a copy', function (): void {
 		$this->converter->convert('posts', 'sqlite');
 

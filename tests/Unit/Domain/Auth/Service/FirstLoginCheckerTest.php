@@ -54,7 +54,7 @@ final class FirstLoginCheckerTest extends TestCase
 		// setup wizard reached it on finished installs through an encoded
 		// path, and created an admin for an anonymous visitor (2026-10-30).
 		$this->config->datadir = sys_get_temp_dir();
-		$this->index->method('fetchObjectIdsFromDisk')->willReturn(['joe']);
+		$this->index->method('fetchStoredObjectIds')->willReturn(['joe']);
 		$this->objectSaver->expects($this->never())->method('saveObject');
 
 		$this->expectException(\DomainException::class);

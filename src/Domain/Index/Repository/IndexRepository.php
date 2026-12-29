@@ -34,6 +34,7 @@ use TotalCMS\Infrastructure\Filesystem\PathUtils;
  * and a rebuild copies the table's own rows.
  *
  * @SuppressWarnings("PHPMD.TooManyPublicMethods") Listing, lookup, row writes and the two locks are one concern: everything that touches a collection's table goes through here, so the lock rules are in one place.
+ * @SuppressWarnings("PHPMD.TooManyMethods") The same reason, counted with the private ones.
  */
 class IndexRepository extends StorageRepository
 {
@@ -330,6 +331,22 @@ class IndexRepository extends StorageRepository
 	public function holdsData(string $collection): bool
 	{
 		return $this->databases->holdsData($collection);
+	}
+
+	/**
+	 * The id of every object the collection has, read from where its
+	 * objects are kept: the table of a sqlite collection, the object files
+	 * of any other. Bypasses all caches. This is the one to ask for "what
+	 * is in this collection"; the two below it are for a build or a
+	 * conversion, where the question is about the table or the files as such.
+	 *
+	 * @return list<string>
+	 */
+	public function fetchStoredObjectIds(string $collection): array
+	{
+		return $this->holdsData($collection)
+			? $this->fetchObjectIdsFromTable($collection)
+			: array_values($this->fetchObjectIdsFromDisk($collection));
 	}
 
 	/**

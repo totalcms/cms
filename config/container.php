@@ -235,8 +235,10 @@ use TotalCMS\Domain\OAuth\Service\OAuthClientPruner;
 use TotalCMS\Domain\OAuth\Service\OAuthScopeRegistry;
 use TotalCMS\Domain\OAuth\Service\OAuthServerFactory;
 use TotalCMS\Domain\OAuth\Service\OAuthTtl;
+use TotalCMS\Domain\Object\Repository\FileObjectStore;
 use TotalCMS\Domain\Object\Repository\ObjectFiles;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
+use TotalCMS\Domain\Object\Repository\TableObjectStore;
 use TotalCMS\Domain\Object\Service\ObjectFactory;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectFileCodec;
@@ -554,9 +556,8 @@ return [
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::App),
 	),
 
-	// Explicit because LoggerInterface is not bound to a concrete class by
-	// default in this container — a hand-dropped or unparseable object file
-	// is worth a log line, not a silent null.
+	// Explicit for the two stores: both are an ObjectStore, and the
+	// repository picks between them for each collection.
 	ObjectRepository::class => fn (ContainerInterface $container): ObjectRepository => new ObjectRepository(
 		$container->get(StorageAdapterInterface::class),
 		$container->get(ObjectFactory::class),
@@ -566,11 +567,21 @@ return [
 		$container->get(SchemaFetcher::class),
 		$container->get(IndexRepository::class),
 		$container->get(ExternalFieldStore::class),
-		$container->get(ObjectFileCodec::class),
+		$container->get(FileObjectStore::class),
+		$container->get(TableObjectStore::class),
+	),
+
+	// Explicit because LoggerInterface is not bound to a concrete class by
+	// default in this container — a hand-dropped or unparseable object file
+	// is worth a log line, not a silent null.
+	FileObjectStore::class => fn (ContainerInterface $container): FileObjectStore => new FileObjectStore(
+		$container->get(ObjectFiles::class),
+		$container->get(IndexRepository::class),
+		$container->get(CollectionFetcher::class),
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::App),
 	),
 
-	// Explicit for the same reason as ObjectRepository above: LoggerInterface
+	// Explicit for the same reason as FileObjectStore above: LoggerInterface
 	// has no default binding in this container.
 	CollectionFormatConverter::class => fn (ContainerInterface $container): CollectionFormatConverter => new CollectionFormatConverter(
 		$container->get(CollectionFetcher::class),

@@ -153,10 +153,9 @@ readonly class CollectionSaver
 	{
 		$written = $this->storage->withMetaLock($collectionId, function () use ($collectionId): ?array {
 			$collection = $this->storage->fetchCollection($collectionId);
-			// A sqlite collection's objects are the rows of its table.
-			$onDisk     = $collection instanceof CollectionData && $collection->isSqlite()
-				? count($this->indexRepository->fetchObjectIdsFromTable($collectionId))
-				: count($this->indexRepository->fetchObjectIdsFromDisk($collectionId));
+			// Counted where the objects are: a sqlite collection's are the
+			// rows of its table.
+			$onDisk     = count($this->indexRepository->fetchStoredObjectIds($collectionId));
 			if (!$collection instanceof CollectionData || $collection->totalObjects === $onDisk) {
 				return null;
 			}
