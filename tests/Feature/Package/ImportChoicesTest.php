@@ -5,9 +5,9 @@ declare(strict_types=1);
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Package\Data\ImportChoices;
-use TotalCMS\Domain\Package\Data\PackagePreview;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Install\Data\PackagePreview;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Plan\Data\ImportChoices;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Template\Service\TemplateFetcher;
 

@@ -10,12 +10,12 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
-use TotalCMS\Domain\Package\Data\PackageInstallResult;
-use TotalCMS\Domain\Package\Data\PackageKind;
-use TotalCMS\Domain\Package\Data\PackagePreview;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\PackageDownloader;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Install\Data\PackageInstallResult;
+use TotalCMS\Domain\Package\Install\Data\PackageKind;
+use TotalCMS\Domain\Package\Install\Data\PackagePreview;
+use TotalCMS\Domain\Package\Install\Service\PackageDownloader;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 
 /**
  * What `theme:install` and `jumpstart:import --add-only` share: a package (a

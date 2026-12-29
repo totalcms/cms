@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionRemover;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Package\Data\ShareRequest;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
-use TotalCMS\Domain\Package\Service\PackageSharer;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Export\Data\ShareRequest;
+use TotalCMS\Domain\Package\Export\Service\PackageSharer;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Domain\Schema\Service\SchemaRemover;
 use TotalCMS\Support\Config;
 

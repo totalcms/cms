@@ -7,11 +7,11 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Package\Data\PackageKind;
-use TotalCMS\Domain\Package\Data\PackagePreview;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\InstalledPackages;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Install\Data\PackageKind;
+use TotalCMS\Domain\Package\Install\Data\PackagePreview;
+use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
 // A package is somebody else's work. Installing one adds to the site and

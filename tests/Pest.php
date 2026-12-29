@@ -131,7 +131,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Object\Service\ObjectWriteGate;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaLister;

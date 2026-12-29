@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 
 use function TotalCMS\Slim\Pest\get;
 use function TotalCMS\Slim\Pest\post;

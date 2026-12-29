@@ -15,11 +15,11 @@ use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Data\JumpStartExportOptions;
 use TotalCMS\Domain\JumpStart\Data\JumpStartZip;
 use TotalCMS\Domain\JumpStart\Service\Export\JumpStartArchive;
-use TotalCMS\Domain\Package\Data\ShareRequest;
-use TotalCMS\Domain\Package\Data\ShareResult;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\PackageSharer;
-use TotalCMS\Domain\Package\Service\ShareRules;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Export\Data\ShareRequest;
+use TotalCMS\Domain\Package\Export\Data\ShareResult;
+use TotalCMS\Domain\Package\Export\Service\PackageSharer;
+use TotalCMS\Domain\Package\Export\Service\ShareRules;
 
 /**
  * Export the site, or the collections named, as a JumpStart.

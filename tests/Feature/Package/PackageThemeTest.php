@@ -7,11 +7,11 @@ use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Builder\Service\StarterService;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Package\Data\PackageKind;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\InstalledPackages;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
-use TotalCMS\Domain\Package\Service\ThemeLibrary;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Install\Data\PackageKind;
+use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
 use TotalCMS\Support\Config;
 
 // A theme is a starter that comes from outside Total CMS: templates, assets

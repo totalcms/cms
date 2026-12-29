@@ -5,9 +5,9 @@ declare(strict_types=1);
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Package\Data\PackagePreview;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Install\Data\PackagePreview;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Support\Config;
 

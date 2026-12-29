@@ -10,14 +10,14 @@ use Psr\Http\Message\UploadedFileInterface;
 use Slim\Interfaces\RouteParserInterface;
 use TotalCMS\Action\Admin\Utils\JumpStartPageData;
 use TotalCMS\Domain\Extension\Service\Install\UploadLimit;
-use TotalCMS\Domain\Package\Data\ImportChoices;
-use TotalCMS\Domain\Package\Data\PackageInstallResult;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\InstalledPackages;
-use TotalCMS\Domain\Package\Service\PackageDownloader;
-use TotalCMS\Domain\Package\Service\PackageHosts;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
-use TotalCMS\Domain\Package\Service\PackageStaging;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Install\Data\PackageInstallResult;
+use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
+use TotalCMS\Domain\Package\Install\Repository\PackageStaging;
+use TotalCMS\Domain\Package\Install\Service\PackageDownloader;
+use TotalCMS\Domain\Package\Install\Service\PackageHosts;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Plan\Data\ImportChoices;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**

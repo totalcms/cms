@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Package\Service\InstalledPackages;
-use TotalCMS\Domain\Package\Service\PackageDownloader;
-use TotalCMS\Domain\Package\Service\PackageHosts;
+use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
+use TotalCMS\Domain\Package\Install\Service\PackageDownloader;
+use TotalCMS\Domain\Package\Install\Service\PackageHosts;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;

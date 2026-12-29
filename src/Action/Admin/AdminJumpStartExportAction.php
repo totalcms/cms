@@ -12,10 +12,10 @@ use TotalCMS\Action\Admin\Utils\JumpStartPageData;
 use TotalCMS\Domain\Extension\Service\Install\UploadLimit;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
-use TotalCMS\Domain\Package\Data\ExportRequest;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\JumpStartExportBuilder;
-use TotalCMS\Domain\Package\Service\PackageStaging;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Export\Data\ExportRequest;
+use TotalCMS\Domain\Package\Export\Service\JumpStartExportBuilder;
+use TotalCMS\Domain\Package\Install\Repository\PackageStaging;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**

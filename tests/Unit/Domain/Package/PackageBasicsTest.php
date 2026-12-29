@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
-use TotalCMS\Domain\Package\Data\PackageKind;
-use TotalCMS\Domain\Package\Data\PackageManifest;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\PackageDownloader;
-use TotalCMS\Domain\Package\Service\PackageHosts;
-use TotalCMS\Domain\Package\Service\PackageReader;
-use TotalCMS\Domain\Package\Service\ThemeArchive;
-use TotalCMS\Domain\Package\Service\ThemeLibrary;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Install\Data\PackageKind;
+use TotalCMS\Domain\Package\Install\Data\PackageManifest;
+use TotalCMS\Domain\Package\Install\Service\PackageDownloader;
+use TotalCMS\Domain\Package\Install\Service\PackageHosts;
+use TotalCMS\Domain\Package\Install\Service\PackageReader;
+use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
+use TotalCMS\Domain\Package\Theme\Service\ThemeArchive;
 use TotalCMS\Domain\Security\Upload\FileUploadValidator;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpResponse;

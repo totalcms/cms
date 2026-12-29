@@ -17,7 +17,7 @@ use TotalCMS\Domain\JumpStart\Service\Import\FileSource;
 use TotalCMS\Domain\JumpStart\Service\JumpStartExporter;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Domain\Schema\Service\SchemaRemover;
 use TotalCMS\Support\Config;
 use TotalCMS\TotalCMS;

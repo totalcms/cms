@@ -9,7 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\Utils\JumpStartPageData;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
-use TotalCMS\Domain\Package\Service\PackageSharer;
+use TotalCMS\Domain\Package\Export\Service\PackageSharer;
 use TotalCMS\Domain\Schema\Service\SchemaLister;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 

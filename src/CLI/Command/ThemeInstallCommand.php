@@ -7,7 +7,7 @@ namespace TotalCMS\CLI\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use TotalCMS\Domain\Package\Data\PackageKind;
+use TotalCMS\Domain\Package\Install\Data\PackageKind;
 
 /**
  * Store a theme (a Site Builder starter somebody else made, packed as a zip)

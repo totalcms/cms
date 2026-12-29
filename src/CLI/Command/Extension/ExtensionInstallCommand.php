@@ -14,8 +14,8 @@ use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
 use TotalCMS\Domain\Extension\Service\Install\InstallException;
 use TotalCMS\Domain\Extension\Service\Install\InstallPlan;
 use TotalCMS\Domain\Extension\Service\Install\InstallResult;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\PackageDownloader;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Install\Service\PackageDownloader;
 
 /**
  * Install (or replace) a user extension from a zip. The same installer the

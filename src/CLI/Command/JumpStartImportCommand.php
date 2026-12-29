@@ -9,10 +9,10 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use TotalCMS\Domain\Package\Data\ImportChoices;
-use TotalCMS\Domain\Package\Data\PackageKind;
-use TotalCMS\Domain\Package\PackageException;
-use TotalCMS\Domain\Package\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Install\Data\PackageKind;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
+use TotalCMS\Domain\Package\Plan\Data\ImportChoices;
 
 /**
  * Import a JumpStart: a .json file, a zip with its images and files, or

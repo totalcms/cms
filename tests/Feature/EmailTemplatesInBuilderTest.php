@@ -5,7 +5,7 @@ declare(strict_types=1);
 use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Mailer\Service\EmailLayout;
-use TotalCMS\Domain\Package\Service\ThemeArchive;
+use TotalCMS\Domain\Package\Theme\Service\ThemeArchive;
 use TotalCMS\Domain\Template\Repository\TemplateRepository;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Twig\Service\BuilderTemplateRenderer;
