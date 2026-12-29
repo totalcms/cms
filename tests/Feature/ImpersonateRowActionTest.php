@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use Odan\Session\PhpSession;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\AccessGroup\Repository\AccessGroupRepository;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Session\SessionKeys;
+use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\get;
 use function TotalCMS\Slim\Pest\postJson;
@@ -15,7 +18,9 @@ use function TotalCMS\Slim\Pest\postJson;
 /**
  * The row menu of a collection that holds users offers Impersonate, by the
  * rules ImpersonationService::start() enforces: a super admin, a collection of
- * users, and a target who is neither the admin nor another admin.
+ * users, and a target who is neither the admin nor another admin. With
+ * sign-in switched off, as the suite runs until signInAs() switches it on,
+ * the admin is open and whoever uses it is offered the action.
  */
 beforeEach(function (): void {
 	recursiveDelete(cmsDataDir());
@@ -103,4 +108,42 @@ it('offers it on no row while the admin is already impersonating someone', funct
 	$this->app->getContainer()->get(ImpersonationServiceInterface::class)->start('auth', 'office-one');
 
 	expect($rows('auth'))->toContain('data-object-id="blogger-user-test-com"')->not->toContain('impersonate/');
+});
+
+it('offers it with sign-in switched off, on the rows and on the user\'s page, and ends back at nobody signed in', function () use ($rows, $row): void {
+	$html = $rows('auth');
+
+	expect($row($html, 'office-one'))->toContain('action="impersonate/auth/office-one"');
+	expect($row($html, 'second-admin'))->not->toBe('')->not->toContain('impersonate/');
+
+	expect((string)get('/admin/collections/auth/office-one')->assertOk()->getBody())->toContain('action="impersonate/auth/office-one"');
+	expect((string)get('/admin/collections/auth/second-admin')->assertOk()->getBody())->not->toContain('impersonate/auth/second-admin');
+	expect((string)get('/admin/collections/auth')->assertOk()->getBody())->not->toContain('<li class="impersonate" style="display:none">');
+
+	$c             = $this->app->getContainer();
+	$impersonation = $c->get(ImpersonationServiceInterface::class);
+	$session       = $c->get(PhpSession::class);
+	// A request starts the session and closes it when it ends; signInAs() starts it for the other tests.
+	$open = static function () use ($session): void {
+		if (!$session->isStarted()) {
+			$session->start();
+		}
+	};
+
+	$open();
+	$impersonation->start('auth', 'office-one');
+	expect($session->get(SessionKeys::AUTH_USER))->toBe('office-one');
+	expect($rows('auth'))->not->toContain('impersonate/');
+
+	$open();
+	$impersonation->stop();
+	expect($session->has(SessionKeys::AUTH_USER))->toBeFalse();
+	expect($impersonation->isImpersonating())->toBeFalse();
+});
+
+it('offers it to nobody on a demo, where sign-in is off as well', function () use ($rows): void {
+	$config       = $this->app->getContainer()->get(Config::class);
+	$config->demo = ['enable' => true];
+
+	expect($rows('auth'))->toContain('data-object-id="office-one"')->not->toContain('impersonate/');
 });

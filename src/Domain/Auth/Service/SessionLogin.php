@@ -51,4 +51,21 @@ readonly class SessionLogin
 		$this->session->set(SessionKeys::AUTH_PERSISTENT_LOGIN, $persistent);
 		$this->session->set(SessionKeys::LICENSE_CHECK_DUE, true);
 	}
+
+	/**
+	 * Back to nobody signed in, keeping the rest of the session (a cart, a
+	 * CSRF token). For the end of an impersonation that began with nobody
+	 * signed in; a user who signs out goes through LogoutService, which ends
+	 * the whole session.
+	 */
+	public function forget(): void
+	{
+		if ($this->session instanceof SessionManagerInterface) {
+			$this->session->regenerateId();
+		}
+
+		$this->session->delete(SessionKeys::AUTH_USER);
+		$this->session->delete(SessionKeys::AUTH_COLLECTION);
+		$this->session->delete(SessionKeys::AUTH_PERSISTENT_LOGIN);
+	}
 }

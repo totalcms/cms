@@ -1,7 +1,7 @@
 ---
 title: "User Impersonation"
 description: "Super-admins can browse and edit the site as another user to debug permission and access issues. Every action is recorded in the access log."
-updated: 2026-06-26
+updated: 2026-12-28
 ---
 
 # User Impersonation
@@ -31,10 +31,20 @@ Total CMS redirects you automatically based on the target's type:
 
 ## Restrictions
 
-- **Super-admin only.** Only super-admins can start an impersonation session.
+- **Super-admin only.** Only super-admins can start an impersonation session. The one exception is a site with [sign-in switched off](#when-sign-in-is-switched-off).
 - **Cannot impersonate super-admins.** The target must not be a super-admin.
 - **Cannot impersonate yourself.**
 - **No nesting.** You cannot start a new impersonation while one is already active.
+
+## When Sign-In Is Switched Off
+
+A site with `auth.enable` set to `false` has an open admin and nobody signed in, so there is no super-admin to ask for. On such a site, whoever uses the admin can impersonate. It is how you test a members area on a development site without switching sign-in on.
+
+- The action shows on the same rows and pages: users of the `auth` collection and of any collection that allows public registration, but never a super-admin.
+- Closing the badge returns you to nobody signed in.
+- Access groups are not enforced while sign-in is off. You get the user's identity (their name, profile, orders and reviews), not their limits. To test what a group can reach, switch sign-in on.
+- The access log records the start and the stop without a super-admin's name, since there is none.
+- A [demo site](docs/operations/demo-mode) never offers the action.
 
 ## Ending Impersonation
 

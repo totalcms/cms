@@ -5,7 +5,7 @@ namespace TotalCMS\Action\Admin;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Routing\RouteContext;
-use TotalCMS\Domain\Auth\Service\RegistrationCollections;
+use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\SingletonCollectionResolver;
@@ -14,7 +14,6 @@ use TotalCMS\Domain\Engagement\Service\ResponseCollections;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Renderer\RedirectRenderer;
 use TotalCMS\Renderer\TwigRenderer;
-use TotalCMS\Support\Config;
 
 /**
  * Action.
@@ -27,8 +26,7 @@ readonly class AdminCollectionAction
 		private ObjectFetcher $objectFetcher,
 		private RedirectRenderer $redirectRenderer,
 		private SingletonCollectionResolver $singletonResolver,
-		private Config $config,
-		private RegistrationCollections $registrationCollections,
+		private ImpersonationServiceInterface $impersonation,
 		private ResponseCollections $responseCollections,
 	) {
 	}
@@ -114,11 +112,8 @@ readonly class AdminCollectionAction
 			'singleton' => $collectionData instanceof CollectionData && $collectionData->singleton,
 			// A collection of reviews or comments gets a link to the ones waiting for a moderator.
 			'holdsResponses' => $this->holdsResponses($collectionData),
-			// The "Impersonate User" action: the default auth collection and any collection that may register.
-			// Reuses the record fetched above rather than fetching it again.
-			'canImpersonateUsers' => $collectionData instanceof CollectionData
-				&& ($collection === (string)$this->config->auth['collection']
-					|| $this->registrationCollections->isEnabledFor($collectionData)),
+			// The "Impersonate User" action of a user's page: ImpersonationService decides, as it does for the table's rows.
+			'canImpersonateUsers' => $this->offersImpersonate($collectionData, $id),
 		];
 
 		$duplicate = $this->duplicateSource($request, $collection, $id);
@@ -134,6 +129,16 @@ readonly class AdminCollectionAction
 	{
 		return $collection instanceof CollectionData
 			&& $this->responseCollections->kindOf($collection->id) instanceof ResponseKind;
+	}
+
+	/** Whether the page is a user's own page, of a user that whoever is looking may become. */
+	private function offersImpersonate(?CollectionData $collection, string $id): bool
+	{
+		return $collection instanceof CollectionData
+			&& !in_array($id, ['', 'add', 'edit'], true)
+			&& !str_starts_with($id, '-')
+			&& $this->impersonation->offeredIn($collection)
+			&& $this->impersonation->canTarget($collection->id, $id);
 	}
 
 	/** The `filter` or `include` of the page address, or '' when there is none to use. */

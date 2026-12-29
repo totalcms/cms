@@ -19,17 +19,19 @@ use TotalCMS\Support\Config;
 /**
  * @param array<string, mixed> $session
  * @param list<CollectionData> $collections every collection record; those with the toggle on may register
+ * @param array<string, mixed> $settings    `authEnable` false switches sign-in off, `demo` true makes the site a demo
  *
  * @return array{0: ImpersonationService, 1: InMemorySession, 2: SessionLogin}
  */
-function makeImpersonationService(array $session, callable $configure, array $collections = []): array
+function makeImpersonationService(array $session, callable $configure, array $collections = [], array $settings = []): array
 {
 	$sess      = new InMemorySession($session);
 	$login     = test()->createMock(SessionLogin::class);
 	$users     = test()->createStub(UserValidationService::class);
 	$fetch     = test()->createStub(ObjectFetcher::class);
 	$cfg       = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
-	$cfg->auth = ['collection' => 'auth', 'publicRegistration' => ['members']];
+	$cfg->auth = ['collection' => 'auth', 'publicRegistration' => ['members'], 'enable' => $settings['authEnable'] ?? true];
+	$cfg->demo = ['enable' => $settings['demo'] ?? false];
 	$lf        = test()->createStub(LoggerFactory::class);
 	$lf->method('channelLogger')->willReturn(new NullLogger());
 
@@ -186,6 +188,50 @@ test('the action is offered to nobody else: a non-admin, a visitor, an admin who
 	'a visitor'              => [[]],
 	'an impersonating admin' => [['totalcms.auth.user' => 'jane', 'totalcms.auth.collection' => 'auth', 'totalcms.auth.impersonator' => ['userId' => 'joe', 'collection' => 'auth']]],
 ]);
+
+test('with sign-in switched off the action is offered to whoever uses the admin, signed in or not', function (array $session): void {
+	[$svc] = makeImpersonationService($session, impersonationAdmins('joe'), [], ['authEnable' => false]);
+
+	expect($svc->offeredIn(impersonationCollection('auth')))->toBeTrue();
+	expect($svc->offeredIn(impersonationCollection('members')))->toBeTrue();
+	expect($svc->offeredIn(impersonationCollection('blog', 'blog')))->toBeFalse();
+	// The rules about the target stay: no admin, and not yourself.
+	expect($svc->canTarget('auth', 'joe', ['admin']))->toBeFalse();
+	expect($svc->canTarget('members', 'jane', []))->toBe(($session['totalcms.auth.user'] ?? '') !== 'jane');
+})->with([
+	'nobody signed in'   => [[]],
+	'a member signed in' => [['totalcms.auth.user' => 'jane', 'totalcms.auth.collection' => 'members']],
+]);
+
+test('with sign-in switched off it is still offered to nobody on a demo, or while impersonating', function (array $session, array $settings): void {
+	[$svc] = makeImpersonationService($session, function ($users, $fetch): void {
+		$users->method('isSuperAdmin')->willReturn(false);
+		$fetch->method('existsObject')->willReturn(true);
+	}, [], $settings);
+
+	expect($svc->offeredIn(impersonationCollection('auth')))->toBeFalse();
+	expect(fn () => $svc->start('members', 'pat'))->toThrow(ImpersonationException::class);
+})->with([
+	// Demo mode switches sign-in off by itself, whatever auth.enable says.
+	'a demo'        => [[], ['demo' => true]],
+	'impersonating' => [['totalcms.auth.user' => 'jane', 'totalcms.auth.collection' => 'members', 'totalcms.auth.impersonator' => ['userId' => '', 'collection' => 'auth']], ['authEnable' => false]],
+]);
+
+test('with sign-in switched off start stashes nobody, and stop signs the session out again', function (): void {
+	[$svc, $sess, $login] = makeImpersonationService([], function ($users, $fetch, $login): void {
+		$users->method('isSuperAdmin')->willReturn(false);
+		$fetch->method('existsObject')->willReturn(true);
+		$login->expects(test()->once())->method('establish')->with('jane', 'members', false);
+		$login->expects(test()->once())->method('forget');
+	}, [], ['authEnable' => false]);
+
+	$svc->start('members', 'jane');
+	expect($sess->get('totalcms.auth.impersonator'))->toBe(['userId' => '', 'collection' => 'auth']);
+	expect($svc->isImpersonating())->toBeTrue();
+
+	$svc->stop();
+	expect($sess->has('totalcms.auth.impersonator'))->toBeFalse();
+});
 
 test('a session that names no collection is read as the default one', function (): void {
 	[$svc] = makeImpersonationService(['totalcms.auth.user' => 'joe', 'totalcms.auth.collection' => ''], impersonationAdmins('joe'));

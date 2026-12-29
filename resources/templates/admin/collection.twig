@@ -61,8 +61,8 @@
 						<a href="utils/backups?collection={{ collection.id|url_encode }}&id={{ page|url_encode }}">{{ t('collection.restore_backup') }}</a>
 					</li>
 					{% endif %}
-					{# Show "Impersonate User" only when editing an auth-collection object that is not itself a super-admin #}
-					{% if page and cms.auth.isSuperAdmin() and canImpersonateUsers and not cms.auth.isSuperAdmin(page) %}
+					{# On the page of a user that whoever is looking may become: AdminCollectionAction asks ImpersonationService. #}
+					{% if page and canImpersonateUsers %}
 					<li class="impersonate" style="display:none">
 						<form method="post" action="impersonate/{{ collection.id }}/{{ page }}">{{ csrf_field() }}<button type="submit">Impersonate User</button></form>
 					</li>
