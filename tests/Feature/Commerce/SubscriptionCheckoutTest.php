@@ -15,7 +15,7 @@ use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Payment\ProviderEventRouter;
 use TotalCMS\Domain\Commerce\Payment\Recurrence;
 use TotalCMS\Domain\Commerce\Pricing\PricingContextFactory;
-use TotalCMS\Domain\Commerce\Service\StoreRecords;
+use TotalCMS\Domain\Collection\Service\SystemCollectionChecker;
 use TotalCMS\Domain\Commerce\Subscription\SubscriptionAccess;
 use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
 use TotalCMS\Domain\Commerce\Subscription\SubscriptionRepository;
@@ -415,7 +415,7 @@ describe('where subscriptions are kept', function (): void {
 	});
 
 	it('is a record only the store writes', function (): void {
-		expect($this->c->get(StoreRecords::class)->holds('subscriptions'))->toBeTrue();
+		expect($this->c->get(SystemCollectionChecker::class)->isSystemOnly('subscriptions'))->toBeTrue();
 	});
 
 	it('is found by the provider\'s own name for it, and only for that provider', function (): void {

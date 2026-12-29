@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Activity\Listener;
 
 use TotalCMS\Domain\Activity\Data\ActivityEntry;
 use TotalCMS\Domain\Activity\Service\ActivityRecorder;
-use TotalCMS\Domain\Commerce\Service\StoreRecords;
+use TotalCMS\Domain\Collection\Service\SystemCollectionChecker;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Object\Data\ObjectData;
 
@@ -59,7 +59,7 @@ final readonly class ActivityListener
 
 	public function __construct(
 		private ActivityRecorder $recorder,
-		private StoreRecords $storeRecords,
+		private SystemCollectionChecker $systemCollections,
 	) {
 	}
 
@@ -68,7 +68,7 @@ final readonly class ActivityListener
 	 */
 	public function handle(string $event, array $payload): void
 	{
-		if ($this->storeRecords->isOwnWrite($event, $payload)) {
+		if ($this->systemCollections->isSystemWrite($event, $payload)) {
 			return;
 		}
 

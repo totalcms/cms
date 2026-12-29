@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Automation\Service;
 
-use TotalCMS\Domain\Commerce\Service\StoreRecords;
+use TotalCMS\Domain\Collection\Service\SystemCollectionChecker;
 use TotalCMS\Domain\Object\Data\ObjectData;
 
 /**
@@ -25,7 +25,7 @@ final readonly class AutomationEventSubscriber
 	public function __construct(
 		private AutomationResolver $resolver,
 		private AutomationQueue $queue,
-		private StoreRecords $storeRecords,
+		private SystemCollectionChecker $systemCollections,
 	) {
 	}
 
@@ -34,7 +34,7 @@ final readonly class AutomationEventSubscriber
 	 */
 	public function handle(string $event, array $payload): void
 	{
-		if ($this->storeRecords->isOwnWrite($event, $payload)) {
+		if ($this->systemCollections->isSystemWrite($event, $payload)) {
 			return;
 		}
 

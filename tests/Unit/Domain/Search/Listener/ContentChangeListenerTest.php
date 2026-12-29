@@ -7,13 +7,13 @@ namespace Tests\Unit\Domain\Search\Listener;
 use Monolog\Level;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use TotalCMS\Domain\Collection\Data\CollectionData;
-use TotalCMS\Domain\Collection\Service\CollectionFetcher;
-use TotalCMS\Domain\Commerce\Service\StoreRecords;
+use TotalCMS\Domain\Collection\Service\SystemCollectionChecker;
 use TotalCMS\Domain\Event\Payload\ObjectEventPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Domain\Object\Data\ObjectData;
+use TotalCMS\Domain\Schema\Data\SchemaData;
+use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Search\Data\SearchQuery;
 use TotalCMS\Domain\Search\Listener\ContentChangeListener;
 use TotalCMS\Domain\Search\Service\SearchProvider;
@@ -41,7 +41,7 @@ final class ContentChangeListenerTest extends TestCase
 			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
-			$this->storeRecords(),
+			$this->systemCollections(),
 		);
 
 		$listener->onObjectSaved((new ObjectEventPayload('blog', 'post-1', new ObjectData('post-1', [])))->toArray());
@@ -64,7 +64,7 @@ final class ContentChangeListenerTest extends TestCase
 			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'text', 'indexOnSave' => true]),
-			$this->storeRecords(),
+			$this->systemCollections(),
 		);
 
 		$listener->onObjectSaved((new ObjectEventPayload('blog', 'post-1', new ObjectData('post-1', [])))->toArray());
@@ -84,7 +84,7 @@ final class ContentChangeListenerTest extends TestCase
 			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => false]),
-			$this->storeRecords(),
+			$this->systemCollections(),
 		);
 
 		$listener->onObjectSaved((new ObjectEventPayload('blog', 'post-1', new ObjectData('post-1', [])))->toArray());
@@ -114,7 +114,7 @@ final class ContentChangeListenerTest extends TestCase
 			$jobs,
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
-			$this->storeRecords(),
+			$this->systemCollections(),
 		);
 
 		$listener->onObjectSaved((new ObjectEventPayload('blog', 'post-1', new ObjectData('post-1', [])))->toArray());
@@ -141,7 +141,7 @@ final class ContentChangeListenerTest extends TestCase
 			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
-			$this->storeRecords(),
+			$this->systemCollections(),
 		);
 
 		$listener->onObjectDeleted((new ObjectEventPayload('blog', 'post-1'))->toArray());
@@ -176,7 +176,7 @@ final class ContentChangeListenerTest extends TestCase
 			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
-			$this->storeRecords(),
+			$this->systemCollections(),
 		);
 
 		$dispatcher = new EventDispatcher(new NullLogger());
@@ -209,7 +209,7 @@ final class ContentChangeListenerTest extends TestCase
 			$this->createStub(JobQueuer::class),
 			new LoggerFactory(['test' => new NullLogger(), 'level' => Level::Debug]),
 			$this->makeConfig(['activeProvider' => 'algolia', 'indexOnSave' => true]),
-			$this->storeRecords(['orders' => 'commerce-order']),
+			$this->systemCollections(['orders' => 'commerce-order']),
 		);
 
 		$listener->onObjectSaved((new ObjectEventPayload('orders', 'order-1', new ObjectData('order-1', [])))->toArray());
@@ -219,21 +219,20 @@ final class ContentChangeListenerTest extends TestCase
 	}
 
 	/** @param array<string,string> $schemas collection id => the schema it is on */
-	private function storeRecords(array $schemas = []): StoreRecords
+	private function systemCollections(array $schemas = []): SystemCollectionChecker
 	{
-		$collections = $this->createStub(CollectionFetcher::class);
-		$collections->method('fetchCollection')->willReturnCallback(static function (string $id) use ($schemas): ?CollectionData {
+		$fetcher = $this->createStub(SchemaFetcher::class);
+		$fetcher->method('fetchSchemaForCollection')->willReturnCallback(static function (string $id) use ($schemas): SchemaData {
 			if (!isset($schemas[$id])) {
-				return null;
+				throw new \UnexpectedValueException('Collection for Schema not found: ' . $id);
 			}
-			$collection         = new CollectionData();
-			$collection->id     = $id;
-			$collection->schema = $schemas[$id];
+			$schema     = new SchemaData();
+			$schema->id = $schemas[$id];
 
-			return $collection;
+			return $schema;
 		});
 
-		return new StoreRecords($collections);
+		return new SystemCollectionChecker($fetcher);
 	}
 
 	private function makeProvider(

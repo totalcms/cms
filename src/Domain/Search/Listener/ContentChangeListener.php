@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Search\Listener;
 
 use Monolog\Level;
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Commerce\Service\StoreRecords;
+use TotalCMS\Domain\Collection\Service\SystemCollectionChecker;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Search\Service\SearchProvider;
@@ -36,7 +36,7 @@ readonly class ContentChangeListener
 		private JobQueuer $jobs,
 		LoggerFactory $loggerFactory,
 		private Config $config,
-		private StoreRecords $storeRecords,
+		private SystemCollectionChecker $systemCollections,
 	) {
 		// Inject LoggerFactory (autowirable) rather than the bare
 		// Psr\Log\LoggerInterface, which has no concrete container binding —
@@ -70,7 +70,7 @@ readonly class ContentChangeListener
 		$object     = $payload['object'] ?? [];
 		$object     = $object instanceof ObjectData ? $object->toArray() : (array)$object;
 
-		if ($collection === '' || $objectId === '' || $this->storeRecords->holds($collection)) {
+		if ($collection === '' || $objectId === '' || $this->systemCollections->isSystemOnly($collection)) {
 			return;
 		}
 
@@ -106,7 +106,7 @@ readonly class ContentChangeListener
 		$collection = (string)($payload['collection'] ?? '');
 		$objectId   = (string)($payload['id'] ?? '');
 
-		if ($collection === '' || $objectId === '' || $this->storeRecords->holds($collection)) {
+		if ($collection === '' || $objectId === '' || $this->systemCollections->isSystemOnly($collection)) {
 			return;
 		}
 

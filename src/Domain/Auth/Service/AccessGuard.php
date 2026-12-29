@@ -64,7 +64,7 @@ use TotalCMS\Support\Config;
  * authentication off, keeps the stored value ({@see serverOnlyFieldsFor()}).
  *
  * A second rule outside the layers covers whole collections: one whose schema
- * is system-only ({@see SchemaData::isSystemOnly()}, the store's orders,
+ * is system-only ({@see SchemaData::ownedBySystem()}, the store's orders,
  * transactions, carts and subscriptions) is written by the site alone
  * ({@see writableBy()}). It binds admins and API keys and holds with
  * authentication off, for the same reason: an edited total is wrong whoever
@@ -628,9 +628,7 @@ final class AccessGuard
 			'owner'       => $owner,
 			'ownerIsList' => $this->isListProperty($schema, $owner),
 			'serverOnly'  => $serverOnly,
-			// The store's record schemas by their id, as the route guard decides
-			// it; any other schema by its own `systemOnly` flag.
-			'systemOnly'  => SchemaData::isSystemOnly($schema->id) || $schema->systemOnly,
+			'systemOnly'  => $schema->ownedBySystem(),
 		];
 	}
 

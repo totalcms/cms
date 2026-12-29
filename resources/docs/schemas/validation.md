@@ -594,6 +594,7 @@ Make a whole collection writable by the site only. `serverOnly` protects one pro
 
 - Every writer except the site's own code is refused with `403`: members, admins, API keys and MCP clients, whatever their access group or key allows. Creating, updating, deleting, cloning and importing are all refused, and each attempt is written to the access log.
 - Reading is not changed. Who can read the collection is decided by its access settings, as for any collection.
+- Its writes are bookkeeping, not content changes: they are left out of the activity log and the search index, and they start no event automation and no event webhook. Tell the rest of the site what happened with an event of your own.
 - Code writes by acting as the system. In an extension, wrap the write in `ActorContext::runAs(Actor::system(), fn () => ...)`.
 - A schema that inherits from a system-only schema (`inheritFrom`) is system-only too.
 - Saving the schema without the key keeps the flag, so editing the schema in the admin does not open the collection. Only an explicit `"systemOnly": false` takes it off.

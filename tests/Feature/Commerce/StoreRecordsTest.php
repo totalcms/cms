@@ -12,14 +12,16 @@ use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
 use TotalCMS\Domain\Auth\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Collection\Service\CollectionSaver;
+use TotalCMS\Domain\Collection\Service\SystemCollectionChecker;
 use TotalCMS\Domain\Commerce\Service\CommerceInstaller;
-use TotalCMS\Domain\Commerce\Service\StoreRecords;
 use TotalCMS\Domain\Factory\Service\FactoryImporter;
 use TotalCMS\Domain\Object\Service\ObjectCloner;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectRemover;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
+use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\postJson;
@@ -56,7 +58,7 @@ beforeEach(function (): void {
 
 describe('which collections hold store records', function (): void {
 	test('the four the store writes, by their schema', function (string $collection, bool $holds): void {
-		expect($this->c->get(StoreRecords::class)->holds($collection))->toBe($holds);
+		expect($this->c->get(SystemCollectionChecker::class)->isSystemOnly($collection))->toBe($holds);
 	})->with([
 		['orders', true], ['transactions', true], ['carts', true], ['subscriptions', true],
 		['products', false], ['discounts', false], ['no-such-collection', false], ['', false],
@@ -182,6 +184,20 @@ describe('the store\'s own writes are not content changes', function (): void {
 		});
 
 		expect(($this->rows)('carts'))->toBe([])
+			->and(($this->queued)())->toBe([]);
+	});
+
+	test('nor does a write to a collection whose schema says only the site writes it', function (): void {
+		// What the docs tell an extension to do for its own records.
+		$this->c->get(SchemaSaver::class)->saveSchema(['id' => 'ledger', 'type' => 'object', 'systemOnly' => true, 'properties' => ['id' => ['type' => 'string', 'field' => 'id'], 'note' => ['type' => 'string', 'field' => 'text']]]);
+		$this->c->get(CollectionSaver::class)->saveCollection(['id' => 'ledger', 'name' => 'Ledger', 'schema' => 'ledger']);
+		($this->asSystem)(function (): void {
+			$this->c->get(ObjectSaver::class)->saveObject('ledger', ['id' => 'line-one', 'note' => 'Opened']);
+			$this->c->get(ObjectUpdater::class)->updateObject('ledger', 'line-one', ['id' => 'line-one', 'note' => 'Closed']);
+		});
+
+		expect($this->c->get(SystemCollectionChecker::class)->isSystemOnly('ledger'))->toBeTrue()
+			->and(($this->rows)('ledger'))->toBe([])
 			->and(($this->queued)())->toBe([]);
 	});
 

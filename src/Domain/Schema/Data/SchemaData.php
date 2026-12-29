@@ -257,13 +257,26 @@ class SchemaData
 	}
 
 	/**
-	 * Whether objects on this schema are written by the site alone: the
-	 * store's orders, transactions, carts and subscriptions. The one place
-	 * that says so; the access guard and the route guard both ask it.
+	 * Whether $schema is one of the store's own record schemas: orders,
+	 * transactions, carts and subscriptions. By id, for code that has no
+	 * schema in hand; whether a collection is written by the site alone is
+	 * {@see self::ownedBySystem()}.
 	 */
 	public static function isSystemOnly(string $schema): bool
 	{
 		return in_array($schema, self::COMMERCE_PRIVATE_SCHEMAS, true);
+	}
+
+	/**
+	 * Whether only the site itself writes objects on this schema: one of the
+	 * store's record schemas, or a schema flagged `"systemOnly": true`. Ask it
+	 * of a schema with its inheritance resolved. The one definition: the
+	 * access guard refuses every other writer by it, and the listeners that
+	 * report content changes leave these writes alone by it.
+	 */
+	public function ownedBySystem(): bool
+	{
+		return $this->systemOnly || self::isSystemOnly($this->id);
 	}
 
 	/**

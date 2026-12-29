@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\WebhookSubscription\Service;
 
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Commerce\Service\StoreRecords;
+use TotalCMS\Domain\Collection\Service\SystemCollectionChecker;
 use TotalCMS\Domain\JobQueue\Data\JobData;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
 use TotalCMS\Domain\Object\Data\ObjectData;
@@ -45,7 +45,7 @@ readonly class WebhookEventListener
 		private WebhookSubscriptionRepository $webhooks,
 		private JobQueuer $jobs,
 		private WebhookDeliveryJob $delivery,
-		private StoreRecords $storeRecords,
+		private SystemCollectionChecker $systemCollections,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::JobRunner);
@@ -60,7 +60,7 @@ readonly class WebhookEventListener
 				$this->webhooks->getAll(),
 				static fn (WebhookSubscriptionData $webhook): bool => $webhook->wants($event, $collection),
 			);
-			if ($wanted === [] || $this->storeRecords->isOwnWrite($event, $payload)) {
+			if ($wanted === [] || $this->systemCollections->isSystemWrite($event, $payload)) {
 				return;
 			}
 
