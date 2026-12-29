@@ -7,6 +7,7 @@ namespace TotalCMS\Domain\Package\Install\Service;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionArchive;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
 use TotalCMS\Domain\Extension\Service\Install\InstallException;
+use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 use TotalCMS\Domain\JumpStart\Service\Import\ZipFileSource;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageContents;
@@ -15,6 +16,8 @@ use TotalCMS\Domain\Package\Install\Data\PackageManifest;
 use TotalCMS\Domain\Package\Theme\Data\ThemePlan;
 use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
 use TotalCMS\Domain\Package\Theme\Service\ThemeArchive;
+use TotalCMS\Infrastructure\Filesystem\UnsafeZipException;
+use TotalCMS\Infrastructure\Filesystem\UntrustedZip;
 
 /**
  * Work out what a package file is and read it, without writing anything.
@@ -32,16 +35,14 @@ use TotalCMS\Domain\Package\Theme\Service\ThemeArchive;
  *    `tcms jumpstart:export` writes.
  *
  * Only the two JSON entries of a JumpStart zip are read here, by name and up
- * to a size limit. Nothing is unpacked: the images and files a package
- * carries under `files/` are handed on as a source the importer reads one
- * entry at a time.
+ * to a size limit, and the definition by the JumpStart domain's own reader.
+ * Nothing is unpacked: the images and files a package carries under `files/`
+ * are handed on as a source the importer reads one entry at a time.
  */
 readonly class PackageReader
 {
-	public const string JUMPSTART = 'jumpstart.json';
-
-	/** The largest jumpstart.json or manifest.json that is read. */
-	public const int MAX_JSON_BYTES = 32 * 1024 * 1024;
+	/** The largest manifest.json that is read. */
+	public const int MAX_JSON_BYTES = JumpStartFile::MAX_JSON_BYTES;
 
 	public function __construct(
 		private ExtensionInstaller $extensions,
@@ -59,44 +60,43 @@ readonly class PackageReader
 			throw PackageException::of(PackageException::INVALID_PACKAGE, "File not found: {$path}");
 		}
 
-		$zip = new \ZipArchive();
-		if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
+		if (!UntrustedZip::isZip($path)) {
 			return $this->readDefinitionFile($path);
 		}
 
 		try {
-			$names = [];
-			for ($i = 0; $i < $zip->numFiles && $i < ExtensionArchive::MAX_ENTRIES; $i++) {
-				$name = (string)$zip->getNameIndex($i);
-				if (!ExtensionArchive::isIgnored($name)) {
-					$names[] = $name;
-				}
-			}
+			$zip = UntrustedZip::open($path);
+		} catch (UnsafeZipException $e) {
+			throw self::refusal($e);
+		}
 
-			if ($this->prefixOf($names, ExtensionArchive::MANIFEST) !== null) {
+		try {
+			$names = $zip->names(ExtensionArchive::MAX_ENTRIES);
+
+			if (UntrustedZip::folderOf($names, ExtensionArchive::MANIFEST) !== null) {
 				return $this->readExtension($path);
 			}
 
-			$themePrefix = $this->prefixOf($names, PackageManifest::FILE) ?? $this->prefixOf($names, self::JUMPSTART);
+			$themePrefix = UntrustedZip::folderOf($names, PackageManifest::FILE) ?? UntrustedZip::folderOf($names, JumpStartFile::DEFINITION);
 			if ($themePrefix !== null && ThemeArchive::holdsTemplates($names, $themePrefix)) {
 				return $this->readTheme($zip, $path, $names, $themePrefix);
 			}
 
-			$prefix = $this->prefixOf($names, self::JUMPSTART);
+			$prefix = UntrustedZip::folderOf($names, JumpStartFile::DEFINITION);
 			if ($prefix === null) {
 				throw PackageException::of(PackageException::INVALID_PACKAGE, 'This is not a Total CMS package: the zip has no extension.json and no jumpstart.json at its root or inside a single folder.');
 			}
 
-			$definition = $this->decode($this->entry($zip, $prefix . self::JUMPSTART), self::JUMPSTART);
-			$manifest   = in_array($prefix . PackageManifest::FILE, $names, true)
-				? $this->decode($this->entry($zip, $prefix . PackageManifest::FILE), PackageManifest::FILE)
-				: [];
+			$definition = $this->definition($zip, $prefix);
+			$manifest   = in_array($prefix . PackageManifest::FILE, $names, true) ? $this->manifest($zip, $prefix) : [];
 
 			return new PackageContents(
 				PackageManifest::fromArray(PackageKind::JumpStart, $manifest, $definition),
 				$definition,
 				files: new ZipFileSource($path, $prefix),
 			);
+		} catch (UnsafeZipException $e) {
+			throw self::refusal($e);
 		} finally {
 			$zip->close();
 		}
@@ -107,16 +107,14 @@ readonly class PackageReader
 	 *
 	 * @throws PackageException
 	 */
-	private function readTheme(\ZipArchive $zip, string $path, array $names, string $prefix): PackageContents
+	private function readTheme(UntrustedZip $zip, string $path, array $names, string $prefix): PackageContents
 	{
 		if (!in_array($prefix . PackageManifest::FILE, $names, true)) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This theme has no manifest.json. A theme needs one, with an id like vendor/name.');
 		}
 
-		$definition = in_array($prefix . self::JUMPSTART, $names, true)
-			? $this->decode($this->entry($zip, $prefix . self::JUMPSTART), self::JUMPSTART)
-			: null;
-		$manifest = PackageManifest::fromArray(PackageKind::Theme, $this->decode($this->entry($zip, $prefix . PackageManifest::FILE), PackageManifest::FILE));
+		$definition = in_array($prefix . JumpStartFile::DEFINITION, $names, true) ? $this->definition($zip, $prefix) : null;
+		$manifest   = PackageManifest::fromArray(PackageKind::Theme, $this->manifest($zip, $prefix));
 		if ($manifest->id === '') {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This theme\'s manifest.json has no id. A theme needs one like vendor/name: it is the name you build a site from.');
 		}
@@ -154,66 +152,60 @@ readonly class PackageReader
 	/** A file that is not a zip: a JumpStart definition, or nothing this can install. */
 	private function readDefinitionFile(string $path): PackageContents
 	{
-		$size = filesize($path);
-		if ($size === false || $size > self::MAX_JSON_BYTES) {
+		try {
+			$definition = JumpStartFile::read($path)['definition'];
+		} catch (\RuntimeException) {
+			$definition = [];
+		}
+		if ($definition === []) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This is not a Total CMS package: it is neither a zip nor a JumpStart file.');
 		}
 
-		$content = file_get_contents($path);
-		$data    = json_decode($content === false ? '' : $content, true);
-		if (!is_array($data) || array_is_list($data)) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This is not a Total CMS package: it is neither a zip nor a JumpStart file.');
-		}
-
-		/** @var array<string,mixed> $data */
-		return new PackageContents(PackageManifest::fromArray(PackageKind::JumpStart, [], $data), $data);
+		return new PackageContents(PackageManifest::fromArray(PackageKind::JumpStart, [], $definition), $definition);
 	}
 
 	/**
-	 * Where `$file` sits: `''` at the root, `folder/` inside one top-level
-	 * folder, null when it is in neither place.
+	 * The zip's `jumpstart.json`, read as every JumpStart is.
 	 *
-	 * @param list<string> $names
+	 * @throws PackageException
+	 * @throws UnsafeZipException
+	 *
+	 * @return array<string,mixed>
 	 */
-	private function prefixOf(array $names, string $file): ?string
+	private function definition(UntrustedZip $zip, string $prefix): array
 	{
-		if (in_array($file, $names, true)) {
-			return '';
+		try {
+			return JumpStartFile::definitionIn($zip, $prefix);
+		} catch (UnsafeZipException $e) {
+			// A RuntimeException too, but its words are the reader's: too large, unsafe.
+			throw $e;
+		} catch (\RuntimeException) {
+			throw PackageException::of(PackageException::INVALID_PACKAGE, JumpStartFile::DEFINITION . ' is not valid JSON.');
 		}
-
-		foreach ($names as $name) {
-			if (preg_match('#^([^/]+)/' . preg_quote($file, '#') . '$#', $name, $m) === 1) {
-				return $m[1] . '/';
-			}
-		}
-
-		return null;
 	}
 
-	private function entry(\ZipArchive $zip, string $name): string
+	/**
+	 * The zip's `manifest.json`.
+	 *
+	 * @throws PackageException
+	 * @throws UnsafeZipException
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function manifest(UntrustedZip $zip, string $prefix): array
 	{
-		$stat = $zip->statName($name);
-		if ($stat === false || (int)$stat['size'] > self::MAX_JSON_BYTES) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, "The package's {$name} is missing or too large to read.");
-		}
-
-		$content = $zip->getFromName($name, self::MAX_JSON_BYTES);
-		if ($content === false) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, "The package is damaged: {$name} could not be read.");
-		}
-
-		return $content;
-	}
-
-	/** @return array<string,mixed> */
-	private function decode(string $json, string $file): array
-	{
-		$data = json_decode($json, true);
+		$data = json_decode($zip->read($prefix . PackageManifest::FILE, self::MAX_JSON_BYTES), true);
 		if (!is_array($data) || ($data !== [] && array_is_list($data))) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, basename($file) . ' is not valid JSON.');
+			throw PackageException::of(PackageException::INVALID_PACKAGE, PackageManifest::FILE . ' is not valid JSON.');
 		}
 
 		/** @var array<string,mixed> $data */
 		return $data;
+	}
+
+	/** The shared reader's refusal, as a package reports one. */
+	private static function refusal(UnsafeZipException $e): PackageException
+	{
+		return PackageException::of(PackageException::INVALID_PACKAGE, 'This package cannot be read. ' . $e->getMessage(), $e);
 	}
 }

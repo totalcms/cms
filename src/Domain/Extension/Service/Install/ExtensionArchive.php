@@ -7,19 +7,17 @@ namespace TotalCMS\Domain\Extension\Service\Install;
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
 use TotalCMS\Domain\Extension\Service\ManifestValidator;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
+use TotalCMS\Infrastructure\Filesystem\UnsafeZipException;
+use TotalCMS\Infrastructure\Filesystem\UntrustedZip;
 
 /**
  * Reads an operator-supplied extension zip.
  *
- * Nothing here trusts the archive. Every entry name is checked before any
- * byte is written, and extraction streams entry by entry into a path WE
- * build — `ZipArchive::extractTo()` is never used, so a crafted name cannot
- * choose where it lands. The manifest must sit at the zip root or inside
- * exactly one top-level folder (the shape `tcms extension:package` writes
- * and the shape Finder produces when a folder is compressed).
- *
- * Finder adds `__MACOSX/` and `.DS_Store` entries; both are ignored
- * throughout so a right-click → Compress zip installs cleanly.
+ * Nothing here trusts the archive, and the checks are UntrustedZip's: every
+ * entry name is checked before any byte is written, and each file is
+ * streamed into a path built here. The manifest must sit at the zip root or
+ * inside exactly one top-level folder (the shape `tcms extension:package`
+ * writes and the shape Finder produces when a folder is compressed).
  */
 final readonly class ExtensionArchive
 {
@@ -29,23 +27,12 @@ final readonly class ExtensionArchive
 	public const int MAX_ENTRIES            = 20_000;
 	public const MAX_UNCOMPRESSED_BYTES     = 200 * 1024 * 1024;
 
+	/** The largest extension.json or composer.json that is read into memory. */
+	private const int MAX_JSON_BYTES = 8 * 1024 * 1024;
+
 	public function __construct(
 		private ManifestValidator $validator,
 	) {
-	}
-
-	/**
-	 * Resource-fork and desktop-metadata entries that macOS adds to zips.
-	 */
-	public static function isIgnored(string $entryName): bool
-	{
-		if (str_starts_with($entryName, '__MACOSX/')) {
-			return true;
-		}
-
-		$base = basename(rtrim($entryName, '/'));
-
-		return $base === '.DS_Store';
 	}
 
 	/**
@@ -55,48 +42,25 @@ final readonly class ExtensionArchive
 	 */
 	public function inspect(string $zipPath): InstallPlan
 	{
-		$zip = new \ZipArchive();
-		if ($zip->open($zipPath, \ZipArchive::RDONLY) !== true) {
-			throw InstallException::invalidArchive('The uploaded file is not a zip archive, or it is damaged.');
-		}
+		$zip = $this->open($zipPath);
 
 		try {
-			if ($zip->numFiles > self::MAX_ENTRIES) {
-				throw InstallException::invalidArchive(sprintf('The archive has %d entries; the limit is %d.', $zip->numFiles, self::MAX_ENTRIES));
+			$entries = $zip->entries(self::MAX_ENTRIES);
+			$bytes   = array_sum(array_column($entries, 'size'));
+			if ($bytes > self::MAX_UNCOMPRESSED_BYTES) {
+				throw InstallException::invalidArchive('The archive unpacks to more than 200 MB; refusing to install it.');
 			}
 
-			$names = [];
-			$bytes = 0;
-			for ($i = 0; $i < $zip->numFiles; $i++) {
-				$stat = $zip->statIndex($i);
-				if ($stat === false) {
-					throw InstallException::invalidArchive('The archive is damaged: an entry could not be read.');
-				}
-
-				$name = (string)$stat['name'];
-				$this->assertSafeName($name);
-				$this->assertNotSymlink($zip, $i, $name);
-
-				if (self::isIgnored($name)) {
-					continue;
-				}
-
-				$bytes += (int)$stat['size'];
-				if ($bytes > self::MAX_UNCOMPRESSED_BYTES) {
-					throw InstallException::invalidArchive('The archive unpacks to more than 200 MB; refusing to install it.');
-				}
-
-				$names[] = $name;
-			}
-
+			$names    = array_column($entries, 'name');
 			$prefix   = $this->locateManifestPrefix($names);
-			$json     = $zip->getFromName($prefix . self::MANIFEST);
-			$manifest = $this->parseManifest($json === false ? '' : $json);
+			$manifest = $this->parseManifest($zip->read($prefix . self::MANIFEST, self::MAX_JSON_BYTES));
 
 			$fileCount = count(array_filter($names, static fn (string $n): bool => !str_ends_with($n, '/')));
 			$warnings  = $this->composerWarnings($zip, $prefix, $names);
 
 			return new InstallPlan($manifest, $prefix, $fileCount, $bytes, $warnings);
+		} catch (UnsafeZipException $e) {
+			throw self::refusal($e);
 		} finally {
 			$zip->close();
 		}
@@ -114,33 +78,51 @@ final readonly class ExtensionArchive
 			throw InstallException::writeFailed("Could not create {$destination}.");
 		}
 
-		$zip = new \ZipArchive();
-		if ($zip->open($zipPath, \ZipArchive::RDONLY) !== true) {
-			throw InstallException::invalidArchive('The uploaded file is not a zip archive, or it is damaged.');
-		}
+		$zip = $this->open($zipPath);
 
 		try {
-			for ($i = 0; $i < $zip->numFiles; $i++) {
-				$name = (string)$zip->getNameIndex($i);
-				if (self::isIgnored($name)) {
-					continue;
-				}
-
-				// inspect() already validated every name; validate again so this
-				// method is safe to call on its own.
-				$this->assertSafeName($name);
-
+			// inspect() already checked every name; entries() checks them again
+			// so this method is safe to call on its own.
+			foreach ($zip->names(self::MAX_ENTRIES) as $name) {
 				$relative = $this->relativeName($name, $plan);
 				if ($relative === '') {
 					continue; // the wrapper directory entry itself
 				}
-				$this->assertSafeName($relative);
 
-				$this->extractEntry($zip, $name, $destination . '/' . $relative);
+				$target = $destination . '/' . $relative;
+				if (str_ends_with($name, '/')) {
+					if (!FileUtils::ensureDirectory($target)) {
+						throw InstallException::writeFailed("Could not create {$target}.");
+					}
+
+					continue;
+				}
+
+				$zip->extract($name, $target);
 			}
+		} catch (UnsafeZipException $e) {
+			throw self::refusal($e);
 		} finally {
 			$zip->close();
 		}
+	}
+
+	/**
+	 * @throws InstallException
+	 */
+	private function open(string $zipPath): UntrustedZip
+	{
+		try {
+			return UntrustedZip::open($zipPath);
+		} catch (UnsafeZipException $e) {
+			throw self::refusal($e);
+		}
+	}
+
+	/** The shared reader's refusal, as the installer reports one. */
+	private static function refusal(UnsafeZipException $e): InstallException
+	{
+		return $e->writeFailed ? InstallException::writeFailed($e->getMessage()) : InstallException::invalidArchive($e->getMessage());
 	}
 
 	/**
@@ -161,79 +143,6 @@ final readonly class ExtensionArchive
 	}
 
 	/**
-	 * Create the directory, or stream the file, for one archive entry.
-	 *
-	 * @throws InstallException
-	 */
-	private function extractEntry(\ZipArchive $zip, string $name, string $target): void
-	{
-		if (str_ends_with($name, '/')) {
-			$this->makeDir($target);
-
-			return;
-		}
-
-		$this->makeDir(dirname($target));
-
-		$stream = $zip->getStream($name);
-		if ($stream === false) {
-			throw InstallException::invalidArchive("The archive is damaged: {$name} could not be read.");
-		}
-
-		$written = file_put_contents($target, $stream);
-		fclose($stream);
-		if ($written === false) {
-			throw InstallException::writeFailed("Could not write {$target} — is the disk full?");
-		}
-		chmod($target, 0644);
-	}
-
-	/**
-	 * @throws InstallException
-	 */
-	private function makeDir(string $dir): void
-	{
-		if (!FileUtils::ensureDirectory($dir)) {
-			throw InstallException::writeFailed("Could not create {$dir}.");
-		}
-	}
-
-	/**
-	 * Reject names that could escape the destination. Zip names use `/`;
-	 * a backslash is never legitimate and would be a traversal on Windows.
-	 */
-	private function assertSafeName(string $name): void
-	{
-		if ($name === '' || str_starts_with($name, '/') || str_contains($name, '\\') || str_contains($name, "\0")) {
-			throw InstallException::invalidArchive("The archive contains an unsafe path: {$name}");
-		}
-
-		foreach (explode('/', $name) as $segment) {
-			if ($segment === '..') {
-				throw InstallException::invalidArchive("The archive contains an unsafe path: {$name}");
-			}
-		}
-	}
-
-	/**
-	 * libzip stores the unix mode in the high 16 bits of the external
-	 * attributes; S_IFLNK there means the entry is a symlink. A symlink inside
-	 * an extension could point anywhere on the server once extracted.
-	 */
-	private function assertNotSymlink(\ZipArchive $zip, int $index, string $name): void
-	{
-		$opsys = 0;
-		$attrs = 0;
-		if (!$zip->getExternalAttributesIndex($index, $opsys, $attrs)) {
-			return;
-		}
-
-		if ($opsys === \ZipArchive::OPSYS_UNIX && ((($attrs >> 16) & 0170000) === 0120000)) {
-			throw InstallException::invalidArchive("The archive contains a symlink ({$name}); symlinks are not allowed.");
-		}
-	}
-
-	/**
 	 * Find extension.json at the root or inside exactly one top-level folder,
 	 * and in the folder case check that every other entry lives under it.
 	 *
@@ -243,14 +152,7 @@ final readonly class ExtensionArchive
 	 */
 	private function locateManifestPrefix(array $names): string
 	{
-		$candidates = [];
-		foreach ($names as $name) {
-			if ($name === self::MANIFEST) {
-				$candidates[] = '';
-			} elseif (preg_match('#^([^/]+)/' . preg_quote(self::MANIFEST, '#') . '$#', $name, $m) === 1) {
-				$candidates[] = $m[1] . '/';
-			}
-		}
+		$candidates = UntrustedZip::foldersOf($names, self::MANIFEST);
 
 		if ($candidates === []) {
 			throw InstallException::invalidArchive('The archive does not contain an extension.json at its root or inside a single top-level folder.');
@@ -319,14 +221,13 @@ final readonly class ExtensionArchive
 	 *
 	 * @return list<string>
 	 */
-	private function composerWarnings(\ZipArchive $zip, string $prefix, array $names): array
+	private function composerWarnings(UntrustedZip $zip, string $prefix, array $names): array
 	{
-		$composer = $zip->getFromName($prefix . 'composer.json');
-		if ($composer === false) {
+		if (!in_array($prefix . 'composer.json', $names, true)) {
 			return [];
 		}
 
-		$data = json_decode($composer, true);
+		$data = json_decode($zip->read($prefix . 'composer.json', self::MAX_JSON_BYTES), true);
 		if (!is_array($data) || !is_array($data['require'] ?? null)) {
 			return [];
 		}

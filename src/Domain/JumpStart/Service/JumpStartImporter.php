@@ -59,7 +59,7 @@ readonly class JumpStartImporter
 	 */
 	public function importFromFile(string $filePath, bool $allowSystemCollections = false, bool $limitFiles = true): OperationResult
 	{
-		$read = JumpStartFile::read($filePath);
+		$read = JumpStartFile::read($filePath, $limitFiles);
 
 		return $this->importFromDefinition($read['definition'], false, $allowSystemCollections, $read['files'], $limitFiles);
 	}

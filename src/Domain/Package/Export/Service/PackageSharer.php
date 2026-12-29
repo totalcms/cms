@@ -14,6 +14,7 @@ use TotalCMS\Domain\JumpStart\Data\PackedFiles;
 use TotalCMS\Domain\JumpStart\Service\Export\FileLimitException;
 use TotalCMS\Domain\JumpStart\Service\Export\FilePacker;
 use TotalCMS\Domain\JumpStart\Service\Export\ObjectContent;
+use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Export\Data\ShareRequest;
@@ -37,6 +38,8 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  * no users, no orders, no site machinery, no access rules, no passwords or
  * secrets, no templates. That also means a share never needs the "this
  * package brings code" yes when it is installed.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects") One over the limit, for JumpStartFile::DEFINITION: the other way to name the definition file is to spell it here a second time.
  */
 readonly class PackageSharer
 {
@@ -131,7 +134,7 @@ readonly class PackageSharer
 
 			$flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
 			$zip->addString(json_encode($manifest->toArray(), $flags), PackageManifest::FILE);
-			$zip->addString(json_encode($definition, $flags), 'jumpstart.json');
+			$zip->addString(json_encode($definition, $flags), JumpStartFile::DEFINITION);
 		} catch (\Throwable $e) {
 			$zip->discard();
 

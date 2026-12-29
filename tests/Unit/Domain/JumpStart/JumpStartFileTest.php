@@ -76,3 +76,29 @@ it('says what is wrong with a file it cannot read', function (Closure $make, str
 	}, 'must be an object'],
 	'broken JSON in a zip' => [fn (): string => ($this->zip)(['jumpstart.json' => 'nope']), 'Invalid JSON in jumpstart file'],
 ]);
+
+// The one reader of the format: what an upload may bring is checked here, so
+// an import, its dry run and a package all refuse the same file.
+
+it('refuses a definition larger than an upload may bring, zipped or not', function (): void {
+	$big  = '{"name":"Big","pad":"' . str_repeat('x', JumpStartFile::MAX_JSON_BYTES) . '"}';
+	$zip  = ($this->zip)(['jumpstart.json' => $big]);
+	$json = $this->dir . '/big.json';
+	file_put_contents($json, $big);
+
+	expect(fn () => JumpStartFile::read($zip))->toThrow(RuntimeException::class, 'too large');
+	expect(fn () => JumpStartFile::read($json))->toThrow(RuntimeException::class, 'too large');
+});
+
+it('reads a definition of any size for the command line', function (): void {
+	$big = '{"name":"Big","pad":"' . str_repeat('x', JumpStartFile::MAX_JSON_BYTES) . '"}';
+	$zip = ($this->zip)(['jumpstart.json' => $big]);
+
+	expect(JumpStartFile::read($zip, limited: false)['definition']['name'])->toBe('Big');
+});
+
+it('refuses a zip that holds a path leaving the folder it would be unpacked into', function (): void {
+	$zip = ($this->zip)(['jumpstart.json' => '{"name":"Kit"}', '../outside.php' => '<?php']);
+
+	expect(fn () => JumpStartFile::read($zip))->toThrow(RuntimeException::class, 'unsafe path');
+});

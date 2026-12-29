@@ -11,9 +11,10 @@ use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
 use TotalCMS\Domain\Extension\Service\DangerousCodeScanner;
 use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
 use TotalCMS\Domain\License\Service\ExtensionLicense;
+use TotalCMS\Infrastructure\Filesystem\DirectorySwap;
+use TotalCMS\Infrastructure\Filesystem\DirectorySwapException;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
 use TotalCMS\Support\Config;
-use TotalCMS\Support\QuietCall;
 
 /**
  * Installs an extension zip into `tcms-data/extensions/{vendor}/{name}`.
@@ -110,7 +111,7 @@ class ExtensionInstaller
 				throw $e;
 			}
 		} finally {
-			$this->deleteTree(dirname($staging));
+			FileUtils::deleteTree(dirname($staging));
 		}
 
 		$this->resetRuntimeCaches();
@@ -210,8 +211,7 @@ class ExtensionInstaller
 
 	/**
 	 * Move the staged tree into place. An existing directory is renamed aside
-	 * first and restored if the install cannot complete. rename() fails
-	 * across devices (tmpdir on another mount), so fall back to copy + delete.
+	 * first and restored if the install cannot complete.
 	 */
 	private function swap(string $staging, string $target, string $id): void
 	{
@@ -223,50 +223,24 @@ class ExtensionInstaller
 		// The backup sits directly under the extensions directory with a dot
 		// prefix: discovery skips dot entries, so the old copy can never be
 		// picked up as a second extension with the same id.
-		$backup = null;
-		if (is_dir($target)) {
-			$backup = $this->discovery->getExtensionsDirectory() . '/.backup-' . str_replace('/', '-', $id) . '-' . gmdate('YmdHis');
-			if (file_exists($backup)) {
-				$backup .= '-' . bin2hex(random_bytes(3));
-			}
-			if (!QuietCall::run(fn (): bool => rename($target, $backup))) {
-				throw InstallException::writeFailed("Could not move the existing {$target} aside — check directory permissions.");
-			}
+		$backup = $this->discovery->getExtensionsDirectory() . '/.backup-' . str_replace('/', '-', $id) . '-' . gmdate('YmdHis');
+		if (file_exists($backup)) {
+			$backup .= '-' . bin2hex(random_bytes(3));
 		}
 
 		try {
-			($this->moveTree ?? $this->defaultMoveTree(...))($staging, $target);
-		} catch (\Throwable $e) {
-			$this->deleteTree($target);
-			if ($backup !== null && !@rename($backup, $target)) {
-				$this->logger->error("Could not restore the previous extension files from {$backup} to {$target}; restore them by hand.");
+			DirectorySwap::replace($staging, $target, $backup, $this->moveTree);
+		} catch (DirectorySwapException $e) {
+			if (!$e->movedAside) {
+				throw InstallException::writeFailed("Could not move the existing {$target} aside — check directory permissions.");
+			}
+			if ($e->keptBackup !== null) {
+				$this->logger->error("Could not restore the previous extension files from {$e->keptBackup} to {$target}; restore them by hand.");
 
-				throw InstallException::writeFailed('Could not install the extension files (' . $e->getMessage() . "), and the previous version could not be put back. It is saved at {$backup}.");
+				throw InstallException::writeFailed('Could not install the extension files (' . $e->getMessage() . "), and the previous version could not be put back. It is saved at {$e->keptBackup}.");
 			}
 
 			throw InstallException::writeFailed('Could not install the extension files: ' . $e->getMessage());
-		}
-
-		if ($backup !== null) {
-			$this->deleteTree($backup);
-		}
-	}
-
-	/**
-	 * rename() when possible; copy + verify otherwise. copyTree() reports
-	 * failures instead of throwing, so turn them into an exception here.
-	 *
-	 * @throws \RuntimeException
-	 */
-	private function defaultMoveTree(string $staging, string $target): void
-	{
-		if (@rename($staging, $target)) {
-			return;
-		}
-
-		$copied = FileUtils::copyTree($staging, $target);
-		if ($copied['failed'] !== []) {
-			throw new \RuntimeException('Could not copy: ' . implode(', ', array_slice($copied['failed'], 0, 5)));
 		}
 	}
 
@@ -326,22 +300,5 @@ class ExtensionInstaller
 			@opcache_reset();
 		}
 		clearstatcache(true);
-	}
-
-	private function deleteTree(string $dir): void
-	{
-		if (!is_dir($dir)) {
-			return;
-		}
-
-		$items = new \RecursiveIteratorIterator(
-			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-			\RecursiveIteratorIterator::CHILD_FIRST,
-		);
-		foreach ($items as $item) {
-			/** @var \SplFileInfo $item */
-			$item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
-		}
-		@rmdir($dir);
 	}
 }

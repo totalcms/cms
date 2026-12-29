@@ -8,6 +8,8 @@ use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Theme\Data\ThemePlan;
 use TotalCMS\Domain\Security\Upload\FileUploadValidator;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
+use TotalCMS\Infrastructure\Filesystem\UnsafeZipException;
+use TotalCMS\Infrastructure\Filesystem\UntrustedZip;
 
 /**
  * Reads a theme zip. A theme is a starter folder, zipped:
@@ -24,8 +26,9 @@ use TotalCMS\Infrastructure\Filesystem\FileUtils;
  * site's document root, where a `.php` file or an `.htaccess` would run on
  * the server. Whatever else the zip holds is counted and left out.
  *
- * Nothing trusts an entry name: each is checked before a byte is written,
- * and files are streamed one at a time into a path built here.
+ * Nothing trusts an entry name. The checks are UntrustedZip's, the ones an
+ * extension zip gets: each name is checked before a byte is written, and
+ * files are streamed one at a time into a path built here.
  */
 final readonly class ThemeArchive
 {
@@ -72,22 +75,10 @@ final readonly class ThemeArchive
 		$zip = $this->open($zipPath);
 
 		try {
-			if ($zip->numFiles > self::MAX_ENTRIES) {
-				throw PackageException::of(PackageException::INVALID_PACKAGE, sprintf('This theme has %d files; a theme may bring %d.', $zip->numFiles, self::MAX_ENTRIES));
-			}
-
 			$count = ['template' => 0, 'asset' => 0, 'file' => 0, 'root' => 0, 'out' => 0];
 			$bytes = ['asset' => 0, 'all' => 0];
-			for ($i = 0; $i < $zip->numFiles; $i++) {
-				$stat = $zip->statIndex($i);
-				if ($stat === false) {
-					throw PackageException::of(PackageException::INVALID_PACKAGE, 'The theme is damaged: an entry could not be read.');
-				}
-
-				$name = (string)$stat['name'];
-				$this->assertSafe($zip, $i, $name);
-
-				$kind = $this->kindOf($name, $prefix);
+			foreach ($zip->entries(self::MAX_ENTRIES) as $entry) {
+				$kind = $this->kindOf($entry['name'], $prefix);
 				if ($kind === null) {
 					continue;
 				}
@@ -97,14 +88,16 @@ final readonly class ThemeArchive
 					continue;
 				}
 
-				$bytes['all'] += (int)$stat['size'];
-				$bytes['asset'] += $kind === 'asset' ? (int)$stat['size'] : 0;
+				$bytes['all'] += $entry['size'];
+				$bytes['asset'] += $kind === 'asset' ? $entry['size'] : 0;
 				if ($bytes['all'] > self::MAX_BYTES) {
 					throw PackageException::of(PackageException::INVALID_PACKAGE, sprintf('This theme unpacks to more than %s; refusing to install it.', FileUtils::formatBytes(self::MAX_BYTES)));
 				}
 			}
 
 			return new ThemePlan($prefix, $count['template'], $count['asset'], $bytes['asset'], $count['out']);
+		} catch (UnsafeZipException $e) {
+			throw self::refusal($e);
 		} finally {
 			$zip->close();
 		}
@@ -120,28 +113,16 @@ final readonly class ThemeArchive
 		$zip = $this->open($zipPath);
 
 		try {
-			for ($i = 0; $i < $zip->numFiles; $i++) {
-				$name = (string)$zip->getNameIndex($i);
-				$this->assertSafe($zip, $i, $name);
-
+			foreach ($zip->names(self::MAX_ENTRIES) as $name) {
 				$kind = $this->kindOf($name, $prefix);
 				if ($kind === null || $kind === 'out') {
 					continue;
 				}
 
-				$target = $destination . '/' . substr($name, strlen($prefix));
-				$stream = $zip->getStream($name);
-				if ($stream === false || !FileUtils::ensureDirectory(dirname($target))) {
-					throw PackageException::of(PackageException::INVALID_PACKAGE, "The theme could not be unpacked: {$name} could not be read or written.");
-				}
-
-				$written = file_put_contents($target, $stream);
-				fclose($stream);
-				if ($written === false) {
-					throw PackageException::of(PackageException::INVALID_PACKAGE, "The theme could not be unpacked: {$name} could not be written. Is the disk full?");
-				}
-				chmod($target, 0644);
+				$zip->extract($name, $destination . '/' . substr($name, strlen($prefix)));
 			}
+		} catch (UnsafeZipException $e) {
+			throw self::refusal($e);
 		} finally {
 			$zip->close();
 		}
@@ -150,11 +131,11 @@ final readonly class ThemeArchive
 	/**
 	 * What an entry is: `template`, `asset`, `file` (for sample content),
 	 * `root` (the manifest and the files beside it), `out` (not part of a
-	 * theme), or null for a folder entry and what macOS adds to a zip.
+	 * theme), or null for a folder entry.
 	 */
 	private function kindOf(string $name, string $prefix): ?string
 	{
-		if (str_ends_with($name, '/') || str_starts_with($name, '__MACOSX/') || basename($name) === '.DS_Store') {
+		if (str_ends_with($name, '/')) {
 			return null;
 		}
 		if ($prefix !== '' && !str_starts_with($name, $prefix)) {
@@ -181,36 +162,23 @@ final readonly class ThemeArchive
 	}
 
 	/**
-	 * A name that could leave the destination, or a link, ends the install:
-	 * a theme made in good faith has neither.
-	 *
 	 * @throws PackageException
 	 */
-	private function assertSafe(\ZipArchive $zip, int $index, string $name): void
+	private function open(string $zipPath): UntrustedZip
 	{
-		$unsafe = $name === '' || str_starts_with($name, '/') || str_contains($name, '\\') || str_contains($name, "\0")
-			|| in_array('..', explode('/', $name), true);
-		if ($unsafe) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, 'The theme holds an unsafe path and was not installed.');
-		}
-
-		$opsys = 0;
-		$attrs = 0;
-		if ($zip->getExternalAttributesIndex($index, $opsys, $attrs) && $opsys === \ZipArchive::OPSYS_UNIX && ((($attrs >> 16) & 0170000) === 0120000)) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, "The theme holds a link ({$name}); links are not allowed.");
+		try {
+			return UntrustedZip::open($zipPath);
+		} catch (UnsafeZipException $e) {
+			throw self::refusal($e);
 		}
 	}
 
 	/**
-	 * @throws PackageException
+	 * The shared reader's refusal, as a package reports one. An unsafe name or
+	 * a link ends the install: a theme made in good faith has neither.
 	 */
-	private function open(string $zipPath): \ZipArchive
+	private static function refusal(UnsafeZipException $e): PackageException
 	{
-		$zip = new \ZipArchive();
-		if ($zip->open($zipPath, \ZipArchive::RDONLY) !== true) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, 'The theme is not a zip, or it is damaged.');
-		}
-
-		return $zip;
+		return PackageException::of(PackageException::INVALID_PACKAGE, 'The theme was not installed. ' . $e->getMessage(), $e);
 	}
 }

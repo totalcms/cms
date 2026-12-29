@@ -250,3 +250,18 @@ it('holds an uploaded zip to the file limit, and the command line to none', func
 	$trusted = $this->importer->importFromDefinition(['files' => $files], false, false, $source, false);
 	expect(implode("\n", $trusted->data['errors']))->not->toContain('the limit is 2000');
 });
+
+it('tells a zip by what the upload holds, not by its name', function (): void {
+	$path = sys_get_temp_dir() . '/tcms-package-js-named-' . getmypid() . '-' . uniqid() . '.json';
+	$zip  = new ZipArchive();
+	$zip->open($path, ZipArchive::CREATE);
+	$zip->addFromString('readme.txt', 'nothing here');
+	$zip->close();
+
+	$request = (new Psr17Factory())->createServerRequest('POST', '/api/import/jumpstart')
+		->withUploadedFiles(['jumpstart' => new UploadedFile($path, (int)filesize($path), UPLOAD_ERR_OK, 'other.json', 'application/json')]);
+
+	// Read as the zip it is, and refused as one.
+	expect(fn () => $this->app->getContainer()->get(ImportJumpStartAction::class)($request, new Response()))
+		->toThrow(Slim\Exception\HttpBadRequestException::class, 'no jumpstart.json');
+});

@@ -11,6 +11,7 @@ use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
+use TotalCMS\Infrastructure\Filesystem\UntrustedZip;
 use TotalCMS\Renderer\JsonRenderer;
 
 readonly class ImportJumpStartAction
@@ -119,13 +120,16 @@ readonly class ImportJumpStartAction
 	}
 
 	/**
-	 * By its name or the type the browser sent, so a JSON upload is never
-	 * moved to disk to find out. What is inside is checked when it is read.
+	 * By the first bytes of the upload, the test every JumpStart reader uses,
+	 * read from the stream so a JSON upload is never moved to disk to find out.
 	 */
 	private function looksLikeZip(UploadedFileInterface $file): bool
 	{
-		return str_ends_with(strtolower((string)$file->getClientFilename()), '.zip')
-			|| str_contains(strtolower((string)$file->getClientMediaType()), 'zip');
+		$stream = $file->getStream();
+		$start  = $stream->read(4);
+		$stream->rewind();
+
+		return UntrustedZip::startsAsZip($start);
 	}
 
 	/**

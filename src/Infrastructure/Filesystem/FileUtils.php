@@ -44,6 +44,31 @@ class FileUtils
 	}
 
 	/**
+	 * Delete a directory with everything in it. A missing directory is not an
+	 * error, and nothing is reported: callers use this to clean up, and check
+	 * afterwards when the result matters.
+	 *
+	 * A symlink is removed, never followed: the tree it points to belongs to
+	 * somebody else.
+	 */
+	public static function deleteTree(string $dir): void
+	{
+		if (!is_dir($dir) || is_link($dir)) {
+			return;
+		}
+
+		$entries = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+			\RecursiveIteratorIterator::CHILD_FIRST,
+		);
+		foreach ($entries as $entry) {
+			/** @var \SplFileInfo $entry */
+			$entry->isDir() && !$entry->isLink() ? @rmdir($entry->getPathname()) : @unlink($entry->getPathname());
+		}
+		@rmdir($dir);
+	}
+
+	/**
 	 * Copy a directory tree. Directories are created as needed; a file that
 	 * already exists is skipped unless `$force`. `$copy` replaces the plain
 	 * copy() for callers that transform files on the way (the skill installer

@@ -9,8 +9,9 @@ use TotalCMS\Domain\Package\Install\Data\PackageManifest;
 use TotalCMS\Domain\Package\Theme\Data\ThemeInstallResult;
 use TotalCMS\Domain\Package\Theme\Data\ThemePlan;
 use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
+use TotalCMS\Infrastructure\Filesystem\DirectorySwap;
+use TotalCMS\Infrastructure\Filesystem\DirectorySwapException;
 use TotalCMS\Infrastructure\Filesystem\FileUtils;
-use TotalCMS\Support\QuietCall;
 
 /**
  * Stores a theme zip in `tcms-data/themes/{vendor}/{name}`.
@@ -47,51 +48,22 @@ readonly class ThemeInstaller
 
 		try {
 			$this->archive->extractTo($zipPath, $plan->prefix, $stage);
-			$this->swap($stage, $target, $vendor . '/.backup-' . $token);
+			DirectorySwap::replace($stage, $target, $vendor . '/.backup-' . $token);
+		} catch (DirectorySwapException $e) {
+			throw PackageException::of(PackageException::INVALID_PACKAGE, $this->refusal($e, $target), $e);
 		} finally {
-			$this->deleteTree($stage);
+			FileUtils::deleteTree($stage);
 		}
 
 		return new ThemeInstallResult($manifest->id, $target, $plan->templates, $plan->assets, $plan->installed, $plan->existingVersion);
 	}
 
-	/**
-	 * @throws PackageException
-	 */
-	private function swap(string $stage, string $target, string $backup): void
+	private function refusal(DirectorySwapException $e, string $target): string
 	{
-		$hadOld = is_dir($target);
-		if ($hadOld && !QuietCall::run(static fn (): bool => rename($target, $backup))) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, "The theme could not be stored: the installed copy at {$target} could not be moved aside.");
-		}
-
-		if (!QuietCall::run(static fn (): bool => rename($stage, $target))) {
-			if ($hadOld) {
-				QuietCall::run(static fn (): bool => rename($backup, $target));
-			}
-
-			throw PackageException::of(PackageException::INVALID_PACKAGE, "The theme could not be stored at {$target}. Check the folder's permissions.");
-		}
-
-		if ($hadOld) {
-			$this->deleteTree($backup);
-		}
-	}
-
-	private function deleteTree(string $dir): void
-	{
-		if (!is_dir($dir)) {
-			return;
-		}
-
-		$entries = new \RecursiveIteratorIterator(
-			new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-			\RecursiveIteratorIterator::CHILD_FIRST,
-		);
-		foreach ($entries as $entry) {
-			/** @var \SplFileInfo $entry */
-			$entry->isDir() && !$entry->isLink() ? @rmdir($entry->getPathname()) : @unlink($entry->getPathname());
-		}
-		@rmdir($dir);
+		return match (true) {
+			!$e->movedAside        => "The theme could not be stored: the installed copy at {$target} could not be moved aside.",
+			$e->keptBackup !== null => "The theme could not be stored at {$target}, and the installed copy could not be put back. It is saved at {$e->keptBackup}.",
+			default                => "The theme could not be stored at {$target}. Check the folder's permissions.",
+		};
 	}
 }

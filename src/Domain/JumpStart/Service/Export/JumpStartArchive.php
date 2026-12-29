@@ -8,6 +8,7 @@ use TotalCMS\Domain\Export\Service\ZipBuilder;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Data\JumpStartZip;
 use TotalCMS\Domain\JumpStart\Data\PackedFiles;
+use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 
 /**
  * Write a JumpStart export as a zip: `jumpstart.json`, and under `files/`
@@ -20,8 +21,6 @@ use TotalCMS\Domain\JumpStart\Data\PackedFiles;
  */
 final readonly class JumpStartArchive
 {
-	public const string DEFINITION = 'jumpstart.json';
-
 	public function __construct(
 		private FilePacker $packer,
 	) {
@@ -52,7 +51,7 @@ final readonly class JumpStartArchive
 			$data->streamJsonToFile($handle);
 			fclose($handle);
 
-			$zip->addFile($json, self::DEFINITION);
+			$zip->addFile($json, JumpStartFile::DEFINITION);
 			$path = $zip->close();
 		} catch (\Throwable $e) {
 			$zip->discard();
