@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Order\Service;
 
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+
 /**
  * The words the admin uses for an order's states, and how each is colored.
  *
@@ -61,16 +63,30 @@ final readonly class OrderLabels
 	}
 
 	/**
-	 * How an order's fulfillment reads. Nothing is owed on an order nobody
-	 * has paid for, so its "unfulfilled" is not a warning.
+	 * How an order's fulfillment reads. Nothing is owed on an order the
+	 * store does not hold the money for (never paid, or refunded in full),
+	 * so its "unfulfilled" is not a warning. The order is asked, not the
+	 * caller, so every page says the same.
 	 *
 	 * @return array{label: string, tone: string}
 	 */
-	public function fulfillment(string $status, bool $paid = true): array
+	public function fulfillment(OrderData $order): array
+	{
+		return $this->lineFulfillment($order, $order->fulfillmentStatus());
+	}
+
+	/**
+	 * How one line's fulfillment reads, on the same rule as its order's.
+	 *
+	 * @param string $status the line's fulfillment status; `not_required` for a line with nothing to do
+	 *
+	 * @return array{label: string, tone: string}
+	 */
+	public function lineFulfillment(OrderData $order, string $status): array
 	{
 		$badge = $this->badge(self::FULFILLMENT, $status);
 
-		return $paid ? $badge : ['label' => $badge['label'], 'tone' => 'muted'];
+		return $order->holdsPayment() ? $badge : ['label' => $badge['label'], 'tone' => 'muted'];
 	}
 
 	/** A few words on why an order needs someone, or '' when it does not. */

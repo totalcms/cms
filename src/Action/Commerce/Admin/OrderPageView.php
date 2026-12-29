@@ -44,7 +44,6 @@ final readonly class OrderPageView
 	/** @return array<string,mixed> */
 	public function of(OrderData $order): array
 	{
-		$holds  = $order->holdsPayment();
 		$reason = $this->query->attentionReason($order);
 
 		$lines = [];
@@ -60,7 +59,7 @@ final readonly class OrderPageView
 			$lines[] = $line + [
 				'needsWork' => $needsWork,
 				'open'      => $open,
-				'badge'     => $needsWork ? $this->labels->fulfillment($status, $holds) : $this->labels->fulfillment('not_required'),
+				'badge'     => $this->labels->lineFulfillment($order, $needsWork ? $status : 'not_required'),
 			];
 		}
 
@@ -75,7 +74,7 @@ final readonly class OrderPageView
 			'sameAddress' => $this->sameAddress($order),
 			'ledger'      => $this->history($order),
 			'payment'     => $this->labels->payment($order->paymentStatus()),
-			'fulfillment' => $this->labels->fulfillment($order->fulfillmentStatus(), $holds),
+			'fulfillment' => $this->labels->fulfillment($order),
 			'attention'   => ['label' => $this->labels->attention($reason), 'help' => $this->labels->attentionHelp($reason)],
 			'handled'     => $reason === '' ? $this->handled($order) : null,
 			'prefix'      => $this->settings->orderNumberPrefix(),

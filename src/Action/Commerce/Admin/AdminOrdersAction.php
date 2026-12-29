@@ -77,7 +77,7 @@ final readonly class AdminOrdersAction
 		return [
 			'order'       => $order,
 			'payment'     => $this->labels->payment($order->paymentStatus()),
-			'fulfillment' => $this->labels->fulfillment($order->fulfillmentStatus(), $order->paidAt() !== ''),
+			'fulfillment' => $this->labels->fulfillment($order),
 			'attention'   => $this->labels->attention($this->query->attentionReason($order)),
 		];
 	}

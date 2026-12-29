@@ -8,6 +8,7 @@ use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Commerce\Order\Service\OrderAdmin;
+use TotalCMS\Domain\Commerce\Order\Service\OrderLabels;
 use TotalCMS\Domain\Commerce\Order\Service\OrderQuery;
 use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
@@ -183,6 +184,42 @@ describe('the orders page', function (): void {
 		($this->order)(['mug' => 1], 'x"><script>alert(1)</script>@example.com');
 
 		expect((string)get('/admin/commerce/orders')->getBody())->not->toContain('<script>alert(1)</script>');
+	});
+});
+
+/*
+ * What staff are told about an order's fulfillment is one answer, so the
+ * list and the order's own page cannot disagree about it.
+ */
+describe('an order that was refunded before anything was sent', function (): void {
+	beforeEach(function (): void {
+		$this->refunded = ($this->order)(['mug' => 1], 'ann@example.com');
+		$this->c->get(PaymentEventProcessor::class)->process(commercePaymentEvent(PaymentEventType::Refunded, $this->refunded->id(), $this->refunded->grandTotal(), 'evt_refund_all'));
+		$this->refunded = $this->orders->find($this->refunded->id());
+		signInAs($this->app, 'keeper', 'auth');
+	});
+
+	it('is still unfulfilled, and no longer holds its payment', function (): void {
+		expect($this->refunded->paymentStatus())->toBe('refunded')
+			->and($this->refunded->fulfillmentStatus())->toBe('unfulfilled')
+			->and($this->refunded->holdsPayment())->toBeFalse();
+	});
+
+	it('does not ask staff to send it, in the list or on its page', function (): void {
+		$labels = $this->c->get(OrderLabels::class);
+		$list   = (string)get('/admin/commerce/orders')->getBody();
+		$page   = (string)get("/admin/commerce/orders/{$this->refunded->id()}")->getBody();
+
+		expect($labels->fulfillment($this->refunded))->toBe(['label' => 'Unfulfilled', 'tone' => 'muted'])
+			->and($list)->toContain('<span class="dash-badge sm muted">Unfulfilled</span>')
+			->and($list)->not->toContain('<span class="dash-badge sm warning">Unfulfilled</span>')
+			->and($page)->toContain('<span class="dash-badge muted">Unfulfilled</span>');
+	});
+
+	it('is a warning again on an order the store holds the money for', function (): void {
+		$paid = ($this->order)(['mug' => 1], 'bob@example.org');
+
+		expect($this->c->get(OrderLabels::class)->fulfillment($paid))->toBe(['label' => 'Unfulfilled', 'tone' => 'warning']);
 	});
 });
 
