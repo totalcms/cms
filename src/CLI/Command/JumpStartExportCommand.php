@@ -10,16 +10,17 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\JumpStart\Data\CollectionChoice;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Data\JumpStartExportOptions;
 use TotalCMS\Domain\JumpStart\Data\JumpStartZip;
 use TotalCMS\Domain\JumpStart\Service\Export\JumpStartArchive;
 use TotalCMS\Domain\Package\Exception\PackageException;
+use TotalCMS\Domain\Package\Export\Data\ExportRequest;
 use TotalCMS\Domain\Package\Export\Data\ShareRequest;
 use TotalCMS\Domain\Package\Export\Data\ShareResult;
+use TotalCMS\Domain\Package\Export\Service\JumpStartExportBuilder;
 use TotalCMS\Domain\Package\Export\Service\PackageSharer;
-use TotalCMS\Domain\Package\Export\Service\ShareRules;
 
 /**
  * Export the site, or the collections named, as a JumpStart.
@@ -80,8 +81,8 @@ class JumpStartExportCommand extends BaseCommand
 
 		try {
 			$options = $this->options($collections, $files);
-		} catch (\InvalidArgumentException $e) {
-			return $this->outputError($input, $output, $e->getMessage());
+		} catch (PackageException $e) {
+			return $this->outputError($input, $output, $e->getMessage() . ' Run tcms collection:list to see the ones this site has.');
 		}
 
 		$exporter = $this->totalcms->jumpStartExporter();
@@ -167,9 +168,12 @@ class JumpStartExportCommand extends BaseCommand
 
 	/**
 	 * What a plain export takes: everything, or the collections named with
-	 * the schemas behind them and their objects, and then no templates.
+	 * the schemas behind them and their objects, and then no templates. For
+	 * named collections that is the export page's own answer.
 	 *
 	 * @param list<string> $collections
+	 *
+	 * @throws PackageException for a collection the site does not have
 	 */
 	private function options(array $collections, bool $files): ?JumpStartExportOptions
 	{
@@ -177,24 +181,9 @@ class JumpStartExportCommand extends BaseCommand
 			return $files ? new JumpStartExportOptions(files: true) : null;
 		}
 
-		$container = $this->totalcms->container();
-		$fetcher   = $container->get(CollectionFetcher::class);
-		$schemas   = [];
-		foreach ($collections as $id) {
-			$collection = $fetcher->fetchCollection($id);
-			if ($collection === null) {
-				throw new \InvalidArgumentException("There is no collection \"{$id}\". Run tcms collection:list to see the ones this site has.");
-			}
-			$schemas[] = $collection->schema;
-		}
-
-		return new JumpStartExportOptions(
-			schemaFilter: $container->get(ShareRules::class)->schemasBehind(array_values(array_unique($schemas))),
-			collectionFilter: $collections,
-			objectFilter: $collections,
-			templateFilter: [],
-			files: $files,
-		);
+		return $this->totalcms->container()->get(JumpStartExportBuilder::class)->options(new ExportRequest(
+			choices: array_fill_keys($collections, new CollectionChoice(CollectionChoice::ALL, files: $files)),
+		));
 	}
 
 	/** @param list<string> $collections */

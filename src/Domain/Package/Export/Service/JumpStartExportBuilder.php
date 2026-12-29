@@ -78,17 +78,9 @@ final readonly class JumpStartExportBuilder
 	/** @throws PackageException */
 	private function own(ExportRequest $request): ExportResult
 	{
-		$ids = array_keys($request->choices);
 		$this->exporter->setMetadata($request->name, $request->description);
 
-		$data = $this->exporter->exportCurrentData(new JumpStartExportOptions(
-			schemaFilter: $this->schemasFor($ids, $request->schemas),
-			collectionFilter: $ids,
-			objectFilter: [],
-			templateFilter: $request->templates,
-			// An empty map would mean "no choices given": every collection, all objects.
-			choices: $request->choices,
-		));
+		$data = $this->exporter->exportCurrentData($this->options($request));
 
 		$slug  = $this->config->displaySlug();
 		$name  = sprintf('%s-%s', $slug !== '' ? "{$slug}-jumpstart" : 'jumpstart-export', date('Ymd-His'));
@@ -120,12 +112,37 @@ final readonly class JumpStartExportBuilder
 	}
 
 	/**
+	 * What an export for yourself takes: the chosen collections as they are
+	 * set up here, the schemas behind them, the content each choice asks for
+	 * and the templates named. The export page and `tcms jumpstart:export`
+	 * both ask here, so they bring the same schemas and refuse the same
+	 * collection.
+	 *
+	 * @throws PackageException for a collection the site does not have
+	 */
+	public function options(ExportRequest $request): JumpStartExportOptions
+	{
+		$ids = array_keys($request->choices);
+
+		return new JumpStartExportOptions(
+			schemaFilter: $this->schemasFor($ids, $request->schemas),
+			collectionFilter: $ids,
+			objectFilter: [],
+			templateFilter: $request->templates,
+			// An empty map would mean "no choices given": every collection, all objects.
+			choices: $request->choices,
+		);
+	}
+
+	/**
 	 * The schemas of the chosen collections, with the ones those inherit
 	 * from and build their cards and decks of, and any that were asked for
 	 * on top.
 	 *
 	 * @param list<string> $collectionIds
 	 * @param list<string> $extra
+	 *
+	 * @throws PackageException
 	 *
 	 * @return list<string>
 	 */
@@ -134,9 +151,10 @@ final readonly class JumpStartExportBuilder
 		$schemas = $extra;
 		foreach ($collectionIds as $id) {
 			$collection = $this->collections->fetchCollection($id);
-			if ($collection instanceof CollectionData) {
-				$schemas[] = $collection->schema;
+			if (!$collection instanceof CollectionData) {
+				throw PackageException::of(PackageException::INVALID_PACKAGE, "There is no collection \"{$id}\".");
 			}
+			$schemas[] = $collection->schema;
 		}
 
 		return $this->rules->schemasBehind(array_values(array_unique($schemas)));

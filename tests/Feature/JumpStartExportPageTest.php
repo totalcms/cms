@@ -78,11 +78,16 @@ test('a collection\'s Export page opens the form with that collection ticked, as
 });
 
 test('an export takes its content a collection at a time', function (): void {
+	// A third collection, to order sample content for.
+	$this->app->getContainer()->get(JumpStartImporter::class)->importFromDefinition([
+		'collections' => ['custom' => [packageCollection('exp-blends', 'exp-roast')]],
+	]);
+
 	$result = post(JUMPSTART_EXPORT, [
-		'collections' => ['exp-menu', 'exp-roasts', 'blog'],
-		'content'     => ['exp-menu' => 'all', 'exp-roasts' => 'pick', 'blog' => 'sample'],
+		'collections' => ['exp-menu', 'exp-roasts', 'exp-blends'],
+		'content'     => ['exp-menu' => 'all', 'exp-roasts' => 'pick', 'exp-blends' => 'sample'],
 		'pick'        => ['exp-roasts' => ['dark']],
-		'count'       => ['blog' => '7'],
+		'count'       => ['exp-blends' => '7'],
 		'templates'   => 'pick',
 		'template'    => ['exp-card'],
 		'name'        => 'Coffee Shop',
@@ -100,9 +105,9 @@ test('an export takes its content a collection at a time', function (): void {
 	expect($data['name'])->toBe('Coffee Shop');
 	// The schemas follow their collections, with the parents and card schemas behind them.
 	expect(array_column($data['schemas'], 'id'))->toEqualCanonicalizing(['exp-menu-base', 'exp-menu-badge', 'exp-menu', 'exp-roast']);
-	expect(array_column($data['collections']['custom'], 'id'))->toEqualCanonicalizing(['exp-menu', 'exp-roasts']);
+	expect(array_column($data['collections']['custom'], 'id'))->toEqualCanonicalizing(['exp-menu', 'exp-roasts', 'exp-blends']);
 	expect(array_map(static fn (array $o): string => "{$o['collection']}/{$o['id']}", $data['objects']))->toEqualCanonicalizing(['exp-menu/latte', 'exp-roasts/dark']);
-	expect($data['factory'])->toBe([['collection' => 'blog', 'count' => 7]]);
+	expect($data['factory'])->toBe([['collection' => 'exp-blends', 'count' => 7]]);
 	expect(array_column($data['templates'], 'id'))->toBe(['exp-card']);
 	// Your own export keeps how the collection is reached; no secret travels either way.
 	expect($data['collections']['custom'][array_search('exp-menu', array_column($data['collections']['custom'], 'id'), true)]['groups'])->toBe(['staff']);
@@ -184,6 +189,13 @@ test('a request that cannot be exported comes back with the form as it was sent'
 	expect($html)->toMatch('/name="collections\[\]" value="exp-roasts"[^>]*checked/');
 	expect($html)->toContain('<option value="sample" selected>')->toContain('name="count[exp-roasts]" value="25"');
 	expect($html)->toMatch('/name="share" value="1" data-share checked/');
+});
+
+test('a collection the site does not have is refused, as the command line refuses it', function (): void {
+	$response = post(JUMPSTART_EXPORT, ['collections' => ['exp-roasts', 'exp-nowhere'], 'content' => ['exp-roasts' => 'all', 'exp-nowhere' => 'all']]);
+
+	expect($response->getStatusCode())->toBe(400);
+	expect((string)$response->getBody())->toContain('There is no collection &quot;exp-nowhere&quot;.');
 });
 
 test('a small collection lists its objects for the picker', function (): void {
