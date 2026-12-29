@@ -157,6 +157,24 @@ it('leaves out what needs a schema that is left out, whatever order the file lis
 	expect($this->collections->collectionExists('choice-apart'))->toBeTrue();
 });
 
+it('sees a card or deck schema however the property names it, as the export does', function (string $form): void {
+	$ref  = 'https://www.totalcms.co/schemas/choice-part.json';
+	$deck = ['$ref' => 'https://www.totalcms.co/schemas/properties/deck.json', 'field' => 'deck'];
+	$menu = packageSchema('choice-menu');
+	$menu['properties'] += ['parts' => match ($form) {
+		'schemaref'          => $deck + ['schemaref' => $ref],
+		'deckref'            => $deck + ['deckref' => $ref],
+		'settings.schemaref' => $deck + ['settings' => ['schemaref' => $ref]],
+		'settings.deckref'   => $deck + ['settings' => ['deckref' => $ref]],
+	}];
+
+	$zip  = jumpStartPackage(['schemas' => [$menu, packageSchema('choice-part')]]);
+	$rows = choiceRows($this->installer->preview($zip, new ImportChoices(skip: ['schema:choice-part'])));
+
+	// Left out with the schema its deck is made of, not installed without it.
+	expect($rows['schema:choice-menu'])->toMatchArray(['needs' => ['schema:choice-part'], 'blocked' => 'schema:choice-part', 'selected' => false]);
+})->with(['schemaref', 'deckref', 'settings.schemaref', 'settings.deckref']);
+
 it('needs no yes for code that is left out', function (): void {
 	$zip = jumpStartPackage([
 		'schemas'      => [packageSchema('choice-safe')],

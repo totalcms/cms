@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Package\Service;
 
 use TotalCMS\Domain\Package\Data\PackagePreview;
 use TotalCMS\Domain\Package\Data\PlanDraft;
+use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
@@ -120,9 +121,10 @@ readonly class PackageSchemaPlanner
 	{
 		$ids = is_array($schema['inheritFrom'] ?? null) ? $schema['inheritFrom'] : [];
 		foreach (is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $property) {
-			$ref = is_array($property) ? ($property['schemaref'] ?? null) : null;
-			if (is_string($ref)) {
-				$ids[] = basename($ref, '.json');
+			// Read as the export reads it ({@see ShareRules}), so a schema the export followed is a need here.
+			$ref = is_array($property) ? PropertyDefinition::extractSchemaRef($property) : null;
+			if ($ref !== null) {
+				$ids[] = SchemaFetcher::extractSchemaId($ref);
 			}
 		}
 
