@@ -25,12 +25,16 @@ class TemplateRepository
 	private const string CACHE_KEY_BUILDER  = 'builder:';
 	private const string CACHE_KEY_RESERVED = 'reserved:';
 
+	/**
+	 * The groups of the Site Builder sidebar, which lists them in this
+	 * order: keep it alphabetical.
+	 */
 	public const BUILDER_CATEGORIES = [
+		'email',
 		'layouts',
+		'macros',
 		'pages',
 		'partials',
-		'macros',
-		'email',
 		'templates',
 		'whitelabel',
 	];

@@ -177,6 +177,27 @@ test('builderFileTree() and builderNestedFileTree() list every builder category,
 		->and(array_search($folder[0], $pages, true))->toBeLessThan(array_search($file[0], $pages, true));
 });
 
+test('the Site Builder sidebar lists its groups, and the templates in each, in alphabetical order', function (): void {
+	if ($this->admin->templatesLocked()) {
+		expect(true)->toBeTrue(); // git-managed templates: nothing can be written here
+
+		return;
+	}
+	$templates = $this->c->get(TemplateSaver::class);
+	foreach (['zebra', 'apple', 'mango'] as $id) {
+		$templates->saveTemplate($id, '<p>' . $id . '</p>', 'partials');
+	}
+
+	$nested = $this->admin->builderNestedFileTree();
+	$groups = array_keys($nested);
+	$sorted = $groups;
+	sort($sorted, SORT_STRING);
+
+	expect($groups)->toBe($sorted)
+		->and($groups)->toBe(array_keys($this->admin->builderFileTree()))
+		->and(array_values(array_intersect(array_column($nested['partials'], 'name'), ['zebra', 'apple', 'mango'])))->toBe(['apple', 'mango', 'zebra']);
+});
+
 test('builderRouteForCollection() finds the published builder page whose route matches a pretty-URL collection, and nothing otherwise', function (): void {
 	$this->c->get(BuilderInstaller::class)->ensurePagesCollection();
 	$pages = $this->c->get(ObjectSaver::class);
