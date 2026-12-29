@@ -93,6 +93,24 @@ final readonly class RatingTwigAdapter
 	}
 
 	/**
+	 * The reviews per rating, as HTML: a row for each value with a bar and
+	 * the count. With `options.target`, the CSS selector of the element the
+	 * page lists its reviews in, choosing a row narrows that list to it.
+	 *
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options    `property`; `target`, and with it the options of the page's list
+	 *                                        (`template`, `limit`, `sort`, `buttonLabel`, `buttonClass`); `allLabel`
+	 */
+	public function breakdown(string $collection, array|string $objectOrId, array $options = []): string
+	{
+		return $this->guard->run('cms.rating.breakdown', $collection, $objectOrId, '', function () use ($collection, $objectOrId, $options): string {
+			[$aggregate, $property] = $this->numbers($collection, $objectOrId, $options);
+
+			return $this->widgets->breakdown($aggregate, $this->target($collection, $objectOrId, ['property' => $property]), $options);
+		});
+	}
+
+	/**
 	 * The signed-in member's own review as the public sees it, or null.
 	 *
 	 * @param array<mixed>|string $objectOrId
@@ -149,7 +167,8 @@ final readonly class RatingTwigAdapter
 	 * A page of the approved reviews.
 	 *
 	 * @param array<mixed>|string $objectOrId
-	 * @param array<mixed>        $options    `limit`, `page`, `sort` (`created` or `value`, with `:asc` or `:desc`), `property`
+	 * @param array<mixed>        $options    `limit`, `page`, `sort` (`created` or `value`, with `:asc` or `:desc`),
+	 *                                        `value` (only the reviews that gave this rating), `property`
 	 *
 	 * @return array{items: list<array<string,mixed>>, total: int, page: int, pages: int, hasMore: bool}
 	 */
@@ -167,7 +186,7 @@ final readonly class RatingTwigAdapter
 	 * rendering each review with `options.template`.
 	 *
 	 * @param array<mixed>|string $objectOrId
-	 * @param array<mixed>        $options    `template`, `limit`, `page`, `sort`, `buttonLabel`, `buttonClass`, `property`
+	 * @param array<mixed>        $options    `template`, `limit`, `page`, `sort`, `value`, `buttonLabel`, `buttonClass`, `property`
 	 */
 	public function reviewsUrl(string $collection, array|string $objectOrId, array $options = []): string
 	{

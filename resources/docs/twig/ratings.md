@@ -111,6 +111,45 @@ How many reviews gave each value, from 1 up. On a scale of 5, `[2, 5, 14, 23, 84
 
 **Returns:** `array` of integers
 
+### breakdown()
+
+The same counts as HTML: a row for each rating, the highest first, with a bar as long as its share of the reviews and the count. It is not part of the widget, so a page that does not want it leaves the line out.
+
+```twig
+{{ cms.rating.breakdown('products', product) }}
+```
+
+Name the element your page lists its reviews in, and each row becomes a filter: choosing "4" replaces the list with the four-star reviews, and **All reviews** brings every review back. Pass the options of your list along, so a filtered list is rendered and paged the same way.
+
+```twig
+{% set listOptions = {template: 'reviews/item', limit: 5} %}
+{% set page = cms.rating.reviews('products', product, listOptions) %}
+
+{{ cms.rating.breakdown('products', product, listOptions|merge({target: '#review-list'})) }}
+
+<div id="review-list">
+    {% for review in page.items %}
+        {% include 'templates/reviews/item.twig' with {object: review, max: 5} %}
+    {% endfor %}
+    {% if page.hasMore %}
+        <button type="button" class="cms-response-more"
+            hx-get="{{ cms.rating.reviewsUrl('products', product, listOptions|merge({page: 2}))|e }}"
+            hx-swap="outerHTML">More</button>
+    {% endif %}
+</div>
+```
+
+The filter is a form of radio buttons that htmx sends to the [list route](#list-reviews) with `value` set, so it needs htmx on the page, as the widget does. A rating nobody gave cannot be chosen.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `target` | string | | The CSS selector of the element that holds your list of reviews. Without it the rows are an overview and nothing can be chosen. |
+| `template`, `limit`, `sort`, `buttonLabel`, `buttonClass` | | | The options of your list, as for [`reviewsUrl()`](#reviewsurl). Used only with `target`. |
+| `allLabel` | string | `All reviews` | The words of the choice that takes the filter off |
+| `property` | string | | The rating property, when the schema has more than one |
+
+**Returns:** `string` of HTML. Empty for an object nobody has rated, for a like, and on a scale above 10.
+
 ## The Member's Own Review
 
 ### mine()
@@ -264,6 +303,7 @@ One page of the object's approved reviews.
 | `limit` | integer | `10` | Reviews per page, up to 50 |
 | `page` | integer | `1` | The page to return |
 | `sort` | string | `created:desc` | `created` or `value`, with `:asc` or `:desc`. Without a direction it is ascending. |
+| `value` | integer | | Only the reviews that gave this rating. `total` and `pages` then count those. |
 | `property` | string | | The rating property, when the schema has more than one |
 
 **Returns:** `array`
@@ -310,6 +350,7 @@ The address of the [list route](#list-reviews) for the object, for an `hx-get`. 
 | `limit` | integer | `10` | Reviews per page, up to 50 |
 | `page` | integer | `1` | The page the address asks for |
 | `sort` | string | `created:desc` | As for `reviews()` |
+| `value` | integer | | As for `reviews()`. The **More** button of a filtered list keeps the rating. |
 | `buttonLabel` | string | `More` | The label of the button that loads the next page |
 | `buttonClass` | string | | A class added to that button |
 | `property` | string | | The rating property, when the schema has more than one |
@@ -365,7 +406,7 @@ To change how the widget looks, see [Styling](#styling). To change the markup, l
 
 | You want | Use |
 |---|---|
-| The numbers | [`average()`](#average), [`count()`](#count) and [`histogram()`](#histogram) |
+| The numbers | [`average()`](#average), [`count()`](#count) and [`histogram()`](#histogram), with `reviews({value: 4})` for the reviews of one rating |
 | The reviews | [`reviews()`](#reviews) in a loop of your own, or [`reviewsUrl()`](#reviewsurl) with a `template` of your own |
 | The member's own review | [`mine()`](#mine) |
 | A form | A form or a script of your own that sends to the [rating routes](#routes) |
@@ -382,8 +423,8 @@ Set these custom properties on the widget, or on anything around it:
 
 | Property | What it sets | Default |
 |---|---|---|
-| `--cms-rating-color` | A lit star | The accent color |
-| `--cms-rating-empty` | An unlit star | A quarter of the text color |
+| `--cms-rating-color` | A lit star, and the filled part of a breakdown bar | The accent color |
+| `--cms-rating-empty` | An unlit star, and the rest of the bar | A quarter of the text color |
 | `--cms-rating-size` | The size of a star | `1.15em` |
 | `--cms-rating-icon` | The shape a rating is drawn with | `var(--icon-star-filled)`, and `var(--icon-heart-filled)` for a like |
 | `--cms-rating-icon-empty` | The shape on the **Like** button before the member likes it | `var(--icon-heart)`, the outline |
@@ -432,7 +473,7 @@ Any `--icon-*` from `icons.css` works, and so does an SVG of your own:
 
 The icon is used as a mask, so only its shape counts, not its colors: the lit and unlit colors come from `--cms-rating-color` and `--cms-rating-empty`. A filled shape reads better in a row of stars than an outline. In your own markup, an element with the classes `cms-rating-stars` or `cms-rating-icon` is drawn the same way, as long as it sits inside an element with the class `cms-rating-widget`, `cms-rating-summary` or `cms-review`.
 
-The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-none`, `cms-rating-form`, `cms-rating-star`, `cms-rating-icon`, `cms-rating-like`, `cms-rating-remove-button`, `cms-rating-given`, `cms-review`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
+The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-none`, `cms-rating-form`, `cms-rating-star`, `cms-rating-icon`, `cms-rating-like`, `cms-rating-remove-button`, `cms-rating-given`, `cms-rating-breakdown` (with `cms-rating-breakdown-row`, `-value`, `-bar`, `-count`, `-all`, and `cms-rating-filter` when it filters), `cms-review`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
 
 ## When There Is Nothing to Show
 
@@ -449,7 +490,7 @@ No helper throws an error into your page. Each returns its empty value instead: 
 
 So a template can call the helpers on every object. Where ratings are not set up, nothing prints.
 
-One exception to the draft row: `summary()`, `average()`, `count()` and `histogram()` read the rating a passed object already holds, without looking at its draft flag. A draft you pass as an object still prints its numbers. Passed as an id, it prints nothing.
+One exception to the draft row: `summary()`, `average()`, `count()`, `histogram()` and `breakdown()` read the rating a passed object already holds, without looking at its draft flag. A draft you pass as an object still prints its numbers. Passed as an id, it prints nothing.
 
 ## Routes
 
@@ -576,6 +617,7 @@ GET /api/ratings/product-reviews/products/p1/list?page=1&limit=10&sort=created:d
 | `page` | `1` | The page. A page past the end is `200` with no items. |
 | `limit` | `10` | Reviews per page, up to 50. Anything that is not a number of 1 or more gives 10. |
 | `sort` | `created:desc` | `created` or `value`, with `:asc` or `:desc` |
+| `value` | | Only the reviews that gave this rating, from 1 to the top of the scale. Empty means all of them; anything else is a `400`. |
 | `template` | | Render each review with this template (relative to `builder/templates/`) and answer with HTML |
 | `buttonLabel` | `More` | The label of the button that loads the next page, in an HTML answer |
 | `buttonClass` | | A class added to that button |

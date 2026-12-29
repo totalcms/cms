@@ -52,9 +52,10 @@ final class ResponseQuery
 	 * sees them.
 	 *
 	 * @param array<mixed> $options `page` (from 1), `limit` (10, at most 50), `sort` (`created` or, for
-	 *                              reviews, `value`, with `:asc` or `:desc`)
+	 *                              reviews, `value`, with `:asc` or `:desc`) and, for reviews, `value`:
+	 *                              only the reviews that gave this rating
 	 *
-	 * @throws ResponseRefused 400 for a sort that is not offered
+	 * @throws ResponseRefused 400 for a sort that is not offered, or a `value` that is not on the scale
 	 *
 	 * @return array{items: list<array<string,mixed>>, total: int, page: int, pages: int, hasMore: bool}
 	 */
@@ -64,12 +65,18 @@ final class ResponseQuery
 		$limit = self::limit($options);
 		$page  = max(1, self::whole($options['page'] ?? 1) ?? 1);
 
+		$filter = [
+			['property' => 'targetCollection', 'value' => $target->collection],
+			['property' => 'targetId', 'value' => $target->id],
+			['property' => 'status', 'value' => 'approved'],
+		];
+		$value = self::value($target, $options);
+		if ($value !== null) {
+			$filter[] = ['property' => 'value', 'value' => $value];
+		}
+
 		$result = $this->templates->collection($target->responses, [
-			'filter' => [
-				['property' => 'targetCollection', 'value' => $target->collection],
-				['property' => 'targetId', 'value' => $target->id],
-				['property' => 'status', 'value' => 'approved'],
-			],
+			'filter' => $filter,
 			'sort'  => self::sort($target->kind, $options),
 			'limit' => $limit,
 			'page'  => $page,
@@ -105,15 +112,28 @@ final class ResponseQuery
 				$query[$key] = $options[$key];
 			}
 		}
+		// The next page of a filtered list is filtered too.
+		$value = self::whole($options['value'] ?? null);
+		if ($value !== null && $target->kind === ResponseKind::Review) {
+			$query['value'] = $value;
+		}
 
+		return $this->listUrl($target) . '?' . http_build_query($query);
+	}
+
+	/**
+	 * The address an object's reviews or comments are listed at, with no
+	 * options: a form that fetches the list sends its own.
+	 */
+	public function listUrl(ResponseTarget $target): string
+	{
 		return sprintf(
-			'%s/api/%s/%s/%s/%s/list?%s',
+			'%s/api/%s/%s/%s/%s/list',
 			rtrim($this->config->api, '/'),
 			$target->kind === ResponseKind::Review ? 'ratings' : 'comments',
 			rawurlencode($target->responses),
 			rawurlencode($target->collection),
 			rawurlencode($target->id),
-			http_build_query($query),
 		);
 	}
 
@@ -170,6 +190,30 @@ final class ResponseQuery
 		}
 
 		return is_string($value) && preg_match('/^-?[0-9]{1,9}\z/', $value) === 1 ? (int)$value : null;
+	}
+
+	/**
+	 * The rating a list of reviews is narrowed to, or null for all of them.
+	 * An empty value is no filter: it is what the "all" choice of a form
+	 * sends.
+	 *
+	 * @param array<mixed> $options
+	 *
+	 * @throws ResponseRefused
+	 */
+	private static function value(ResponseTarget $target, array $options): ?int
+	{
+		$given = $options['value'] ?? '';
+		if ($given === '') {
+			return null;
+		}
+
+		$value = self::whole($given);
+		if ($target->kind !== ResponseKind::Review || $value === null || $value < 1 || $value > $target->max()) {
+			throw new ResponseRefused('Unsupported value.', 400);
+		}
+
+		return $value;
 	}
 
 	/**

@@ -2090,6 +2090,10 @@ return [
 	'rating.like'              => 'Vind ik leuk',
 	'rating.liked'             => 'Vind je leuk',
 	'rating.more'              => 'Meer',
+	'rating.all'               => 'Alle reviews',
+	'rating.filter'            => 'Reviews filteren op beoordeling',
+	'rating.reviews_count_one' => '{count} review',
+	'rating.reviews_count'     => '{count} reviews',
 
 	'rating.number_label'      => 'Je beoordeling, van 1 tot {max}',
 	'rating.value_of'          => '{value} van {max}',

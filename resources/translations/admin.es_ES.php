@@ -2090,6 +2090,10 @@ return [
 	'rating.like'              => 'Me gusta',
 	'rating.liked'             => 'Te gusta',
 	'rating.more'              => 'Más',
+	'rating.all'               => 'Todas las reseñas',
+	'rating.filter'            => 'Filtrar reseñas por valoración',
+	'rating.reviews_count_one' => '{count} reseña',
+	'rating.reviews_count'     => '{count} reseñas',
 
 	'rating.number_label'      => 'Tu valoración, de 1 a {max}',
 	'rating.value_of'          => '{value} de {max}',

@@ -7,6 +7,7 @@ namespace TotalCMS\Domain\Engagement\Service;
 use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\AccessGuard;
+use TotalCMS\Domain\Engagement\Data\RatingAggregate;
 use TotalCMS\Domain\Engagement\Data\ResponseFlash;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Data\ResponseTarget;
@@ -36,6 +37,11 @@ final readonly class RatingWidget
 	/** One review in a list. */
 	public const string ITEM = 'rating/item.twig';
 
+	public const string BREAKDOWN = 'rating/breakdown.twig';
+
+	/** The options of a page's own review list that the filter sends with each request. */
+	private const array LIST_OPTIONS = ['template', 'limit', 'sort', 'buttonLabel', 'buttonClass'];
+
 	public function __construct(
 		private TwigEngine $twig,
 		private ResponseTargetResolver $targets,
@@ -46,6 +52,7 @@ final readonly class RatingWidget
 		private Config $config,
 		private ResponseLabels $labels,
 		private TranslationService $translator,
+		private ResponseQuery $query,
 	) {
 	}
 
@@ -63,6 +70,49 @@ final readonly class RatingWidget
 			'max'       => $aggregate['max'] ?? 5,
 			'target'    => $target,
 			'labels'    => $this->labels->resolve($this->labels->given($options, ResponseLabels::RATING), ResponseLabels::RATING),
+		]);
+	}
+
+	/**
+	 * How many reviews gave each rating, the highest first: a row per value
+	 * with a bar and the count. An empty string when there is nothing to
+	 * break down: nobody rated, a like, or a scale too long to keep counts.
+	 *
+	 * With `options.target`, the CSS selector of the element a page lists
+	 * its reviews in, the rows are also a filter: choosing one fetches the
+	 * list narrowed to that rating into that element.
+	 *
+	 * @param array<mixed> $options `target`; the options of the page's own list, sent with the filter:
+	 *                              `template`, `limit`, `sort`, `buttonLabel`, `buttonClass`; `allLabel`
+	 */
+	public function breakdown(RatingAggregate $aggregate, ResponseTarget $target, array $options = []): string
+	{
+		if ($aggregate->counts === null || $aggregate->max < 2 || $aggregate->total < 1) {
+			return '';
+		}
+
+		$rows = [];
+		for ($value = $aggregate->max; $value >= 1; --$value) {
+			$count  = $aggregate->counts[$value - 1] ?? 0;
+			$rows[] = ['value' => $value, 'count' => $count, 'share' => round($count / $aggregate->total * 100, 1)];
+		}
+
+		$selector = is_string($options['target'] ?? null) ? trim($options['target']) : '';
+		$sent     = [];
+		foreach (self::LIST_OPTIONS as $option) {
+			if (is_scalar($options[$option] ?? null) && (string)$options[$option] !== '') {
+				$sent[$option] = (string)$options[$option];
+			}
+		}
+
+		return $this->twig->render(self::BREAKDOWN, [
+			'rows'        => $rows,
+			'max'         => $aggregate->max,
+			'total'       => $aggregate->total,
+			'listTarget'  => $selector,
+			'listUrl'     => $selector === '' ? '' : $this->query->listUrl($target),
+			'listOptions' => $selector === '' ? [] : $sent,
+			'labels'      => $this->labels->resolve($this->labels->given($options, ResponseLabels::RATING), ResponseLabels::RATING),
 		]);
 	}
 

@@ -2090,6 +2090,10 @@ return [
 	'rating.like'              => 'Like',
 	'rating.liked'             => 'Liked',
 	'rating.more'              => 'More',
+	'rating.all'               => 'All reviews',
+	'rating.filter'            => 'Filter reviews by rating',
+	'rating.reviews_count_one' => '{count} review',
+	'rating.reviews_count'     => '{count} reviews',
 
 	'rating.number_label'      => 'Your rating, from 1 to {max}',
 	'rating.value_of'          => '{value} of {max}',

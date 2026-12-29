@@ -180,6 +180,7 @@ svg.cms-qr-code > rect {
 //                         from icons.css, or a site's own `url(...)` to an SVG
 //   --cms-rating-icon-empty  the Like button before a member likes it:
 //                         `var(--icon-heart)`, the outline
+//   (the breakdown's bars take --cms-rating-color and --cms-rating-empty)
 //   --cms-comments-icon   the shape beside a comment count: `var(--icon-comment)`
 //   --cms-response-muted  dates, counts and notes (two thirds of the text color)
 //   --cms-response-line   field borders and the rule between entries
@@ -187,6 +188,7 @@ svg.cms-qr-code > rect {
 .cms-rating-widget,
 .cms-comments-widget,
 .cms-rating-summary,
+.cms-rating-breakdown,
 .cms-comments-summary,
 .cms-review,
 .cms-comment {
@@ -251,6 +253,107 @@ svg.cms-qr-code > rect {
 .cms-rating-count,
 .cms-rating-none {
 	color : var(--_muted);
+}
+// The reviews per rating: a row each, the value, a bar as long as its share
+// and the count, in three columns the rows share.
+.cms-rating-breakdown {
+	display               : grid;
+	grid-template-columns : auto minmax(4rem, 1fr) auto;
+	gap                   : 0.4rem 0.75rem;
+	align-items           : center;
+	max-width             : 22rem;
+}
+.cms-rating-breakdown-row {
+	position              : relative;
+	display               : grid;
+	grid-column           : 1 / -1;
+	grid-template-columns : subgrid;
+	align-items           : center;
+}
+.cms-rating-breakdown-value {
+	display     : inline-flex;
+	align-items : center;
+	gap         : 0.25em;
+
+	.cms-rating-icon {
+		color : var(--_on);
+	}
+}
+// Drawn with borders, for the reason given at `.cms-rating-icon`: the
+// track is its own top border, and the share lies over it.
+.cms-rating-breakdown-bar {
+	position      : relative;
+	height        : 0;
+	border-top    : 0.5em solid var(--_off);
+	border-radius : 999px;
+
+	span {
+		position      : absolute;
+		top           : -0.5em;
+		left          : 0;
+		border-top    : 0.5em solid var(--_on);
+		border-radius : 999px;
+	}
+}
+.cms-rating-breakdown-count {
+	color                : var(--_muted);
+	text-align           : right;
+	font-variant-numeric : tabular-nums;
+}
+// As a filter each row is a radio button's label: the button is there for
+// the keyboard and a screen reader, and the row is what shows the choice.
+:where(.cms-rating-filter) {
+	margin  : 0;
+	padding : 0;
+	border  : 0;
+
+	input {
+		position : absolute;
+		inset    : 0;
+		margin   : 0;
+		opacity  : 0;
+		cursor   : inherit;
+	}
+
+	label {
+		cursor : pointer;
+	}
+
+	label:hover .cms-rating-breakdown-count {
+		text-decoration : underline;
+	}
+
+	label:has(input:focus-visible) {
+		outline        : 2px solid currentColor;
+		outline-offset : 2px;
+		border-radius  : 2px;
+	}
+
+	.cms-rating-breakdown-empty {
+		cursor  : default;
+		opacity : 0.55;
+	}
+}
+// With a rating chosen, the other rows step back.
+.cms-rating-breakdown-row {
+	transition : opacity 0.15s;
+}
+:where(.cms-rating-filter:has(input:checked:not([value=""]))) .cms-rating-breakdown-row:where(:not(:has(input:checked))) {
+	opacity : 0.45;
+}
+// "All reviews" takes the filter off. While it is the choice it is plain
+// words that say what the list shows; with a rating chosen it reads as a link.
+.cms-rating-breakdown-all {
+	position        : relative;
+	grid-column     : 1 / -1;
+	justify-self    : start;
+	color           : var(--_muted);
+	font-size       : 0.9em;
+	text-decoration : underline;
+}
+:where(.cms-rating-filter) .cms-rating-breakdown-all:has(input:checked) {
+	text-decoration : none;
+	cursor          : default;
 }
 .cms-rating-form,
 .cms-comments-form {

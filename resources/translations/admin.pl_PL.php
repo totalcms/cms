@@ -2090,6 +2090,10 @@ return [
 	'rating.like'              => 'Lubię to',
 	'rating.liked'             => 'Lubisz to',
 	'rating.more'              => 'Więcej',
+	'rating.all'               => 'Wszystkie recenzje',
+	'rating.filter'            => 'Filtruj recenzje według oceny',
+	'rating.reviews_count_one' => '{count} recenzja',
+	'rating.reviews_count'     => 'Recenzje: {count}',
 
 	'rating.number_label'      => 'Twoja ocena, od 1 do {max}',
 	'rating.value_of'          => '{value} z {max}',

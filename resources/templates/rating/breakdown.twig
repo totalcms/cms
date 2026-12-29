@@ -1,0 +1,37 @@
+{#
+	How many reviews gave each rating: a row per value, the highest first,
+	with a bar as long as its share and the count. `rows` holds value, count
+	and share (a percentage of `total`); `max` is the scale.
+
+	With `listUrl` it is also a filter: a form of radio buttons that fetches
+	the list of reviews, narrowed to the chosen rating, into `listTarget`.
+	`listOptions` are the options of the page's own list, sent along, and
+	`labels.allLabel` is the choice that shows every review again.
+
+	The icon is drawn in CSS from `--cms-rating-icon`.
+#}
+{% if listUrl %}
+<form class="cms-rating-breakdown cms-rating-filter" role="group" aria-label="{{ t('rating.filter')|e }}" hx-get="{{ listUrl|e }}" hx-trigger="change" hx-target="{{ listTarget|e }}" hx-swap="innerHTML">
+	{% for key, value in listOptions %}<input type="hidden" name="{{ key|e }}" value="{{ value|e }}">{% endfor %}
+{% else %}
+<div class="cms-rating-breakdown">
+{% endif %}
+	{% for row in rows %}
+		{% set words = t('rating.value_of', {value: row.value, max: max}) ~ ': ' ~ t(row.count == 1 ? 'rating.reviews_count_one' : 'rating.reviews_count', {count: row.count}) %}
+		{% if listUrl %}
+	<label class="cms-rating-breakdown-row{% if row.count == 0 %} cms-rating-breakdown-empty{% endif %}">
+		<input type="radio" name="value" value="{{ row.value }}" aria-label="{{ words|e }}"{% if row.count == 0 %} disabled{% endif %}>
+		{% else %}
+	<div class="cms-rating-breakdown-row{% if row.count == 0 %} cms-rating-breakdown-empty{% endif %}" role="img" aria-label="{{ words|e }}">
+		{% endif %}
+		<span class="cms-rating-breakdown-value" aria-hidden="true">{{ row.value }} <span class="cms-rating-icon"></span></span>
+		<span class="cms-rating-breakdown-bar" aria-hidden="true"><span style="width: {{ row.share }}%"></span></span>
+		<span class="cms-rating-breakdown-count" aria-hidden="true">{{ row.count }}</span>
+	{{ listUrl ? '</label>' : '</div>' }}
+	{% endfor %}
+{% if listUrl %}
+	<label class="cms-rating-breakdown-all"><input type="radio" name="value" value="" checked> <span>{{ labels.allLabel|e }}</span></label>
+</form>
+{% else %}
+</div>
+{% endif %}

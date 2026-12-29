@@ -141,6 +141,37 @@ test('any other sort is refused', function (string $sort): void {
 		->and(responseJson($response)['error']['message'] ?? '')->toBe('Unsupported sort.');
 })->with(['userId', 'userId:desc', 'email:asc', 'created:sideways', 'created:desc,userId:asc', 'body']);
 
+test('reviews narrow to one rating, and the count is of those', function (): void {
+	$fives = responseJson(getJson(REVIEWS_OF_P1 . '?value=5'));
+	$all   = responseJson(getJson(REVIEWS_OF_P1 . '?value='));
+
+	expect(array_column($fives['items'], 'id'))->toBe(['r09', 'r04'])
+		->and($fives['total'])->toBe(2)
+		->and(array_unique(array_column($fives['items'], 'value')))->toBe([5])
+		// What the "all" choice of a filter form sends.
+		->and($all['total'])->toBe(12);
+});
+
+test('the More button of a narrowed list keeps the rating', function (): void {
+	itemTemplate('narrowed', '<li>{{ object.name|e }}</li>');
+
+	$html = (string)get(REVIEWS_OF_P1 . '?template=probe/narrowed&limit=2&value=2')->getBody();
+
+	expect($html)->toContain('<li>Member 11</li><li>Member 6</li>')
+		->and(html_entity_decode($html))->toContain('hx-get="/api/ratings/product-reviews/products/p1/list?page=2&limit=2&template=probe%2Fnarrowed&value=2"');
+});
+
+test('a rating that is not on the scale is refused', function (string $value): void {
+	$response = getJson(REVIEWS_OF_P1 . '?value=' . rawurlencode($value));
+
+	expect($response->getStatusCode())->toBe(400)
+		->and(responseJson($response)['error']['message'] ?? '')->toBe('Unsupported value.');
+})->with(['0', '6', '-1', '4.5', 'five', '5 OR 1']);
+
+test('comments have no rating to narrow to', function (): void {
+	expect(getJson(COMMENTS_OF_P1 . '?value=3')->getStatusCode())->toBe(400);
+});
+
 test('a list does not tell which ids a collection that takes no comments holds', function (): void {
 	$there = getJson('/api/comments/product-comments/auth/admin-user-test-com/list');
 	$gone  = getJson('/api/comments/product-comments/auth/nobody/list');

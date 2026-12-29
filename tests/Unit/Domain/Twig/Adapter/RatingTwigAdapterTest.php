@@ -55,6 +55,74 @@ test('a scale too long for a histogram has none', function (): void {
 	expect(rating()->histogram('products', 'p1'))->toBe([]);
 });
 
+// --- the breakdown ----------------------------------------------------------
+
+test('the breakdown is a row per rating, the highest first, with its share and its count', function (): void {
+	$product = ['id' => 'p1', 'rating' => ['max' => 5, 'total' => 12, 'sum' => 53, 'average' => 4.42, 'counts' => [0, 1, 1, 2, 8]]];
+
+	$html = rating()->breakdown('products', $product);
+
+	expect($html)->toContain('<div class="cms-rating-breakdown">')
+		->and(substr_count($html, 'class="cms-rating-breakdown-row'))->toBe(5)
+		->and($html)->toContain('aria-label="5 of 5: 8 reviews"')
+		->and($html)->toContain('aria-label="2 of 5: 1 review"')
+		->and($html)->toContain('style="width: 66.7%"')
+		->and($html)->toContain('<span class="cms-rating-breakdown-count" aria-hidden="true">8</span>')
+		->and($html)->toContain('cms-rating-breakdown-row cms-rating-breakdown-empty" role="img" aria-label="1 of 5: 0 reviews"')
+		->and(strpos($html, '5 of 5'))->toBeLessThan(strpos($html, '1 of 5'))
+		// An overview only: nothing to press until the page names its list.
+		->and($html)->not->toContain('<form')
+		->and($html)->not->toContain('<input');
+});
+
+test('with the page\'s list named, the breakdown is a filter that fetches the list for one rating', function (): void {
+	$product = ['id' => 'p1', 'rating' => ['max' => 5, 'total' => 12, 'sum' => 53, 'average' => 4.42, 'counts' => [0, 1, 1, 2, 8]]];
+
+	$html = rating()->breakdown('products', $product, ['target' => '#review-list', 'template' => 'reviews/item', 'limit' => 5, 'sort' => 'created:desc']);
+
+	expect($html)->toContain('<form class="cms-rating-breakdown cms-rating-filter" role="group" aria-label="Filter reviews by rating"')
+		->and($html)->toContain('hx-get="/api/ratings/product-reviews/products/p1/list" hx-trigger="change" hx-target="#review-list" hx-swap="innerHTML"')
+		->and($html)->toContain('<input type="hidden" name="template" value="reviews/item">')
+		->and($html)->toContain('<input type="hidden" name="limit" value="5">')
+		->and($html)->toContain('<input type="hidden" name="sort" value="created:desc">')
+		->and($html)->toContain('<input type="radio" name="value" value="5" aria-label="5 of 5: 8 reviews">')
+		// A rating nobody gave has nothing to list.
+		->and($html)->toContain('<input type="radio" name="value" value="1" aria-label="1 of 5: 0 reviews" disabled>')
+		->and($html)->toContain('<input type="radio" name="value" value="" checked> <span>All reviews</span>')
+		->and(rating()->breakdown('products', $product, ['target' => '#review-list', 'allLabel' => 'Show all']))->toContain('<span>Show all</span>');
+});
+
+test('the selector of the list cannot carry markup', function (): void {
+	$product = ['id' => 'p1', 'rating' => ['max' => 5, 'total' => 1, 'sum' => 5, 'average' => 5.0, 'counts' => [0, 0, 0, 0, 1]]];
+
+	$html = rating()->breakdown('products', $product, ['target' => '"><script>alert(1)</script>']);
+
+	expect($html)->not->toContain('<script>')
+		->and($html)->toContain('hx-target="&quot;&gt;&lt;script&gt;');
+});
+
+test('there is no breakdown where there is nothing to break down', function (): void {
+	// Nobody rated it; a scale too long to keep a count per value; a like.
+	expect(rating()->breakdown('products', 'p2'))->toBe('')
+		->and(rating()->breakdown('products', ['id' => 'p1', 'rating' => ['max' => 20, 'total' => 3, 'sum' => 40, 'average' => 13.33]]))->toBe('')
+		->and(rating()->breakdown('products', ['id' => 'p1', 'rating' => ['max' => 1, 'total' => 4, 'sum' => 4, 'average' => 1.0, 'counts' => [4]]]))->toBe('');
+
+	seedReview('r1', ['value' => 5, 'user' => 'a']);
+	expect(rating()->breakdown('products', 'p1'))->toContain('5 of 5: 1 review');
+});
+
+test('the reviews of one rating', function (): void {
+	seedReview('r1', ['value' => 5, 'user' => 'a']);
+	seedReview('r2', ['value' => 4, 'user' => 'b']);
+	seedReview('r3', ['value' => 5, 'user' => 'c']);
+
+	$page = rating()->reviews('products', 'p1', ['value' => 5]);
+
+	expect($page['total'])->toBe(2)
+		->and(array_unique(array_column($page['items'], 'value')))->toBe([5])
+		->and(html_entity_decode(rating()->reviewsUrl('products', 'p1', ['value' => 5, 'page' => 2])))->toContain('&value=5');
+});
+
 // --- the summary ------------------------------------------------------------
 
 test('the summary shows the stars, the average and the count', function (): void {
@@ -344,7 +412,8 @@ test('a target with no usable rating field gives the empty value, and a warning 
 		->and(rating()->widget($collection, $object, $options))->toBe('')
 		->and(rating()->reviews($collection, $object, $options))->toBe(EMPTY_PAGE)
 		->and(rating()->reviewsUrl($collection, $object, $options))->toBe('')
-		->and($log->count())->toBe(9)
+		->and(rating()->breakdown($collection, $object, $options))->toBe('')
+		->and($log->count())->toBe(10)
 		->and($log[0])->toStartWith('warning: cms.rating.summary: ');
 })->with([
 	'a collection with no rating field' => ['product-reviews', 'r1', []],
