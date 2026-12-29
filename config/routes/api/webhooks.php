@@ -10,6 +10,7 @@ use TotalCMS\Action\Webhook\WebhookSubscribeAction;
 use TotalCMS\Action\Webhook\WebhookUnsubscribeAction;
 use TotalCMS\Middleware\Access\AdminOnlyMiddleware;
 use TotalCMS\Middleware\Auth\DualAuthMiddleware;
+use TotalCMS\Middleware\Auth\SessionOnlyMiddleware;
 use TotalCMS\Middleware\License\ApiKeysEditionMiddleware;
 
 return function (RouteCollectorProxyInterface $app): void {
@@ -19,7 +20,9 @@ return function (RouteCollectorProxyInterface $app): void {
 		$group->post('', WebhookSubscribeAction::class)->setName('webhook-subscribe');
 		$group->get('', WebhookListAction::class)->setName('webhook-list');
 		$group->delete('/{id}', WebhookUnsubscribeAction::class)->setName('webhook-unsubscribe');
-		$group->get('/{id}/secret', WebhookSecretAction::class)->setName('webhook-secret');
+		// A signed-in site owner only: an API key or an agent's token that leaks
+		// must not be a way to read signing secrets back.
+		$group->get('/{id}/secret', WebhookSecretAction::class)->setName('webhook-secret')->add(SessionOnlyMiddleware::class);
 	})->add(ApiKeysEditionMiddleware::class)
 		->add(AdminOnlyMiddleware::class)
 		->add(DualAuthMiddleware::class);

@@ -15220,18 +15220,13 @@
                 },
                 "security": [
                     {
-                        "ApiKeyAuth": []
-                    },
-                    {
-                        "BearerAuth": []
-                    },
-                    {
                         "SessionAuth": []
                     }
                 ],
                 "x-tcms-route": "/api/webhooks/{id}/secret",
                 "x-tcms-action": "WebhookSecretAction",
                 "x-tcms-middleware": [
+                    "SessionOnlyMiddleware",
                     "OAuthRestScopeMiddleware",
                     "OAuthBearerMiddleware",
                     "ApiKeysEditionMiddleware",

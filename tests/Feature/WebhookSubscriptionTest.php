@@ -460,3 +460,17 @@ it('shows a signing secret again to a signed-in site owner, and to nobody else',
 	expect($shown->getHeaderLine('Cache-Control'))->toBe('no-store');
 	expect(get('/api/webhooks/wh_missing/secret')->getStatusCode())->toBe(404);
 });
+
+it('does not show a signing secret to an OAuth token, whoever it stands for', function (): void {
+	// A token of the site's own super admin, with the widest scope there is.
+	// No scope reaches /webhooks today, so the scope check refuses it first;
+	// the route's own session-only rule keeps this true if one ever does.
+	// Set up before the first request: the bearer check is built once.
+	$token   = acceptOAuthToken($this->app, 'admin');
+	$webhook = json_decode((string)postJson('/api/webhooks', ['url' => 'https://hooks.example.com/in', 'events' => ['object.created'], 'collections' => ['blog']], $this->headers)->getBody(), true)['data'];
+
+	$shown = get('/api/webhooks/' . $webhook['id'] . '/secret', $token);
+
+	expect($shown->getStatusCode())->toBe(403);
+	expect((string)$shown->getBody())->not->toContain($webhook['secret']);
+});

@@ -11,6 +11,7 @@ use Intervention\Image\Interfaces\ImageInterface;
 use Intervention\Image\Interfaces\ImageManagerInterface;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\OAuth2\Server\ResourceServer;
 use Mcp\Schema\RequestMeta;
 use Mcp\Schema\Wire\McpHeader;
 use Monolog\Level;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Random\RandomException;
@@ -122,6 +124,9 @@ use TotalCMS\Domain\License\Service\OfflineLicenseValidator;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\Money\Money;
+use TotalCMS\Domain\OAuth\Data\OAuthClientData;
+use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
+use TotalCMS\Domain\OAuth\Service\OAuthServerFactory;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
@@ -927,6 +932,48 @@ function signInAs(App $app, string $userId, string $authCollection = ''): void
 	/** @var CSRFTokenManager $csrf */
 	$csrf = $app->getContainer()->get(CSRFTokenManager::class);
 	TotalCMS\Slim\Pest\withHeader('X-CSRF-Token', $csrf->getToken());
+}
+
+/**
+ * Stand in for a valid OAuth token of $userId: the resource server accepts
+ * the bearer header and stamps the attributes OAuthBearerMiddleware passes
+ * on. Minting a real token takes the whole authorization-code flow; this is
+ * for a test of what a route does once a token has been accepted. Call it
+ * before the test's first request: the bearer check is built on that one.
+ *
+ * @param list<string> $scopes
+ *
+ * @return array<string,string> the headers a request sends to be that token
+ */
+function acceptOAuthToken(App $app, string $userId, array $scopes = ['cms:admin']): array
+{
+	$resource = test()->createStub(ResourceServer::class);
+	$resource->method('validateAuthenticatedRequest')->willReturnCallback(
+		static fn (ServerRequestInterface $request): ServerRequestInterface => $request
+			->withAttribute('oauth_access_token_id', 'probe-jti')
+			->withAttribute('oauth_client_id', 'probe-client')
+			->withAttribute('oauth_user_id', $userId)
+			->withAttribute('oauth_scopes', $scopes),
+	);
+	$factory = test()->createStub(OAuthServerFactory::class);
+	$factory->method('buildResourceServer')->willReturn($resource);
+	$app->getContainer()->set(OAuthServerFactory::class, $factory);
+
+	// The bearer check refuses a token whose client no longer exists, so the
+	// probe's client has to be registered for the request to reach the route.
+	$app->getContainer()->get(OAuthClientRepository::class)->save(new OAuthClientData(
+		id: 'probe-client',
+		name: 'Probe',
+		secretHash: 'hash',
+		redirectUris: ['https://probe.test/cb'],
+		scopes: $scopes,
+		isDynamic: false,
+		isConfidential: true,
+		createdAt: gmdate('c'),
+		createdBy: 'test',
+	));
+
+	return ['Authorization' => 'Bearer probe-token'];
 }
 
 /**

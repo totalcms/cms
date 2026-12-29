@@ -2,12 +2,7 @@
 
 declare(strict_types=1);
 
-use League\OAuth2\Server\ResourceServer;
-use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyCreator;
-use TotalCMS\Domain\OAuth\Data\OAuthClientData;
-use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
-use TotalCMS\Domain\OAuth\Service\OAuthServerFactory;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\post;
@@ -107,37 +102,7 @@ test('an admin session request from another origin is refused by CSRF', function
 test('an OAuth bearer request is refused even alongside an admin session', function (): void {
 	signInAs($this->app, 'admin-user-test-com', 'auth');
 
-	// Stand in for a valid token: the resource server accepts the bearer
-	// header and stamps the attributes OAuthBearerMiddleware passes on.
-	// Minting a real token takes the full authorization-code flow; what this
-	// pins is the route group's refusal once a token has been accepted.
-	$resource = $this->createStub(ResourceServer::class);
-	$resource->method('validateAuthenticatedRequest')->willReturnCallback(
-		static fn (ServerRequestInterface $request): ServerRequestInterface => $request
-			->withAttribute('oauth_access_token_id', 'probe-jti')
-			->withAttribute('oauth_client_id', 'probe-client')
-			->withAttribute('oauth_user_id', 'admin-user-test-com')
-			->withAttribute('oauth_scopes', ['cms:admin']),
-	);
-	$factory = $this->createStub(OAuthServerFactory::class);
-	$factory->method('buildResourceServer')->willReturn($resource);
-	$this->app->getContainer()->set(OAuthServerFactory::class, $factory);
-
-	// The bearer check refuses a token whose client no longer exists, so the
-	// probe's client has to be registered for the request to reach the route.
-	$this->app->getContainer()->get(OAuthClientRepository::class)->save(new OAuthClientData(
-		id: 'probe-client',
-		name: 'Probe',
-		secretHash: 'hash',
-		redirectUris: ['https://probe.test/cb'],
-		scopes: ['cms:admin'],
-		isDynamic: false,
-		isConfidential: true,
-		createdAt: gmdate('c'),
-		createdBy: 'test',
-	));
-
-	$response = post('/api/extensions/install', [], ['Authorization' => 'Bearer probe-token']);
+	$response = post('/api/extensions/install', [], acceptOAuthToken($this->app, 'admin-user-test-com'));
 
 	expect($response->getStatusCode())->toBe(403)
 		->and((string)$response->getBody())->not->toContain('No file');
