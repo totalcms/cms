@@ -3,6 +3,7 @@ import Dropzone from "@deltablot/dropzone";
 import { csrfHeaders } from "../csrf";
 import { t } from "../i18n";
 import { localeHeadersFor } from "../request-locale";
+import { parallelUploads } from "./parallel-uploads";
 globalThis.Dropzone = Dropzone;
 
 //-----------------------------------------------
@@ -60,7 +61,7 @@ export default class DepotDroplet
 			method            : "post",
 			// See Droplet::newDropzone() — Dropzone's XHR needs the CSRF header.
 			headers           : Object.assign({}, csrfHeaders(), localeHeadersFor(this.settings.apiUrl), this.settings.requestHeaders),
-			parallelUploads   : 3,
+			parallelUploads   : parallelUploads(this.settings),
 			paramName         : this.settings.paramName,
 			autoProcessQueue  : this.settings.autoProcessQueue,
 			thumbnailWidth    : null,

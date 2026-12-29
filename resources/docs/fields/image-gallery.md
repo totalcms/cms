@@ -95,6 +95,22 @@ want to use.
 }
 ```
 
+## Parallel Uploads
+
+When you add several images to a gallery, Total CMS uploads 3 of them at the same time. The `parallelUploads` setting changes that number. Set it to `1` to upload one image at a time.
+
+```json
+{
+	"parallelUploads": 1
+}
+```
+
+- **parallelUploads** — How many files the field uploads at the same time. A whole number, 1 or more. Default: `3`.
+
+A lower number puts less load on the server, which helps on a small hosting plan or with very large images. A higher number can finish a large batch sooner on a fast connection. The setting does not limit how many images the gallery can hold; use the `count` rule for that.
+
+Depot and depot drop fields take the same setting. Image and file fields hold one file, so the setting changes nothing there.
+
 ## Skip EXIF and Palette Extraction
 
 By default, every image upload extracts EXIF metadata and generates a color palette. For large gallery uploads (50+ images), this can significantly slow down the upload process. This works on both image and gallery fields. You can disable either or both per-field using these settings:

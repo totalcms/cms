@@ -61,6 +61,20 @@ Use validation rules to restrict which files can be uploaded. You can pick and c
 }
 ```
 
+## Parallel Uploads
+
+When you add several files to a depot, Total CMS uploads 3 of them at the same time. The `parallelUploads` setting changes that number. Set it to `1` to upload one file at a time.
+
+```json
+{
+	"parallelUploads": 1
+}
+```
+
+- **parallelUploads** - How many files the field uploads at the same time. A whole number, 1 or more. Default: `3`
+
+A lower number puts less load on the server, which helps on a small hosting plan or with very large files. The setting does not limit how many files the depot can hold; use the `count` rule for that. It also works on a depot drop field and on a gallery (see [Image & Gallery](docs/fields/image-gallery#parallel-uploads)). A file field holds one file, so the setting changes nothing there.
+
 ## Protected by Collection
 
 The `protectedByCollection` setting controls the default value of the `protected` property for file and depot fields. When a file or depot is protected, it inherits the access control settings from its parent collection.
