@@ -10,7 +10,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Action\ImageWorks\ImageWorksGalleryFetchDynamicAction;
-use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageGenerator;
 
 #[AllowMockObjectsWithoutExpectations]
 final class ImageWorksGalleryFetchDynamicActionTest extends TestCase

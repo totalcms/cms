@@ -88,10 +88,10 @@
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Feed/Service/FeedWriter.php" method="buildEntry"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Feed/Service/PodcastTags.php" method="applyToFeed"/>
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Feed/Service/PodcastTags.php" method="applyToEntry"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/ImageWorks/Service/ImageDimensionCalculator.php" method="calculate"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/ImageWorks/Service/TextWatermarkFactory.php" method="createTextImage"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/Domain/ImageWorks/Service/TextWatermarkFactory.php" method="createTextImage"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/ImageWorks/Service/TextWatermarkFactory.php" method="createTextImage"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/ImageWorks/Render/Service/ImageDimensionCalculator.php" method="calculate"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/ImageWorks/Watermark/Service/TextWatermarkFactory.php" method="createTextImage"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="src/Domain/ImageWorks/Watermark/Service/TextWatermarkFactory.php" method="createTextImage"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/ImageWorks/Watermark/Service/TextWatermarkFactory.php" method="createTextImage"/>
   <violation rule="PHPMD\Rule\Controversial\Superglobals" file="src/Domain/Import/AlloyImporter.php" method="analyze"/>
   <violation rule="PHPMD\Rule\Controversial\Superglobals" file="src/Domain/Import/AlloyImporter.php" method="import"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="src/Domain/JobQueue/Repository/JobRepository.php"/>

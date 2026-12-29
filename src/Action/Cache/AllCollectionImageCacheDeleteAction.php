@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Cache;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
+use TotalCMS\Domain\ImageWorks\Cache\Service\ImageCacheService;
 use TotalCMS\Renderer\JsonRenderer;
 
 /**

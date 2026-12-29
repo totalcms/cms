@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Twig\Adapter;
 
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
-use TotalCMS\Domain\ImageWorks\Service\ImageworksUrl;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageGenerator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageworksUrl;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Security\Encryption\Cipher;
 use TotalCMS\Factory\LogChannel;

@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\JobQueue\Service;
 
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
-use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
+use TotalCMS\Domain\ImageWorks\Cache\Service\ImageCacheService;
 use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Factory\LogChannel;

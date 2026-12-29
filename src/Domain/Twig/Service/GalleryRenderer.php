@@ -6,8 +6,8 @@ namespace TotalCMS\Domain\Twig\Service;
 
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Collection\Utilities\CollectionSorter;
-use TotalCMS\Domain\ImageWorks\Service\ImageDimensionCalculator;
-use TotalCMS\Domain\ImageWorks\Service\ImageworksUrl;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageDimensionCalculator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageworksUrl;
 use TotalCMS\Domain\Query\Service\ObjectFilter;
 use TotalCMS\Domain\Query\Service\ObjectSearcher;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;

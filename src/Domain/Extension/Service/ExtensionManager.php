@@ -39,7 +39,7 @@ use TotalCMS\Domain\Extension\Service\Boot\PaymentProvidersStep;
 use TotalCMS\Domain\Extension\Service\Boot\PriceResolversStep;
 use TotalCMS\Domain\Extension\Service\Boot\SchemaDirectoriesStep;
 use TotalCMS\Domain\Extension\Service\Boot\SearchProvidersStep;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
 use TotalCMS\Domain\Mcp\Resource\Data\McpResourceDefinition;
 use TotalCMS\Domain\Mcp\Resource\Data\McpResourceTemplateDefinition;
 use TotalCMS\Domain\Mcp\Tool\Data\McpToolDefinition;

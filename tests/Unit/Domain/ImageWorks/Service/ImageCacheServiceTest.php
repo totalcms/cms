@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Cache\CacheManager;
-use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
-use TotalCMS\Domain\ImageWorks\Service\ImageCacheUsage;
+use TotalCMS\Domain\ImageWorks\Cache\Service\ImageCacheService;
+use TotalCMS\Domain\ImageWorks\Cache\Service\ImageCacheUsage;
 use TotalCMS\Support\Config;
 
 // ImageCacheService deletes directories under the data dir, which is where the

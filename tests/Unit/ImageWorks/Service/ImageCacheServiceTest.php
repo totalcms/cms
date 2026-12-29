@@ -7,8 +7,8 @@ namespace Tests\Unit\ImageWorks\Service;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\CacheManager;
-use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
-use TotalCMS\Domain\ImageWorks\Service\ImageCacheUsage;
+use TotalCMS\Domain\ImageWorks\Cache\Service\ImageCacheService;
+use TotalCMS\Domain\ImageWorks\Cache\Service\ImageCacheUsage;
 use TotalCMS\Support\Config;
 
 class ImageCacheServiceTest extends TestCase

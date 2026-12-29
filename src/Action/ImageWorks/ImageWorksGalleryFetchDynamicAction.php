@@ -5,8 +5,8 @@ namespace TotalCMS\Action\ImageWorks;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
-use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
-use TotalCMS\Domain\ImageWorks\Service\ImageParamValidator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageGenerator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageParamValidator;
 
 readonly class ImageWorksGalleryFetchDynamicAction
 {

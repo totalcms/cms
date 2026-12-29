@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Intervention\Image\Interfaces\ImageInterface;
-use TotalCMS\Domain\ImageWorks\Filter\BlendMode;
-use TotalCMS\Domain\ImageWorks\Filter\ColorMatrix;
-use TotalCMS\Domain\ImageWorks\Filter\NonlinearSteps;
+use TotalCMS\Domain\ImageWorks\Filter\Data\ColorMatrix;
+use TotalCMS\Domain\ImageWorks\Filter\Service\BlendMode;
+use TotalCMS\Domain\ImageWorks\Filter\Service\NonlinearSteps;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 
 const RECIPE_PATCHES = [[255, 0, 0, 255], [64, 128, 192, 255], [100, 100, 100, 255], [255, 255, 255, 255]];

@@ -6,7 +6,7 @@ namespace Tests\Unit\Domain\ImageWorks\Service;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\ImageWorks\Service\ImageDimensionCalculator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageDimensionCalculator;
 
 class ImageDimensionCalculatorTest extends TestCase
 {

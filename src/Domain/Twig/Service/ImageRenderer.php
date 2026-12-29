@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Twig\Service;
 
-use TotalCMS\Domain\ImageWorks\Service\ImageDimensionCalculator;
-use TotalCMS\Domain\ImageWorks\Service\PictureCandidates;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageDimensionCalculator;
+use TotalCMS\Domain\ImageWorks\Render\Service\PictureCandidates;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
 use TotalCMS\Domain\Twig\Adapter\DataTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\MediaTwigAdapter;

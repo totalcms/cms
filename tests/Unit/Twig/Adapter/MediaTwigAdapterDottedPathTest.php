@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Twig\Adapter;
 
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\ImageWorks\Service\ImageworksUrl;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageworksUrl;
 use TotalCMS\Domain\Twig\Adapter\MediaTwigAdapter;
 use TotalCMS\Support\Config;
 

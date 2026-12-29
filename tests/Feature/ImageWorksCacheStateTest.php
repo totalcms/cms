@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
-use TotalCMS\Domain\ImageWorks\Data\CacheState;
-use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
+use TotalCMS\Domain\ImageWorks\Cache\Data\CacheState;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageGenerator;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;

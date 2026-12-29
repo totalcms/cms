@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Intervention\Image\Interfaces\ImageInterface;
 use Tests\Fakes\RecordingLogger;
-use TotalCMS\Domain\ImageWorks\Exception\FilterTooLargeException;
-use TotalCMS\Domain\ImageWorks\Filter\BuiltInFilters;
-use TotalCMS\Domain\ImageWorks\Filter\DuotoneFilter;
-use TotalCMS\Domain\ImageWorks\Filter\FilterContext;
-use TotalCMS\Domain\ImageWorks\Filter\FilterManipulator;
-use TotalCMS\Domain\ImageWorks\Filter\FilterRecipe;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
+use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Filter\Data\FilterContext;
+use TotalCMS\Domain\ImageWorks\Filter\Exception\FilterTooLargeException;
+use TotalCMS\Domain\ImageWorks\Filter\Service\BuiltInFilters;
+use TotalCMS\Domain\ImageWorks\Filter\Service\DuotoneFilter;
+use TotalCMS\Domain\ImageWorks\Filter\Service\FilterManipulator;
+use TotalCMS\Domain\ImageWorks\Filter\Service\FilterRecipe;
+use TotalCMS\Domain\ImageWorks\Filter\Service\ImageFilterRegistry;
 
 // FilterManipulator on both drivers: the strength blend, animations, the
 // pixel limit and the rule that a failed filter leaves the image untouched.

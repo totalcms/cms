@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Service\BasicMarks;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\BasicMarks;
 use TotalCMS\Domain\License\Data\Edition;
 use TotalCMS\Domain\License\Data\EditionFeature;
 

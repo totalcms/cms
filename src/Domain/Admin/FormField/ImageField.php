@@ -2,7 +2,7 @@
 
 namespace TotalCMS\Domain\Admin\FormField;
 
-use TotalCMS\Domain\ImageWorks\Service\ImageworksUrl;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageworksUrl;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
 
 class ImageField extends UploadField

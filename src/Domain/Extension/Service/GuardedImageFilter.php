@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Extension\Service;
 
 use Intervention\Image\Interfaces\ImageInterface;
-use TotalCMS\Domain\ImageWorks\Filter\FilterContext;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Filter\Data\FilterContext;
 
 /**
  * An extension's ImageFilter class with every call run under ExtensionGuard,

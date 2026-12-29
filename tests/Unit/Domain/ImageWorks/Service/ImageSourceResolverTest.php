@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Service\ImageSourceResolver;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageSourceResolver;
 use TotalCMS\Domain\Property\Data\CardData;
 use TotalCMS\Domain\Property\Data\DeckData;
 use TotalCMS\Domain\Property\Data\GalleryData;

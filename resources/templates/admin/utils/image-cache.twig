@@ -24,7 +24,7 @@
 	{% set forceRefresh = getData.refreshStats is defined %}
 	{% set imageCacheStats = cms.admin.imageCacheService.getAllCollectionImageCacheStats(forceRefresh) %}
 	{# No image can be found unused for N days until requests have been recorded for N days. #}
-	{% set unusedDays = constant('TotalCMS\\Domain\\ImageWorks\\Service\\ImageCacheService::UNUSED_DAYS') %}
+	{% set unusedDays = constant('TotalCMS\\Domain\\ImageWorks\\Cache\\Service\\ImageCacheService::UNUSED_DAYS') %}
 	{% set recordingSince = cms.admin.imageCacheService.recordingSince() %}
 	{% set now = 'now'|date('U') %}
 	{% if imageCacheStats|length > 0 %}

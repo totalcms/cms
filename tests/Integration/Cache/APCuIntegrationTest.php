@@ -14,7 +14,7 @@ use TotalCMS\Domain\Cache\Service\MemcachedService;
 use TotalCMS\Domain\Cache\Service\OPcacheService;
 use TotalCMS\Domain\Cache\Service\RedisService;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
-use TotalCMS\Domain\ImageWorks\Service\WatermarkCleanupService;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\WatermarkCleanupService;
 use TotalCMS\Domain\Storage\StorageAdapterInterface;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;

@@ -90,6 +90,7 @@ dataset('feature domains', [
 	'Commerce' => ['Commerce', ['Contract', 'Exception'], []],
 	'Package'  => ['Package', ['Exception'], []],
 	'Auth'     => ['Auth', [], []],
+	'ImageWorks' => ['ImageWorks', ['Contract'], []],
 	// Handler: what the MCP SDK calls. A tool is filed by who it is for, not by layer.
 	'Mcp'      => ['Mcp', [], ['*' => ['Handler'], 'Tool' => ['Admin', 'Compat', 'Content', 'Discovery', 'SavedQuery']]],
 ]);

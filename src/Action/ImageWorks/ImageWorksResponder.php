@@ -8,9 +8,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpBadRequestException;
 use Slim\Exception\HttpNotFoundException;
-use TotalCMS\Domain\ImageWorks\Exception\FilterTooLargeException;
-use TotalCMS\Domain\ImageWorks\Exception\InvalidImageParamException;
-use TotalCMS\Domain\ImageWorks\Exception\RenderBusyException;
+use TotalCMS\Domain\ImageWorks\Filter\Exception\FilterTooLargeException;
+use TotalCMS\Domain\ImageWorks\Render\Exception\InvalidImageParamException;
+use TotalCMS\Domain\ImageWorks\Render\Exception\RenderBusyException;
 
 /**
  * How every public ImageWorks route turns a render's failure into a

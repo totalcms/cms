@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Psr\Container\ContainerInterface;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
-use TotalCMS\Domain\ImageWorks\Data\CacheState;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
-use TotalCMS\Domain\ImageWorks\Service\GlideFactory;
-use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
-use TotalCMS\Domain\ImageWorks\Service\ImageRenderParams;
-use TotalCMS\Domain\ImageWorks\Service\ImageSourceResolver;
+use TotalCMS\Domain\ImageWorks\Cache\Data\CacheState;
+use TotalCMS\Domain\ImageWorks\Filter\Service\ImageFilterRegistry;
+use TotalCMS\Domain\ImageWorks\Render\Service\GlideFactory;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageGenerator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageRenderParams;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageSourceResolver;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;

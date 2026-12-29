@@ -1,6 +1,6 @@
 <?php
 
-use TotalCMS\Domain\ImageWorks\Service\GlideFactory;
+use TotalCMS\Domain\ImageWorks\Render\Service\GlideFactory;
 
 describe('GlideFactory', function (): void {
 	// -------------------------

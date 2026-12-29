@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Media\Service;
 
 use TotalCMS\Domain\Admin\FormField\ImageField;
-use TotalCMS\Domain\ImageWorks\Service\ImageworksUrl;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageworksUrl;
 use TotalCMS\Domain\Object\Data\ObjectData;
 
 /**

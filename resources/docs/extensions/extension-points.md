@@ -932,9 +932,9 @@ See the bundled [Algolia Search extension](docs/extensions/algolia-search) for a
 Register a photo filter that ImageWorks users pick with `filt`, in templates, presets and the admin ImageWorks tool. A filter is a recipe (an array) or a class.
 
 ```php
-use TotalCMS\Domain\ImageWorks\Filter\FilterContext;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
 use Intervention\Image\Interfaces\ImageInterface;
+use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Filter\Data\FilterContext;
 
 public function register(ExtensionContext $context): void
 {

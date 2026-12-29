@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Cache;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\ImageWorks\Service\WatermarkCleanupService;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\WatermarkCleanupService;
 use TotalCMS\Renderer\JsonRenderer;
 
 /**

@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Cache\CollectionImageCacheDeleteAction;
-use TotalCMS\Domain\ImageWorks\Service\ImageCacheService;
+use TotalCMS\Domain\ImageWorks\Cache\Service\ImageCacheService;
 use TotalCMS\Renderer\JsonRenderer;
 
 #[AllowMockObjectsWithoutExpectations]

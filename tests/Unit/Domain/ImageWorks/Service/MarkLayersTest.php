@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Service\MarkLayers;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\MarkLayers;
 
 describe('MarkLayers', function (): void {
 	it('reads the flat params as a logo layer then a text layer', function (): void {

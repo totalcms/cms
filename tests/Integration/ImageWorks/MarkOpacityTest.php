@@ -8,9 +8,9 @@ use Intervention\Image\Interfaces\DriverInterface;
 use Intervention\Image\Interfaces\ImageInterface;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
-use TotalCMS\Domain\ImageWorks\Data\TextWatermarkStyle;
-use TotalCMS\Domain\ImageWorks\Service\MarkLayersManipulator;
-use TotalCMS\Domain\ImageWorks\Service\TextWatermarkFactory;
+use TotalCMS\Domain\ImageWorks\Watermark\Data\TextWatermarkStyle;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\MarkLayersManipulator;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\TextWatermarkFactory;
 
 /*
  * How solid a mark is drawn, as numbers.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Data\WarmVariants;
+use TotalCMS\Domain\ImageWorks\Cache\Data\WarmVariants;
 
 const WARM_GRID = [480, 768, 1024, 1440, 1920];
 

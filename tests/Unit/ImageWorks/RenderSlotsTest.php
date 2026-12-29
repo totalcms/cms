@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Exception\RenderBusyException;
-use TotalCMS\Domain\ImageWorks\Service\RenderSlots;
+use TotalCMS\Domain\ImageWorks\Render\Exception\RenderBusyException;
+use TotalCMS\Domain\ImageWorks\Render\Service\RenderSlots;
 
 /**
  * Hold every slot file the way another PHP-FPM worker would.

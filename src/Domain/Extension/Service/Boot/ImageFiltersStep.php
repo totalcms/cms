@@ -7,8 +7,8 @@ namespace TotalCMS\Domain\Extension\Service\Boot;
 use TotalCMS\Domain\Extension\Service\ExtensionGuard;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Extension\Service\GuardedImageFilter;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
+use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Filter\Service\ImageFilterRegistry;
 
 /**
  * Wire ImageWorks filter registrations from extensions into the filter

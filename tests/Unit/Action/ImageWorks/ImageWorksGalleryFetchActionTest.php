@@ -12,8 +12,8 @@ use Slim\Exception\HttpBadRequestException;
 use Slim\Exception\HttpNotFoundException;
 use Slim\Psr7\Response;
 use TotalCMS\Action\ImageWorks\ImageWorksGalleryFetchAction;
-use TotalCMS\Domain\ImageWorks\Exception\RenderBusyException;
-use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
+use TotalCMS\Domain\ImageWorks\Render\Exception\RenderBusyException;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageGenerator;
 
 #[AllowMockObjectsWithoutExpectations]
 final class ImageWorksGalleryFetchActionTest extends TestCase

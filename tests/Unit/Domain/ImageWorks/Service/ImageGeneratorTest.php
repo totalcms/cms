@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Nyholm\Psr7\Stream;
 use Psr\Log\NullLogger;
-use TotalCMS\Domain\ImageWorks\Service\GlideFactory;
-use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
-use TotalCMS\Domain\ImageWorks\Service\ImageRenderParams;
-use TotalCMS\Domain\ImageWorks\Service\ImageResponder;
-use TotalCMS\Domain\ImageWorks\Service\ImageSourceResolver;
-use TotalCMS\Domain\ImageWorks\Service\WatermarkFactory;
+use TotalCMS\Domain\ImageWorks\Render\Service\GlideFactory;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageGenerator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageRenderParams;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageResponder;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageSourceResolver;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\WatermarkFactory;
 use TotalCMS\Domain\Property\Data\GalleryData;
 use TotalCMS\Domain\Property\Data\ImageData;
 use TotalCMS\Domain\Property\Service\PropertyFetcher;

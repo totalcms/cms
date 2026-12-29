@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\Interfaces\DriverInterface;
-use TotalCMS\Domain\ImageWorks\Data\TextWatermarkStyle;
-use TotalCMS\Domain\ImageWorks\Service\TextWatermarkFactory;
+use TotalCMS\Domain\ImageWorks\Watermark\Data\TextWatermarkStyle;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\TextWatermarkFactory;
 
 // The background plate used to be sized from each driver's font metrics, and
 // Imagick's put the tails of g, j, p, q and y below the plate.

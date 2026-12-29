@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Exception\InvalidFilterException;
-use TotalCMS\Domain\ImageWorks\Filter\FilterRecipe;
-use TotalCMS\Domain\ImageWorks\Filter\FilterStep;
+use TotalCMS\Domain\ImageWorks\Filter\Data\FilterStep;
+use TotalCMS\Domain\ImageWorks\Filter\Exception\InvalidFilterException;
+use TotalCMS\Domain\ImageWorks\Filter\Service\FilterRecipe;
 
 function emberDefinition(): array
 {

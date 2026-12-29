@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Data\ImageLocation;
-use TotalCMS\Domain\ImageWorks\Service\ImageRenderParams;
+use TotalCMS\Domain\ImageWorks\Render\Data\ImageLocation;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageRenderParams;
 use TotalCMS\Domain\License\Data\Edition;
 use TotalCMS\Domain\Property\Data\ImageData;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;

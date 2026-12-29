@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Seo\Service;
 
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
-use TotalCMS\Domain\ImageWorks\Exception\InvalidImageParamException;
-use TotalCMS\Domain\ImageWorks\Service\ImageParamValidator;
+use TotalCMS\Domain\ImageWorks\Render\Exception\InvalidImageParamException;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageParamValidator;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;

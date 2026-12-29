@@ -21,7 +21,7 @@ use TotalCMS\Domain\Extension\Data\AdminNavItem;
 use TotalCMS\Domain\Extension\Data\DashboardWidget;
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
 use TotalCMS\Domain\Extension\Service\ExtensionSettingsManager;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
 use TotalCMS\Domain\License\Data\Edition;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\License\Service\ExtensionLicense;

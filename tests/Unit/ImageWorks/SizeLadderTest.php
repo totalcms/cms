@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Service\SizeLadder;
+use TotalCMS\Domain\ImageWorks\Render\Service\SizeLadder;
 use TotalCMS\Domain\Property\Data\ImageData;
 use TotalCMS\Support\Config;
 

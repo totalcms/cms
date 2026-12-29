@@ -7,8 +7,8 @@ namespace TestVendor\ImageFilters;
 use Intervention\Image\Interfaces\ImageInterface;
 use TotalCMS\Domain\Extension\ExtensionContext;
 use TotalCMS\Domain\Extension\ExtensionInterface;
-use TotalCMS\Domain\ImageWorks\Filter\FilterContext;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Filter\Data\FilterContext;
 
 class Extension implements ExtensionInterface
 {

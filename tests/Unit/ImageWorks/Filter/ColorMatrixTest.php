@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Filter\ColorMatrix;
+use TotalCMS\Domain\ImageWorks\Filter\Data\ColorMatrix;
 
 // Reference values are the W3C Filter Effects Level 1 shorthand matrices
 // applied to sRGB values, the same math the CSS filter functions use.

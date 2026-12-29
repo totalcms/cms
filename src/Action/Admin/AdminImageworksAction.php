@@ -7,8 +7,8 @@ namespace TotalCMS\Action\Admin;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
-use TotalCMS\Domain\ImageWorks\Filter\ImageFilterRegistry;
-use TotalCMS\Domain\ImageWorks\Service\OutputFormats;
+use TotalCMS\Domain\ImageWorks\Filter\Service\ImageFilterRegistry;
+use TotalCMS\Domain\ImageWorks\Render\Service\OutputFormats;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Data\WarmVariants;
+use TotalCMS\Domain\ImageWorks\Cache\Data\WarmVariants;
 use TotalCMS\Domain\Twig\Adapter\RenderTwigAdapter;
 
 beforeEach(function (): void {

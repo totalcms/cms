@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
-use TotalCMS\Domain\ImageWorks\Service\ImageParamValidator;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageParamValidator;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;

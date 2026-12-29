@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Exception\InvalidImageParamException;
-use TotalCMS\Domain\ImageWorks\Service\ImageParamValidator;
+use TotalCMS\Domain\ImageWorks\Render\Exception\InvalidImageParamException;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageParamValidator;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 use TotalCMS\Domain\Media\Service\VipsSupport;
 

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Service\ImageSourceResolver;
-use TotalCMS\Domain\ImageWorks\Service\WatermarkFactory;
+use TotalCMS\Domain\ImageWorks\Render\Service\ImageSourceResolver;
+use TotalCMS\Domain\ImageWorks\Watermark\Service\WatermarkFactory;
 
 // PHP-DI's autowiring skips optional constructor parameters, so a
 // `?ImageSourceResolver $sources = null` was null in the running app and every

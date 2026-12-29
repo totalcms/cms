@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\ImageWorks\Service\PictureCandidates;
+use TotalCMS\Domain\ImageWorks\Render\Service\PictureCandidates;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Support\Config;
