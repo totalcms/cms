@@ -25,3 +25,15 @@ it('says whether the store holds money for the order, and whether it is paid wit
 	['disputed', true, false],
 	['refunded', false, false],
 ]);
+
+it('was given up when its status says canceled, whatever the payment status reads', function (string $payment, string $status, bool $givenUp): void {
+	expect(commerceOrder(3998, $payment, ['status' => $status])->wasGivenUp())->toBe($givenUp);
+})->with([
+	'canceled before anyone paid'        => ['expired', 'canceled', true],
+	'refunded while held for review'     => ['refunded', 'canceled', true],
+	'paid late, waiting for staff'       => ['review', 'canceled', true],
+	'still waiting to be paid'           => ['pending', 'open', false],
+	'paid'                               => ['paid', 'open', false],
+	'paid, delivered and then refunded'  => ['refunded', 'completed', false],
+]);
+

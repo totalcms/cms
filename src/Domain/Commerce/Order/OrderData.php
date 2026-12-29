@@ -98,6 +98,19 @@ final readonly class OrderData
 		return $this->text('status');
 	}
 
+	/**
+	 * Whether the order was given up on: canceled before anyone paid, left
+	 * until it expired, or refunded in full while its payment was held for
+	 * review. Nothing was sold, and nothing it was to start will start.
+	 *
+	 * The payment status alone does not say: an order given up by a refund
+	 * reads `refunded`, as one paid, delivered and then refunded does.
+	 */
+	public function wasGivenUp(): bool
+	{
+		return $this->status() === OrderStateMachine::CANCELED;
+	}
+
 	/** pending | paid | failed | expired | review | partially_refunded | refunded | disputed */
 	public function paymentStatus(): string
 	{

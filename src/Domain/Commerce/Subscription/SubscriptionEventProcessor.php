@@ -203,7 +203,7 @@ final readonly class SubscriptionEventProcessor
 		}
 
 		$paid       = $order->paymentStatus() === OrderStateMachine::PAID;
-		$abandoned  = $order->paymentStatus() === 'expired';
+		$abandoned  = $order->wasGivenUp();
 		$transition = SubscriptionTransition::none('unprocessed');
 		if ($paid || $abandoned) {
 			$this->subscriptions->withLock($id, function (SubscriptionData $subscription) use ($paid, $event, &$transition): SubscriptionData {

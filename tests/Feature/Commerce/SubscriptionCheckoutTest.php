@@ -10,6 +10,7 @@ use TotalCMS\Domain\Commerce\Order\OrderAdmin;
 use TotalCMS\Domain\Commerce\Order\OrderData;
 use TotalCMS\Domain\Commerce\Order\OrderRepository;
 use TotalCMS\Domain\Commerce\Payment\PaymentEvent;
+use TotalCMS\Domain\Commerce\Payment\PaymentEventProcessor;
 use TotalCMS\Domain\Commerce\Payment\PaymentEventType;
 use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Payment\ProviderEventRouter;
@@ -382,6 +383,28 @@ describe('a cart with a plan', function (): void {
 
 		expect(($this->code)(($this->buy)()))->toBe('provider_error')
 			->and(($this->allSubs)()[0]->status())->toBe('canceled');
+	});
+
+	it('gives up on the subscription too when a payment held for review is refunded in full', function (): void {
+		($this->add)('club');
+		($this->buy)();
+		[$order]   = ($this->allOrders)();
+		$processor = $this->c->get(PaymentEventProcessor::class);
+		$event     = static fn (PaymentEventType $type, int $amount, string $id): PaymentEvent => new PaymentEvent('fake-sub', $id, $type, $order->id(), Money::of($amount, 'USD'), 'ref_' . $id, 'pi_held');
+
+		// The provider took the wrong amount, so the order waits for staff.
+		$processor->process($event(PaymentEventType::Paid, 1, 'evt_odd'));
+		$held = $this->orders->find($order->id());
+		expect($held->paymentStatus())->toBe('review')
+			->and($this->subs->find($order->subscriptionId())->status())->toBe('pending');
+
+		// And then gave it back: nothing was sold, and nothing will start.
+		$processor->process($event(PaymentEventType::Refunded, 1, 'evt_back'));
+		$closed = $this->orders->find($order->id());
+
+		expect($closed->paymentStatus())->toBe('refunded')
+			->and($closed->wasGivenUp())->toBeTrue()
+			->and($this->subs->find($order->subscriptionId())->status())->toBe('canceled');
 	});
 
 	it('gives up on the subscription too when staff cancel the unpaid order from the admin', function (): void {
