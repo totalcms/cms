@@ -1239,7 +1239,7 @@
         "Tests\\Unit\\Domain\\Visualizer\\MermaidIdAllocatorTest": 0.0013,
         "Tests\\Unit\\Domain\\Visualizer\\VisualizerServiceAccessFilterTest": 0.0027,
         "Tests\\Unit\\Domain\\Webhook\\HmacSignatureTest": 0.0034,
-        "Tests\\Unit\\Domain\\Webhook\\WebhookEventStoreTest": 0.0101,
+        "Tests\\Unit\\Domain\\Webhook\\ProcessedWebhooksTest": 0.0101,
         "Tests\\Unit\\ExampleTest": 0.0014,
         "Tests\\Unit\\Export\\Service\\CollectionZipperTest": 0.0025,
         "Tests\\Unit\\Export\\Service\\ObjectZipperTest": 0.0098,

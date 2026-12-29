@@ -7,17 +7,17 @@ use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Storage\AtomicJsonStore;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
-use TotalCMS\Domain\Webhook\WebhookEventStore;
+use TotalCMS\Domain\Webhook\ProcessedWebhooks;
 
 // A provider sends the same webhook again when it gets no answer, sometimes
 // days later. The store remembers which events were handled, for a week.
 
 beforeEach(function (): void {
-	$this->dir = tcmsTestTempDir('webhook-events');
+	$this->dir = tcmsTestTempDir('processed-webhooks');
 	mkdir($this->dir . '/.system', 0755, true);
-	$this->file = $this->dir . '/.system/webhook-events.json';
+	$this->file = $this->dir . '/.system/processed-webhooks.json';
 
-	$this->store = fn (): WebhookEventStore => new WebhookEventStore(new AtomicJsonStore(
+	$this->store = fn (): ProcessedWebhooks => new ProcessedWebhooks(new AtomicJsonStore(
 		new StorageFilesystemAdapter(new Filesystem(new LocalFilesystemAdapter($this->dir))),
 		$this->dir,
 		new NullLogger(),

@@ -8,38 +8,41 @@ use TotalCMS\Domain\Storage\AtomicJsonStore;
 use TotalCMS\Domain\Storage\CorruptPolicy;
 
 /**
- * Remembers which webhook events were handled, so one that is sent again is
- * not handled again.
+ * Remembers which incoming webhooks were handled, so one that is sent again
+ * is not handled again.
  *
- * A sender repeats an event when it gets no answer, and sometimes when it
- * does. Stripe and PayPal keep trying for three days; events are remembered
- * for seven, then forgotten.
+ * A sender repeats a webhook when it gets no answer, and sometimes when it
+ * does. Stripe and PayPal keep trying for three days; a webhook is remembered
+ * for seven, then forgotten. It is remembered by the id the sender gave it.
  *
  * Two ways to use it:
  *
  * - {@see firstSeen()} checks and remembers in one locked step. Use it when
- *   handling an event twice would only waste work.
- * - {@see seen()} first, then {@see remember()} once the event was handled.
- *   Use it when the work must not be lost: if handling fails, the event is
+ *   handling a webhook twice would only waste work.
+ * - {@see seen()} first, then {@see remember()} once the webhook was handled.
+ *   Use it when the work must not be lost: if handling fails, the webhook is
  *   not remembered and the sender's retry gets another go.
  *
- * It lives in `.system/webhook-events.json`. A file that cannot be read
- * counts as empty: handling an event twice is safer than refusing them all.
+ * It lives in `.system/processed-webhooks.json`. A file that cannot be read
+ * counts as empty: handling a webhook twice is safer than refusing them all.
+ *
+ * "Event" is not in the name on purpose: in webhook code it means one of
+ * Total CMS's own events going out, which is the WebhookSubscription domain.
  */
-final readonly class WebhookEventStore
+final readonly class ProcessedWebhooks
 {
 	public const RETENTION = 7 * 86400;
 
-	private const string FILE = '.system/webhook-events.json';
+	private const string FILE = '.system/processed-webhooks.json';
 
-	/** A longer key is stored as a hash: an event id is short, and the file stays small. */
+	/** A longer key is stored as a hash: a sender's id is short, and the file stays small. */
 	private const int MAX_KEY = 200;
 
 	public function __construct(private AtomicJsonStore $store)
 	{
 	}
 
-	/** @param string $key the sender and the event's id, such as `stripe:evt_123` */
+	/** @param string $key the sender and the id it gave the webhook, such as `stripe:evt_123` */
 	public function seen(string $key): bool
 	{
 		$key = $this->key($key);
@@ -47,7 +50,7 @@ final readonly class WebhookEventStore
 		return $key !== '' && $this->fresh($this->store->load(self::FILE, CorruptPolicy::TreatAsEmpty)[$key] ?? null);
 	}
 
-	/** Remember an event that has now been handled. */
+	/** Remember a webhook that has now been handled. */
 	public function remember(string $key): void
 	{
 		$key = $this->key($key);
@@ -59,7 +62,7 @@ final readonly class WebhookEventStore
 	}
 
 	/**
-	 * True the first time an event is seen, false every time after. The check
+	 * True the first time a webhook is seen, false every time after. The check
 	 * and the remembering are one locked step, so two deliveries at the same
 	 * moment cannot both be first.
 	 */
@@ -84,7 +87,7 @@ final readonly class WebhookEventStore
 	}
 
 	/**
-	 * The events with this one added at the end, and the expired ones gone.
+	 * The remembered webhooks with this one added at the end, and the expired ones gone.
 	 *
 	 * @param array<string,mixed> $events
 	 *

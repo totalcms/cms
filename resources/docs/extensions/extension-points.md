@@ -253,12 +253,12 @@ A public route is where another service's webhook lands. Three helpers cover wha
 
 **Check the signature.** `HmacSignature::matches()` compares in constant time. It takes the raw body, your secret, the signature the sender sent, and optionally the algorithm (`sha256` by default) and how the signature is written (`hex` by default, or `base64`).
 
-**Handle each event once.** Senders repeat a webhook when they get no answer, sometimes days later. `WebhookEventStore` remembers event ids for seven days.
+**Handle each event once.** Senders repeat a webhook when they get no answer, sometimes days later. `ProcessedWebhooks` remembers the id of each one you handled for seven days.
 
 ```php
 use TotalCMS\Domain\Webhook\HmacSignature;
+use TotalCMS\Domain\Webhook\ProcessedWebhooks;
 use TotalCMS\Domain\Webhook\RawBody;
-use TotalCMS\Domain\Webhook\WebhookEventStore;
 
 $group->post('/webhook', function ($request, $response) use ($context) {
     $body = RawBody::of($request);
@@ -270,7 +270,7 @@ $group->post('/webhook', function ($request, $response) use ($context) {
     $event = json_decode($body, true);
 
     // True the first time this event is seen, false every time after.
-    if ($context->get(WebhookEventStore::class)->firstSeen('acme', (string)$event['id'])) {
+    if ($context->get(ProcessedWebhooks::class)->firstSeen('acme', (string)$event['id'])) {
         // ... handle it
     }
 

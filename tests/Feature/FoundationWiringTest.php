@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Storage\Sequence;
-use TotalCMS\Domain\Webhook\WebhookEventStore;
+use TotalCMS\Domain\Webhook\ProcessedWebhooks;
 
 /*
  * The sequence counter and the webhook event store are built by the container
@@ -24,10 +24,10 @@ test('the container builds a Sequence that counts in the data folder', function 
 		->and(json_decode((string)file_get_contents(cmsDataDir() . '.system/sequences.json'), true))->toBe(['wiring-test' => 501]);
 });
 
-test('the container builds a WebhookEventStore that remembers in the data folder', function (): void {
-	$store = $this->c->get(WebhookEventStore::class);
+test('the container builds a ProcessedWebhooks that remembers in the data folder', function (): void {
+	$store = $this->c->get(ProcessedWebhooks::class);
 
 	expect($store->firstSeen('wiring', 'evt_1'))->toBeTrue()
 		->and($store->firstSeen('wiring', 'evt_1'))->toBeFalse()
-		->and(file_exists(cmsDataDir() . '.system/webhook-events.json'))->toBeTrue();
+		->and(file_exists(cmsDataDir() . '.system/processed-webhooks.json'))->toBeTrue();
 });

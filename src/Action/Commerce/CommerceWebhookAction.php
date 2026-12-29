@@ -12,7 +12,7 @@ use TotalCMS\Domain\Commerce\Contract\PaymentProvider;
 use TotalCMS\Domain\Commerce\Payment\Data\ProviderEvent;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Payment\Service\ProviderEventRouter;
-use TotalCMS\Domain\Webhook\WebhookEventStore;
+use TotalCMS\Domain\Webhook\ProcessedWebhooks;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Renderer\JsonRenderer;
@@ -44,7 +44,7 @@ final readonly class CommerceWebhookAction
 	public function __construct(
 		private PaymentProviderRegistry $providers,
 		private ProviderEventRouter $router,
-		private WebhookEventStore $events,
+		private ProcessedWebhooks $processed,
 		private JsonRenderer $json,
 		LoggerFactory $loggerFactory,
 	) {
@@ -70,7 +70,7 @@ final readonly class CommerceWebhookAction
 			if (!$event instanceof ProviderEvent) {
 				return $this->json->json($response, ['ignored' => true]);
 			}
-			if ($this->events->seen($event->eventKey())) {
+			if ($this->processed->seen($event->eventKey())) {
 				return $this->json->json($response, ['duplicate' => true]);
 			}
 			if (!$this->router->route($event)) {
@@ -78,7 +78,7 @@ final readonly class CommerceWebhookAction
 				// day something does, a retry still reaches it.
 				return $this->json->json($response, ['ignored' => true]);
 			}
-			$this->events->remember($event->eventKey());
+			$this->processed->remember($event->eventKey());
 		} catch (\Throwable $e) {
 			$this->logger->error('A webhook could not be handled; the provider was asked to send it again', ['provider' => $provider->id(), 'exception' => $e]);
 
