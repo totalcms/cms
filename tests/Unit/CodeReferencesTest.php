@@ -11,6 +11,19 @@ declare(strict_types=1);
  */
 
 /**
+ * Names a release before this one used, which a page gives on purpose so an
+ * extension author can find what theirs became. Each is tied to the one file
+ * that may say it: the same name anywhere else is still a leftover.
+ */
+const FORMER_NAMES = [
+	// 3.6.10 to 3.6.x, under "Moving a filter to Intervention Image 4".
+	'resources/docs/extensions/extension-points.md' => [
+		'TotalCMS\\Domain\\ImageWorks\\Filter\\ImageFilter',
+		'TotalCMS\\Domain\\ImageWorks\\Filter\\FilterContext',
+	],
+];
+
+/**
  * Whether `$name` is something PHP can load, or a namespace that holds such
  * things. A bundled extension's classes are loaded by the extension system,
  * not by Composer, and PHPStan reads them: they are not judged here.
@@ -78,11 +91,28 @@ it('names only classes that exist, wherever a class is written as text', functio
 		foreach (array_unique($found[0]) as $written) {
 			$name = str_replace('\\\\', '\\', $written);
 			// Composer's own table of where each namespace lives names prefixes, not classes.
-			if (!namesSomethingReal($name) && !in_array($name . '\\', $prefixes, true)) {
-				$missing[] = substr($file, strlen($root) + 1) . ': ' . $name;
+			$path = substr($file, strlen($root) + 1);
+			if (!namesSomethingReal($name) && !in_array($name . '\\', $prefixes, true) && !in_array($name, FORMER_NAMES[$path] ?? [], true)) {
+				$missing[] = $path . ': ' . $name;
 			}
 		}
 	}
 
 	expect($missing)->toBe([]);
+});
+
+it('lists a former name only while it is gone and a page still gives it', function (): void {
+	$root  = dirname(__DIR__, 2);
+	$stale = [];
+
+	foreach (FORMER_NAMES as $path => $names) {
+		$text = (string)file_get_contents($root . '/' . $path);
+		foreach ($names as $name) {
+			if (namesSomethingReal($name) || !str_contains($text, $name)) {
+				$stale[] = $path . ': ' . $name;
+			}
+		}
+	}
+
+	expect($stale)->toBe([]);
 });

@@ -972,13 +972,24 @@ final class GrainFilter implements ImageFilter
 - **Recipes** use the step reference in [ImageWorks](docs/twig/imageworks#your-own-filters). Their cache key follows the steps, so editing one re-renders automatically.
 - **Classes** implement `ImageFilter`: `label()`, `apply(ImageInterface $image, FilterContext $context)` and `version()`. Work on both GD and Imagick, keep the alpha channel, and return the image. `version()` is part of the cache key: change it whenever the output changes, or visitors keep getting files rendered by the old look. Your `label()`, `apply()` and `version()` run under the extension guard, like your Twig functions and event listeners: a throw is logged against your extension and counts toward [auto-quarantine](docs/extensions/safety). A filter that throws is skipped and the image renders as it was before your filter ran, even if `apply()` changed it first. A throwing `label()` shows the filter's name in the admin, and a throwing `version()` keys the render under `err`. Class filters are not held to the `filterMaxPixels` limit; they own their cost.
 - **Strength** (`filtamt`) is applied by ImageWorks around your filter. Do not implement it.
-- **The image is an Intervention Image 4 object** since Total CMS 3.7. A class filter written for 3.6 still loads, and fails when it calls a method version 4 renamed. ImageWorks then serves the image without your filter and logs the error. See [Moving a filter to Intervention Image 4](#moving-a-filter-to-intervention-image-4).
+- **The image is an Intervention Image 4 object** since Total CMS 3.7. A class filter written for 3.6 needs its two imports changed before it loads at all, and then fails when it calls a method version 4 renamed. ImageWorks then serves the image without your filter and logs the error. See [Moving a filter to Intervention Image 4](#moving-a-filter-to-intervention-image-4).
 - **In the admin**, your looks and duotones get their own row in the ImageWorks tool's filter strip, titled with your extension's `name` from `extension.json`. They are still picked one at a time along with the core looks. Your `effect` filters join the Extras row, where they stack on top of a look.
 - An admin can switch the **Image Filters** capability off. The extension's filters are then unregistered, and their names drop out of URLs silently, serving the unfiltered image.
 
 ### Moving a filter to Intervention Image 4
 
-Total CMS 3.7 moved from Intervention Image 3 to 4. A recipe filter needs no change. A class filter needs one only if `apply()` calls a method from this table:
+Total CMS 3.7 changed two things for a class filter: where its two classes live, and the image library. A recipe filter needs no change.
+
+**The classes moved.** Change the imports:
+
+| Total CMS 3.6 | Total CMS 3.7 |
+|---|---|
+| `TotalCMS\Domain\ImageWorks\Filter\ImageFilter` | `TotalCMS\Domain\ImageWorks\Contract\ImageFilter` |
+| `TotalCMS\Domain\ImageWorks\Filter\FilterContext` | `TotalCMS\Domain\ImageWorks\Filter\Data\FilterContext` |
+
+A filter that still names the old interface does not load on 3.7. PHP reports the interface as not found, the whole extension is skipped, and the error is logged.
+
+**The image library moved from Intervention Image 3 to 4.** A class filter needs a change only if `apply()` calls a method from this table:
 
 | Intervention Image 3 | Intervention Image 4 |
 |---|---|
@@ -995,7 +1006,20 @@ Two of these fail silently. An opacity or an alpha on the old scale is accepted 
 
 A filter that reads and writes pixels through `$image->core()->native()` (the GD image or the Imagick object) needs no change.
 
-Change `version()` when you update the filter, so images cached with the old one are rendered again. To support both 3.6 and 3.7 from one release, test for the new method: `method_exists($image, 'grayscale')`.
+Change `version()` when you update the filter, so images cached with the old one are rendered again.
+
+To support both 3.6 and 3.7 from one release, import the 3.7 names, give them to 3.6 before your filter class is loaded, and test for the new method in `apply()` (`method_exists($image, 'grayscale')`):
+
+```php
+use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
+use TotalCMS\Domain\ImageWorks\Filter\Data\FilterContext;
+
+// At the top of register(), before the filter class is named.
+if (!interface_exists(ImageFilter::class)) {
+	class_alias('TotalCMS\\Domain\\ImageWorks\\Filter\\ImageFilter', ImageFilter::class);
+	class_alias('TotalCMS\\Domain\\ImageWorks\\Filter\\FilterContext', FilterContext::class);
+}
+```
 
 ## Commerce
 
