@@ -156,6 +156,18 @@ readonly class LicenseData
 	}
 
 	/**
+	 * A Development license in force: the edition, on a license that
+	 * validates. The edition alone is not enough: a Development license on a
+	 * domain it was not issued for still names the edition, and opens nothing.
+	 * The one definition; the license screen, the status and the entitlements
+	 * all ask it.
+	 */
+	public function isDevelopment(): bool
+	{
+		return $this->valid && $this->edition === Edition::DEVELOPMENT->value;
+	}
+
+	/**
 	 * Check if cache is still valid.
 	 */
 	public function isCacheValid(): bool

@@ -119,7 +119,7 @@ readonly class LicenseStatus
 			}
 
 			// Development license
-			if ($license->edition === 'development') {
+			if ($license->isDevelopment()) {
 				return new LicenseStatusData(
 					showIcon : true,
 					severity : 'info',
@@ -213,14 +213,12 @@ readonly class LicenseStatus
 	}
 
 	/**
-	 * Check if license is a development license.
+	 * Whether the site runs on a Development license that validates.
 	 */
 	public function isDevelopment(): bool
 	{
 		try {
-			$license = $this->licenseValidator->validateLicense();
-
-			return $license->edition === 'development';
+			return $this->licenseValidator->validateLicense()->isDevelopment();
 		} catch (\Exception) {
 			return false;
 		}

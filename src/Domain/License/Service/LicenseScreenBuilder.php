@@ -114,10 +114,10 @@ final readonly class LicenseScreenBuilder
 	private function kind(LicenseData $license): string
 	{
 		return match (true) {
-			$license->valid && $license->edition === Edition::DEVELOPMENT->value => 'development',
-			$license->trial                                                     => 'trial',
-			$license->valid                                                     => 'license',
-			default                                                             => 'unlicensed',
+			$license->isDevelopment() => 'development',
+			$license->trial           => 'trial',
+			$license->valid           => 'license',
+			default                   => 'unlicensed',
 		};
 	}
 
