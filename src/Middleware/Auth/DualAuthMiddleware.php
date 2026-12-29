@@ -76,6 +76,7 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 		private AccessGuard $guard,
 		private PublicUploadPolicy $uploadPolicy,
 		private ActorResolver $actorResolver,
+		private UniqueValueChecker $uniques,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::DualAuth);
@@ -259,8 +260,8 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 	}
 
 	/**
-	 * Whether a property's settings switch on one of the grants the public
-	 * gets per property (`publicIncrement`, `publicUniqueCheck`).
+	 * Whether a property's settings switch on a grant the public gets per
+	 * property (`publicIncrement`).
 	 */
 	private function propertyOptsIn(string $collectionId, string $property, string $setting): bool
 	{
@@ -350,7 +351,9 @@ readonly class DualAuthMiddleware implements MiddlewareInterface
 
 		$collectionId = (string)$route->getArgument('collection');
 
-		return $this->propertyOptsIn($collectionId, (string)$route->getArgument('property'), UniqueValueChecker::PUBLIC_SETTING)
+		// The checker's own answer, as an upload asks its policy: the rule is
+		// stated once, where a form and the action also ask it.
+		return $this->uniques->openToPublic($collectionId, (string)$route->getArgument('property'))
 			&& !$this->readsWithOwnRights($request, $collectionId);
 	}
 

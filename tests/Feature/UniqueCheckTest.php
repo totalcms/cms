@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
 use Odan\Session\PhpSession;
+use Slim\Exception\HttpForbiddenException;
+use TotalCMS\Action\Property\PropertyUniqueCheckAction;
 use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
@@ -169,6 +173,35 @@ it('does not answer a member who sees only their own objects', function (): void
 
 	expect(uniqueStatus('handle'))->toBe(403)
 		->and(uniqueAnswer('nick', 'joey'))->toBeTrue();
+});
+
+// The rule is the checker's, and the action asks it itself: it holds with
+// nothing in front of the action, as it would for another way to ask.
+it('is refused by the action itself for a caller the rule does not answer', function (): void {
+	uniqueAnonymous($this->app);
+	$action = $this->c->get(PropertyUniqueCheckAction::class);
+	$ask    = fn (string $property) => $action(
+		(new Psr17Factory())->createServerRequest('GET', UNIQUE_CHECK . $property)->withQueryParams(['value' => 'joe']),
+		new Response(),
+		['collection' => 'people', 'property' => $property],
+	);
+
+	expect(fn () => $ask('handle'))->toThrow(HttpForbiddenException::class)
+		->and($ask('nick')->getStatusCode())->toBe(200);
+
+	signInAs($this->app, 'viewer-user-test-com', 'auth');
+	uniqueActorFromSession($this->app);
+	expect($ask('handle')->getStatusCode())->toBe(200);
+});
+
+it('answers on a site with sign-in switched off, where nobody is anybody', function (): void {
+	$config                 = $this->c->get(Config::class);
+	$config->auth           = ['enable' => false] + $config->auth;
+	uniqueAnonymous($this->app);
+
+	expect($config->authEnabled())->toBeFalse()
+		->and(uniqueAnswer('handle', 'joe'))->toBeTrue()
+		->and(uniqueAnswer('handle', 'nobody'))->toBeFalse();
 });
 
 it('limits how often a stranger may ask', function (): void {

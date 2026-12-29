@@ -27,6 +27,7 @@ use TotalCMS\Domain\Collection\Service\OwnerPropertyResolver;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Media\Service\PublicUploadPolicy;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Object\Service\UniqueValueChecker;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Domain\Security\CSRF\CSRFRequestValidator;
@@ -151,6 +152,7 @@ function makeDualAuthMiddleware(PhpSession $session, CSRFTokenManager $csrfManag
 		),
 		test()->createStub(PublicUploadPolicy::class),
 		(new ReflectionClass(ActorResolver::class))->newInstanceWithoutConstructor(),
+		test()->createStub(UniqueValueChecker::class),
 		csrfTestLoggerFactory(),
 	);
 }
