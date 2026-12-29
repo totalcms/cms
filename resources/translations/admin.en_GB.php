@@ -2091,6 +2091,7 @@ return [
 	'rating.liked'             => 'Liked',
 	'rating.more'              => 'More',
 	'rating.all'               => 'All reviews',
+	'rating.edit'              => 'Edit your review',
 	'rating.filter'            => 'Filter reviews by rating',
 	'rating.reviews_count_one' => '{count} review',
 	'rating.reviews_count'     => '{count} reviews',

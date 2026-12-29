@@ -292,6 +292,38 @@ test('a member who has reviewed sees their review in the form, and can remove it
 		->and($html)->toContain('Remove my review');
 });
 
+test('the form of a member who has reviewed is folded under the rating they gave', function (): void {
+	seedMemberReview(['value' => 4, 'title' => 'Mine', 'body' => 'My words.']);
+	signInMember();
+
+	$html = rating()->form('products', 'p1', ['editLabel' => 'Change my review']);
+
+	expect($html)->toContain('<details class="cms-rating-mine">')
+		->and($html)->toMatch('~<summary>\s*<span class="cms-rating-mine-value"><span class="cms-rating-mine-label">Your rating</span> <span class="cms-rating-stars" role="img" aria-label="4 of 5" style="--cms-rating: 4; --cms-rating-max: 5"></span></span>\s*<span class="cms-rating-edit">Change my review</span>\s*</summary>~')
+		// Both forms are inside it, and the page's words ride in them.
+		->and($html)->toMatch('~</summary>.*<form class="cms-rating-form".*<form class="cms-rating-remove".*</details>~s')
+		->and(substr_count($html, 'name="editLabel" value="Change my review"'))->toBe(2)
+		->and(rating()->form('products', 'p1'))->toContain('<span class="cms-rating-edit">Edit your review</span>');
+});
+
+test('a first review, and a form of stars alone, are not folded', function (): void {
+	signInMember();
+	expect(rating()->form('products', 'p1'))->toContain('<form')->not->toContain('<details');
+
+	seedMemberReview(['value' => 4]);
+
+	expect(rating()->form('products', 'p1', ['valueOnly' => true]))->toContain('value="4" checked')->not->toContain('<details')
+		->and(rating()->form('products', 'p1'))->toContain('<details class="cms-rating-mine">');
+});
+
+test('on a scale too long for stars, the fold says the rating in words', function (): void {
+	engagementFieldSettings('rating', ['max' => 20]);
+	seedMemberReview(['value' => 14]);
+	signInMember();
+
+	expect(rating()->form('products', 'p1'))->toContain('<span class="cms-rating-mine-value">You rated this 14 of 20.</span>');
+});
+
 test('where reviews cannot be changed, a member who has reviewed gets no form', function (): void {
 	engagementFieldSettings('rating', ['allowChange' => false]);
 	seedMemberReview(['value' => 4]);
@@ -307,7 +339,38 @@ test('a member whose review waits for a moderator is told so', function (): void
 	seedMemberReview(['value' => 4, 'body' => 'Words.', 'status' => 'pending']);
 	signInMember();
 
-	expect(rating()->form('products', 'p1'))->toContain('Your review is waiting for approval.');
+	$html = rating()->form('products', 'p1');
+
+	// Beside the stars they gave, where it shows without opening the form,
+	// and beside the stars to pick once the form is open and that line is gone.
+	expect($html)->toMatch('~</span></span>\s*<span class="cms-rating-pending" role="status">Your review is waiting for approval\.</span>\s*<span class="cms-rating-edit">~')
+		->and($html)->toMatch('~</span>\s*<span class="cms-rating-pending" role="status">Your review is waiting for approval\.</span>\s*</fieldset>~')
+		->and(substr_count($html, 'waiting for approval'))->toBe(2)
+		->and($html)->not->toContain('cms-response-notice');
+});
+
+test('in a form of stars alone, a waiting review says so beside the stars to pick', function (): void {
+	seedMemberReview(['value' => 4, 'status' => 'pending']);
+	signInMember();
+
+	expect(rating()->form('products', 'p1', ['valueOnly' => true]))
+		->toMatch('~</span>\s*<span class="cms-rating-pending" role="status">Your review is waiting for approval\.</span>\s*</fieldset>~');
+});
+
+test('where a review cannot be changed, a waiting one says so beside the rating given', function (): void {
+	engagementFieldSettings('rating', ['allowChange' => false]);
+	seedMemberReview(['value' => 4, 'body' => 'Words.', 'status' => 'pending']);
+	signInMember();
+
+	expect(rating()->form('products', 'p1'))
+		->toContain('You rated this 4 of 5. <span class="cms-rating-pending" role="status">Your review is waiting for approval.</span>');
+});
+
+test('a member with no waiting review is told nothing', function (): void {
+	seedMemberReview(['value' => 4, 'body' => 'Words.']);
+	signInMember();
+
+	expect(rating()->form('products', 'p1'))->not->toContain('cms-rating-pending');
 });
 
 // --- the member's own review ------------------------------------------------

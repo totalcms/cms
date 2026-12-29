@@ -32,6 +32,7 @@ final readonly class ResponseLabels
 		'likedLabel'  => 'rating.liked',
 		'noneLabel'   => 'rating.none',
 		'allLabel'    => 'rating.all',
+		'editLabel'   => 'rating.edit',
 	];
 
 	/** Label option => catalog key, for `cms.comments`. */

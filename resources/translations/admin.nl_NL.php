@@ -2091,6 +2091,7 @@ return [
 	'rating.liked'             => 'Vind je leuk',
 	'rating.more'              => 'Meer',
 	'rating.all'               => 'Alle reviews',
+	'rating.edit'              => 'Je review bewerken',
 	'rating.filter'            => 'Reviews filteren op beoordeling',
 	'rating.reviews_count_one' => '{count} review',
 	'rating.reviews_count'     => '{count} reviews',

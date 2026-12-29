@@ -361,6 +361,39 @@ svg.cms-qr-code > rect {
 	gap       : 0.75rem;
 	max-width : 40rem;
 }
+// The widget's summary is the object's rating and the form is the member's
+// own, so they stand apart: more than the form's fields do from each other.
+:where(.cms-rating-summary ~ .cms-rating-form, .cms-rating-summary ~ .cms-rating-mine) {
+	margin-top : 1.25rem;
+}
+// A member's own review, folded: the rating they gave and the words that
+// open the form. Once open the line is gone and the form stands as it does
+// for a first review: it says the same things, with the fields to change them.
+.cms-rating-mine > summary {
+	display     : flex;
+	flex-wrap   : wrap;
+	align-items : center;
+	gap         : 0.35em 0.75em;
+	list-style  : none;
+	cursor      : pointer;
+
+	&::-webkit-details-marker {
+		display : none;
+	}
+}
+.cms-rating-mine-value {
+	display     : inline-flex;
+	align-items : center;
+	gap         : 0.5em;
+}
+.cms-rating-edit {
+	color           : var(--_muted);
+	font-size       : 0.9em;
+	text-decoration : underline;
+}
+.cms-rating-mine[open] > summary {
+	display : none;
+}
 // `:where()` keeps these as weak as an element rule, under a site's own.
 :where(.cms-rating-form, .cms-comments-form) {
 	label {
@@ -369,6 +402,7 @@ svg.cms-qr-code > rect {
 	}
 
 	:where(input:not([type="radio"], [type="hidden"]), textarea) {
+		box-sizing    : border-box;
 		width         : 100%;
 		padding       : 0.5rem 0.625rem;
 		font          : inherit;
@@ -376,6 +410,18 @@ svg.cms-qr-code > rect {
 		background    : transparent;
 		border        : 1px solid var(--_line);
 		border-radius : var(--totalform-radius, 5px);
+	}
+
+	// The box for the words grows with what is written in it, as a textarea
+	// in the admin does: never under its four rows (the padding and border
+	// are added because the box is border-box), and up to a ceiling, past
+	// which it scrolls. A browser without `field-sizing` keeps the four rows
+	// and the corner to drag.
+	:where(textarea) {
+		field-sizing   : content;
+		min-block-size : calc(4lh + 1rem + 2px);
+		max-block-size : min(60vh, 24rem);
+		resize         : vertical;
 	}
 
 	button {
@@ -449,6 +495,22 @@ svg.cms-qr-code > rect {
 		outline-offset : 2px;
 		border-radius  : 2px;
 	}
+}
+// "Your review is waiting for approval", beside the rating its author gave.
+// The gap is on the stars' side, so the words start at the edge when a
+// narrow column puts them on a line of their own.
+.cms-rating-pending {
+	display        : inline-block;
+	margin         : 0.15em 0;
+	padding        : 0.15em 0.7em;
+	border         : 1px solid var(--_on);
+	border-radius  : 1em;
+	font-size      : 0.85em;
+	vertical-align : middle;
+}
+.cms-rating-choices {
+	margin-right   : 0.75em;
+	vertical-align : middle;
 }
 .cms-rating-choices:hover .cms-rating-star {
 	color : var(--_on);
@@ -527,10 +589,15 @@ svg.cms-qr-code > rect {
 .cms-response-error {
 	color : oklch(var(--totalform-error));
 }
-.cms-response-notice,
 .cms-comments-note,
 .cms-rating-given {
 	color : var(--_muted);
+}
+// What a person is told about what they sent, such as that their review
+// waits for approval: marked off from the form so it is not read past.
+.cms-response-notice {
+	padding     : 0.5rem 0.75rem;
+	border-left : 3px solid var(--_on);
 }
 // The field a person never sees; a program that fills it in gives itself away.
 .cms-bot-field {

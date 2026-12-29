@@ -74,7 +74,7 @@ With `moderate` on, words wait for a moderator and stars do not:
 - Changing the title or text of an approved review sends it back to `pending`. Changing only the rating keeps its status.
 - Taking all the words out of a pending review approves it.
 
-A pending review is not counted and not listed. Its author sees "Your review is waiting for approval." in their form.
+A pending review is not counted and not listed. Its author sees "Your review is waiting for approval." beside the rating they gave, each time they come back, until it is approved.
 
 To **approve** a review, set its **Status** to Approved, in the review's form or [in the table](docs/admin/dashboard#editing-in-the-table). To **reject** one, delete it. A moderator is anyone whose access group has `update` on the reviews collection.
 

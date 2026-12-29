@@ -183,7 +183,12 @@ final readonly class RatingWidget
 		};
 
 		$notice = $this->told($state, 'notice', ResponseFlash::notice(ResponseKind::Review, $target->collection, $target->id));
-		if ($notice === '' && ($mine['status'] ?? '') === 'pending') {
+		// A member is told their review waits beside the rating they gave.
+		// Where no rating of theirs is shown (no form, or a like), it is a
+		// notice like any other.
+		$pending = ($mine['status'] ?? '') === 'pending';
+		$beside  = $pending && $mode !== 'none' && $max > 1;
+		if ($notice === '' && $pending && !$beside) {
 			$notice = $this->translator->trans('rating.pending');
 		}
 		$given = $this->labels->given($state, ResponseLabels::RATING);
@@ -196,6 +201,7 @@ final readonly class RatingWidget
 			'mine'      => $mine,
 			'signedIn'  => $signedIn,
 			'mode'      => $mode,
+			'pending'   => $beside,
 			'canRemove' => $mine !== null && $change,
 			'values'    => $this->values(is_array($state['input'] ?? null) ? $state['input'] : [], $mine ?? [], $state),
 			// Only a `reviews` field has a title and words to leave out.

@@ -293,6 +293,8 @@ Set these custom properties on the widget, or on anything around it:
 
 The **Post comment** button also has the classes `btn` and `button`, the names most CSS frameworks style a button by, so it takes your site's button style with no CSS of your own. Total CMS gives those two classes no style.
 
+The box for the words grows as a visitor writes, from four rows up to `24rem` (or 60% of the window's height, when that is less), and scrolls past that. Change the ceiling with `max-block-size` on `.cms-comments-form textarea` in your own CSS. A browser without CSS `field-sizing` keeps the four rows, with a corner to drag.
+
 The **More** button (`cms-response-more`) is a button that looks like a link, so it does not compete with **Post comment**. To make it a filled button, pass `buttonClass`.
 
 The main classes: `cms-comments-widget`, `cms-comments-summary`, `cms-comments-icon`, `cms-comments-count`, `cms-comments-list`, `cms-comment`, `cms-comment-name`, `cms-comment-website`, `cms-comment-date`, `cms-comment-body`, `cms-comments-form`, `cms-comments-note`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.

@@ -156,6 +156,19 @@ test('a refused rating returns the widget with the reason and the form', functio
 		->and($html)->toContain('<form');
 });
 
+test('a saved review comes back folded, and a refused change comes back open', function (): void {
+	signInMember();
+
+	$saved = (string)putJson(WIDGET_RATE_P1, ['value' => 4, 'body' => 'Fine.'], ['HX-Request' => 'true'])->getBody();
+	expect($saved)->toContain('<details class="cms-rating-mine">')
+		->and($saved)->toContain('<span class="cms-rating-edit">Edit your review</span>');
+
+	$refused = (string)putJson(WIDGET_RATE_P1, ['value' => 9, 'body' => 'Typed again.'], ['HX-Request' => 'true'])->getBody();
+	expect($refused)->toContain('<details class="cms-rating-mine" open>')
+		->and($refused)->toContain('role="alert"')
+		->and($refused)->toContain('Typed again.');
+});
+
 test('a form that stood alone gets only the form back', function (): void {
 	seedReview('r1', ['value' => 2, 'user' => 'somebody']);
 	signInMember();

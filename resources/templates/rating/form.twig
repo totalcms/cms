@@ -6,7 +6,16 @@
 	`mode` is `form` (the member may rate), `rated` (they have, and may not
 	change it) or `none`. `mine` is the member's own review or null, `values`
 	what the fields hold, `max` the scale, `valueOnly` leaves out the title
-	and the words, `canRemove` offers "Remove my review".
+	and the words, `canRemove` offers "Remove my review". `pending` says
+	their review waits for approval, which is told beside their rating.
+
+	A member who has reviewed gets the form folded away in a `<details>`:
+	what shows is the rating they gave and "Edit your review", which opens
+	it. Once open, the summary line is gone (in CSS) and the form stands as
+	it does for a first review, until the page is loaded again or the review
+	is saved. It comes back open when what they sent was refused, so the
+	error stands over the fields it is about. A form of stars alone is not
+	folded: the stars to pick already show the rating given.
 
 	`labels` holds the words on the form: what the page passed (`submitLabel`
 	and the like), else the site's language. `labelOptions` holds only what
@@ -15,6 +24,7 @@
 #}
 {% if error %}<p class="cms-response-error" role="alert">{{ error|e }}</p>{% endif %}
 {% if notice %}<p class="cms-response-notice" role="status">{{ notice|e }}</p>{% endif %}
+{% set waiting %}{% if pending %}<span class="cms-rating-pending" role="status">{{ t('rating.pending')|e }}</span>{% endif %}{% endset %}
 {% set hidden %}
 	{% if csrfToken %}<input type="hidden" name="csrf_token" value="{{ csrfToken|e }}">{% endif %}
 	{% if only %}<input type="hidden" name="only" value="{{ only|e }}">{% endif %}
@@ -39,8 +49,23 @@
 		<button type="submit" class="cms-rating-like{% if liked %} cms-rating-liked{% endif %}" aria-pressed="{{ liked ? 'true' : 'false' }}" aria-label="{{ word|e }} ({{ t(count == 1 ? 'rating.likes_one' : 'rating.likes', {count: count})|e }})" title="{{ word|e }}"{% if mode == 'rated' %} disabled{% endif %}><span class="cms-rating-icon" aria-hidden="true"></span><span class="cms-rating-count">{{ count }}</span></button>
 	</form>
 {% elseif mode == 'rated' %}
-	<p class="cms-rating-given">{{ t('rating.given', {value: mine.value, max: max})|e }}</p>
+	<p class="cms-rating-given">{{ t('rating.given', {value: mine.value, max: max})|e }} {{ waiting }}</p>
 {% elseif mode == 'form' %}
+	{% set folded = mine is not null and not valueOnly %}
+	{% if folded %}
+	<details class="cms-rating-mine"{% if error %} open{% endif %}>
+		<summary>
+			<span class="cms-rating-mine-value">
+				{%- if max <= 10 -%}
+					<span class="cms-rating-mine-label">{{ labels.ratingLabel|e }}</span> <span class="cms-rating-stars" role="img" aria-label="{{ t('rating.value_of', {value: mine.value, max: max})|e }}" style="--cms-rating: {{ mine.value }}; --cms-rating-max: {{ max }}"></span>
+				{%- else -%}
+					{{ t('rating.given', {value: mine.value, max: max})|e }}
+				{%- endif -%}
+			</span>
+			{{ waiting }}
+			<span class="cms-rating-edit">{{ labels.editLabel|e }}</span>
+		</summary>
+	{% endif %}
 	<form class="cms-rating-form" method="post" action="{{ actionUrl|e }}" hx-put="{{ actionUrl|e }}" hx-target="closest .cms-rating-widget" hx-swap="outerHTML">
 		<input type="hidden" name="_METHOD" value="PUT">
 		{{ hidden }}
@@ -52,11 +77,13 @@
 						<label class="cms-rating-star"><input type="radio" name="value" value="{{ n }}"{% if n == values.value %} checked{% endif %} aria-label="{{ t('rating.value_of', {value: n, max: max})|e }}" required><span class="cms-rating-icon" aria-hidden="true"></span></label>
 					{%- endfor -%}
 				</span>
+				{{ waiting }}
 			</fieldset>
 		{% else %}
 			<label class="cms-rating-number">{{ (labelOptions.ratingLabel ?? t('rating.number_label', {max: max}))|e }}
 				<input type="number" name="value" min="1" max="{{ max }}" step="1" inputmode="numeric"{% if values.value %} value="{{ values.value }}"{% endif %} required>
 			</label>
+			{{ waiting }}
 		{% endif %}
 		{% if not valueOnly %}
 			<label class="cms-rating-title">{{ labels.titleLabel|e }}
@@ -75,4 +102,5 @@
 			<button type="submit" class="cms-rating-remove-button">{{ labels.removeLabel|e }}</button>
 		</form>
 	{% endif %}
+	{% if folded %}</details>{% endif %}
 {% endif %}

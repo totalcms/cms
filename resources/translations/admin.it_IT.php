@@ -2091,6 +2091,7 @@ return [
 	'rating.liked'             => 'Ti piace',
 	'rating.more'              => 'Altro',
 	'rating.all'               => 'Tutte le recensioni',
+	'rating.edit'              => 'Modifica la tua recensione',
 	'rating.filter'            => 'Filtra le recensioni per valutazione',
 	'rating.reviews_count_one' => '{count} recensione',
 	'rating.reviews_count'     => '{count} recensioni',

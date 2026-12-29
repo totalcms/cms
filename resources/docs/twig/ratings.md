@@ -182,6 +182,8 @@ The summary and the form in one wrapper. This is the helper most pages need.
 
 It also takes the [label options](#labels-and-languages), to change any word on the form.
 
+Once a member has reviewed, their form is folded away. What shows is the rating they gave and **Edit your review**, which opens the form with their review in it; a review that waits for approval says so on the same line. Once the form is open that line is gone, and the form stays open until the page is loaded again or the review is saved. The fold is an HTML `<details>` element (`cms-rating-mine`), so it needs no script. It comes back open when a change was refused, with the reason above the fields. A form of stars alone (`valueOnly`, or a `rating` field) is not folded, because its stars already show the rating given.
+
 What the visitor sees depends on who they are:
 
 | Who | What the widget shows |
@@ -265,6 +267,7 @@ To change a label, pass it to `widget()` or `form()`:
 | `submitLabel` | `Submit` | The button, for a member who has not reviewed |
 | `updateLabel` | `Update` | The button, for a member who has |
 | `removeLabel` | `Remove my review` | The link that removes the member's review |
+| `editLabel` | `Edit your review` | The words that open the form of a member who has reviewed |
 | `likeLabel` | `Like` | The name of the like button for a screen reader, and its tooltip. The button shows the icon and the count, not the word. |
 | `likedLabel` | `Liked` | The same, once the member likes the object |
 | `noneLabel` | `No reviews yet` | The summary of an object nobody has rated |
@@ -440,6 +443,8 @@ Set these custom properties on the widget, or on anything around it:
 
 The **Submit** button also has the classes `btn` and `button`, the names most CSS frameworks style a button by, so it takes your site's button style with no CSS of your own. Total CMS gives those two classes no style.
 
+The box for the words grows as a visitor writes, from four rows up to `24rem` (or 60% of the window's height, when that is less), and scrolls past that. Change the ceiling with `max-block-size` on `.cms-rating-form textarea` in your own CSS. A browser without CSS `field-sizing` keeps the four rows, with a corner to drag.
+
 **Remove my review** (`cms-rating-remove-button`) and the **More** button under a list (`cms-response-more`) are buttons that look like links, so they do not compete with **Submit**. The **Like** button (`cms-rating-like`, and `cms-rating-liked` once given) is its icon and the count, with no box. To make **More** a filled button, pass `buttonClass`.
 
 ### The icon
@@ -473,7 +478,7 @@ Any `--icon-*` from `icons.css` works, and so does an SVG of your own:
 
 The icon is used as a mask, so only its shape counts, not its colors: the lit and unlit colors come from `--cms-rating-color` and `--cms-rating-empty`. A filled shape reads better in a row of stars than an outline. In your own markup, an element with the classes `cms-rating-stars` or `cms-rating-icon` is drawn the same way, as long as it sits inside an element with the class `cms-rating-widget`, `cms-rating-summary` or `cms-review`.
 
-The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-none`, `cms-rating-form`, `cms-rating-star`, `cms-rating-icon`, `cms-rating-like`, `cms-rating-remove-button`, `cms-rating-given`, `cms-rating-breakdown` (with `cms-rating-breakdown-row`, `-value`, `-bar`, `-count`, `-all`, and `cms-rating-filter` when it filters), `cms-review`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
+The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-none`, `cms-rating-form`, `cms-rating-star`, `cms-rating-icon`, `cms-rating-like`, `cms-rating-remove-button`, `cms-rating-given`, `cms-rating-mine` (the folded form of a member who has reviewed, with `cms-rating-mine-value` and `cms-rating-edit` in its summary), `cms-rating-pending` (the "waiting for approval" note beside a member's own rating), `cms-rating-breakdown` (with `cms-rating-breakdown-row`, `-value`, `-bar`, `-count`, `-all`, and `cms-rating-filter` when it filters), `cms-review`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
 
 ## When There Is Nothing to Show
 

@@ -2091,6 +2091,7 @@ return [
 	'rating.liked'             => 'Gefällt mir',
 	'rating.more'              => 'Mehr',
 	'rating.all'               => 'Alle Bewertungen',
+	'rating.edit'              => 'Bewertung bearbeiten',
 	'rating.filter'            => 'Bewertungen nach Wertung filtern',
 	'rating.reviews_count_one' => '{count} Bewertung',
 	'rating.reviews_count'     => '{count} Bewertungen',
