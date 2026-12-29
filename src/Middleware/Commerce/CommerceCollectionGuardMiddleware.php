@@ -13,8 +13,8 @@ use Slim\Interfaces\RouteInterface;
 use Slim\Routing\RouteContext;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Collection\Service\CollectionPrivacyGuard;
 use TotalCMS\Domain\Schema\Data\SchemaData;
-use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 use TotalCMS\Renderer\JsonRenderer;
 
 /**
@@ -29,10 +29,11 @@ use TotalCMS\Renderer\JsonRenderer;
  * that name a collection are refused here too: a queued import runs later as
  * the site itself, which the storage layer's own rule lets through.
  *
- * It also refuses three settings that would undo that: opening one of those
- * collections, or the discount codes, to the public (a readable discounts
- * collection lists every code), and letting the public count a product's
- * stock up or down.
+ * It also answers for the settings {@see CollectionPrivacyGuard} refuses:
+ * opening one of those collections, or the discount codes, to the public,
+ * and letting the public count a product's stock up or down. The rule is the
+ * guard's, and the collection saver applies it for every other door; here it
+ * gets the API's own refusal, with a code.
  *
  * A collection is guarded by its schema, not its name. A site that had an
  * `orders` collection of its own before Commerce is not touched, and a
@@ -49,14 +50,9 @@ final readonly class CommerceCollectionGuardMiddleware implements MiddlewareInte
 	/** Deleting a whole collection is the operator's call, and rebuilding an index changes no record. */
 	private const array ALLOWED_ROUTES = ['collection-delete', 'collection-reindex'];
 
-	private const string STOCK = 'stock';
-
-	/** @var list<string> The parts of a product that carry a stock counter. */
-	private const array STOCK_PARTS = ['commerce-product-inventory', 'commerce-product-variants'];
-
 	public function __construct(
 		private CollectionFetcher $collections,
-		private SchemaFetcher $schemas,
+		private CollectionPrivacyGuard $privacy,
 		private JsonRenderer $jsonRenderer,
 		private ResponseFactoryInterface $responseFactory,
 	) {
@@ -80,7 +76,7 @@ final readonly class CommerceCollectionGuardMiddleware implements MiddlewareInte
 		$collection = $route->getArgument('collection') ?? '';
 
 		$refusal = in_array($name, self::SETTINGS_ROUTES, true)
-			? $this->settingsRefusal($this->schemaOf($collection !== '' ? $collection : $this->text($body['id'] ?? ''), $body), $body)
+			? $this->privacy->refusal($this->schemaOf($collection !== '' ? $collection : $this->text($body['id'] ?? ''), $body), $body)
 			: $this->objectRefusal($this->schemaOf($collection, []));
 
 		return $refusal === null ? $handler->handle($request) : $this->refuse(...$refusal);
@@ -111,35 +107,6 @@ final readonly class CommerceCollectionGuardMiddleware implements MiddlewareInte
 		}
 
 		return ['commerce_collection_readonly', 'Orders, transactions, carts and subscriptions are written by the store and cannot be changed here.'];
-	}
-
-	/**
-	 * @param array<mixed> $body
-	 *
-	 * @return array{0: string, 1: string}|null
-	 */
-	private function settingsRefusal(string $schema, array $body): ?array
-	{
-		$private = SchemaData::isSystemOnly($schema) || in_array($schema, SchemaData::COMMERCE_SECRET_SCHEMAS, true);
-		if ($private && ($body['publicOperations'] ?? []) !== []) {
-			return ['commerce_collection_private', 'This collection holds store records and cannot be opened to the public.'];
-		}
-
-		if ($this->schemas->inheritsAny($schema, self::STOCK_PARTS) && $this->opensStock($body)) {
-			return ['commerce_stock_not_public', 'Stock cannot be a public counter: anyone could count it up or down.'];
-		}
-
-		return null;
-	}
-
-	/** @param array<mixed> $body */
-	private function opensStock(array $body): bool
-	{
-		$properties = $body['properties'] ?? null;
-		$stock      = is_array($properties) ? ($properties[self::STOCK] ?? null) : null;
-		$settings   = is_array($stock) ? ($stock['settings'] ?? null) : null;
-
-		return is_array($settings) && filter_var($settings['publicIncrement'] ?? false, FILTER_VALIDATE_BOOLEAN);
 	}
 
 	private function text(mixed $value): string

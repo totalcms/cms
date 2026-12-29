@@ -19,7 +19,7 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 /**
  * Creates and updates collections, and checks every rule about what a
  * collection may be where it is made: its schema, its owner property, its
- * edition, its storage format.
+ * edition, its storage format, what of it may be public.
  *
  * @SuppressWarnings("PHPMD.CouplingBetweenObjects") One collaborator over the limit, each answering one of those rules; the newest is whether the data folder can hold a database before a collection is created as sqlite.
  */
@@ -34,6 +34,7 @@ readonly class CollectionSaver
 		private EventDispatcher $eventDispatcher,
 		private SchemaFetcher $schemaFetcher,
 		private CollectionFormatGuard $formatGuard,
+		private CollectionPrivacyGuard $privacyGuard,
 	) {
 	}
 
@@ -72,6 +73,7 @@ readonly class CollectionSaver
 		$this->assertOwnerPropertyValid($data);
 		$this->assertAuthCollectionSetting($data, 'ownerCollection');
 		$this->assertAuthCollectionSetting($data, 'accessCollection');
+		$this->privacyGuard->assertAllowed($schema, $data);
 
 		$data           = $this->normalizeSubmittedData($data);
 		$data['format'] = $this->normalizeFormat($data['format'] ?? CollectionData::FORMAT_JSON);
@@ -214,6 +216,8 @@ readonly class CollectionSaver
 		$data['format'] = $existingCollection->format;
 
 		$this->assertOwnerSettingsValid($data, $existingCollection, $callerSuppliedExisting);
+		// Against the record on disk when there is one: the caller's snapshot may be older.
+		$this->privacyGuard->assertAllowed((string)($data['schema'] ?? $existingCollection->schema), $data, $onDisk ?? $existingCollection);
 
 		// Recalculate totalObjects from index if not explicitly provided (self-healing)
 		if (!isset($data['totalObjects'])) {

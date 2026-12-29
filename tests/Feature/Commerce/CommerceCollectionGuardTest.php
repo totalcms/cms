@@ -47,6 +47,67 @@ beforeEach(function (): void {
 	$this->stored = fn (): array => $this->c->get(ObjectFetcher::class)->fetchObject('orders', 'order-one')->toArray();
 });
 
+// The same settings are refused where a collection is saved, so a door that
+// is not the collection API (an AI tool, `tcms`, an import) meets them too.
+describe('wherever a collection is saved', function (): void {
+	beforeEach(function (): void {
+		$this->saver  = $this->c->get(CollectionSaver::class);
+		$this->public = function (string $collection): array {
+			$this->c->get(CollectionFetcher::class)->clearCache($collection);
+
+			return $this->c->get(CollectionFetcher::class)->fetchCollection($collection)->publicOperations;
+		};
+		/** Put a setting in a collection's stored record the way an earlier version could have. */
+		$this->storeLegacy = function (string $collection, array $settings): void {
+			$file = cmsDataDir() . "{$collection}/.meta.json";
+			file_put_contents($file, (string)json_encode($settings + (array)json_decode((string)file_get_contents($file), true)));
+			$this->c->get(CollectionFetcher::class)->clearCache($collection);
+		};
+	});
+
+	test('a store collection cannot be opened to the public', function (string $collection): void {
+		expect(fn () => $this->saver->patchCollection($collection, ['publicOperations' => ['read']]))
+			->toThrow(DomainException::class, 'cannot be opened to the public')
+			->and(($this->public)($collection))->toBe([]);
+	})->with(['orders', 'transactions', 'carts', 'subscriptions', 'discounts']);
+
+	test('a store collection cannot be created open to the public', function (): void {
+		expect(fn () => $this->saver->saveCollection(['id' => 'orders-two', 'name' => 'Orders Two', 'schema' => 'commerce-order', 'publicOperations' => ['read']]))
+			->toThrow(DomainException::class, 'cannot be opened to the public')
+			->and($this->c->get(CollectionFetcher::class)->collectionExists('orders-two'))->toBeFalse();
+	});
+
+	test('a whole record with the setting in it is refused too', function (): void {
+		$record = ['publicOperations' => ['read']] + $this->c->get(CollectionFetcher::class)->fetchCollection('discounts')->toArray();
+
+		expect(fn () => $this->saver->updateCollection('discounts', $record))->toThrow(DomainException::class, 'cannot be opened to the public');
+	});
+
+	test('stock cannot be made a public counter', function (): void {
+		expect(fn () => $this->saver->patchCollection('products', ['properties' => ['stock' => ['field' => 'number', 'settings' => ['publicIncrement' => true]]]]))
+			->toThrow(DomainException::class, 'Stock cannot be a public counter');
+	});
+
+	test('products can still be opened to public reading, and other settings still change', function (): void {
+		$this->saver->patchCollection('products', ['publicOperations' => ['read']]);
+		$this->saver->patchCollection('orders', ['name' => 'Sales']);
+
+		expect(($this->public)('products'))->toBe(['read'])
+			->and($this->c->get(CollectionFetcher::class)->fetchCollection('orders')->name)->toBe('Sales');
+	});
+
+	test('a record that already says so does not stop the store, and can be closed', function (): void {
+		($this->storeLegacy)('discounts', ['publicOperations' => ['read']]);
+		signInAs($this->app, 'admin-user-test-com');
+
+		// A staff write to the collection saves its counts through the same door.
+		expect(postJson('/api/collections/discounts', ['id' => 'spring', 'type' => 'percent', 'value' => 10])->getStatusCode())->toBe(200);
+
+		$this->saver->patchCollection('discounts', ['publicOperations' => []]);
+		expect(($this->public)('discounts'))->toBe([]);
+	});
+});
+
 describe('as a super admin', function (): void {
 	beforeEach(fn () => signInAs($this->app, 'admin-user-test-com'));
 

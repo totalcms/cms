@@ -15,6 +15,7 @@ use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionFactory;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionFormatGuard;
+use TotalCMS\Domain\Collection\Service\CollectionPrivacyGuard;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
@@ -71,6 +72,7 @@ final class CollectionSaverTest extends TestCase
 			$this->schemaFetcher,
 			// The support check is asked only when a collection is created as sqlite.
 			new CollectionFormatGuard(new SqliteSupportCheck(sys_get_temp_dir()), $this->indexRepository, $this->schemaFetcher),
+			new CollectionPrivacyGuard($this->schemaFetcher),
 		);
 	}
 
