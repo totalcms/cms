@@ -5540,7 +5540,7 @@
                 },
                 {
                     "name": "--dry-run",
-                    "description": "Show what the import would do and change nothing. Works with and without `--add-only`"
+                    "description": "Show what the import would do and change nothing. Works with and without `--add-only`. It prints the plan the import runs, so what it shows is what happens"
                 },
                 {
                     "name": "--sha256",
