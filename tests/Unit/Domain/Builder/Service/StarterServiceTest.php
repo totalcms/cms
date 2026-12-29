@@ -14,7 +14,7 @@ use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Builder\Service\BuilderInstaller;
 use TotalCMS\Domain\Builder\Service\BuilderOrderService;
 use TotalCMS\Domain\Builder\Service\StarterService;
-use TotalCMS\Domain\Commerce\Service\CommerceStarterSetup;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceStarterSetup;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Package\Service\JumpStartPackagePlanner;
 use TotalCMS\Domain\Package\Service\ThemeLibrary;

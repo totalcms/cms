@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Order\OrderCanceler;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Order\Service\OrderCanceler;
 use TotalCMS\Domain\Migration\Migration\RespellCanceledOrdersMigration;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Order\OrderData;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 
 // The two questions the rest of the store asks about an order's payment.
 // They differ on purpose, and only for an order in dispute: the store still

@@ -7,11 +7,11 @@ namespace TotalCMS\Action\Commerce;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Commerce\Cart\CartService;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
-use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
-use TotalCMS\Domain\Commerce\Payment\ProviderException;
+use TotalCMS\Domain\Commerce\Cart\Service\CartService;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Payment\Exception\ProviderException;
+use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 

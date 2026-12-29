@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Builder\Service;
 
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Builder\Data\StarterManifest;
-use TotalCMS\Domain\Commerce\Service\CommerceStarterSetup;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceStarterSetup;
 use TotalCMS\Domain\JumpStart\Service\Import\DirectoryFileSource;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Package\Data\PackageKind;

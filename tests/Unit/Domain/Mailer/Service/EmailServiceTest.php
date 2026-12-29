@@ -10,7 +10,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Service\MailActivity;
-use TotalCMS\Domain\Commerce\Service\BusinessDetails;
+use TotalCMS\Domain\Commerce\Store\Service\BusinessDetails;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
-use TotalCMS\Domain\Commerce\Payment\PaymentEvent;
-use TotalCMS\Domain\Commerce\Payment\PaymentEventType;
-use TotalCMS\Domain\Commerce\Payment\ProviderEventRouter;
-use TotalCMS\Domain\Commerce\Payment\TransactionLedger;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
+use TotalCMS\Domain\Commerce\Payment\Repository\TransactionLedger;
+use TotalCMS\Domain\Commerce\Payment\Service\ProviderEventRouter;
 
 /*
  * A refund or a dispute can reach the store before the payment it is about.

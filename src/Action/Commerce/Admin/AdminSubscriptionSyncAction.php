@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Commerce\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionAdmin;
+use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionAdmin;
 
 /**
  * POST /admin/commerce/subscriptions/{id}/sync: ask the provider where a

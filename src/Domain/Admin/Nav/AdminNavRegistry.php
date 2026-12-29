@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Admin\Nav;
 
 use TotalCMS\Domain\Collection\Service\CollectionEditionService;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
-use TotalCMS\Domain\Commerce\Service\CommerceNav;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceNav;
 use TotalCMS\Domain\Extension\Data\AdminNavItem;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Translation\TranslationService;

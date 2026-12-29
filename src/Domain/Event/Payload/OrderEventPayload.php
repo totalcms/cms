@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Event\Payload;
 
-use TotalCMS\Domain\Commerce\Order\OrderData;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 
 /**
  * Payload for order.created, order.paid, order.fulfilled, order.refunded

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Data\ProductView;
-use TotalCMS\Domain\Commerce\Data\VariantView;
-use TotalCMS\Domain\Commerce\Pricing\PriceResolver;
-use TotalCMS\Domain\Commerce\Pricing\PriceResolverRegistry;
-use TotalCMS\Domain\Commerce\Pricing\PricingContext;
+use TotalCMS\Domain\Commerce\Catalog\Data\ProductView;
+use TotalCMS\Domain\Commerce\Catalog\Data\VariantView;
+use TotalCMS\Domain\Commerce\Contract\PriceResolver;
+use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
+use TotalCMS\Domain\Commerce\Pricing\Service\PriceResolverRegistry;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Support\Config;

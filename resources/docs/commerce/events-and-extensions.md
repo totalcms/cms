@@ -127,7 +127,7 @@ A stock number you change by hand on the product's form is an ordinary edit: it 
 A product's **Fulfillment Data** is copied onto its order line as `meta`. This listener issues a license for each line that asks for one, then marks the line delivered:
 
 ```php
-use TotalCMS\Domain\Commerce\Order\OrderFulfillment;
+use TotalCMS\Domain\Commerce\Order\Service\OrderFulfillment;
 
 $context->addEventListener('order.paid', function (array $payload) use ($context): void {
     foreach ($payload['lines'] as $lineId => $line) {
@@ -148,19 +148,21 @@ The product must have Fulfillment Data for this to work. It is what tells the st
 
 ## Extension points
 
+Every interface an extension implements is in one namespace, `TotalCMS\Domain\Commerce\Contract`: `PaymentProvider`, `SubscriptionProvider`, `EmbeddedCheckoutProvider`, `PriceResolver`, `TaxCalculator`, `ShippingCalculator`, `CheckoutValidator`, `DownloadSource` and `OrderBuildingHook`. The rest of the store is grouped by feature (`Order`, `Payment`, `Subscription`, `Cart`, `Download` and so on), each with its `Data`, `Repository` and `Service` classes.
+
 ### A payment provider
 
 ```php
 $context->addPaymentProvider(new MyProvider(/* ... */));
 ```
 
-A provider implements `TotalCMS\Domain\Commerce\Payment\PaymentProvider`: it starts a checkout for a total the store gives it, checks the signature on its own webhook, and turns each webhook into an event the store understands. It never decides a price, and it never marks an order paid itself.
+A provider implements `TotalCMS\Domain\Commerce\Contract\PaymentProvider`: it starts a checkout for a total the store gives it, checks the signature on its own webhook, and turns each webhook into an event the store understands. It never decides a price, and it never marks an order paid itself.
 
 The store's owner switches the provider on under **Settings → Commerce**. Its webhook address is `/commerce/webhook/{id}`, where `{id}` is what your provider's `id()` returns.
 
 The bundled Stripe extension (`resources/extensions/totalcms/stripe`) is a complete example.
 
-A provider that can bill a subscription also implements `TotalCMS\Domain\Commerce\Payment\SubscriptionProvider`: it cancels a subscription when asked, says where one stands, and gives the address of a page where the buyer changes their card. It turns its own webhooks about a subscription into `SubscriptionEvent`s. Until a provider does, a cart with a subscription in it does not offer that provider.
+A provider that can bill a subscription also implements `TotalCMS\Domain\Commerce\Contract\SubscriptionProvider`: it cancels a subscription when asked, says where one stands, and gives the address of a page where the buyer changes their card. It turns its own webhooks about a subscription into `SubscriptionEvent`s. Until a provider does, a cart with a subscription in it does not offer that provider.
 
 A provider also says whether it can bill an amount the buyer named, in `ProviderCapabilities`. `recurringCustomAmounts` is `false` unless you set it. A subscription provider that bills from plans made ahead of time leaves it `false`, and a cart whose subscription is at a named amount is not offered that provider. Set it to `true` only when the provider bills each period from the amount the store sends it, as Stripe does. When no enabled provider can bill the line, the cart refuses it with `subscription_unavailable`. See [Name Your Price](docs/commerce/name-your-price#monthly-amounts).
 
@@ -207,8 +209,8 @@ A `DownloadSource` is a place a digital product's download can be kept: a bucket
 
 ```php
 use TotalCMS\Domain\Commerce\Contract\DownloadSource;
-use TotalCMS\Domain\Commerce\Download\Deliverable;
-use TotalCMS\Domain\Commerce\Download\Delivery;
+use TotalCMS\Domain\Commerce\Download\Data\Deliverable;
+use TotalCMS\Domain\Commerce\Download\Data\Delivery;
 
 final class VaultDownloads implements DownloadSource
 {

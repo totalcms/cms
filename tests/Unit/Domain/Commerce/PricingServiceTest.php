@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 use Monolog\Level;
 use Tests\Fakes\RecordingLogger;
-use TotalCMS\Domain\Commerce\Data\ProductView;
-use TotalCMS\Domain\Commerce\Data\VariantView;
-use TotalCMS\Domain\Commerce\Pricing\PricedUnit;
-use TotalCMS\Domain\Commerce\Pricing\PriceResolver;
-use TotalCMS\Domain\Commerce\Pricing\PriceResolverRegistry;
-use TotalCMS\Domain\Commerce\Pricing\PricingContext;
-use TotalCMS\Domain\Commerce\Pricing\PricingService;
-use TotalCMS\Domain\Commerce\Service\MoneyConverter;
+use TotalCMS\Domain\Commerce\Catalog\Data\ProductView;
+use TotalCMS\Domain\Commerce\Catalog\Data\VariantView;
+use TotalCMS\Domain\Commerce\Contract\PriceResolver;
+use TotalCMS\Domain\Commerce\Pricing\Data\PricedUnit;
+use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
+use TotalCMS\Domain\Commerce\Pricing\Service\PriceResolverRegistry;
+use TotalCMS\Domain\Commerce\Pricing\Service\PricingService;
 use TotalCMS\Domain\Money\Money;
+use TotalCMS\Domain\Money\MoneyConverter;
 use TotalCMS\Factory\LoggerFactory;
 
 /*

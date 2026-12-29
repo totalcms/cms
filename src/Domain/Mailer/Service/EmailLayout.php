@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Mailer\Service;
 
 use Psr\Log\LoggerInterface;
 use TijsVerkoyen\CssToInlineStyles\CssToInlineStyles;
-use TotalCMS\Domain\Commerce\Service\BusinessDetails;
+use TotalCMS\Domain\Commerce\Store\Service\BusinessDetails;
 use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
 use TotalCMS\Domain\Template\Repository\TemplateRepository;

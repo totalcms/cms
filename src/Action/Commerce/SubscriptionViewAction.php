@@ -6,9 +6,9 @@ namespace TotalCMS\Action\Commerce;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
-use TotalCMS\Domain\Commerce\Payment\SubscriptionProvider;
-use TotalCMS\Domain\Commerce\Subscription\CustomerSubscriptions;
+use TotalCMS\Domain\Commerce\Contract\SubscriptionProvider;
+use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
+use TotalCMS\Domain\Commerce\Subscription\Service\CustomerSubscriptions;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Renderer\TwigRenderer;
 

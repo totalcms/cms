@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace Tests\Fakes;
 
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Commerce\Payment\CheckoutRequest;
-use TotalCMS\Domain\Commerce\Payment\CheckoutSession;
-use TotalCMS\Domain\Commerce\Payment\OrderView;
-use TotalCMS\Domain\Commerce\Payment\PaymentEvent;
-use TotalCMS\Domain\Commerce\Payment\PaymentProvider;
-use TotalCMS\Domain\Commerce\Payment\ProviderCapabilities;
-use TotalCMS\Domain\Commerce\Payment\ProviderEvent;
-use TotalCMS\Domain\Commerce\Payment\ProviderException;
-use TotalCMS\Domain\Commerce\Payment\RefundRequest;
-use TotalCMS\Domain\Commerce\Payment\RefundResult;
+use TotalCMS\Domain\Commerce\Contract\PaymentProvider;
+use TotalCMS\Domain\Commerce\Payment\Data\CheckoutRequest;
+use TotalCMS\Domain\Commerce\Payment\Data\CheckoutSession;
+use TotalCMS\Domain\Commerce\Payment\Data\OrderView;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\ProviderCapabilities;
+use TotalCMS\Domain\Commerce\Payment\Data\ProviderEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\RefundRequest;
+use TotalCMS\Domain\Commerce\Payment\Data\RefundResult;
+use TotalCMS\Domain\Commerce\Payment\Exception\ProviderException;
 use TotalCMS\Domain\Webhook\WebhookVerifier;
 
 /**

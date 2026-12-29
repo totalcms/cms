@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Cart\AmountField;
-use TotalCMS\Domain\Commerce\Data\ProductView;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
-use TotalCMS\Domain\Commerce\Service\MoneyFilter;
-use TotalCMS\Domain\Commerce\Service\MoneyFormatter;
+use TotalCMS\Domain\Commerce\Cart\Service\AmountField;
+use TotalCMS\Domain\Commerce\Catalog\Data\ProductView;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\MoneyFilter;
+use TotalCMS\Domain\Money\MoneyFormatter;
 use TotalCMS\Support\Config;
 
 /*

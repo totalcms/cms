@@ -7,12 +7,12 @@ namespace TotalCMS\Action\Commerce;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
-use TotalCMS\Domain\Commerce\Download\DownloadLinks;
-use TotalCMS\Domain\Commerce\Order\OrderAccess;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
-use TotalCMS\Domain\Commerce\Service\StorefrontPage;
-use TotalCMS\Domain\Commerce\Subscription\CustomerSubscriptions;
+use TotalCMS\Domain\Commerce\Download\Service\DownloadLinks;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Service\OrderAccess;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\StorefrontPage;
+use TotalCMS\Domain\Commerce\Subscription\Service\CustomerSubscriptions;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
 

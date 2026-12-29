@@ -8,11 +8,11 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
-use TotalCMS\Domain\Commerce\Service\MoneyConverter;
-use TotalCMS\Domain\Commerce\Service\MoneyFilter;
-use TotalCMS\Domain\Commerce\Service\RefundService;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Payment\Service\RefundService;
+use TotalCMS\Domain\Commerce\Store\Service\MoneyFilter;
 use TotalCMS\Domain\Money\Money;
+use TotalCMS\Domain\Money\MoneyConverter;
 
 /**
  * POST /admin/commerce/orders/{id}/refund: ask the payment provider to

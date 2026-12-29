@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace TestVendor\PriceResolver;
 
-use TotalCMS\Domain\Commerce\Data\ProductView;
-use TotalCMS\Domain\Commerce\Data\VariantView;
-use TotalCMS\Domain\Commerce\Order\OrderDraft;
-use TotalCMS\Domain\Commerce\Order\OrderDraftMetadata;
-use TotalCMS\Domain\Commerce\Pricing\PriceResolver;
-use TotalCMS\Domain\Commerce\Pricing\PricingContext;
+use TotalCMS\Domain\Commerce\Catalog\Data\ProductView;
+use TotalCMS\Domain\Commerce\Catalog\Data\VariantView;
+use TotalCMS\Domain\Commerce\Contract\PriceResolver;
+use TotalCMS\Domain\Commerce\Order\Data\OrderDraft;
+use TotalCMS\Domain\Commerce\Order\Data\OrderDraftMetadata;
+use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 use TotalCMS\Domain\Extension\ExtensionContext;
 use TotalCMS\Domain\Extension\ExtensionInterface;
 use TotalCMS\Domain\Money\Money;

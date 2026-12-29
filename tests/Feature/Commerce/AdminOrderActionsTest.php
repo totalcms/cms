@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderFulfillment;
-use TotalCMS\Domain\Commerce\Order\OrderQuery;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
-use TotalCMS\Domain\Commerce\Payment\PaymentEventProcessor;
-use TotalCMS\Domain\Commerce\Payment\TransactionLedger;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Order\Service\OrderFulfillment;
+use TotalCMS\Domain\Commerce\Order\Service\OrderQuery;
+use TotalCMS\Domain\Commerce\Payment\Repository\TransactionLedger;
+use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\JobQueue\Data\JobData;

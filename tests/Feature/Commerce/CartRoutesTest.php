@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Odan\Session\PhpSession;
-use TotalCMS\Domain\Commerce\Service\CommerceInstaller;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceInstaller;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Session\SessionKeys;

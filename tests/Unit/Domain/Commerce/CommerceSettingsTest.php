@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Support\Config;
 
 // The store's settings, read through one class so that a missing, mistyped or

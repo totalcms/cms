@@ -6,9 +6,9 @@ use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
-use TotalCMS\Domain\Commerce\Order\OrderAccess;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Order\Service\OrderAccess;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 
 /*

@@ -7,7 +7,7 @@ namespace TotalCMS\Action\Commerce;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionAdmin;
+use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionAdmin;
 use TotalCMS\Renderer\JsonRenderer;
 
 /**

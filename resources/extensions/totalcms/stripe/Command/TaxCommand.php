@@ -8,8 +8,8 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\Bundled\Stripe\StripeProvider;
-use TotalCMS\Domain\Commerce\Order\TaxCalculator;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Contract\TaxCalculator;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 
 /**
  * tcms stripe:tax.

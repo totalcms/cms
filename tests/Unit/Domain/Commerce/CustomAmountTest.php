@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Cart\CustomAmount;
-use TotalCMS\Domain\Commerce\Data\ProductView;
+use TotalCMS\Domain\Commerce\Cart\Data\CustomAmount;
+use TotalCMS\Domain\Commerce\Catalog\Data\ProductView;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Support\Config;
 
 // The amount a buyer names for a product that lets them: a plain decimal,

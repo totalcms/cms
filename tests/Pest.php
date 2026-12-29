@@ -74,21 +74,21 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Collection\Service\OwnerPropertyResolver;
-use TotalCMS\Domain\Commerce\Cart\CartItem;
-use TotalCMS\Domain\Commerce\Order\CheckoutInput;
-use TotalCMS\Domain\Commerce\Order\OrderBuilder;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderDraft;
-use TotalCMS\Domain\Commerce\Order\OrderQuery;
-use TotalCMS\Domain\Commerce\Payment\PaymentEvent;
-use TotalCMS\Domain\Commerce\Payment\PaymentEventType;
-use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
-use TotalCMS\Domain\Commerce\Pricing\PricingContext;
-use TotalCMS\Domain\Commerce\Service\CommerceGate;
-use TotalCMS\Domain\Commerce\Service\CommerceInstaller;
-use TotalCMS\Domain\Commerce\Service\CommerceNav;
-use TotalCMS\Domain\Commerce\Service\LicenseCommerceGate;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionQuery;
+use TotalCMS\Domain\Commerce\Cart\Data\CartItem;
+use TotalCMS\Domain\Commerce\Order\Data\CheckoutInput;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Data\OrderDraft;
+use TotalCMS\Domain\Commerce\Order\Service\OrderBuilder;
+use TotalCMS\Domain\Commerce\Order\Service\OrderQuery;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
+use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
+use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceInstaller;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceNav;
+use TotalCMS\Domain\Commerce\Store\Service\LicenseCommerceGate;
+use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionQuery;
 use TotalCMS\Domain\Cron\Service\CronTokenProvider;
 use TotalCMS\Domain\DataView\Service\DataViewFilter;
 use TotalCMS\Domain\Engagement\Service\ResponseCollections;
@@ -187,10 +187,10 @@ use TotalCMS\Support\HttpResponse;
 use TotalCMS\Support\PathResolver;
 use TotalCMS\Support\PublicHttpClient;
 use TotalCMS\Support\RemoteFileDownloader;
-// Aliased: a plain `TotalCMS` import would capture every unqualified
-// TotalCMS\… name in this file (TotalCMS\Slim\Pest\withHeader() among them).
 use TotalCMS\Support\Version;
 use TotalCMS\TotalCMS as TotalCMSFacade;
+// Aliased: a plain `TotalCMS` import would capture every unqualified
+// TotalCMS\… name in this file (TotalCMS\Slim\Pest\withHeader() among them).
 
 $_SERVER['APP_ENV'] = 'test';
 

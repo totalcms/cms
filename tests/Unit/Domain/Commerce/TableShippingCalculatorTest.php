@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Order\Address;
-use TotalCMS\Domain\Commerce\Order\TableShippingCalculator;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
-use TotalCMS\Domain\Commerce\Service\MoneyConverter;
+use TotalCMS\Domain\Commerce\Order\Data\Address;
+use TotalCMS\Domain\Commerce\Order\Service\TableShippingCalculator;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Money\Money;
+use TotalCMS\Domain\Money\MoneyConverter;
 use TotalCMS\Support\Config;
 
 /*

@@ -6,7 +6,7 @@ namespace TotalCMS\Bundled\Stripe;
 
 use TotalCMS\Bundled\Stripe\Command\ListenCommand;
 use TotalCMS\Bundled\Stripe\Command\TaxCommand;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Extension\ExtensionContext;
 use TotalCMS\Domain\Extension\ExtensionInterface;
 use TotalCMS\Domain\Extension\Service\ExtensionSettingsManager;

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace TotalCMS\Bundled\Stripe;
 
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Commerce\Payment\ProviderException;
-use TotalCMS\Domain\Commerce\Payment\SubscriptionEvent;
-use TotalCMS\Domain\Commerce\Payment\SubscriptionEventType;
+use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEventType;
+use TotalCMS\Domain\Commerce\Payment\Exception\ProviderException;
 use TotalCMS\Domain\Money\Money;
 
 /**

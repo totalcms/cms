@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Fakes;
 
-use TotalCMS\Domain\Commerce\Payment\CheckoutRequest;
-use TotalCMS\Domain\Commerce\Payment\CheckoutSession;
-use TotalCMS\Domain\Commerce\Payment\EmbeddedCheckout;
-use TotalCMS\Domain\Commerce\Payment\EmbeddedCheckoutProvider;
-use TotalCMS\Domain\Commerce\Payment\ProviderCapabilities;
-use TotalCMS\Domain\Commerce\Payment\ProviderException;
-use TotalCMS\Domain\Commerce\Payment\SubscriptionEvent;
-use TotalCMS\Domain\Commerce\Payment\SubscriptionProvider;
+use TotalCMS\Domain\Commerce\Contract\EmbeddedCheckoutProvider;
+use TotalCMS\Domain\Commerce\Contract\SubscriptionProvider;
+use TotalCMS\Domain\Commerce\Payment\Data\CheckoutRequest;
+use TotalCMS\Domain\Commerce\Payment\Data\CheckoutSession;
+use TotalCMS\Domain\Commerce\Payment\Data\EmbeddedCheckout;
+use TotalCMS\Domain\Commerce\Payment\Data\ProviderCapabilities;
+use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEvent;
+use TotalCMS\Domain\Commerce\Payment\Exception\ProviderException;
 
 /**
  * A fake provider that can do everything Stripe can: bill a subscription and

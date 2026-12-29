@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Bundled\PayPal;
 
-use TotalCMS\Domain\Commerce\Payment\ProviderException;
+use TotalCMS\Domain\Commerce\Payment\Exception\ProviderException;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
 

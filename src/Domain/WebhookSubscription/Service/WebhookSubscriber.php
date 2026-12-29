@@ -7,7 +7,7 @@ namespace TotalCMS\Domain\WebhookSubscription\Service;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyPermissionChecker;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\WebhookSubscription\Data\WebhookSubscriptionData;
 use TotalCMS\Domain\WebhookSubscription\Repository\WebhookSubscriptionRepository;
 use TotalCMS\Support\PublicHttpClient;

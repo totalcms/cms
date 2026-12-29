@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Discount\AppliedDiscount;
+use TotalCMS\Domain\Commerce\Contract\ShippingCalculator;
+use TotalCMS\Domain\Commerce\Contract\TaxCalculator;
+use TotalCMS\Domain\Commerce\Discount\Data\AppliedDiscount;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
-use TotalCMS\Domain\Commerce\Order\Address;
-use TotalCMS\Domain\Commerce\Order\NoShippingCalculator;
-use TotalCMS\Domain\Commerce\Order\NoTaxCalculator;
-use TotalCMS\Domain\Commerce\Order\OrderLineDraft;
-use TotalCMS\Domain\Commerce\Order\ShippingCalculator;
-use TotalCMS\Domain\Commerce\Order\ShippingRate;
-use TotalCMS\Domain\Commerce\Order\TaxCalculator;
-use TotalCMS\Domain\Commerce\Order\TotalsCalculator;
+use TotalCMS\Domain\Commerce\Order\Data\Address;
+use TotalCMS\Domain\Commerce\Order\Data\OrderLineDraft;
+use TotalCMS\Domain\Commerce\Order\Data\ShippingRate;
+use TotalCMS\Domain\Commerce\Order\Service\NoShippingCalculator;
+use TotalCMS\Domain\Commerce\Order\Service\NoTaxCalculator;
+use TotalCMS\Domain\Commerce\Order\Service\TotalsCalculator;
 use TotalCMS\Domain\Money\Money;
 
 /*

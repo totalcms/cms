@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Contract;
 
-use TotalCMS\Domain\Commerce\Download\Deliverable;
-use TotalCMS\Domain\Commerce\Download\Delivery;
+use TotalCMS\Domain\Commerce\Download\Data\Deliverable;
+use TotalCMS\Domain\Commerce\Download\Data\Delivery;
 
 /**
  * A place a product's download can be kept.

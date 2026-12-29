@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Admin\Factory\TotalFormFactory;
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Builder\Service\StarterService;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Extension\Service\Boot;
 
-use TotalCMS\Domain\Commerce\Download\DownloadSources;
-use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
-use TotalCMS\Domain\Commerce\Service\CheckoutValidatorRegistry;
+use TotalCMS\Domain\Commerce\Checkout\Service\CheckoutValidatorRegistry;
+use TotalCMS\Domain\Commerce\Download\Service\DownloadSources;
+use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 
 /**

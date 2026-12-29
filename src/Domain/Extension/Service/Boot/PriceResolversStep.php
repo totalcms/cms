@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Extension\Service\Boot;
 
-use TotalCMS\Domain\Commerce\Order\OrderBuildingRegistry;
-use TotalCMS\Domain\Commerce\Pricing\PriceResolverRegistry;
+use TotalCMS\Domain\Commerce\Order\Service\OrderBuildingRegistry;
+use TotalCMS\Domain\Commerce\Pricing\Service\PriceResolverRegistry;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 
 /**

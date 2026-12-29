@@ -8,9 +8,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\CLI\Command\BaseCommand;
-use TotalCMS\Domain\Commerce\Data\CommerceGateStatus;
-use TotalCMS\Domain\Commerce\Payment\OrderReconciler;
-use TotalCMS\Domain\Commerce\Service\CommerceGate;
+use TotalCMS\Domain\Commerce\Payment\Service\OrderReconciler;
+use TotalCMS\Domain\Commerce\Store\Data\CommerceGateStatus;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 
 class CommerceReconcileCommand extends BaseCommand
 {

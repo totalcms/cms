@@ -10,8 +10,8 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Slim\Exception\HttpNotFoundException;
 use Slim\Routing\RouteContext;
-use TotalCMS\Domain\Commerce\Subscription\CustomerSubscriptions;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
+use TotalCMS\Domain\Commerce\Subscription\Service\CustomerSubscriptions;
 
 /**
  * Lets through only whoever a subscription belongs to: the signed-in

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Contract;
 
-use TotalCMS\Domain\Commerce\Order\OrderDraft;
-use TotalCMS\Domain\Commerce\Pricing\PricingContext;
+use TotalCMS\Domain\Commerce\Order\Data\OrderDraft;
+use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 
 /**
  * A veto on a checkout. It sees the order the server built, before any

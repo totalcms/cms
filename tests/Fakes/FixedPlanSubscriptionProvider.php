@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Fakes;
 
-use TotalCMS\Domain\Commerce\Payment\ProviderCapabilities;
+use TotalCMS\Domain\Commerce\Payment\Data\ProviderCapabilities;
 
 /**
  * A provider that bills subscriptions from plans made ahead of time, and

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Discount\DiscountService;
+use TotalCMS\Domain\Commerce\Discount\Service\DiscountService;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Money\Money;
 
 /*

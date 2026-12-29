@@ -7,8 +7,8 @@ namespace TotalCMS\Action\Commerce;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
-use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
-use TotalCMS\Domain\Commerce\Payment\SubscriptionProvider;
+use TotalCMS\Domain\Commerce\Contract\SubscriptionProvider;
+use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 
 /**
  * GET /commerce/subscription/{id}/billing: sends the subscriber to the

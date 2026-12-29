@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use DI\Container;
-use TotalCMS\Domain\Commerce\Data\CommerceGateStatus;
-use TotalCMS\Domain\Commerce\Service\CommerceGate;
+use TotalCMS\Domain\Commerce\Store\Data\CommerceGateStatus;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Middleware\Commerce\CommerceEditionMiddleware;
 
 use function TotalCMS\Slim\Pest\get;

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Cart\CartItem;
-use TotalCMS\Domain\Commerce\Data\ProductView;
-use TotalCMS\Domain\Commerce\Data\VariantView;
+use TotalCMS\Domain\Commerce\Cart\Data\CartItem;
+use TotalCMS\Domain\Commerce\Catalog\Data\ProductView;
+use TotalCMS\Domain\Commerce\Catalog\Data\VariantView;
+use TotalCMS\Domain\Commerce\Contract\PriceResolver;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
-use TotalCMS\Domain\Commerce\Order\Address;
-use TotalCMS\Domain\Commerce\Order\CheckoutInput;
-use TotalCMS\Domain\Commerce\Order\OrderBuilder;
-use TotalCMS\Domain\Commerce\Order\OrderBuildingRegistry;
-use TotalCMS\Domain\Commerce\Order\OrderDraft;
-use TotalCMS\Domain\Commerce\Order\OrderDraftMetadata;
-use TotalCMS\Domain\Commerce\Pricing\PriceResolver;
-use TotalCMS\Domain\Commerce\Pricing\PriceResolverRegistry;
-use TotalCMS\Domain\Commerce\Pricing\PricingContext;
+use TotalCMS\Domain\Commerce\Order\Data\Address;
+use TotalCMS\Domain\Commerce\Order\Data\CheckoutInput;
+use TotalCMS\Domain\Commerce\Order\Data\OrderDraft;
+use TotalCMS\Domain\Commerce\Order\Data\OrderDraftMetadata;
+use TotalCMS\Domain\Commerce\Order\Service\OrderBuilder;
+use TotalCMS\Domain\Commerce\Order\Service\OrderBuildingRegistry;
+use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
+use TotalCMS\Domain\Commerce\Pricing\Service\PriceResolverRegistry;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;

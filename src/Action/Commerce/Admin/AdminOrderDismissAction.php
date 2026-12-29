@@ -7,7 +7,7 @@ namespace TotalCMS\Action\Commerce\Admin;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Commerce\Order\OrderAdmin;
+use TotalCMS\Domain\Commerce\Order\Service\OrderAdmin;
 
 /**
  * POST /admin/commerce/orders/{id}/dismiss: mark an order that needs

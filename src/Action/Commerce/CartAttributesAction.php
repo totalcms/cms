@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Commerce;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Commerce\Cart\CartService;
+use TotalCMS\Domain\Commerce\Cart\Service\CartService;
 
 /**
  * Keep a line of text the buyer gave, such as a gift note.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Bundled\PayPal;
 
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Commerce\Payment\ProviderException;
+use TotalCMS\Domain\Commerce\Payment\Exception\ProviderException;
 use TotalCMS\Domain\Webhook\RawBody;
 use TotalCMS\Domain\Webhook\WebhookVerifier;
 

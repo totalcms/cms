@@ -6,8 +6,8 @@ namespace TotalCMS\Action\Commerce\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionRepository;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
+use TotalCMS\Domain\Commerce\Subscription\Repository\SubscriptionRepository;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**

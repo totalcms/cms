@@ -9,7 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\AccessGroup\Repository\AccessGroupRepository;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupManager;
-use TotalCMS\Domain\Commerce\Service\CommerceGate;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Renderer\JsonRenderer;
 
 /**

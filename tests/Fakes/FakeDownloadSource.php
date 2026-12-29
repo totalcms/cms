@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Fakes;
 
 use TotalCMS\Domain\Commerce\Contract\DownloadSource;
-use TotalCMS\Domain\Commerce\Download\Deliverable;
-use TotalCMS\Domain\Commerce\Download\Delivery;
+use TotalCMS\Domain\Commerce\Download\Data\Deliverable;
+use TotalCMS\Domain\Commerce\Download\Data\Delivery;
 
 /**
  * A download source as an extension would add one: it has a file for the

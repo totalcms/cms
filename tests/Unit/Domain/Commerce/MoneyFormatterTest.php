@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Service\MoneyFormatter;
 use TotalCMS\Domain\Money\Money;
+use TotalCMS\Domain\Money\MoneyFormatter;
 
 it('formats USD with intl when available', fn () => expect((new MoneyFormatter())->format(Money::of(1999, 'USD'), 'en_US'))->toBe('$19.99'));
 it('formats JPY without decimals', fn () => expect((new MoneyFormatter())->format(Money::of(1500, 'JPY'), 'en_US'))->toBe('¥1,500'));

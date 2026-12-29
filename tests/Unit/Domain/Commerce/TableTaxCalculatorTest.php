@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Order\Address;
-use TotalCMS\Domain\Commerce\Order\OrderLineDraft;
-use TotalCMS\Domain\Commerce\Order\Regions;
-use TotalCMS\Domain\Commerce\Order\TableTaxCalculator;
-use TotalCMS\Domain\Commerce\Order\TaxCalculator;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Contract\TaxCalculator;
+use TotalCMS\Domain\Commerce\Order\Data\Address;
+use TotalCMS\Domain\Commerce\Order\Data\OrderLineDraft;
+use TotalCMS\Domain\Commerce\Order\Service\Regions;
+use TotalCMS\Domain\Commerce\Order\Service\TableTaxCalculator;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Support\Config;
 
 /*

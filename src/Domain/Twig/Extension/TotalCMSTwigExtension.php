@@ -6,7 +6,7 @@ use Faker\Generator;
 use Odan\Session\FlashInterface;
 use Odan\Session\PhpSession;
 use TotalCMS\Domain\Collection\Utilities\ManualSorter;
-use TotalCMS\Domain\Commerce\Service\MoneyFilter;
+use TotalCMS\Domain\Commerce\Store\Service\MoneyFilter;
 use TotalCMS\Domain\Factory\Service\FakerFactory;
 use TotalCMS\Domain\Locale\CountryNames;
 use TotalCMS\Domain\Locale\PostalAddress;

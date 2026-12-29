@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Payment\PaymentEvent;
-use TotalCMS\Domain\Commerce\Payment\PaymentEventType;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
 use TotalCMS\Domain\Money\Money;
 
 // A provider that works out the tax sends two things with a payment: the tax,

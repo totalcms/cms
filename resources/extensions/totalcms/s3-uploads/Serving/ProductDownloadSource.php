@@ -6,9 +6,9 @@ namespace TotalCMS\Bundled\S3Uploads\Serving;
 
 use TotalCMS\Bundled\S3Uploads\Storage\Pointer;
 use TotalCMS\Domain\Commerce\Contract\DownloadSource;
-use TotalCMS\Domain\Commerce\Download\Deliverable;
-use TotalCMS\Domain\Commerce\Download\Delivery;
-use TotalCMS\Domain\Commerce\Download\DownloadSources;
+use TotalCMS\Domain\Commerce\Download\Data\Deliverable;
+use TotalCMS\Domain\Commerce\Download\Data\Delivery;
+use TotalCMS\Domain\Commerce\Download\Service\DownloadSources;
 
 /**
  * A store product's download, kept in the bucket: the product's Download

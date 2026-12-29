@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Service\MoneyConverter;
+use TotalCMS\Domain\Money\MoneyConverter;
 
 /*
  * The one place a price as a person typed it becomes whole minor units. It

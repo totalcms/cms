@@ -7,9 +7,9 @@ namespace TotalCMS\CLI\Command\Commerce;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\CLI\Command\BaseCommand;
-use TotalCMS\Domain\Commerce\Data\CommerceGateStatus;
-use TotalCMS\Domain\Commerce\Service\CommerceGate;
-use TotalCMS\Domain\Commerce\Service\CommerceInstaller;
+use TotalCMS\Domain\Commerce\Store\Data\CommerceGateStatus;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceInstaller;
 
 class CommerceInstallCommand extends BaseCommand
 {

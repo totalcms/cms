@@ -5,10 +5,10 @@ declare(strict_types=1);
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Data\ActorKind;
 use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Commerce\Discount\DiscountData;
-use TotalCMS\Domain\Commerce\Discount\DiscountRepository;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
+use TotalCMS\Domain\Commerce\Discount\Data\DiscountData;
+use TotalCMS\Domain\Commerce\Discount\Repository\DiscountRepository;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 
 /*

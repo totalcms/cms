@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Fakes;
 
-use TotalCMS\Domain\Commerce\Data\CommerceGateStatus;
-use TotalCMS\Domain\Commerce\Service\CommerceGate;
+use TotalCMS\Domain\Commerce\Store\Data\CommerceGateStatus;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 
 /**
  * The gate of a site without the Commerce add-on, for tests that build a

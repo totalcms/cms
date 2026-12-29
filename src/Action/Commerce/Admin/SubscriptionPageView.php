@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Commerce\Admin;
 
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderLabels;
-use TotalCMS\Domain\Commerce\Order\OrderRepository;
-use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
-use TotalCMS\Domain\Commerce\Payment\SubscriptionProvider;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionQuery;
+use TotalCMS\Domain\Commerce\Contract\SubscriptionProvider;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Order\Service\OrderLabels;
+use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
+use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionQuery;
 
 /**
  * What the admin shows of a subscription: how its status reads, why it

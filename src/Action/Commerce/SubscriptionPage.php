@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Commerce;
 
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
 use TotalCMS\Middleware\Commerce\SubscriptionOwnerMiddleware;
 use TotalCMS\Support\Config;
 

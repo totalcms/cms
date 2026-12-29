@@ -6,10 +6,10 @@ namespace TotalCMS\Action\Commerce\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Commerce\Order\OrderData;
-use TotalCMS\Domain\Commerce\Order\OrderLabels;
-use TotalCMS\Domain\Commerce\Order\OrderQuery;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Order\Service\OrderLabels;
+use TotalCMS\Domain\Commerce\Order\Service\OrderQuery;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**

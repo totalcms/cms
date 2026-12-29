@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Event\Payload;
 
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
 
 /**
  * Payload for subscription.created, subscription.renewed,

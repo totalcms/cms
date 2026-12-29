@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Commerce;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Commerce\Cart\CartService;
+use TotalCMS\Domain\Commerce\Cart\Service\CartService;
 
 /** POST /commerce/cart/discount/remove: take the discount code off the cart. */
 final readonly class CartDiscountRemoveAction

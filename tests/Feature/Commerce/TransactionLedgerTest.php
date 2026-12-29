@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Commerce\Payment\TransactionLedger;
+use TotalCMS\Domain\Commerce\Payment\Repository\TransactionLedger;
 use TotalCMS\Domain\Money\Money;
 
 /*

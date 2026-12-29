@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Order\AdminEvent;
-use TotalCMS\Domain\Commerce\Order\OrderStateMachine;
-use TotalCMS\Domain\Commerce\Order\SideEffect;
-use TotalCMS\Domain\Commerce\Payment\PaymentEventType as T;
+use TotalCMS\Domain\Commerce\Order\Data\AdminEvent;
+use TotalCMS\Domain\Commerce\Order\Data\SideEffect;
+use TotalCMS\Domain\Commerce\Order\Service\OrderStateMachine;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType as T;
 
 /*
  * Every rule about what an order becomes lives here, and nothing here reads

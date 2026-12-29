@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Discount\DiscountCalculator;
-use TotalCMS\Domain\Commerce\Discount\DiscountData;
-use TotalCMS\Domain\Commerce\Discount\DiscountLine;
-use TotalCMS\Domain\Commerce\Order\OrderLineDraft;
-use TotalCMS\Domain\Commerce\Service\MoneyConverter;
+use TotalCMS\Domain\Commerce\Discount\Data\DiscountData;
+use TotalCMS\Domain\Commerce\Discount\Data\DiscountLine;
+use TotalCMS\Domain\Commerce\Discount\Service\DiscountCalculator;
+use TotalCMS\Domain\Commerce\Order\Data\OrderLineDraft;
+use TotalCMS\Domain\Money\MoneyConverter;
 
 /*
  * What a code takes off, and off which lines. Nothing here reads or writes

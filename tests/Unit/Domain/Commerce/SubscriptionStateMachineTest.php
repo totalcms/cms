@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Commerce\Payment\SubscriptionEvent;
-use TotalCMS\Domain\Commerce\Payment\SubscriptionEventType as T;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionData;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionEffect as E;
-use TotalCMS\Domain\Commerce\Subscription\SubscriptionStateMachine;
+use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEventType as T;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionEffect as E;
+use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionStateMachine;
 use TotalCMS\Domain\Money\Money;
 
 /*
