@@ -6,6 +6,7 @@ use Odan\Session\PhpSession;
 use Tests\Fakes\FixedPlanSubscriptionProvider;
 use TotalCMS\Domain\Commerce\Cart\CartService;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
+use TotalCMS\Domain\Commerce\Order\OrderAdmin;
 use TotalCMS\Domain\Commerce\Order\OrderData;
 use TotalCMS\Domain\Commerce\Order\OrderRepository;
 use TotalCMS\Domain\Commerce\Payment\PaymentEvent;
@@ -381,6 +382,17 @@ describe('a cart with a plan', function (): void {
 
 		expect(($this->code)(($this->buy)()))->toBe('provider_error')
 			->and(($this->allSubs)()[0]->status())->toBe('canceled');
+	});
+
+	it('gives up on the subscription too when staff cancel the unpaid order from the admin', function (): void {
+		($this->add)('club');
+		($this->buy)();
+		[$order] = ($this->allOrders)();
+
+		$cancelled = $this->c->get(OrderAdmin::class)->cancel($order->id());
+
+		expect($cancelled->paymentStatus())->toBe('expired')
+			->and($this->subs->find($order->subscriptionId())->status())->toBe('canceled');
 	});
 });
 

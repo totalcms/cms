@@ -30,12 +30,12 @@ final readonly class OrderAdmin
 	public function __construct(
 		private OrderRepository $orders,
 		private OrderFulfillment $fulfillment,
-		private OrderStateMachine $machine,
 		private ReceiptQueuer $receipts,
 		private PaymentEventProcessor $payments,
 		private DownloadIssuer $downloads,
 		private SubscriptionEventProcessor $access,
 		private OrderQuery $query,
+		private OrderCanceller $canceller,
 	) {
 	}
 
@@ -110,21 +110,14 @@ final readonly class OrderAdmin
 
 	/**
 	 * Cancel an order that is still waiting to be paid. A paid order is not
-	 * cancelled, it is refunded.
+	 * cancelled, it is refunded. A subscription the order was to start never
+	 * begins: the checkout cancels the same way ({@see OrderCanceller}).
 	 *
 	 * @throws CommerceException no such order, or one that is not waiting to be paid
 	 */
 	public function cancel(string $orderId): OrderData
 	{
-		return $this->orders->withLock($orderId, function (OrderData $order): OrderData {
-			$transition = $this->machine->applyAdmin($order, AdminEvent::Cancel);
-			if (!$transition->applied) {
-				throw CommerceException::orderNotPending();
-			}
-
-			// A cancelled order's checkout at the provider is of no more use to anyone.
-			return $order->withStatuses($transition->paymentStatus, $transition->fulfillmentStatus, $transition->status)->with(['providerClientSecret' => '']);
-		});
+		return $this->canceller->cancel($orderId) ?? throw CommerceException::orderNotPending();
 	}
 
 	/**

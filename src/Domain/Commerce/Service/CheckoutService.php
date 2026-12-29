@@ -9,16 +9,15 @@ use TotalCMS\Domain\Commerce\Cart\CartService;
 use TotalCMS\Domain\Commerce\Data\CheckoutStart;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
 use TotalCMS\Domain\Commerce\Order\Address;
-use TotalCMS\Domain\Commerce\Order\AdminEvent;
 use TotalCMS\Domain\Commerce\Order\CheckoutInput;
 use TotalCMS\Domain\Commerce\Order\OrderAccess;
 use TotalCMS\Domain\Commerce\Order\OrderBuilder;
+use TotalCMS\Domain\Commerce\Order\OrderCanceller;
 use TotalCMS\Domain\Commerce\Order\OrderData;
 use TotalCMS\Domain\Commerce\Order\OrderDraft;
 use TotalCMS\Domain\Commerce\Order\OrderEvents;
 use TotalCMS\Domain\Commerce\Order\OrderLineDraft;
 use TotalCMS\Domain\Commerce\Order\OrderRepository;
-use TotalCMS\Domain\Commerce\Order\OrderStateMachine;
 use TotalCMS\Domain\Commerce\Order\TaxCalculator;
 use TotalCMS\Domain\Commerce\Payment\CheckoutLineSummary;
 use TotalCMS\Domain\Commerce\Payment\CheckoutRequest;
@@ -68,7 +67,7 @@ final readonly class CheckoutService
 		private CheckoutValidatorRegistry $validators,
 		private PaymentProviderRegistry $providers,
 		private OrderRepository $orders,
-		private OrderStateMachine $machine,
+		private OrderCanceller $canceller,
 		private OrderAccess $access,
 		private OrderEvents $events,
 		private TransactionLedger $ledger,
@@ -176,8 +175,7 @@ final readonly class CheckoutService
 	{
 		$cancelled = 0;
 		foreach ($this->orders->pendingForCart($cartKey) as $stale) {
-			$this->cancel($stale->id());
-			$this->cancelPendingSubscription($stale->subscriptionId());
+			$this->canceller->cancel($stale->id());
 			$cancelled++;
 		}
 
@@ -206,22 +204,6 @@ final readonly class CheckoutService
 		if ($taxed && $address->region === '' && $this->tax->needsRegion($address->country)) {
 			throw CommerceException::regionRequired();
 		}
-	}
-
-	/**
-	 * The subscription an order was to start will never start: its order was
-	 * given up on. Only one still waiting is closed; nobody is told, because
-	 * nothing ever began.
-	 */
-	public function cancelPendingSubscription(string $subscriptionId): void
-	{
-		if ($subscriptionId === '' || !$this->subscriptions->exists($subscriptionId)) {
-			return;
-		}
-
-		$this->subscriptions->withLock($subscriptionId, static fn (SubscriptionData $subscription): SubscriptionData => $subscription->status() === SubscriptionData::PENDING
-			? $subscription->with($subscription->givenUp(date(DATE_ATOM)))
-			: $subscription);
 	}
 
 	/**
@@ -262,8 +244,7 @@ final readonly class CheckoutService
 		try {
 			$session = $provider->createCheckout($this->request($order, $draft, $this->uiModeFor($provider), $subscription));
 		} catch (ProviderException $e) {
-			$this->cancel($order->id());
-			$this->cancelPendingSubscription($order->subscriptionId());
+			$this->canceller->cancel($order->id());
 			// The provider's code, never its message: that can quote the request.
 			$this->logger->error('A payment provider could not start a checkout; the order was cancelled', ['provider' => $provider->id(), 'orderId' => $order->id(), 'code' => $e->providerCode]);
 
@@ -395,18 +376,6 @@ final readonly class CheckoutService
 		}
 
 		return '';
-	}
-
-	private function cancel(string $orderId): void
-	{
-		$this->orders->withLock($orderId, function (OrderData $order): OrderData {
-			$transition = $this->machine->applyAdmin($order, AdminEvent::Cancel);
-
-			// A cancelled order's session at the provider is of no more use to anyone.
-			return $transition->applied
-				? $order->withStatuses($transition->paymentStatus, $transition->fulfillmentStatus, $transition->status)->with(['providerClientSecret' => ''])
-				: $order;
-		});
 	}
 
 	/** A signed link to one of the order's own pages. */
