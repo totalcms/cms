@@ -28,20 +28,43 @@ final readonly class OrderFulfillment
 	}
 
 	/**
-	 * @throws CommerceException when the order or the line does not exist
+	 * @throws CommerceException no such order or line, or an order that does not hold its payment
 	 */
 	public function markLineFulfilled(string $orderId, string $lineId, string $note = ''): OrderData
 	{
-		$order = $this->orders->withLock($orderId, function (OrderData $order) use ($lineId, $note): OrderData {
-			if ($order->line($lineId) === null) {
-				throw CommerceException::lineNotFound();
-			}
-
-			return $this->settle($order->withLine($lineId, ['fulfillmentStatus' => self::FULFILLED, 'fulfillmentNote' => $note]));
-		});
+		$order = $this->orders->withLock($orderId, fn (OrderData $order): OrderData => $this->settle($this->withLinesFulfilled($order, [$lineId], $note)));
 		$this->announce($orderId);
 
 		return $this->orders->find($orderId) ?? $order;
+	}
+
+	/**
+	 * The order with these lines marked as delivered by someone: staff, or
+	 * an extension. The one place that marks a line on another's word, so the
+	 * rule is asked once: nothing is delivered on an order that does not hold
+	 * its payment, neither one nobody paid for nor one whose money went back.
+	 * A line already marked stays as it is, with its note.
+	 *
+	 * It writes nothing: the caller holds the lock, settles and saves.
+	 *
+	 * @param list<string> $lineIds
+	 *
+	 * @throws CommerceException an order that does not hold its payment, or a line it does not have
+	 */
+	public function withLinesFulfilled(OrderData $order, array $lineIds, string $note = ''): OrderData
+	{
+		if (!$order->holdsPayment()) {
+			throw CommerceException::orderNotPaid();
+		}
+
+		foreach ($lineIds as $lineId) {
+			$line = $order->line($lineId) ?? throw CommerceException::lineNotFound();
+			if (($line['fulfillmentStatus'] ?? '') !== self::FULFILLED) {
+				$order = $order->withLine($lineId, ['fulfillmentStatus' => self::FULFILLED, 'fulfillmentNote' => $note]);
+			}
+		}
+
+		return $order;
 	}
 
 	/**

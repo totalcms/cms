@@ -25,8 +25,6 @@ final readonly class OrderAdmin
 	/** The longest note staff can keep on an order, in characters. */
 	public const int NOTE_MAX = 5000;
 
-	private const string FULFILLED = 'fulfilled';
-
 	public function __construct(
 		private OrderRepository $orders,
 		private OrderFulfillment $fulfillment,
@@ -60,20 +58,9 @@ final readonly class OrderAdmin
 			throw CommerceException::trackingUrlInvalid();
 		}
 
-		$this->orders->withLock($orderId, function (OrderData $order) use ($lineIds, $trackingNumber, $trackingUrl, $note): OrderData {
-			if (!$order->holdsPayment()) {
-				throw CommerceException::orderNotPaid();
-			}
-
-			foreach ($lineIds as $lineId) {
-				$line = $order->line($lineId) ?? throw CommerceException::lineNotFound();
-				if (($line['fulfillmentStatus'] ?? '') !== self::FULFILLED) {
-					$order = $order->withLine($lineId, ['fulfillmentStatus' => self::FULFILLED, 'fulfillmentNote' => $note]);
-				}
-			}
-
-			return $this->fulfillment->settle($order->with(array_filter(['trackingNumber' => $trackingNumber, 'trackingUrl' => $trackingUrl])));
-		});
+		$this->orders->withLock($orderId, fn (OrderData $order): OrderData => $this->fulfillment->settle(
+			$this->fulfillment->withLinesFulfilled($order, $lineIds, $note)->with(array_filter(['trackingNumber' => $trackingNumber, 'trackingUrl' => $trackingUrl])),
+		));
 		// Outside the lock: listeners hear it, and may change the order themselves.
 		$this->fulfillment->announce($orderId);
 

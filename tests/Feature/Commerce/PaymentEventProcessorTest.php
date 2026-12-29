@@ -433,6 +433,29 @@ describe('fulfilling lines', function (): void {
 			->and(($this->named)(CoreEvent::ORDER_FULFILLED)[0][1]['fulfillmentStatus'])->toBe('fulfilled');
 	});
 
+	it('refuses to mark a line on an order nobody has paid for', function (): void {
+		$unpaid = $this->orders->create(commerceDraft(['mug' => 1]), 'fake');
+
+		expect(fn () => $this->fulfillment->markLineFulfilled($unpaid->id(), 'l1', 'Sent early'))
+			->toThrow(fn (CommerceException $e) => expect($e->errorCode)->toBe('order_not_paid'))
+			->and($this->orders->find($unpaid->id())->line('l1')['fulfillmentStatus'] ?? '')->not->toBe('fulfilled')
+			->and($this->orders->find($unpaid->id())->status())->toBe('open');
+	});
+
+	it('refuses it once the money has gone back', function (): void {
+		$this->orders->withLock($this->order->id(), static fn (OrderData $order): OrderData => $order->withStatuses('refunded', $order->fulfillmentStatus(), $order->status()));
+
+		expect(fn () => $this->fulfillment->markLineFulfilled($this->order->id(), 'l1'))
+			->toThrow(fn (CommerceException $e) => expect($e->errorCode)->toBe('order_not_paid'));
+	});
+
+	it('keeps the note a line was first marked with', function (): void {
+		$this->fulfillment->markLineFulfilled($this->order->id(), 'l1', 'Posted Monday');
+		$this->fulfillment->markLineFulfilled($this->order->id(), 'l1', 'Told again');
+
+		expect(($this->found)()->line('l1')['fulfillmentNote'])->toBe('Posted Monday');
+	});
+
 	it('refuses a line the order does not have', function (): void {
 		expect(fn () => $this->fulfillment->markLineFulfilled($this->order->id(), 'l9'))
 			->toThrow(fn (CommerceException $e) => expect($e->errorCode)->toBe('line_not_found'));
