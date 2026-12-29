@@ -38,12 +38,16 @@ readonly class PackageFilePlanner
 	 * @param array<string,mixed> $definition the definition after its objects were planned
 	 * @param list<PreviewItem>   $items
 	 * @param list<string>        $warnings
+	 * @param bool                $limited    hold the files to FileSection's count and size, as the
+	 *                                        importer does unless its caller has shell trust
 	 *
 	 * @throws PackageException when the files are more, or larger, than a package may bring
 	 *
 	 * @return array<string,mixed> the definition, its `files` cut down to what will be attached
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The limit is ImportRun's `limitFiles`, asked here so the plan and the run agree.
 	 */
-	public function plan(array $definition, ?FileSource $source, array &$items, array &$warnings): array
+	public function plan(array $definition, ?FileSource $source, array &$items, array &$warnings, bool $limited = true): array
 	{
 		if (!array_key_exists('files', $definition)) {
 			return $definition;
@@ -59,13 +63,13 @@ readonly class PackageFilePlanner
 
 			return $definition;
 		}
-		if (count($entries) > FileSection::MAX_FILES) {
+		if ($limited && count($entries) > FileSection::MAX_FILES) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, sprintf('This package lists %d images and files; a package may bring %d.', count($entries), FileSection::MAX_FILES));
 		}
 
 		$sorted = $this->sort($entries, $source, $this->objectsToCreate($definition));
 		$total  = array_sum(array_column($sorted['counts'], 'bytes'));
-		if ($total > FileSection::MAX_BYTES) {
+		if ($limited && $total > FileSection::MAX_BYTES) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, sprintf('This package\'s images and files unpack to %s; a package may bring %s.', FileUtils::formatBytes($total), FileUtils::formatBytes(FileSection::MAX_BYTES)));
 		}
 

@@ -111,18 +111,68 @@ readonly class PackageInstaller
 	}
 
 	/**
+	 * What {@see importTrusted()} would do to the file. Nothing is written.
+	 *
+	 * @throws PackageException
+	 */
+	public function previewTrusted(string $path): PackagePreview
+	{
+		return $this->trustedPlan($path)['preview'];
+	}
+
+	/**
+	 * Import a JumpStart with a shell's trust: `tcms jumpstart:import <file>`,
+	 * for the operator's own export. Schemas and templates the site has are
+	 * replaced by the file's, the users in it are created, what runs code is
+	 * imported without a second yes, and the file is not held to the sizes of
+	 * one somebody uploaded, so it can bring a whole site.
+	 *
+	 * It runs the plan {@see previewTrusted()} shows, so the dry run and the
+	 * import cannot differ. It is not recorded as an installed package: it
+	 * is an import like any other.
+	 *
+	 * @throws PackageException when the file is not a JumpStart, or cannot be read
+	 */
+	public function importTrusted(string $path): PackageInstallResult
+	{
+		$planned = $this->trustedPlan($path);
+
+		return new PackageInstallResult(
+			$planned['contents']->manifest,
+			import: $this->jumpStarts->importFromDefinition($planned['definition'], false, true, $planned['contents']->files, false),
+		);
+	}
+
+	/**
+	 * @throws PackageException
+	 *
+	 * @return array{contents: PackageContents, preview: PackagePreview, definition: array<string,mixed>}
+	 */
+	private function trustedPlan(string $path): array
+	{
+		$contents = $this->reader->read($path, limited: false);
+		if ($contents->kind() !== PackageKind::JumpStart) {
+			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This file is not a JumpStart. Use tcms theme:install for a theme, or tcms extension:install for an extension.');
+		}
+
+		return ['contents' => $contents] + $this->plan($contents, new ImportChoices(replace: true, users: true), limited: false);
+	}
+
+	/**
 	 * The choices are for a JumpStart only. A theme's sample content is
 	 * planned as a package's: it is added later, by `tcms builder:init`.
 	 *
 	 * @return array{preview: PackagePreview, definition: array<string,mixed>}
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") See JumpStartPackagePlanner::plan().
 	 */
-	private function plan(PackageContents $contents, ?ImportChoices $choices = null): array
+	private function plan(PackageContents $contents, ?ImportChoices $choices = null, bool $limited = true): array
 	{
 		if ($contents->plan instanceof InstallPlan) {
 			return ['preview' => $this->extensionPreview($contents, $contents->plan), 'definition' => []];
 		}
 
-		$planned  = $this->planner->plan($contents->manifest, $contents->definition ?? [], $contents->files, $contents->theme instanceof ThemePlan ? null : $choices);
+		$planned  = $this->planner->plan($contents->manifest, $contents->definition ?? [], $contents->files, $contents->theme instanceof ThemePlan ? null : $choices, $limited);
 		$preview  = $planned['preview'];
 		$warnings = $preview->warnings;
 		if (in_array('commerce', $contents->manifest->requires, true) && !$this->commerce->allowed()) {

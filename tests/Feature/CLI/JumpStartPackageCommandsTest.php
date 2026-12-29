@@ -8,6 +8,7 @@ use TotalCMS\CLI\Command\BuilderInitCommand;
 use TotalCMS\CLI\Command\JumpStartExportCommand;
 use TotalCMS\CLI\Command\JumpStartImportCommand;
 use TotalCMS\CLI\Command\ThemeInstallCommand;
+use TotalCMS\Domain\JumpStart\Service\Import\FileSection;
 use TotalCMS\Domain\JumpStart\Service\JumpStartExporter;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -284,6 +285,64 @@ describe('tcms jumpstart:import, plain', function (): void {
 		expect($import->getDisplay())->toContain('JumpStart import complete.');
 		expect($this->schemas->schemaExists('pkgcli-plain-new'))->toBeTrue();
 		expect($this->schemas->fetchSchema('pkgcli-plain')->properties)->toHaveKey('extra');
+	});
+});
+
+// The dry run and the import are one plan: what the first says is what the
+// second does, and neither is held to the limits of a file somebody uploaded.
+describe('tcms jumpstart:import, plain: the dry run is the import', function (): void {
+	it('creates the user it said it would, with a password nobody knows', function (): void {
+		$file = sys_get_temp_dir() . '/tcms-plain-user-' . uniqid() . '.json';
+		file_put_contents($file, json_encode([
+			'name'    => 'Users',
+			'version' => '1.0.0',
+			'objects' => [['collection' => 'auth', 'id' => 'pkgcli-plain-user', 'data' => ['id' => 'pkgcli-plain-user', 'name' => 'Plain User', 'email' => 'plain-user@example.test']]],
+		]));
+
+		$dry = packageTester($this->app, 'jumpstart:import');
+		expect($dry->execute(['file' => $file, '--dry-run' => true]))->toBe(0);
+		expect($dry->getDisplay())->toContain('add      objects auth — 1 new user account')->toContain('it gets a random one');
+
+		$objects = $this->app->getContainer()->get(ObjectFetcher::class);
+		expect($objects->existsObject('auth', 'pkgcli-plain-user'))->toBeFalse();
+
+		$import = packageTester($this->app, 'jumpstart:import');
+		expect($import->execute(['file' => $file]))->toBe(0);
+		expect($import->getDisplay())->toContain('objects_created: 1')->not->toContain('Errors:');
+		expect($objects->existsObject('auth', 'pkgcli-plain-user'))->toBeTrue();
+		@unlink($file);
+	});
+
+	it('shows a file larger than an upload may be, as the import takes it', function (): void {
+		$files = [];
+		for ($i = 0; $i <= FileSection::MAX_FILES; $i++) {
+			$files[] = ['collection' => 'pkgcli-big', 'id' => 'one', 'property' => 'file', 'file' => "files/pkgcli-big/one/file/{$i}.txt"];
+		}
+		$zip = jumpStartPackage([
+			'schemas'     => [packageSchema('pkgcli-big')],
+			'collections' => ['custom' => [packageCollection('pkgcli-big', 'pkgcli-big')]],
+			'objects'     => [['collection' => 'pkgcli-big', 'id' => 'one', 'data' => ['id' => 'one', 'title' => 'One']]],
+			'files'       => $files,
+		]);
+
+		// A package is refused for it; your own file from the command line is not.
+		$addOnly = packageTester($this->app, 'jumpstart:import');
+		expect($addOnly->execute(['file' => $zip, '--add-only' => true, '--dry-run' => true]))->toBe(1);
+		expect($addOnly->getDisplay())->toContain('a package may bring ' . FileSection::MAX_FILES);
+
+		$dry = packageTester($this->app, 'jumpstart:import');
+		expect($dry->execute(['file' => $zip, '--dry-run' => true]))->toBe(0);
+		expect($dry->getDisplay())->toContain('add      objects pkgcli-big — 1 new')->toContain('nothing was changed');
+	});
+
+	it('refuses a theme the same way with and without --dry-run', function (): void {
+		$theme = themePackage(['id' => 'acme/cli-plain-theme']);
+
+		foreach ([['--dry-run' => true], []] as $options) {
+			$tester = packageTester($this->app, 'jumpstart:import');
+			expect($tester->execute(['file' => $theme] + $options))->toBe(1);
+			expect($tester->getDisplay())->toContain('This file is not a JumpStart');
+		}
 	});
 });
 

@@ -52,16 +52,22 @@ readonly class PackageReader
 	}
 
 	/**
+	 * @param bool $limited hold a JumpStart to the sizes a file somebody uploaded or linked to may
+	 *                      have ({@see JumpStartFile::read()}). Pass false only for a shell-trusted
+	 *                      caller (`tcms jumpstart:import`), which may bring a whole site
+	 *
 	 * @throws PackageException
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The limit is the caller's one choice here, as it is in JumpStartFile.
 	 */
-	public function read(string $path): PackageContents
+	public function read(string $path, bool $limited = true): PackageContents
 	{
 		if (!is_file($path)) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, "File not found: {$path}");
 		}
 
 		if (!UntrustedZip::isZip($path)) {
-			return $this->readDefinitionFile($path);
+			return $this->readDefinitionFile($path, $limited);
 		}
 
 		try {
@@ -71,7 +77,7 @@ readonly class PackageReader
 		}
 
 		try {
-			$names = $zip->names(ExtensionArchive::MAX_ENTRIES);
+			$names = $zip->names($limited ? ExtensionArchive::MAX_ENTRIES : PHP_INT_MAX);
 
 			if (UntrustedZip::folderOf($names, ExtensionArchive::MANIFEST) !== null) {
 				return $this->readExtension($path);
@@ -87,7 +93,7 @@ readonly class PackageReader
 				throw PackageException::of(PackageException::INVALID_PACKAGE, 'This is not a Total CMS package: the zip has no extension.json and no jumpstart.json at its root or inside a single folder.');
 			}
 
-			$definition = $this->definition($zip, $prefix);
+			$definition = $this->definition($zip, $prefix, $limited);
 			$manifest   = in_array($prefix . PackageManifest::FILE, $names, true) ? $this->manifest($zip, $prefix) : [];
 
 			return new PackageContents(
@@ -150,10 +156,10 @@ readonly class PackageReader
 	}
 
 	/** A file that is not a zip: a JumpStart definition, or nothing this can install. */
-	private function readDefinitionFile(string $path): PackageContents
+	private function readDefinitionFile(string $path, bool $limited): PackageContents
 	{
 		try {
-			$definition = JumpStartFile::read($path)['definition'];
+			$definition = JumpStartFile::read($path, $limited)['definition'];
 		} catch (\RuntimeException) {
 			$definition = [];
 		}
@@ -172,10 +178,10 @@ readonly class PackageReader
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function definition(UntrustedZip $zip, string $prefix): array
+	private function definition(UntrustedZip $zip, string $prefix, bool $limited = true): array
 	{
 		try {
-			return JumpStartFile::definitionIn($zip, $prefix);
+			return JumpStartFile::definitionIn($zip, $prefix, $limited);
 		} catch (UnsafeZipException $e) {
 			// A RuntimeException too, but its words are the reader's: too large, unsafe.
 			throw $e;

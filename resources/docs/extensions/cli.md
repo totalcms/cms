@@ -808,7 +808,7 @@ tcms jumpstart:import automation-kit.zip --add-only --trust
 
 There are two ways to import, for two kinds of file:
 
-- **Plain**, for your own export. It runs with a shell's trust: schemas and templates the site has are replaced by the file's, a built-in collection takes the file's settings, users are created, and automations and templates are imported. Objects, custom collections and access groups the site already has are kept.
+- **Plain**, for your own export. It runs with a shell's trust: schemas and templates the site has are replaced by the file's, a built-in collection takes the file's settings, users are created, and automations and templates are imported. Objects, custom collections and access groups the site already has are kept. A user account with no password in the file (an export never carries one) gets a random password, and its owner sets their own with Forgot Password.
 - **`--add-only`**, for a file somebody else made. It is held to the rules of a [package](operations/packages): a schema, collection, template, access group or object the site already has is kept as it is, and no users are created. The command shows what the file would add, then asks. A file that holds automations, Twig templates, access groups or a collection people sign in to is imported only after a separate yes: answer the prompt, or pass `--trust`. `--force` alone does not say yes to those.
 
 | Argument | Required | Description |
@@ -818,12 +818,12 @@ There are two ways to import, for two kinds of file:
 | Option | Description |
 |--------|-------------|
 | `--add-only` | Only add, keep what the site has, create no users, and ask first |
-| `--dry-run` | Show what the import would do and change nothing. Works with and without `--add-only` |
+| `--dry-run` | Show what the import would do and change nothing. Works with and without `--add-only`. It prints the plan the import runs, so what it shows is what happens |
 | `--sha256` | The SHA-256 of the file at the address. Required for an address |
 | `--trust` | With `--add-only`: also import what runs code or decides who gets in |
 | `--force, -f` | With `--add-only`: import without the confirmation prompt |
 
-A zip's files are put on the objects the import creates. The command line holds a zip to no file count or size.
+A zip's files are put on the objects the import creates. A plain import, and its dry run, hold a zip to no file count or size; `--add-only` holds it to a package's limits.
 
 An address needs `--sha256`. The file is downloaded, checked against it, imported and deleted. Unlike the admin's JumpStart page, the command takes any public address.
 

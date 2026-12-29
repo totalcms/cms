@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Unit\CLI\Command;
 
+use DI\Container;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 use TotalCMS\CLI\Command\JumpStartExportCommand;
 use TotalCMS\CLI\Command\JumpStartImportCommand;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Service\JumpStartExporter;
-use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
+use TotalCMS\Domain\Package\Install\Data\PackageInstallResult;
+use TotalCMS\Domain\Package\Install\Data\PackageKind;
+use TotalCMS\Domain\Package\Install\Data\PackageManifest;
+use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Support\OperationResult;
 use TotalCMS\TotalCMS;
 
@@ -78,12 +82,26 @@ describe('jumpstart:export', function (): void {
 	});
 });
 
+/**
+ * A TotalCMS whose installer answers every plain import with this result.
+ */
+function totalCmsImporting(OperationResult $result): TotalCMS
+{
+	$installer = test()->createStub(PackageInstaller::class);
+	$installer->method('importTrusted')->willReturn(new PackageInstallResult(new PackageManifest(PackageKind::JumpStart, 'Test'), import: $result));
+
+	$container = new Container();
+	$container->set(PackageInstaller::class, $installer);
+
+	$totalcms = test()->createStub(TotalCMS::class);
+	$totalcms->method('container')->willReturn($container);
+
+	return $totalcms;
+}
+
 describe('jumpstart:import', function (): void {
 	beforeEach(function (): void {
-		$this->totalcms = $this->createStub(TotalCMS::class);
-
-		$importer = $this->createStub(JumpStartImporter::class);
-		$importer->method('importFromFile')->willReturn(OperationResult::success('Import completed successfully', [
+		$this->totalcms = totalCmsImporting(OperationResult::success('Import completed successfully', [
 			'results' => ['Schema products: created', 'Template post: created'],
 			'errors'  => [],
 			'summary' => [
@@ -95,7 +113,6 @@ describe('jumpstart:import', function (): void {
 				'total_errors'          => 0,
 			],
 		]));
-		$this->totalcms->method('jumpStartImporter')->willReturn($importer);
 
 		$app     = new Application();
 		$command = new JumpStartImportCommand($this->totalcms);
@@ -134,14 +151,11 @@ describe('jumpstart:import', function (): void {
 	});
 
 	it('shows errors from import', function (): void {
-		$importer = $this->createStub(JumpStartImporter::class);
-		$importer->method('importFromFile')->willReturn(OperationResult::failure('Import completed with errors', null, [
+		$totalcms = totalCmsImporting(OperationResult::failure('Import completed with errors', null, [
 			'results' => [],
 			'errors'  => ['Schema bad: validation failed'],
 			'summary' => ['schemas_created' => 0, 'total_errors' => 1],
 		]));
-		$totalcms = $this->createStub(TotalCMS::class);
-		$totalcms->method('jumpStartImporter')->willReturn($importer);
 
 		$app     = new Application();
 		$command = new JumpStartImportCommand($totalcms);

@@ -12,7 +12,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageKind;
 use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
-use TotalCMS\Domain\Package\Plan\Data\ImportChoices;
+use TotalCMS\Support\OperationResult;
 
 /**
  * Import a JumpStart: a .json file, a zip with its images and files, or
@@ -27,7 +27,9 @@ use TotalCMS\Domain\Package\Plan\Data\ImportChoices;
  *    rules: it only adds, it creates no users, it is shown first, and what
  *    runs code needs a yes (the prompt, or --trust).
  *
- * `--dry-run` shows what either would do and changes nothing.
+ * `--dry-run` shows what either would do and changes nothing. Each way has
+ * one plan, which the dry run prints and the import runs, so the two cannot
+ * differ.
  */
 class JumpStartImportCommand extends PackageCommand
 {
@@ -70,16 +72,16 @@ class JumpStartImportCommand extends PackageCommand
 		}
 	}
 
-	/** What a plain import would do: it replaces what the site has, and creates the users in the file. */
+	/**
+	 * What a plain import would do: it replaces what the site has, and
+	 * creates the users in the file. The same plan the import runs.
+	 */
 	private function dryRun(InputInterface $input, OutputInterface $output, string $path): int
 	{
 		try {
-			$preview = $this->totalcms->container()->get(PackageInstaller::class)->preview($path, new ImportChoices(replace: true, users: true));
+			$preview = $this->totalcms->container()->get(PackageInstaller::class)->previewTrusted($path);
 		} catch (PackageException $e) {
 			return $this->outputError($input, $output, $e->getMessage());
-		}
-		if ($preview->manifest->kind !== PackageKind::JumpStart) {
-			return $this->outputError($input, $output, 'This file is not a JumpStart. Use tcms theme:install for a theme, or tcms extension:install for an extension.');
 		}
 
 		if ($this->isJson($input)) {
@@ -99,12 +101,15 @@ class JumpStartImportCommand extends PackageCommand
 		}
 
 		try {
-			// CLI runs with shell trust (equivalent to a super-admin), so it is
-			// allowed to import code-executing system collections (e.g. automations),
-			// and a zip's files are not held to what an upload in the admin may bring.
-			$result = $this->totalcms->jumpStartImporter()->importFromFile($path, allowSystemCollections: true, limitFiles: false);
+			// The command line runs with a shell's trust (a super admin's), so
+			// what runs code is imported and a zip is not held to the sizes of
+			// one uploaded in the admin. It runs the plan --dry-run shows.
+			$result = $this->totalcms->container()->get(PackageInstaller::class)->importTrusted($path)->import;
 		} catch (\Throwable $e) {
 			return $this->outputError($input, $output, "Import failed: {$e->getMessage()}");
+		}
+		if (!$result instanceof OperationResult) {
+			return $this->outputError($input, $output, 'Import failed: the file held nothing to import.');
 		}
 
 		if ($this->isJson($input)) {

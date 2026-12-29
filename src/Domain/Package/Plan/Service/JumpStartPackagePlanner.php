@@ -62,12 +62,16 @@ readonly class JumpStartPackagePlanner
 	 * @param FileSource|null     $files      the files the package carries, when it is a zip
 	 * @param ImportChoices|null  $choices    what the operator chose on the review step; null for a
 	 *                                        package from a link, which is never offered the choices
+	 * @param bool                $limited    hold the file's images and files to the count and size a
+	 *                                        package may bring; false only for a shell-trusted caller
 	 *
 	 * @throws PackageException when the package's files are more, or larger, than a package may bring
 	 *
 	 * @return array{preview: PackagePreview, definition: array<string,mixed>}
+	 *
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The limit is ImportRun's `limitFiles`, asked here so the plan and the run agree.
 	 */
-	public function plan(PackageManifest $manifest, array $definition, ?FileSource $files = null, ?ImportChoices $choices = null): array
+	public function plan(PackageManifest $manifest, array $definition, ?FileSource $files = null, ?ImportChoices $choices = null, bool $limited = true): array
 	{
 		$draft = new PlanDraft($choices ?? new ImportChoices(), $choices instanceof ImportChoices);
 
@@ -75,7 +79,7 @@ readonly class JumpStartPackagePlanner
 		$definition     = $this->schemaPlanner->plan($definition, $packageSchemas, $draft);
 		$definition     = $this->planCollections($definition, $packageSchemas, $draft);
 		$definition     = $this->objectPlanner->objects($definition, $draft);
-		$definition     = $this->files->plan($definition, $files, $draft->items, $draft->warnings);
+		$definition     = $this->files->plan($definition, $files, $draft->items, $draft->warnings, $limited);
 		$definition     = $this->objectPlanner->samples($definition, $draft);
 		$definition     = $this->planAccessGroups($definition, $draft);
 		$definition     = $this->planTemplates($definition, $draft);
