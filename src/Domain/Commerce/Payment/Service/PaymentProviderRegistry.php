@@ -84,23 +84,25 @@ final class PaymentProviderRegistry
 	}
 
 	/**
-	 * The providers that can take this cart: a cart with a subscription in it
-	 * needs one that can bill a subscription, and one with a subscription at
-	 * an amount the buyer named needs one that can bill that too.
+	 * The providers that can take this cart: every one has to take the
+	 * store's currency, a cart with a subscription in it needs one that can
+	 * bill a subscription, and one with a subscription at an amount the buyer
+	 * named needs one that can bill that too.
+	 *
+	 * Every list of ways to pay comes from here, so a form never offers one
+	 * the checkout refuses.
 	 *
 	 * @return list<PaymentProvider>
 	 */
 	public function forCart(bool $hasRecurringLine, bool $hasNamedPlan = false): array
 	{
-		$enabled = $this->enabled();
-		if (!$hasRecurringLine) {
-			return $enabled;
-		}
+		$currency = $this->settings->currency();
 
 		return array_values(array_filter(
-			$enabled,
-			static fn (PaymentProvider $provider): bool => $provider instanceof SubscriptionProvider
-				&& (!$hasNamedPlan || $provider->capabilities()->recurringCustomAmounts),
+			$this->enabled(),
+			static fn (PaymentProvider $provider): bool => $provider->supportsCurrency($currency)
+				&& (!$hasRecurringLine || ($provider instanceof SubscriptionProvider
+					&& (!$hasNamedPlan || $provider->capabilities()->recurringCustomAmounts))),
 		));
 	}
 

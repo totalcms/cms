@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Commerce\Checkout\Service;
 
 use Psr\Log\LoggerInterface;
+use TotalCMS\Domain\Commerce\Cart\Data\CartView;
 use TotalCMS\Domain\Commerce\Cart\Service\CartService;
 use TotalCMS\Domain\Commerce\Checkout\Data\CheckoutQuote;
+use TotalCMS\Domain\Commerce\Checkout\Data\CheckoutRequirements;
 use TotalCMS\Domain\Commerce\Checkout\Data\CheckoutStart;
 use TotalCMS\Domain\Commerce\Contract\EmbeddedCheckoutProvider;
 use TotalCMS\Domain\Commerce\Contract\PaymentProvider;
@@ -96,18 +98,16 @@ final readonly class CheckoutService
 		// being valid stops the checkout, before any order or payment exists.
 		$draft = $this->builder->build($this->cart->items(), $input, $ctx, $this->cart->discountCode());
 
-		$free     = $draft->totals->grandTotal === 0 && !$draft->hasRecurringLine();
-		$provider = $free ? null : $this->provider($input->provider, $draft);
+		$needs    = $this->needs($this->costsNothing($draft), $draft);
+		$provider = $needs->free ? null : ($needs->provider($input->provider) ?? throw CommerceException::checkoutUnavailable());
 
 		// A provider that works the tax out finds out where the buyer is and
 		// adds its own, so the store's is left off. For any other the store's
 		// own tax stands, and it has to know where the buyer is.
-		$providerTax = $provider instanceof PaymentProvider && $this->providers->worksOutTax($provider);
-		if ($providerTax) {
+		if ($provider instanceof PaymentProvider && $needs->leavesTaxTo($provider)) {
 			$draft = $draft->leftToProvider();
 		}
-		// An order that costs nothing has no tax to place.
-		$this->requireWhere($draft, $input, !$free && !$providerTax);
+		$this->requireWhere($draft, $input, $needs->storeTaxes($provider));
 
 		$refusal = $this->validators->refusal($draft, $ctx);
 		if ($refusal !== null) {
@@ -144,26 +144,64 @@ final readonly class CheckoutService
 	 */
 	public function quote(CheckoutInput $input, PricingContext $ctx): CheckoutQuote
 	{
-		$draft    = $this->builder->build($this->cart->items(), $input, $ctx, $this->cart->discountCode(), true);
-		$provider = null;
-		foreach ($this->providers->forCart($draft->hasRecurringLine(), $draft->hasNamedPlan()) as $candidate) {
-			if ($candidate->id() === $input->provider) {
-				$provider = $candidate;
-			}
-		}
+		$draft = $this->builder->build($this->cart->items(), $input, $ctx, $this->cart->discountCode(), true);
+		// An order that ships is not known to cost nothing until its shipping is.
+		$needs    = $this->needs($this->costsNothing($draft) && (!$draft->ships() || $draft->totals->shippingKnown), $draft);
+		$provider = $needs->free ? null : $needs->provider($input->provider);
 
-		$providerTax = $provider instanceof PaymentProvider && $this->providers->worksOutTax($provider);
-		if ($providerTax) {
+		if ($provider instanceof PaymentProvider && $needs->leavesTaxTo($provider)) {
 			$draft = $draft->leftToProvider();
 		}
 
 		$where      = $input->shipping ?? $input->billing;
 		$country    = $where instanceof Address ? $where->country : '';
-		$storeTaxes = !$providerTax && $this->tax->mode() !== TaxCalculator::NONE;
+		$storeTaxes = $needs->storeTaxes($provider);
 		// No rate for an address the buyer did give: the store does not ship there.
 		$problem    = !$draft->totals->shippingKnown && $country !== '' ? CommerceException::noShipping()->getMessage() : '';
 
 		return CheckoutQuote::of($draft, $storeTaxes, $country !== '', $problem);
+	}
+
+	/**
+	 * What checking this cart out asks of its buyer, before they have said
+	 * anything: the ways to pay that can take it, and whether they have to
+	 * say where they are. The checkout form shows what this says, and
+	 * start() holds the order to the same answer.
+	 */
+	public function requirements(CartView $view): CheckoutRequirements
+	{
+		// An order that ships is not known to cost nothing until its shipping
+		// is, and it says where the buyer is with its address either way.
+		$free = !$view->ships() && $view->total->isZero() && !$view->hasSubscription();
+
+		return $this->requirementsOf($free, $view->ships(), $view->hasSubscription(), $view->hasNamedPlan());
+	}
+
+	/** An order with nothing to pay now and nothing billed later. */
+	private function costsNothing(OrderDraft $draft): bool
+	{
+		return $draft->totals->grandTotal === 0 && !$draft->hasRecurringLine();
+	}
+
+	private function needs(bool $free, OrderDraft $draft): CheckoutRequirements
+	{
+		return $this->requirementsOf($free, $draft->ships(), $draft->hasRecurringLine(), $draft->hasNamedPlan());
+	}
+
+	private function requirementsOf(bool $free, bool $ships, bool $recurring, bool $namedPlan): CheckoutRequirements
+	{
+		$providers = $this->providers->forCart($recurring, $namedPlan);
+
+		return new CheckoutRequirements(
+			free: $free,
+			ships: $ships,
+			taxed: $this->tax->mode() !== TaxCalculator::NONE,
+			providers: $providers,
+			taxedByProviders: array_values(array_map(
+				static fn (PaymentProvider $provider): string => $provider->id(),
+				array_filter($providers, fn (PaymentProvider $provider): bool => $this->providers->worksOutTax($provider)),
+			)),
+		);
 	}
 
 	/**
@@ -188,13 +226,13 @@ final readonly class CheckoutService
 	 * An order that ships, or that the store taxes, has to say where: the
 	 * country, and the region too where the store's tax depends on it.
 	 *
-	 * @param bool $storeTaxes false when the payment provider works the tax out and asks the buyer itself
+	 * @param bool $taxed whether the store works the tax out: false for an order that costs nothing, and
+	 *                    when the payment provider works it out and asks the buyer itself
 	 *
 	 * @throws CommerceException
 	 */
-	private function requireWhere(OrderDraft $draft, CheckoutInput $input, bool $storeTaxes): void
+	private function requireWhere(OrderDraft $draft, CheckoutInput $input, bool $taxed): void
 	{
-		$taxed = $storeTaxes && $this->tax->mode() !== TaxCalculator::NONE;
 		if (!$draft->ships() && !$taxed) {
 			return;
 		}
@@ -225,18 +263,6 @@ final readonly class CheckoutService
 				throw CommerceException::accountRequired();
 			}
 		}
-	}
-
-	/** @throws CommerceException when the provider cannot take this order */
-	private function provider(string $id, OrderDraft $draft): PaymentProvider
-	{
-		foreach ($this->providers->forCart($draft->hasRecurringLine(), $draft->hasNamedPlan()) as $provider) {
-			if ($provider->id() === $id && $provider->supportsCurrency($draft->currency)) {
-				return $provider;
-			}
-		}
-
-		throw CommerceException::checkoutUnavailable();
 	}
 
 	private function toProvider(OrderData $order, OrderDraft $draft, PaymentProvider $provider, ?SubscriptionData $subscription = null): CheckoutStart

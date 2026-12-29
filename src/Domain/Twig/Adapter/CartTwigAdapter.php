@@ -14,7 +14,6 @@ use TotalCMS\Domain\Commerce\Catalog\Data\ProductView;
 use TotalCMS\Domain\Commerce\Catalog\Data\VariantView;
 use TotalCMS\Domain\Commerce\Catalog\Service\ProductCatalog;
 use TotalCMS\Domain\Commerce\Contract\PaymentProvider;
-use TotalCMS\Domain\Commerce\Contract\TaxCalculator;
 use TotalCMS\Domain\Commerce\Discount\Data\AppliedDiscount;
 use TotalCMS\Domain\Commerce\Order\Data\CheckoutInput;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
@@ -73,7 +72,6 @@ final readonly class CartTwigAdapter
 		private \Closure $twig,
 		private PaymentProviderRegistry $providers,
 		private MoneyFilter $money,
-		private TaxCalculator $tax,
 		private \Closure $checkout,
 		private AmountField $amount,
 		private CommerceSettings $settings,
@@ -324,13 +322,13 @@ final readonly class CartTwigAdapter
 			]);
 		}
 
+		// What the checkout itself will ask for and take: the form shows that
+		// and works nothing out on its own.
+		$needs     = ($this->checkout)()->requirements($view);
 		$providers = array_map(
-			fn (PaymentProvider $provider): array => ['id' => $provider->id(), 'label' => $provider->label(), 'worksOutTax' => $this->providers->worksOutTax($provider)],
-			$this->providers->forCart($view->hasSubscription(), $view->hasNamedPlan()),
+			static fn (PaymentProvider $provider): array => ['id' => $provider->id(), 'label' => $provider->label(), 'worksOutTax' => $needs->leavesTaxTo($provider)],
+			$needs->providers,
 		);
-		// The store works out the tax for an order paid with any provider
-		// that does not work it out itself, and for one that costs nothing.
-		$storeTaxes = $this->tax->mode() !== TaxCalculator::NONE && array_filter($providers, static fn (array $provider): bool => !$provider['worksOutTax']) !== [];
 		// A cart that costs nothing needs no way to pay, whether its products
 		// are free or a discount code took the whole price off.
 		if ($providers === [] && !$view->total->isZero()) {
@@ -343,10 +341,10 @@ final readonly class CartTwigAdapter
 		return ($this->twig)()->render('commerce/checkout-form.twig', [
 			'quote'       => $this->quote($providers[0]['id'] ?? ''),
 			'providers'   => $providers,
-			'ships'       => $ships = $this->ships($view),
+			'ships'       => $needs->ships,
 			// The store's tax goes by where the buyer is. An order that ships
 			// says so with its address; one that does not has to be asked.
-			'taxed'       => !$ships && ($storeTaxes || ($providers === [] && $this->tax->mode() !== TaxCalculator::NONE)),
+			'taxed'       => $needs->asksTaxCountry(),
 			'email'       => '',
 			'accountNote' => $makesAccount ? ($this->option($options, 'accountNote') ?: self::ACCOUNT_NOTE) : '',
 			'label'       => $this->option($options, 'label') ?: 'Continue to payment',
@@ -374,12 +372,6 @@ final readonly class CartTwigAdapter
 		} catch (\Throwable) {
 			return null;
 		}
-	}
-
-	/** Whether anything in the cart has to be sent somewhere. */
-	private function ships(CartView $view): bool
-	{
-		return array_any($view->lines, fn (CartLineView $line): bool => $this->catalog->product($line->productId)?->requiresShipping === true);
 	}
 
 	/**

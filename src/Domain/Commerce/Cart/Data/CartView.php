@@ -42,6 +42,12 @@ final readonly class CartView
 		return $this->lines === [];
 	}
 
+	/** Whether anything in the cart has to be sent somewhere. */
+	public function ships(): bool
+	{
+		return array_any($this->lines, static fn (CartLineView $line): bool => $line->ships);
+	}
+
 	/** Whether the cart holds a plan: something billed again every period. */
 	public function hasSubscription(): bool
 	{

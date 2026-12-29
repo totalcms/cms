@@ -24,6 +24,7 @@ final readonly class CartLineView
 	 * @param string $interval      for a plan: day, week, month or year
 	 * @param int    $intervalCount for a plan: billed every this many intervals
 	 * @param int    $trialDays     for a plan: free days before the first payment
+	 * @param bool   $ships         whether the line is a thing that has to be sent
 	 */
 	public function __construct(
 		public string $lineKey,
@@ -41,11 +42,12 @@ final readonly class CartLineView
 		public string $interval = '',
 		public int $intervalCount = 0,
 		public int $trialDays = 0,
+		public bool $ships = false,
 	) {
 	}
 
 	public function withDiscount(int $discountTotal): self
 	{
-		return new self($this->lineKey, $this->productId, $this->variantId, $this->title, $this->variantTitle, $this->image, $this->qty, $this->unitPrice, $this->lineTotal, $this->priceSource, $discountTotal, $this->billing, $this->interval, $this->intervalCount, $this->trialDays);
+		return new self($this->lineKey, $this->productId, $this->variantId, $this->title, $this->variantTitle, $this->image, $this->qty, $this->unitPrice, $this->lineTotal, $this->priceSource, $discountTotal, $this->billing, $this->interval, $this->intervalCount, $this->trialDays, $this->ships);
 	}
 }

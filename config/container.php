@@ -858,7 +858,6 @@ return [
 		fn (): TwigEngine => $container->get(TwigEngine::class),
 		$container->get(PaymentProviderRegistry::class),
 		$container->get(MoneyFilter::class),
-		$container->get(TaxCalculator::class),
 		// Lazy: checkout is built only when a checkout form is shown.
 		fn (): CheckoutService => $container->get(CheckoutService::class),
 		$container->get(AmountField::class),

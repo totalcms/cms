@@ -65,7 +65,7 @@ final readonly class CartPricer
 			$total   = $unit->unitPrice->multiply($item->qty);
 
 			$every           = $this->recurrence($product, $variant);
-			$lines[]         = new CartLineView($key, $product->id, $item->variantId, $product->title, $variant->title ?? '', $product->image, $item->qty, $unit->unitPrice, $total, $unit->source, 0, $product->isRecurring($variant) ? ProductView::BILLING_RECURRING : ProductView::BILLING_ONCE, $every->interval ?? '', $every->intervalCount ?? 0, $every->trialDays ?? 0);
+			$lines[]         = new CartLineView($key, $product->id, $item->variantId, $product->title, $variant->title ?? '', $product->image, $item->qty, $unit->unitPrice, $total, $unit->source, 0, $product->isRecurring($variant) ? ProductView::BILLING_RECURRING : ProductView::BILLING_ONCE, $every->interval ?? '', $every->intervalCount ?? 0, $every->trialDays ?? 0, $product->requiresShipping);
 			// A price the buyer named is not discounted, so no code sees the line.
 			if ($unit->source !== PricedUnit::CUSTOM) {
 				$discountLines[] = new DiscountLine($key, $product->id, $product->category, $total->amount(), false, false);
