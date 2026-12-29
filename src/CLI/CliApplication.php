@@ -138,7 +138,7 @@ class CliApplication
 		$app->addCommand(new Command\Search\SearchReindexCommand($totalcms));
 
 		// Ratings, reviews and comments
-		$app->addCommand(new Command\Engagement\ResponsesRebuildCommand($totalcms));
+		$app->addCommand(new Command\Engagement\EngagementRebuildCommand($totalcms));
 
 		// Maintenance commands
 		$app->addCommand(new Command\Maintenance\RepairFilesCommand($totalcms));

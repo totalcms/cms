@@ -8,8 +8,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
 use TotalCMS\Domain\Engagement\Service\RatingWidget;
 use TotalCMS\Domain\Engagement\Service\ReviewGate;
@@ -31,27 +31,27 @@ final readonly class RatingRequest
 	/**
 	 * Let the caller in, run $do, and answer with what it returns.
 	 *
-	 * @param array<string,string>                                      $args  the route's `responses`, `target` and `targetId`
+	 * @param array<string,string>                                      $args  the route's `engagement`, `target` and `targetId`
 	 * @param bool                                                      $write the request saves or removes a review
-	 * @param \Closure(ResponseTarget, Actor, array<mixed>): array<string,mixed> $do    given the request body; throws a Refusal to turn the caller down
+	 * @param \Closure(EngagementTarget, Actor, array<mixed>): array<string,mixed> $do    given the request body; throws a Refusal to turn the caller down
 	 */
 	public function handle(ServerRequestInterface $request, ResponseInterface $response, array $args, bool $write, \Closure $do): ResponseInterface
 	{
-		$responses  = $args['responses'] ?? '';
+		$engagement  = $args['engagement'] ?? '';
 		$collection = $args['target'] ?? '';
 		$id         = $args['targetId'] ?? '';
 		$actor      = $this->actors->current();
 		$body       = $this->responder->body($request);
 
 		$widget = new WidgetReply(
-			ResponseKind::Review,
+			EngagementKind::Review,
 			$collection,
 			$id,
-			fn (array $state): string => $this->widgets->forRoute($responses, $collection, $id, $actor, $state + ['input' => $body]),
+			fn (array $state): string => $this->widgets->forRoute($engagement, $collection, $id, $actor, $state + ['input' => $body]),
 		);
 
 		try {
-			$json = $do($this->gate->open($responses, $collection, $id, $actor, $write), $actor, $body);
+			$json = $do($this->gate->open($engagement, $collection, $id, $actor, $write), $actor, $body);
 		} catch (Refusal $refusal) {
 			return $this->responder->refuse($request, $response, $refusal, $widget);
 		}

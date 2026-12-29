@@ -18,7 +18,7 @@
 	{% if only != 'form' %}
 		<div class="cms-comments-list">
 			{% for object in page.items %}{% include 'comments/item.twig' %}{% endfor %}
-			{% if moreUrl %}<button type="button" class="{{ ('cms-response-more ' ~ buttonClass)|trim|e }}" hx-get="{{ moreUrl|e }}" hx-swap="outerHTML">{{ labels.buttonLabel|e }}</button>{% endif %}
+			{% if moreUrl %}<button type="button" class="{{ ('cms-engagement-more ' ~ buttonClass)|trim|e }}" hx-get="{{ moreUrl|e }}" hx-swap="outerHTML">{{ labels.buttonLabel|e }}</button>{% endif %}
 			{% if posted %}{% include 'comments/item.twig' with {object: posted} %}{% endif %}
 		</div>
 	{% endif %}

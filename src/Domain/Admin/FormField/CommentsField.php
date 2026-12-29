@@ -24,7 +24,7 @@ class CommentsField extends EngagementField
 		}
 
 		$aggregate = CommentAggregate::fromArray($this->stored);
-		$link      = $this->responsesLink($collection, $this->t('comments.view', 'View comments'));
+		$link      = $this->engagementLink($collection, $this->t('comments.view', 'View comments'));
 
 		if ($aggregate->total === 0) {
 			return $this->note($this->t('comments.none', 'No comments yet')) . $link;

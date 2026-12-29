@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Odan\Session\PhpSession;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyCreator;
-use TotalCMS\Domain\Engagement\Data\ResponseFlash;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Data\EngagementFlash;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Engagement\Service\ReviewId;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
@@ -190,8 +190,8 @@ test('a member whose groups do not let them create reviews is refused', function
 		->and(reviewCount())->toBe(0);
 });
 
-test('a collection that does not hold reviews is not found', function (string $responses): void {
-	$response = putJson("/api/ratings/{$responses}/products/p1", ['value' => 4]);
+test('a collection that does not hold reviews is not found', function (string $engagement): void {
+	$response = putJson("/api/ratings/{$engagement}/products/p1", ['value' => 4]);
 
 	expect($response->getStatusCode())->toBe(404)
 		->and(errorOf($response))->toBe('Reviews collection not found.');
@@ -389,7 +389,7 @@ test('a plain form that is refused goes back, and the reason waits for the page'
 
 	expect($response->getStatusCode())->toBe(303)
 		->and($response->getHeaderLine('Location'))->toBe('https://totalcms.test/products/p1')
-		->and(engagementService(PhpSession::class)->getFlash()->get(ResponseFlash::error(ResponseKind::Review, 'products', 'p1')))->toBe(['Rating must be a whole number from 1 to 5.'])
+		->and(engagementService(PhpSession::class)->getFlash()->get(EngagementFlash::error(EngagementKind::Review, 'products', 'p1')))->toBe(['Rating must be a whole number from 1 to 5.'])
 		->and(reviewCount())->toBe(0);
 });
 

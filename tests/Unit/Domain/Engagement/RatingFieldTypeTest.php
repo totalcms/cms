@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Admin\TotalForm;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Engagement\Data\RatingFieldType;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 
 /**
@@ -30,14 +30,14 @@ test('a rating and a review take their scale from the settings', function (Ratin
 })->with([RatingFieldType::Rating, RatingFieldType::Reviews]);
 
 test('all three fields keep their numbers from reviews', function (string $field): void {
-	expect(ResponseKind::ofField($field))->toBe(ResponseKind::Review)
-		->and(ResponseKind::Review->fieldTypes())->toContain($field);
+	expect(EngagementKind::ofField($field))->toBe(EngagementKind::Review)
+		->and(EngagementKind::Review->fieldTypes())->toContain($field);
 })->with(['like', 'rating', 'reviews']);
 
 test('a comments field is the only one kept from comments', function (): void {
-	expect(ResponseKind::Comment->fieldTypes())->toBe(['comments'])
-		->and(ResponseKind::ofField('comments'))->toBe(ResponseKind::Comment)
-		->and(ResponseKind::ofField('text'))->toBeNull();
+	expect(EngagementKind::Comment->fieldTypes())->toBe(['comments'])
+		->and(EngagementKind::ofField('comments'))->toBe(EngagementKind::Comment)
+		->and(EngagementKind::ofField('text'))->toBeNull();
 });
 
 // The property is the same for all three: the aggregate in rating.json. So

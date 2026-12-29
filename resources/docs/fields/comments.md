@@ -245,12 +245,12 @@ The Site Builder **blog** starter ships with all three: a `blog-comments` collec
 The numbers follow every save, approval and delete, including imports and bulk deletes. For what happens behind the site's back, recount:
 
 ```bash
-tcms responses:rebuild product-comments
+tcms engagement:rebuild product-comments
 ```
 
-Run it after you restore a backup, edit or remove comment files by hand, or point `collection` at another collection. See [`responses:rebuild`](docs/extensions/cli#responses-rebuild).
+Run it after you restore a backup, edit or remove comment files by hand, or point `collection` at another collection. See [`engagement:rebuild`](docs/extensions/cli#engagement-rebuild).
 
-Deleting a commented object leaves its comments in the comments collection. `responses:rebuild` reports them as orphans, and `--prune` deletes them.
+Deleting a commented object leaves its comments in the comments collection. `engagement:rebuild` reports them as orphans, and `--prune` deletes them.
 
 ## Edition
 

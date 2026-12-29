@@ -209,7 +209,7 @@ The address of the [list route](#list-comments) for the object, for an `hx-get`.
 {% endfor %}
 
 {% if page.hasMore %}
-    <button type="button" class="cms-response-more"
+    <button type="button" class="cms-engagement-more"
         hx-get="{{ cms.comments.listUrl('blog', post, {template: 'comments/item', limit: 20, page: 2})|e }}"
         hx-swap="outerHTML">More</button>
 {% endif %}
@@ -280,14 +280,14 @@ Set these custom properties on the widget, or on anything around it:
 
 | Property | What it sets | Default |
 |---|---|---|
-| `--cms-response-muted` | Dates, counts and notes | Two thirds of the text color |
-| `--cms-response-line` | Field borders and the rule between comments | A quarter of the text color |
+| `--cms-engagement-muted` | Dates, counts and notes | Two thirds of the text color |
+| `--cms-engagement-line` | Field borders and the rule between comments | A quarter of the text color |
 | `--cms-comments-icon` | The icon beside the count that `summary()` prints | `var(--icon-comment)` |
 
 ```css
 .post-comments {
-    --cms-response-muted: #6b7280;
-    --cms-response-line: #e5e7eb;
+    --cms-engagement-muted: #6b7280;
+    --cms-engagement-line: #e5e7eb;
 }
 ```
 
@@ -295,9 +295,9 @@ The **Post comment** button also has the classes `btn` and `button`, the names m
 
 The box for the words grows as a visitor writes, from four rows up to `24rem` (or 60% of the window's height, when that is less), and scrolls past that. Change the ceiling with `max-block-size` on `.cms-comments-form textarea` in your own CSS. A browser without CSS `field-sizing` keeps the four rows, with a corner to drag.
 
-The **More** button (`cms-response-more`) is a button that looks like a link, so it does not compete with **Post comment**. To make it a filled button, pass `buttonClass`.
+The **More** button (`cms-engagement-more`) is a button that looks like a link, so it does not compete with **Post comment**. To make it a filled button, pass `buttonClass`.
 
-The main classes: `cms-comments-widget`, `cms-comments-summary`, `cms-comments-icon`, `cms-comments-count`, `cms-comments-list`, `cms-comment`, `cms-comment-name`, `cms-comment-website`, `cms-comment-date`, `cms-comment-body`, `cms-comments-form`, `cms-comments-note`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
+The main classes: `cms-comments-widget`, `cms-comments-summary`, `cms-comments-icon`, `cms-comments-count`, `cms-comments-list`, `cms-comment`, `cms-comment-name`, `cms-comment-website`, `cms-comment-date`, `cms-comment-body`, `cms-comments-form`, `cms-comments-note`, `cms-engagement-error`, `cms-engagement-notice` and `cms-engagement-more`.
 
 ## When There Is Nothing to Show
 
@@ -320,14 +320,14 @@ One exception to the draft row: `count()` reads the count a passed object alread
 
 The form and the list use these routes. You can call them from your own script or your own htmx markup. All are under the API base, `/api` on most sites.
 
-In each address, `{responses}` is the comments collection, `{target}` is the collection of the commented object and `{targetId}` is the object's id.
+In each address, `{engagement}` is the comments collection, `{target}` is the collection of the commented object and `{targetId}` is the object's id.
 
 | Method | Route | What it does |
 |---|---|---|
-| `POST` | `/api/comments/{responses}/{target}/{targetId}` | Add a comment |
-| `PUT` | `/api/comments/{responses}/{target}/{targetId}/{commentId}` | Change your own comment |
-| `DELETE` | `/api/comments/{responses}/{target}/{targetId}/{commentId}` | Remove your own comment |
-| `GET` | `/api/comments/{responses}/{target}/{targetId}/list` | The approved comments, a page at a time |
+| `POST` | `/api/comments/{engagement}/{target}/{targetId}` | Add a comment |
+| `PUT` | `/api/comments/{engagement}/{target}/{targetId}/{commentId}` | Change your own comment |
+| `DELETE` | `/api/comments/{engagement}/{target}/{targetId}/{commentId}` | Remove your own comment |
+| `GET` | `/api/comments/{engagement}/{target}/{targetId}/list` | The approved comments, a page at a time |
 
 `POST` is open to visitors unless the field has `requireLogin` on. `PUT` and `DELETE` need a signed-in member with a browser session, and work only on a comment that member wrote. The list is public.
 
@@ -439,7 +439,7 @@ Without `template`, a plain request gets JSON: `items`, `total`, `page`, `pages`
 | `400` | The list was asked for a `sort` that is not offered ("Unsupported sort."), or for a `template` that is a path out of `builder/templates/` |
 | `401` | The field asks for a sign-in and nobody is signed in ("Sign in to comment."). A `PUT` or `DELETE` with nobody signed in. |
 | `403` | The thread is closed ("Comments are closed."). The member's access group has no `create` on the comments collection, where `requireLogin` is on ("You may not comment here."). The object does not take comments from this collection ("This object does not take comments here."); a collection none of whose objects keeps comments there gets this answer for every id, whether the object exists or not. A visitor's comment was sent by a page of another site ("This request must come from a page of this site."). The comment is someone else's ("You can only change your own comments."). An extension refused the comment. A `PUT` or `DELETE` used an API key or an OAuth token. The CSRF check failed. The edition does not include comments. |
-| `404` | `{responses}` is not a comments collection ("Comments collection not found."). The object does not exist or is a draft ("Not found."). The comment does not exist under this object ("Comment not found."). |
+| `404` | `{engagement}` is not a comments collection ("Comments collection not found."). The object does not exist or is a draft ("Not found."). The comment does not exist under this object ("Comment not found."). |
 | `422` | The comment or the name is missing or too long. The email is not valid. The website is not an `http` or `https` address. The form is more than a day old ("This form has expired. Reload the page and try again."). |
 | `429` | Too many requests from one IP address |
 

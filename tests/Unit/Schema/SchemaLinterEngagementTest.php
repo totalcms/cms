@@ -7,7 +7,7 @@ namespace Tests\Unit\Schema;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\DeckCompatibilityChecker;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
@@ -72,7 +72,7 @@ function lintEngagement(array $properties, array $index = []): array
 		$schemas,
 		$validator,
 		new DeckCompatibilityChecker(),
-		new ResponseCollections($schemas, $collections, test()->createStub(CollectionLister::class)),
+		new EngagementCollections($schemas, $collections, test()->createStub(CollectionLister::class)),
 	)->lint('product');
 }
 

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Engagement\Service;
 
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
-use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
+use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Query\Service\TemplateQuery;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
@@ -17,12 +17,12 @@ use TotalCMS\Support\Config;
  * What the public is shown of a review or a comment, and the pages of them
  * an object has.
  */
-final class ResponseQuery
+final class EngagementQuery
 {
 	/** Never shown, whatever a schema lists: who wrote it, and how to reach them. */
 	public const array PRIVATE_FIELDS = ['userId', 'userCollection', 'email'];
 
-	/** @var array<string,list<string>> The fields shown, by response collection. */
+	/** @var array<string,list<string>> The fields shown, by engagement collection. */
 	private array $shown = [];
 
 	public const int LIMIT_DEFAULT = 10;
@@ -55,11 +55,11 @@ final class ResponseQuery
 	 *                              reviews, `value`, with `:asc` or `:desc`) and, for reviews, `value`:
 	 *                              only the reviews that gave this rating
 	 *
-	 * @throws ResponseRefused 400 for a sort that is not offered, or a `value` that is not on the scale
+	 * @throws EngagementRefused 400 for a sort that is not offered, or a `value` that is not on the scale
 	 *
 	 * @return array{items: list<array<string,mixed>>, total: int, page: int, pages: int, hasMore: bool}
 	 */
-	public function page(ResponseTarget $target, array $options, ?Actor $viewer = null): array
+	public function page(EngagementTarget $target, array $options, ?Actor $viewer = null): array
 	{
 		$viewer ??= Actor::anonymous();
 		$limit = self::limit($options);
@@ -75,7 +75,7 @@ final class ResponseQuery
 			$filter[] = ['property' => 'value', 'value' => $value];
 		}
 
-		$result = $this->templates->collection($target->responses, [
+		$result = $this->templates->collection($target->engagement, [
 			'filter' => $filter,
 			'sort'  => self::sort($target->kind, $options),
 			'limit' => $limit,
@@ -88,7 +88,7 @@ final class ResponseQuery
 
 			try {
 				// The listing has no body; the stored object does.
-				$items[] = $this->publicItem($target->responses, $this->objects->fetchObject($target->responses, $id)->toArray(), $viewer);
+				$items[] = $this->publicItem($target->engagement, $this->objects->fetchObject($target->engagement, $id)->toArray(), $viewer);
 			} catch (\Throwable) {
 				// Deleted since the listing was read: leave it out.
 			}
@@ -104,7 +104,7 @@ final class ResponseQuery
 	 *
 	 * @param array<mixed> $options the options of the page shown, and `template`, `buttonLabel`, `buttonClass`
 	 */
-	public function moreUrl(ResponseTarget $target, array $options, int $nextPage): string
+	public function moreUrl(EngagementTarget $target, array $options, int $nextPage): string
 	{
 		$query = ['page' => $nextPage, 'limit' => self::limit($options)];
 		foreach (['sort', 'template', 'buttonLabel', 'buttonClass'] as $key) {
@@ -114,7 +114,7 @@ final class ResponseQuery
 		}
 		// The next page of a filtered list is filtered too.
 		$value = self::whole($options['value'] ?? null);
-		if ($value !== null && $target->kind === ResponseKind::Review) {
+		if ($value !== null && $target->kind === EngagementKind::Review) {
 			$query['value'] = $value;
 		}
 
@@ -125,13 +125,13 @@ final class ResponseQuery
 	 * The address an object's reviews or comments are listed at, with no
 	 * options: a form that fetches the list sends its own.
 	 */
-	public function listUrl(ResponseTarget $target): string
+	public function listUrl(EngagementTarget $target): string
 	{
 		return sprintf(
 			'%s/api/%s/%s/%s/%s/list',
 			rtrim($this->config->api, '/'),
-			$target->kind === ResponseKind::Review ? 'ratings' : 'comments',
-			rawurlencode($target->responses),
+			$target->kind === EngagementKind::Review ? 'ratings' : 'comments',
+			rawurlencode($target->engagement),
 			rawurlencode($target->collection),
 			rawurlencode($target->id),
 		);
@@ -148,10 +148,10 @@ final class ResponseQuery
 	 *
 	 * @return array<string,mixed>
 	 */
-	public function publicItem(string $responses, array $stored, Actor $actor): array
+	public function publicItem(string $engagement, array $stored, Actor $actor): array
 	{
 		$item = [];
-		foreach ($this->shownFields($responses) as $field) {
+		foreach ($this->shownFields($engagement) as $field) {
 			if (array_key_exists($field, $stored)) {
 				$item[$field] = $stored[$field];
 			}
@@ -165,12 +165,12 @@ final class ResponseQuery
 	}
 
 	/** @return list<string> */
-	private function shownFields(string $responses): array
+	private function shownFields(string $engagement): array
 	{
-		return $this->shown[$responses] ??= array_values(array_diff(
+		return $this->shown[$engagement] ??= array_values(array_diff(
 			// Kept out of the index, shown on the page: the words, and the
 			// website a commenter gave to be shown beside their name.
-			array_unique([...$this->schemas->fetchSchemaForCollection($responses)->listed(), 'website', 'body']),
+			array_unique([...$this->schemas->fetchSchemaForCollection($engagement)->listed(), 'website', 'body']),
 			self::PRIVATE_FIELDS,
 		));
 	}
@@ -199,9 +199,9 @@ final class ResponseQuery
 	 *
 	 * @param array<mixed> $options
 	 *
-	 * @throws ResponseRefused
+	 * @throws EngagementRefused
 	 */
-	private static function value(ResponseTarget $target, array $options): ?int
+	private static function value(EngagementTarget $target, array $options): ?int
 	{
 		$given = $options['value'] ?? '';
 		if ($given === '') {
@@ -209,8 +209,8 @@ final class ResponseQuery
 		}
 
 		$value = self::whole($given);
-		if ($target->kind !== ResponseKind::Review || $value === null || $value < 1 || $value > $target->max()) {
-			throw new ResponseRefused('Unsupported value.', 400);
+		if ($target->kind !== EngagementKind::Review || $value === null || $value < 1 || $value > $target->max()) {
+			throw new EngagementRefused('Unsupported value.', 400);
 		}
 
 		return $value;
@@ -223,9 +223,9 @@ final class ResponseQuery
 	 *
 	 * @param array<mixed> $options
 	 *
-	 * @throws ResponseRefused
+	 * @throws EngagementRefused
 	 */
-	public static function newestFirst(ResponseKind $kind, array $options): bool
+	public static function newestFirst(EngagementKind $kind, array $options): bool
 	{
 		return self::sort($kind, $options) === 'created:desc';
 	}
@@ -233,9 +233,9 @@ final class ResponseQuery
 	/**
 	 * @param array<mixed> $options
 	 *
-	 * @throws ResponseRefused
+	 * @throws EngagementRefused
 	 */
-	private static function sort(ResponseKind $kind, array $options): string
+	private static function sort(EngagementKind $kind, array $options): string
 	{
 		$sort = $options['sort'] ?? '';
 		if ($sort === '') {
@@ -244,7 +244,7 @@ final class ResponseQuery
 
 		$fields = implode('|', self::SORTS[$kind->value]);
 		if (!is_string($sort) || preg_match('/^(' . $fields . ')(?::(asc|desc))?\z/', $sort, $m) !== 1) {
-			throw new ResponseRefused('Unsupported sort.', 400);
+			throw new EngagementRefused('Unsupported sort.', 400);
 		}
 
 		return $m[1] . ':' . ($m[2] ?? 'asc');

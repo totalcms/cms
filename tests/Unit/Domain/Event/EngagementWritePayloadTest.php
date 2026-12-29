@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Psr\Log\NullLogger;
-use TotalCMS\Domain\Engagement\Data\ResponseVerdict;
+use TotalCMS\Domain\Engagement\Data\EngagementVerdict;
 use TotalCMS\Domain\Event\Data\CoreEvent;
-use TotalCMS\Domain\Event\Payload\ResponseWritePayload;
+use TotalCMS\Domain\Event\Payload\EngagementWritePayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 
 /*
@@ -14,9 +14,9 @@ use TotalCMS\Domain\Event\Service\EventDispatcher;
  * denying the verdict it is handed.
  */
 
-function reviewWritePayload(ResponseVerdict $verdict, string $operation = 'save'): ResponseWritePayload
+function reviewWritePayload(EngagementVerdict $verdict, string $operation = 'save'): EngagementWritePayload
 {
-	return new ResponseWritePayload(
+	return new EngagementWritePayload(
 		operation: $operation,
 		collection: 'product-reviews',
 		targetCollection: 'products',
@@ -30,7 +30,7 @@ function reviewWritePayload(ResponseVerdict $verdict, string $operation = 'save'
 }
 
 test('the payload has exactly the documented keys', function (): void {
-	$verdict = ResponseVerdict::forReview();
+	$verdict = EngagementVerdict::forReview();
 
 	expect(reviewWritePayload($verdict)->toArray())->toBe([
 		'operation'        => 'save',
@@ -46,7 +46,7 @@ test('the payload has exactly the documented keys', function (): void {
 });
 
 test('the stored object travels on an update or delete', function (): void {
-	$payload = new ResponseWritePayload('delete', 'product-reviews', 'products', 'pro-pack', 'members', 'jo', [], ['id' => 'r1', 'value' => 4], ResponseVerdict::forReview());
+	$payload = new EngagementWritePayload('delete', 'product-reviews', 'products', 'pro-pack', 'members', 'jo', [], ['id' => 'r1', 'value' => 4], EngagementVerdict::forReview());
 
 	expect($payload->toArray()['existing'])->toBe(['id' => 'r1', 'value' => 4])
 		->and($payload->toArray()['operation'])->toBe('delete');
@@ -60,7 +60,7 @@ test('a listener that denies is heard by the code that asked', function (): void
 		}
 	});
 
-	$verdict = ResponseVerdict::forReview();
+	$verdict = EngagementVerdict::forReview();
 	$events->dispatch(CoreEvent::RATINGS_BEFORE_WRITE, reviewWritePayload($verdict));
 
 	expect($verdict->denied())->toBeTrue()
@@ -68,7 +68,7 @@ test('a listener that denies is heard by the code that asked', function (): void
 });
 
 test('with no listener the write goes ahead', function (): void {
-	$verdict = ResponseVerdict::forComment();
+	$verdict = EngagementVerdict::forComment();
 	new EventDispatcher(new NullLogger())->dispatch(CoreEvent::COMMENTS_BEFORE_WRITE, reviewWritePayload($verdict, 'create'));
 
 	expect($verdict->denied())->toBeFalse();
@@ -81,7 +81,7 @@ test('a listener that throws does not deny', function (): void {
 	$events->listen(CoreEvent::RATINGS_BEFORE_WRITE, static fn (array $p) => throw new RuntimeException('boom'));
 	$events->listen(CoreEvent::RATINGS_BEFORE_WRITE, static fn (array $p) => null);
 
-	$verdict = ResponseVerdict::forReview();
+	$verdict = EngagementVerdict::forReview();
 	$events->dispatch(CoreEvent::RATINGS_BEFORE_WRITE, reviewWritePayload($verdict));
 
 	expect($verdict->denied())->toBeFalse();

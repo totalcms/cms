@@ -15,13 +15,13 @@ use TotalCMS\Middleware\Security\RatingsRateLimitMiddleware;
 
 // Ratings, reviews and comments.
 //
-// The route arguments are `responses` (the collection the reviews or comments
+// The route arguments are `engagement` (the collection the reviews or comments
 // are kept in), `target` and `targetId` (the object they are about). None is
 // called `collection`: the public-operations path of DualAuthMiddleware and
 // the collection edition gate read that name, and neither applies here.
 return function (RouteCollectorProxyInterface $app): void {
 	// A member's own review. Sessions only: a review belongs to a person.
-	$app->group('/ratings/{responses}/{target}/{targetId}', function (RouteCollectorProxy $group): void {
+	$app->group('/ratings/{engagement}/{target}/{targetId}', function (RouteCollectorProxy $group): void {
 		$group->get('', Engagement\RatingMineAction::class)->setName('rating-mine');
 		$group->put('', Engagement\RatingSaveAction::class)->setName('rating-save')->add(RatingsRateLimitMiddleware::class);
 		$group->delete('', Engagement\RatingDeleteAction::class)->setName('rating-delete')->add(RatingsRateLimitMiddleware::class);
@@ -33,7 +33,7 @@ return function (RouteCollectorProxyInterface $app): void {
 	// Comments. Anyone may post one where the field allows it, so the post
 	// asks for no credential; a signed-in member's request is checked as any
 	// session request is. Changing or removing one is for its signed-in author.
-	$app->group('/comments/{responses}/{target}/{targetId}', function (RouteCollectorProxy $group): void {
+	$app->group('/comments/{engagement}/{target}/{targetId}', function (RouteCollectorProxy $group): void {
 		$group->post('', Engagement\CommentCreateAction::class)
 			->setName('comment-create')
 			->add(NoCacheMiddleware::class)
@@ -53,11 +53,11 @@ return function (RouteCollectorProxyInterface $app): void {
 
 	// The approved reviews and comments of a published object: public, as
 	// the page that shows them is.
-	$app->get('/ratings/{responses}/{target}/{targetId}/list', Engagement\ResponseListAction::class)
+	$app->get('/ratings/{engagement}/{target}/{targetId}/list', Engagement\EngagementListAction::class)
 		->setName('rating-list')
 		->setArgument('kind', 'reviews')
 		->add(RatingsEditionMiddleware::class);
-	$app->get('/comments/{responses}/{target}/{targetId}/list', Engagement\ResponseListAction::class)
+	$app->get('/comments/{engagement}/{target}/{targetId}/list', Engagement\EngagementListAction::class)
 		->setName('comment-list')
 		->setArgument('kind', 'comments')
 		->add(RatingsEditionMiddleware::class);

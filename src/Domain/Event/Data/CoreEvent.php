@@ -56,7 +56,7 @@ final class CoreEvent
 	/**
 	 * Guard events: asked before a review or comment is written, so a
 	 * listener can refuse it through the payload's verdict
-	 * ({@see \TotalCMS\Domain\Event\Payload\ResponseWritePayload}).
+	 * ({@see \TotalCMS\Domain\Event\Payload\EngagementWritePayload}).
 	 */
 	public const string RATINGS_BEFORE_WRITE  = 'ratings.before_write';
 	public const string COMMENTS_BEFORE_WRITE = 'comments.before_write';

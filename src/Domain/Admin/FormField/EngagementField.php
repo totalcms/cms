@@ -67,7 +67,7 @@ abstract class EngagementField extends FormField
 	 * The link to this object's reviews or comments: the collection's table,
 	 * kept to the ones that name this object. Empty on a new object.
 	 */
-	protected function responsesLink(string $collection, string $label): string
+	protected function engagementLink(string $collection, string $label): string
 	{
 		if (!$this->form->isEditMode()) {
 			return '';

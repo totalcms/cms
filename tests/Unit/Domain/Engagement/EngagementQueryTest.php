@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
-use TotalCMS\Domain\Engagement\Service\ResponseQuery;
-use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
+use TotalCMS\Domain\Engagement\Service\EngagementQuery;
+use TotalCMS\Domain\Engagement\Service\EngagementTargetResolver;
 
 /**
- * ResponseQuery against the engagement site: what a page holds, what an
+ * EngagementQuery against the engagement site: what a page holds, what an
  * item shows, and where the next page is.
  */
 beforeEach(function (): void {
 	bootEngagementSite();
-	$this->query  = engagementService(ResponseQuery::class);
-	$this->target = engagementService(ResponseTargetResolver::class)->resolve(ResponseKind::Review, 'product-reviews', 'products', 'p1');
+	$this->query  = engagementService(EngagementQuery::class);
+	$this->target = engagementService(EngagementTargetResolver::class)->resolve(EngagementKind::Review, 'product-reviews', 'products', 'p1');
 });
 
 test('an empty list is one of no pages', function (): void {
@@ -32,7 +32,7 @@ test('a page number below one is the first page', function (int|string $page): v
 test('an unsupported sort is a 400 refusal', function (mixed $sort): void {
 	try {
 		$this->query->page($this->target, ['sort' => $sort]);
-	} catch (ResponseRefused $refused) {
+	} catch (EngagementRefused $refused) {
 		expect($refused->getMessage())->toBe('Unsupported sort.')
 			->and($refused->status())->toBe(400);
 
@@ -52,7 +52,7 @@ test('an item is mine only for the member who wrote it', function (): void {
 	seedReview('r1', ['user' => 'editor-user-test-com']);
 	$stored = storedObject('product-reviews', 'r1');
 
-	$mine = static fn (Actor $actor): bool => engagementService(ResponseQuery::class)->publicItem('product-reviews', $stored, $actor)['mine'];
+	$mine = static fn (Actor $actor): bool => engagementService(EngagementQuery::class)->publicItem('product-reviews', $stored, $actor)['mine'];
 
 	$member = static fn (string $id, string $collection): Actor => new Actor(ActorKind::Member, $id, $collection);
 

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Event\Listener;
 
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Service\ResponseAggregator;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Service\EngagementAggregator;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Object\Data\ObjectData;
 
 /**
- * Has the aggregate on a rated or commented object follow its responses,
+ * Has the aggregate on a rated or commented object follow its reviews or comments,
  * whatever wrote them: the rating and comment routes, a moderator's save in
  * the admin, a generic API call, an import, a bulk delete.
  *
@@ -22,14 +22,14 @@ use TotalCMS\Domain\Object\Data\ObjectData;
  * In a batch (an import, a bulk delete) the objects to count are noted and
  * each is counted once when the batch ends.
  */
-final class ResponseAggregateListener
+final class EngagementAggregateListener
 {
-	/** @var array<string,array<string,array{0: string, 1: string}>> Objects waiting to be counted, by response collection. */
+	/** @var array<string,array<string,array{0: string, 1: string}>> Objects waiting to be counted, by engagement collection. */
 	private array $pending = [];
 
 	public function __construct(
-		private readonly ResponseCollections $collections,
-		private readonly ResponseAggregator $aggregator,
+		private readonly EngagementCollections $collections,
+		private readonly EngagementAggregator $aggregator,
 		private readonly EventDispatcher $events,
 	) {
 	}
@@ -41,7 +41,7 @@ final class ResponseAggregateListener
 	 */
 	public function onObjectChanged(array $payload): void
 	{
-		$collection = $this->responseCollection($payload);
+		$collection = $this->engagementCollection($payload);
 		if ($collection === null) {
 			return;
 		}
@@ -67,7 +67,7 @@ final class ResponseAggregateListener
 	 */
 	public function onImportObject(array $payload): void
 	{
-		$collection = $this->responseCollection($payload);
+		$collection = $this->engagementCollection($payload);
 		if ($collection === null) {
 			return;
 		}
@@ -103,19 +103,19 @@ final class ResponseAggregateListener
 	}
 
 	/**
-	 * The event's collection when it holds responses, else null.
+	 * The event's collection when it holds reviews or comments, else null.
 	 *
 	 * @param array<string,mixed> $payload
 	 */
-	private function responseCollection(array $payload): ?string
+	private function engagementCollection(array $payload): ?string
 	{
 		$collection = is_string($payload['collection'] ?? null) ? $payload['collection'] : '';
 
-		return $this->collections->kindOf($collection) instanceof ResponseKind ? $collection : null;
+		return $this->collections->kindOf($collection) instanceof EngagementKind ? $collection : null;
 	}
 
 	/**
-	 * The objects a changed response belongs to: the one it names now, and
+	 * The objects a changed review or comment belongs to: the one it names now, and
 	 * the one it named before when that differs (it was moved).
 	 *
 	 * @param array<string,mixed> $payload

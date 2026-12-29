@@ -7,8 +7,8 @@ namespace TotalCMS\Action\Engagement;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
-use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
+use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
 use TotalCMS\Domain\Engagement\Service\ReviewWriter;
 
 /**
@@ -30,8 +30,8 @@ final readonly class RatingMineAction
 			$response,
 			$args,
 			write: false,
-			do: fn (ResponseTarget $target, Actor $actor): array => [
-				'review' => $this->writer->mine($target, $actor) ?? throw new ResponseRefused('No review.', 404),
+			do: fn (EngagementTarget $target, Actor $actor): array => [
+				'review' => $this->writer->mine($target, $actor) ?? throw new EngagementRefused('No review.', 404),
 			],
 		);
 	}

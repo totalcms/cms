@@ -8,10 +8,10 @@ use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Engagement\Data\CommentAggregate;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
 use TotalCMS\Domain\Engagement\Data\RatingAggregate;
 use TotalCMS\Domain\Engagement\Data\RebuildReport;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\BulkObjectService;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -23,7 +23,7 @@ use TotalCMS\Factory\LoggerFactory;
 /**
  * Keeps the aggregate a rated or commented object stores: the count, sum
  * and average of its approved reviews, or the count and newest date of its
- * approved comments. The responses are the truth; the aggregate is a copy
+ * approved comments. The reviews or comments are the truth; the aggregate is a copy
  * kept on the object so a listing can show and sort by it without reading
  * them.
  *
@@ -31,13 +31,13 @@ use TotalCMS\Factory\LoggerFactory;
  * property is server-only), and with its dates left alone: a new review is
  * not a change to the product.
  */
-final readonly class ResponseAggregator
+final readonly class EngagementAggregator
 {
 	private LoggerInterface $logger;
 
 	public function __construct(
-		private ResponseCollections $collections,
-		private ResponseTargetResolver $targets,
+		private EngagementCollections $collections,
+		private EngagementTargetResolver $targets,
 		private IndexReader $index,
 		private ObjectFetcher $objects,
 		private ObjectUpdater $updater,
@@ -49,22 +49,22 @@ final readonly class ResponseAggregator
 	}
 
 	/**
-	 * Count the approved responses in $responses for one object again and
+	 * Count the approved reviews or comments in $engagement for one object again and
 	 * store the result on it.
 	 *
 	 * @return bool whether the object was saved; false when the numbers were
 	 *              already right, or the object or its field is not there
 	 */
-	public function recompute(string $responses, string $targetCollection, string $targetId): bool
+	public function recompute(string $engagement, string $targetCollection, string $targetId): bool
 	{
-		$kind = $this->collections->kindOf($responses);
-		if (!$kind instanceof ResponseKind) {
+		$kind = $this->collections->kindOf($engagement);
+		if (!$kind instanceof EngagementKind) {
 			return false;
 		}
 
-		$target = $this->targets->find($kind, $responses, $targetCollection, $targetId);
-		if (!$target instanceof ResponseTarget) {
-			$this->logger->debug('No field to keep an aggregate in.', ['responses' => $responses, 'target' => "{$targetCollection}/{$targetId}"]);
+		$target = $this->targets->find($kind, $engagement, $targetCollection, $targetId);
+		if (!$target instanceof EngagementTarget) {
+			$this->logger->debug('No field to keep an aggregate in.', ['engagement' => $engagement, 'target' => "{$targetCollection}/{$targetId}"]);
 
 			return false;
 		}
@@ -77,7 +77,7 @@ final readonly class ResponseAggregator
 		$object = $this->objects->fetchObject($targetCollection, $targetId)->toArray();
 		$stored = is_array($object[$target->property] ?? null) ? $object[$target->property] : [];
 
-		if ($kind === ResponseKind::Review) {
+		if ($kind === EngagementKind::Review) {
 			$new = RatingAggregate::fromValues($target->max(), array_column($rows, 'value'));
 			if ($new->equals(RatingAggregate::fromArray($stored, $target->max()))) {
 				return false;
@@ -99,23 +99,23 @@ final readonly class ResponseAggregator
 	}
 
 	/**
-	 * Put the aggregate right on every object that has a response in
-	 * $responses, and on every object of the collections whose field is
-	 * kept from it (so one whose responses are all gone is reset).
+	 * Put the aggregate right on every object that has a review or comment in
+	 * $engagement, and on every object of the collections whose field is
+	 * kept from it (so one whose reviews or comments are all gone is reset).
 	 *
-	 * A response whose object no longer exists is an orphan: counted, and
+	 * A review or comment whose object no longer exists is an orphan: counted, and
 	 * deleted when $prune is set.
 	 */
-	public function rebuildCollection(string $responses, bool $prune = false): RebuildReport
+	public function rebuildCollection(string $engagement, bool $prune = false): RebuildReport
 	{
-		if (!$this->collections->kindOf($responses) instanceof ResponseKind) {
+		if (!$this->collections->kindOf($engagement) instanceof EngagementKind) {
 			return new RebuildReport();
 		}
 
 		$targets = [];
 		$orphans = [];
 		$exists  = [];
-		foreach ($this->rows($responses, RowQuery::all(), 'targetId') as $row) {
+		foreach ($this->rows($engagement, RowQuery::all(), 'targetId') as $row) {
 			$collection = self::text($row['targetCollection'] ?? '');
 			$id         = self::text($row['targetId'] ?? '');
 			$key        = $collection . "\0" . $id;
@@ -128,7 +128,7 @@ final readonly class ResponseAggregator
 			}
 		}
 
-		foreach ($this->targets->propertiesPointingAt($responses) as $field) {
+		foreach ($this->targets->propertiesPointingAt($engagement) as $field) {
 			foreach ($this->index->find($field['collection'], RowQuery::all())->rows as $row) {
 				$id                                       = self::text($row['id'] ?? '');
 				$targets[$field['collection'] . "\0" . $id] = [$field['collection'], $id];
@@ -137,25 +137,25 @@ final readonly class ResponseAggregator
 
 		$updated = 0;
 		foreach ($targets as [$collection, $id]) {
-			$updated += (int)$this->recompute($responses, $collection, $id);
+			$updated += (int)$this->recompute($engagement, $collection, $id);
 		}
 
 		$pruned = 0;
 		if ($prune && $orphans !== []) {
-			$pruned = count($this->actors->runAs(Actor::system(), fn (): array => $this->bulk->deleteMany($responses, $orphans))['deleted']);
+			$pruned = count($this->actors->runAs(Actor::system(), fn (): array => $this->bulk->deleteMany($engagement, $orphans))['deleted']);
 		}
 
 		return new RebuildReport($updated, count($targets) - $updated, count($orphans), $pruned);
 	}
 
 	/**
-	 * The approved responses of one object, or null when the collection's
+	 * The approved reviews or comments of one object, or null when the collection's
 	 * table cannot answer (a schema that inherits `reviews` but has lost one
 	 * of its properties).
 	 *
 	 * @return list<array<string,mixed>>|null
 	 */
-	private function approved(ResponseTarget $target): ?array
+	private function approved(EngagementTarget $target): ?array
 	{
 		$query = RowQuery::all()
 			->where('targetCollection', $target->collection)
@@ -163,9 +163,9 @@ final readonly class ResponseAggregator
 			->where('status', 'approved');
 
 		try {
-			return $this->rows($target->responses, $query, $target->kind === ResponseKind::Review ? 'value' : 'created');
+			return $this->rows($target->engagement, $query, $target->kind === EngagementKind::Review ? 'value' : 'created');
 		} catch (\InvalidArgumentException $e) {
-			$this->logger->warning('Responses cannot be counted: ' . $e->getMessage(), ['responses' => $target->responses]);
+			$this->logger->warning('Reviews or comments cannot be counted: ' . $e->getMessage(), ['engagement' => $target->engagement]);
 
 			return null;
 		}

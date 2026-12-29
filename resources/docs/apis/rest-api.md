@@ -670,15 +670,15 @@ DELETE /api/collections/{collection}/{id}/{property}/deck/{itemId}
 
 Reviews and comments are objects in collections of their own, but they are not created through the collection endpoints above. A `POST` of a new review or comment to `/api/collections/{collection}` is refused for everyone but a super admin or an API key. These routes create them instead, after working out who the author is. Reading, moderating (setting `status`) and deleting use the ordinary collection endpoints, with the ordinary access rules.
 
-In each route, `{responses}` is the reviews or comments collection, `{target}` is the collection of the object being rated or commented on, and `{targetId}` is that object's id. Ratings, reviews and comments need the Standard edition or above.
+In each route, `{engagement}` is the reviews or comments collection, `{target}` is the collection of the object being rated or commented on, and `{targetId}` is that object's id. Ratings, reviews and comments need the Standard edition or above.
 
 ### Ratings and Reviews
 
 ```http
-GET    /api/ratings/{responses}/{target}/{targetId}
-PUT    /api/ratings/{responses}/{target}/{targetId}
-DELETE /api/ratings/{responses}/{target}/{targetId}
-GET    /api/ratings/{responses}/{target}/{targetId}/list
+GET    /api/ratings/{engagement}/{target}/{targetId}
+PUT    /api/ratings/{engagement}/{target}/{targetId}
+DELETE /api/ratings/{engagement}/{target}/{targetId}
+GET    /api/ratings/{engagement}/{target}/{targetId}/list
 ```
 
 - `GET` returns the signed-in member's own review of the object.
@@ -693,10 +693,10 @@ Request fields, responses, statuses and the HTML answers for htmx are on [cms.ra
 ### Comments
 
 ```http
-POST   /api/comments/{responses}/{target}/{targetId}
-PUT    /api/comments/{responses}/{target}/{targetId}/{commentId}
-DELETE /api/comments/{responses}/{target}/{targetId}/{commentId}
-GET    /api/comments/{responses}/{target}/{targetId}/list
+POST   /api/comments/{engagement}/{target}/{targetId}
+PUT    /api/comments/{engagement}/{target}/{targetId}/{commentId}
+DELETE /api/comments/{engagement}/{target}/{targetId}/{commentId}
+GET    /api/comments/{engagement}/{target}/{targetId}/list
 ```
 
 - `POST` adds a comment. It is open to visitors unless the field has `requireLogin` on. The body takes `body`, and for a visitor `name`, and optionally `email` and `website`.

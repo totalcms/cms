@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Engagement\Data\RebuildReport;
-use TotalCMS\Domain\Engagement\Service\ResponseAggregator;
+use TotalCMS\Domain\Engagement\Service\EngagementAggregator;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Payload\ImportEventPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
@@ -209,9 +209,9 @@ test('a draft object is still counted', function (): void {
 });
 
 test('a review of something that takes none is stored and counted nowhere', function (): void {
-	seedResponse('other-reviews', ['id' => 'r1', 'targetCollection' => 'products', 'targetId' => 'p1', 'userCollection' => 'auth', 'userId' => 'a', 'value' => 5, 'status' => 'approved']);
+	seedEngagement('other-reviews', ['id' => 'r1', 'targetCollection' => 'products', 'targetId' => 'p1', 'userCollection' => 'auth', 'userId' => 'a', 'value' => 5, 'status' => 'approved']);
 	seedReview('r2', ['target' => 'gone']);
-	seedResponse('product-reviews', ['id' => 'r3', 'targetCollection' => 'no-such-collection', 'targetId' => 'x', 'userCollection' => 'auth', 'userId' => 'a', 'value' => 5, 'status' => 'approved']);
+	seedEngagement('product-reviews', ['id' => 'r3', 'targetCollection' => 'no-such-collection', 'targetId' => 'x', 'userCollection' => 'auth', 'userId' => 'a', 'value' => 5, 'status' => 'approved']);
 
 	expect(productRating('p1'))->toBe([])
 		->and(storedObject('product-reviews', 'r2'))->not->toBeNull();
@@ -224,8 +224,8 @@ test('a rebuild puts every object right, and a second one changes nothing', func
 	$p1 = storedObject('products', 'p1');
 	asTheSite(fn () => engagementService(ObjectUpdater::class)->updateObject('products', 'p1', ['rating' => ['max' => 5, 'total' => 99, 'sum' => 495, 'average' => 5.0, 'counts' => [0, 0, 0, 0, 99]]] + $p1, silent: true, preserveDates: true));
 
-	$first  = engagementService(ResponseAggregator::class)->rebuildCollection('product-reviews');
-	$second = engagementService(ResponseAggregator::class)->rebuildCollection('product-reviews');
+	$first  = engagementService(EngagementAggregator::class)->rebuildCollection('product-reviews');
+	$second = engagementService(EngagementAggregator::class)->rebuildCollection('product-reviews');
 
 	expect($first)->toBeInstanceOf(RebuildReport::class)
 		->and($first->updated)->toBe(1)
@@ -241,7 +241,7 @@ test('a rebuild resets an object whose reviews are all gone', function (): void 
 	$p2 = storedObject('products', 'p2');
 	asTheSite(fn () => engagementService(ObjectUpdater::class)->updateObject('products', 'p2', ['rating' => ['max' => 5, 'total' => 3, 'sum' => 15, 'average' => 5.0, 'counts' => [0, 0, 0, 0, 3]]] + $p2, silent: true, preserveDates: true));
 
-	$report = engagementService(ResponseAggregator::class)->rebuildCollection('product-reviews');
+	$report = engagementService(EngagementAggregator::class)->rebuildCollection('product-reviews');
 
 	expect($report->updated)->toBe(1)
 		->and(productRating('p2')['total'])->toBe(0);
@@ -252,13 +252,13 @@ test('a rebuild reports reviews whose object is gone, and removes them when aske
 	seedReview('r2', ['target' => 'gone', 'user' => 'a']);
 	seedReview('r3', ['target' => 'gone', 'user' => 'b']);
 
-	$report = engagementService(ResponseAggregator::class)->rebuildCollection('product-reviews');
+	$report = engagementService(EngagementAggregator::class)->rebuildCollection('product-reviews');
 
 	expect($report->orphans)->toBe(2)
 		->and($report->pruned)->toBe(0)
 		->and(storedObject('product-reviews', 'r2'))->not->toBeNull();
 
-	$pruned = engagementService(ResponseAggregator::class)->rebuildCollection('product-reviews', prune: true);
+	$pruned = engagementService(EngagementAggregator::class)->rebuildCollection('product-reviews', prune: true);
 
 	expect($pruned->orphans)->toBe(2)
 		->and($pruned->pruned)->toBe(2)
@@ -272,7 +272,7 @@ test('a lowered max clamps the old values on the next rebuild', function (): voi
 	seedReview('r2', ['value' => 2, 'user' => 'b']);
 	engagementService(CollectionSaver::class)->patchCollection('products', ['properties' => ['rating' => ['field' => 'rating', 'settings' => ['max' => 3]]]]);
 
-	engagementService(ResponseAggregator::class)->rebuildCollection('product-reviews');
+	engagementService(EngagementAggregator::class)->rebuildCollection('product-reviews');
 
 	expect(productRating('p1'))->toEqual(['max' => 3, 'total' => 2, 'sum' => 5, 'average' => 2.5, 'counts' => [0, 1, 1]]);
 });
@@ -282,7 +282,7 @@ test('reviews stop counting once the object keeps its reviews elsewhere', functi
 	expect(productRating('p1')['total'])->toBe(1);
 	engagementService(CollectionSaver::class)->patchCollection('products', ['properties' => ['rating' => ['field' => 'rating', 'settings' => ['max' => 5, 'reviews' => 'other-reviews']]]]);
 
-	$report = engagementService(ResponseAggregator::class)->rebuildCollection('other-reviews');
+	$report = engagementService(EngagementAggregator::class)->rebuildCollection('other-reviews');
 
 	expect(productRating('p1'))->toEqual(['max' => 5, 'total' => 0, 'sum' => 0, 'average' => 0, 'counts' => [0, 0, 0, 0, 0]])
 		->and($report->updated)->toBe(1)
@@ -298,13 +298,13 @@ test('a review outlives its author, and still counts', function (): void {
 		->and(storedObject('product-reviews', 'r1'))->not->toBeNull()
 		->and(productRating('p1'))->toMatchArray(['total' => 1, 'sum' => 4]);
 
-	engagementService(ResponseAggregator::class)->rebuildCollection('product-reviews');
+	engagementService(EngagementAggregator::class)->rebuildCollection('product-reviews');
 
 	expect(productRating('p1'))->toMatchArray(['total' => 1, 'sum' => 4]);
 });
 
-test('a rebuild of a collection that holds no responses does nothing', function (): void {
-	$report = engagementService(ResponseAggregator::class)->rebuildCollection('products');
+test('a rebuild of a collection that holds no reviews or comments does nothing', function (): void {
+	$report = engagementService(EngagementAggregator::class)->rebuildCollection('products');
 
 	expect([$report->updated, $report->unchanged, $report->orphans, $report->pruned])->toBe([0, 0, 0, 0]);
 });
@@ -314,7 +314,7 @@ test('a rebuild counts comments too', function (): void {
 	$p1 = storedObject('products', 'p1');
 	asTheSite(fn () => engagementService(ObjectUpdater::class)->updateObject('products', 'p1', ['comments' => ['total' => 40, 'latest' => '']] + $p1, silent: true, preserveDates: true));
 
-	engagementService(ResponseAggregator::class)->rebuildCollection('product-comments');
+	engagementService(EngagementAggregator::class)->rebuildCollection('product-comments');
 
 	expect(productComments('p1'))->toBe(['total' => 1, 'latest' => '2026-09-05T14:02:11+00:00']);
 });

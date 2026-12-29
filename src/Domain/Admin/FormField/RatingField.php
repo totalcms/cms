@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Admin\FormField;
 
 use TotalCMS\Domain\Engagement\Data\RatingAggregate;
-use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
+use TotalCMS\Domain\Engagement\Service\EngagementTargetResolver;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
 
 /**
@@ -30,7 +30,7 @@ class RatingField extends EngagementField
 		}
 
 		$aggregate = RatingAggregate::fromArray($this->stored, $max);
-		$link      = $this->responsesLink($reviews, $this->wording('view'));
+		$link      = $this->engagementLink($reviews, $this->wording('view'));
 
 		if ($aggregate->total === 0) {
 			return $this->note($this->wording('none')) . $link;
@@ -52,7 +52,7 @@ class RatingField extends EngagementField
 	/** The top of the scale, from the `max` setting; null when it gives none. */
 	protected function scale(): ?int
 	{
-		return ResponseTargetResolver::scale($this->settings['max'] ?? null);
+		return EngagementTargetResolver::scale($this->settings['max'] ?? null);
 	}
 
 	private function sentence(RatingAggregate $aggregate): string

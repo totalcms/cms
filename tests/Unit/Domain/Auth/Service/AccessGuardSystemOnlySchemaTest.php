@@ -56,7 +56,7 @@ function systemOnlyGate(bool $systemOnly, ActorContext $actors): ObjectWriteGate
 		new AccessGuard($schemaFetcher, $objectFetcher, $owners, $config, test()->createStub(LoggerFactory::class)),
 		new AccessDenials(test()->createStub(LoggerFactory::class), new OAuthActivityLogger(new NullLogger()), $events),
 		idleEmailChangeHold(),
-		noResponseCollections(),
+		noEngagementCollections(),
 	);
 }
 

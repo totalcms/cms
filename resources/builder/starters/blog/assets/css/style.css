@@ -365,8 +365,8 @@ pre code {
 /* Comments under a post. The widget (cms.comments.widget) takes its colors
    from the page; the two variables set its dates and its rules. */
 .post-comments {
-	--cms-response-muted : var(--muted);
-	--cms-response-line  : var(--rule);
+	--cms-engagement-muted : var(--muted);
+	--cms-engagement-line  : var(--rule);
 	margin-top           : 3.5rem;
 	padding-top          : 1.5rem;
 	border-top           : 1px solid var(--rule);

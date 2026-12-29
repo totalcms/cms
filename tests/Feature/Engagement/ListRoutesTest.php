@@ -271,7 +271,7 @@ test('the More button after the default items names no template', function (stri
 
 	$html = html_entity_decode((string)get($list . '?limit=2', ['HX-Request' => 'true'])->assertOk()->getBody());
 
-	expect($html)->toContain('class="cms-response-more"')
+	expect($html)->toContain('class="cms-engagement-more"')
 		->toMatch('~hx-get="[^"]*/list\?page=2&limit=2"~')
 		->not->toContain('template=');
 })->with(['reviews' => [REVIEWS_OF_P1], 'comments' => [COMMENTS_OF_P1]]);

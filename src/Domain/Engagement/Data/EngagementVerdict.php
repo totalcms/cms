@@ -10,7 +10,7 @@ namespace TotalCMS\Domain\Engagement\Data;
  * to be written. It starts as "go ahead"; a listener refuses by calling
  * {@see deny()}, and the first refusal is the one the visitor is told.
  */
-final class ResponseVerdict
+final class EngagementVerdict
 {
 	private bool $denied = false;
 

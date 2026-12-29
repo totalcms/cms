@@ -6,9 +6,9 @@ namespace TotalCMS\Domain\Schema\Service;
 
 use TotalCMS\Domain\Admin\Form\Layout\FormGridBuilder;
 use TotalCMS\Domain\Admin\TotalForm;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Engagement\Data\RatingFieldType;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 
@@ -30,7 +30,7 @@ readonly class SchemaLinter
 		private SchemaFetcher $schemaFetcher,
 		private SchemaValidator $schemaValidator,
 		private DeckCompatibilityChecker $deckChecker,
-		private ResponseCollections $responseCollections,
+		private EngagementCollections $engagementCollections,
 	) {
 	}
 
@@ -228,7 +228,7 @@ readonly class SchemaLinter
 	}
 
 	/**
-	 * A `like`, `rating`, `reviews` or `comments` field keeps an aggregate of the responses in
+	 * A `like`, `rating`, `reviews` or `comments` field keeps an aggregate of the reviews or comments in
 	 * the collection its settings name. A wrong setting saves cleanly and
 	 * then switches the field off: the routes answer 403, the helpers render
 	 * nothing, the aggregator skips it. This is where the author is told why.
@@ -242,8 +242,8 @@ readonly class SchemaLinter
 	 */
 	private function lintEngagementField(string $name, array $property, SchemaData $flattened): array
 	{
-		$kind = ResponseKind::ofField((string)($property['field'] ?? ''));
-		if (!$kind instanceof ResponseKind) {
+		$kind = EngagementKind::ofField((string)($property['field'] ?? ''));
+		if (!$kind instanceof EngagementKind) {
 			return ['errors' => [], 'warnings' => []];
 		}
 
@@ -253,7 +253,7 @@ readonly class SchemaLinter
 		$unset    = 'Every collection that uses this schema has to set it, or the field stays off there.';
 
 		// A like has no scale to set: it is always 1.
-		if ($kind === ResponseKind::Review && ($property['field'] ?? '') !== RatingFieldType::Like->value) {
+		if ($kind === EngagementKind::Review && ($property['field'] ?? '') !== RatingFieldType::Like->value) {
 			if (!array_key_exists('max', $settings)) {
 				$warnings[] = "Property '{$name}' sets no max. {$unset}";
 			} elseif (!is_int($settings['max']) || $settings['max'] < 1) {
@@ -265,11 +265,11 @@ readonly class SchemaLinter
 		if (!is_string($collection) || $collection === '') {
 			$warnings[] = "Property '{$name}' names no {$kind->value} collection. {$unset}";
 		} else {
-			array_push($errors, ...$this->lintResponseCollection($name, $collection, $kind));
+			array_push($errors, ...$this->lintEngagementCollection($name, $collection, $kind));
 		}
 
 		$closed = $settings['closedProperty'] ?? '';
-		if ($kind === ResponseKind::Comment && is_string($closed) && $closed !== '') {
+		if ($kind === EngagementKind::Comment && is_string($closed) && $closed !== '') {
 			$definition = $flattened->properties[$closed] ?? null;
 			if (!is_array($definition)) {
 				$errors[] = "Property '{$name}' has closedProperty '{$closed}', which is not a property of this schema.";
@@ -287,17 +287,17 @@ readonly class SchemaLinter
 
 	/**
 	 * The collection a field names has to be there, and hold the right kind
-	 * of response.
+	 * of engagement.
 	 *
 	 * @return list<string>
 	 */
-	private function lintResponseCollection(string $name, string $collection, ResponseKind $kind): array
+	private function lintEngagementCollection(string $name, string $collection, EngagementKind $kind): array
 	{
-		if (!$this->responseCollections->exists($collection)) {
+		if (!$this->engagementCollections->exists($collection)) {
 			return ["Property '{$name}' names the collection '{$collection}', which does not exist."];
 		}
 
-		if ($this->responseCollections->kindOf($collection) !== $kind) {
+		if ($this->engagementCollections->kindOf($collection) !== $kind) {
 			return ["Property '{$name}' names the collection '{$collection}', whose schema is not '{$kind->value}' and does not inherit it."];
 		}
 
@@ -316,8 +316,8 @@ readonly class SchemaLinter
 		$errors = [];
 		$seen   = [];
 		foreach ($flattened->properties as $name => $property) {
-			$kind = is_array($property) ? ResponseKind::ofField((string)($property['field'] ?? '')) : null;
-			if (!$kind instanceof ResponseKind) {
+			$kind = is_array($property) ? EngagementKind::ofField((string)($property['field'] ?? '')) : null;
+			if (!$kind instanceof EngagementKind) {
 				continue;
 			}
 

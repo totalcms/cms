@@ -9,8 +9,8 @@ use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\SingletonCollectionResolver;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Renderer\RedirectRenderer;
 use TotalCMS\Renderer\TwigRenderer;
@@ -27,7 +27,7 @@ readonly class AdminCollectionAction
 		private RedirectRenderer $redirectRenderer,
 		private SingletonCollectionResolver $singletonResolver,
 		private ImpersonationServiceInterface $impersonation,
-		private ResponseCollections $responseCollections,
+		private EngagementCollections $engagementCollections,
 	) {
 	}
 
@@ -128,7 +128,7 @@ readonly class AdminCollectionAction
 	private function holdsResponses(?CollectionData $collection): bool
 	{
 		return $collection instanceof CollectionData
-			&& $this->responseCollections->kindOf($collection->id) instanceof ResponseKind;
+			&& $this->engagementCollections->kindOf($collection->id) instanceof EngagementKind;
 	}
 
 	/** Whether the page is a user's own page, of a user that whoever is looking may become. */

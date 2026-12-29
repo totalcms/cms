@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Odan\Session\PhpSession;
-use TotalCMS\Domain\Engagement\Data\ResponseFlash;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Data\EngagementFlash;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Twig\Adapter\RatingTwigAdapter;
 
 /**
@@ -346,7 +346,7 @@ test('a member whose review waits for a moderator is told so', function (): void
 	expect($html)->toMatch('~</span></span>\s*<span class="cms-rating-pending" role="status">Your review is waiting for approval\.</span>\s*<span class="cms-rating-edit">~')
 		->and($html)->toMatch('~</span>\s*<span class="cms-rating-pending" role="status">Your review is waiting for approval\.</span>\s*</fieldset>~')
 		->and(substr_count($html, 'waiting for approval'))->toBe(2)
-		->and($html)->not->toContain('cms-response-notice');
+		->and($html)->not->toContain('cms-engagement-notice');
 });
 
 test('in a form of stars alone, a waiting review says so beside the stars to pick', function (): void {
@@ -453,7 +453,7 @@ test('a visitor gets the widget with no form', function (): void {
 
 test('what a plain form was told is shown once, on the widget it was for', function (): void {
 	$flash = engagementService(PhpSession::class)->getFlash();
-	$flash->add(ResponseFlash::error(ResponseKind::Review, 'products', 'p1'), 'Rating must be a whole number from 1 to 5.');
+	$flash->add(EngagementFlash::error(EngagementKind::Review, 'products', 'p1'), 'Rating must be a whole number from 1 to 5.');
 
 	expect(rating()->widget('products', 'p2'))->not->toContain('Rating must be')
 		->and(rating()->widget('products', 'p1'))->toContain('Rating must be a whole number from 1 to 5.')

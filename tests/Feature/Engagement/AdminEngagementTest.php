@@ -95,7 +95,7 @@ describe('table cells', function (): void {
 // table and the form show them as they show a rating.
 describe('a like field in the admin', function (): void {
 	beforeEach(function (): void {
-		seedResponse('article-likes', [
+		seedEngagement('article-likes', [
 			'id' => 'l1', 'targetCollection' => 'articles', 'targetId' => 'a1', 'userCollection' => 'auth',
 			'userId' => 'blogger-user-test-com', 'name' => 'A Member', 'value' => 1, 'status' => 'approved',
 		]);

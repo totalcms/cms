@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Odan\Session\PhpSession;
-use TotalCMS\Domain\Engagement\Data\ResponseFlash;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Data\EngagementFlash;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Engagement\Service\ReviewWriter;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Translation\TranslationService;
@@ -271,7 +271,7 @@ test('a plain form\'s refusal is on the page it returns to, once', function (): 
 test('a plain form\'s comment is acknowledged on the page it returns to', function (): void {
 	post(WIDGET_COMMENT_P1, ['body' => 'By form.', 'name' => 'Sam'], ['Referer' => 'https://totalcms.test/products/p1']);
 
-	expect(engagementService(PhpSession::class)->getFlash()->has(ResponseFlash::notice(ResponseKind::Comment, 'products', 'p1')))->toBeTrue()
+	expect(engagementService(PhpSession::class)->getFlash()->has(EngagementFlash::notice(EngagementKind::Comment, 'products', 'p1')))->toBeTrue()
 		->and(page("{{ cms.comments.widget('products', 'p1') }}"))->toContain('Your comment is waiting for approval.')
 		->and(page("{{ cms.comments.widget('products', 'p1') }}"))->not->toContain('waiting for approval');
 });
@@ -311,7 +311,7 @@ test('a page sets the words on the comment form and its More button, and both ke
 	expect($html)->toContain('<label class="cms-comments-name">Who are you?')
 		->toContain('<label class="cms-comments-body">Say something')
 		->toContain('>Send</button>')
-		->toContain('class="cms-response-more btn small"')
+		->toContain('class="cms-engagement-more btn small"')
 		->toContain('>Older comments</button>')
 		->toContain('buttonLabel=Older+comments')
 		->toContain('buttonClass=btn+small')
@@ -320,7 +320,7 @@ test('a page sets the words on the comment form and its More button, and both ke
 	$back = (string)postJson(WIDGET_COMMENT_P1, ['body' => '', 'name' => 'Sam', 'limit' => '1', 'submitLabel' => 'Send', 'buttonLabel' => 'Older comments', 'buttonClass' => 'btn small'], ['HX-Request' => 'true'])->getBody();
 
 	expect($back)->toContain('>Send</button>')
-		->toContain('class="cms-response-more btn small"')
+		->toContain('class="cms-engagement-more btn small"')
 		->toContain('>Older comments</button>');
 });
 

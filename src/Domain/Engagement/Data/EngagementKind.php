@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Engagement\Data;
 
 /**
- * The two kinds of response a visitor leaves on an object. The value is the
+ * The two kinds of engagement a visitor leaves on an object. The value is the
  * reserved schema its collection uses, or inherits.
  */
-enum ResponseKind: string
+enum EngagementKind: string
 {
 	case Review  = 'reviews';
 	case Comment = 'comments';
@@ -33,7 +33,7 @@ enum ResponseKind: string
 		return is_string($fieldType) && in_array($fieldType, $this->fieldTypes(), true);
 	}
 
-	/** The field setting that names the collection the responses live in. */
+	/** The field setting that names the collection the reviews or comments live in. */
 	public function settingKey(): string
 	{
 		return match ($this) {

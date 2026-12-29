@@ -207,14 +207,14 @@ With `rating` in the schema's `index`, a query can sort and filter on the stored
 The numbers follow every save, approval and delete, including imports and bulk deletes. For what happens behind the site's back, recount:
 
 ```bash
-tcms responses:rebuild product-reviews
+tcms engagement:rebuild product-reviews
 ```
 
-Run it after you restore a backup, edit or remove review files by hand, lower `max`, or point `reviews` at another collection. See [`responses:rebuild`](docs/extensions/cli#responses-rebuild).
+Run it after you restore a backup, edit or remove review files by hand, lower `max`, or point `reviews` at another collection. See [`engagement:rebuild`](docs/extensions/cli#engagement-rebuild).
 
 Things to know:
 
-- **Deleting a rated object** leaves its reviews in the reviews collection. `responses:rebuild` reports them as orphans, and `--prune` deletes them.
+- **Deleting a rated object** leaves its reviews in the reviews collection. `engagement:rebuild` reports them as orphans, and `--prune` deletes them.
 - **Making an object a draft** keeps its reviews and its numbers. It takes no new reviews until it is published again.
 - **Lowering `max`** leaves the stored reviews as they are. A value above the new scale is counted as the top of it.
 

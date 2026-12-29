@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Engagement\Data;
 
-use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
+use TotalCMS\Domain\Engagement\Service\EngagementTargetResolver;
 
 /**
  * The three fields kept from a reviews collection. They are one engine
@@ -35,7 +35,7 @@ enum RatingFieldType: string
 	 */
 	public function scale(mixed $max): ?int
 	{
-		return $this === self::Like ? 1 : ResponseTargetResolver::scale($max);
+		return $this === self::Like ? 1 : EngagementTargetResolver::scale($max);
 	}
 
 	/** @return list<string> */

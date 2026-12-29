@@ -12,8 +12,8 @@ use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Account\Service\EmailChangeHold;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 
 /**
@@ -40,7 +40,7 @@ final readonly class ObjectWriteGate
 		private AccessGuard $guard,
 		private AccessDenials $denials,
 		private EmailChangeHold $emailChanges,
-		private ResponseCollections $responses,
+		private EngagementCollections $engagement,
 	) {
 	}
 
@@ -115,7 +115,7 @@ final readonly class ObjectWriteGate
 			throw new AccessDeniedException(sprintf('Only an admin may %s users in "%s".', $operation->value, $collection));
 		}
 
-		$this->requireResponseRoute($actor, $collection, $id, $operation);
+		$this->requireEngagementRoute($actor, $collection, $id, $operation);
 	}
 
 	/**
@@ -127,13 +127,13 @@ final readonly class ObjectWriteGate
 	 * Updates and deletes keep the ordinary rules: a group with `update` on
 	 * the collection moderates it, and the identity fields are server-only.
 	 */
-	private function requireResponseRoute(Actor $actor, string $collection, string $id, Operation $operation): void
+	private function requireEngagementRoute(Actor $actor, string $collection, string $id, Operation $operation): void
 	{
 		if ($actor->isTrusted() || !in_array($operation, [Operation::Create, Operation::Clone, Operation::Import], true)) {
 			return;
 		}
 
-		if (!$this->responses->kindOf($collection) instanceof ResponseKind) {
+		if (!$this->engagement->kindOf($collection) instanceof EngagementKind) {
 			return;
 		}
 

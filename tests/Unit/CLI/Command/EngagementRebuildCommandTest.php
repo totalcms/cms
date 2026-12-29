@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
-use TotalCMS\CLI\Command\Engagement\ResponsesRebuildCommand;
+use TotalCMS\CLI\Command\Engagement\EngagementRebuildCommand;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\TotalCMS;
 
@@ -15,10 +15,10 @@ beforeEach(function (): void {
 	$totalcms->method('container')->willReturn($this->keptApp->getContainer());
 
 	$this->console = new Application();
-	$this->console->addCommand(new ResponsesRebuildCommand($totalcms));
+	$this->console->addCommand(new EngagementRebuildCommand($totalcms));
 
 	/** Run the command under a name, and give back its tester. */
-	$this->run = function (array $input = [], string $name = 'responses:rebuild'): CommandTester {
+	$this->run = function (array $input = [], string $name = 'engagement:rebuild'): CommandTester {
 		$tester = new CommandTester($this->console->find($name));
 		$tester->execute($input);
 
@@ -139,5 +139,5 @@ test('ratings:rebuild and comments:rebuild are the same command', function (): v
 test('the command is part of the tcms application', function (): void {
 	$source = (string)file_get_contents(dirname(__DIR__, 4) . '/src/CLI/CliApplication.php');
 
-	expect($source)->toContain('Command\Engagement\ResponsesRebuildCommand($totalcms)');
+	expect($source)->toContain('Command\Engagement\EngagementRebuildCommand($totalcms)');
 });

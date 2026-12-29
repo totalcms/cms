@@ -182,8 +182,8 @@ svg.cms-qr-code > rect {
 //                         `var(--icon-heart)`, the outline
 //   (the breakdown's bars take --cms-rating-color and --cms-rating-empty)
 //   --cms-comments-icon   the shape beside a comment count: `var(--icon-comment)`
-//   --cms-response-muted  dates, counts and notes (two thirds of the text color)
-//   --cms-response-line   field borders and the rule between entries
+//   --cms-engagement-muted  dates, counts and notes (two thirds of the text color)
+//   --cms-engagement-line   field borders and the rule between entries
 
 .cms-rating-widget,
 .cms-comments-widget,
@@ -194,8 +194,8 @@ svg.cms-qr-code > rect {
 .cms-comment {
 	--_on    : var(--cms-rating-color, oklch(var(--totalform-accent)));
 	--_off   : var(--cms-rating-empty, color-mix(in oklab, currentColor 25%, transparent));
-	--_muted : var(--cms-response-muted, color-mix(in oklab, currentColor 66%, transparent));
-	--_line  : var(--cms-response-line, color-mix(in oklab, currentColor 25%, transparent));
+	--_muted : var(--cms-engagement-muted, color-mix(in oklab, currentColor 66%, transparent));
+	--_line  : var(--cms-engagement-line, color-mix(in oklab, currentColor 25%, transparent));
 	// The last one is for a page that loads this file without icons.css.
 	--_icon  : var(--cms-rating-icon, var(--icon-star-filled, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.95 6.2 6.8.9-4.98 4.72 1.26 6.74L12 17.77l-6.03 3.29 1.26-6.74L2.25 9.6l6.8-.9z'/%3E%3C/svg%3E")));
 }
@@ -436,7 +436,7 @@ svg.cms-qr-code > rect {
 // a form and the other loads the next page in place. A site that wants a
 // filled button passes `buttonClass`, or styles the class itself.
 .cms-rating-remove-button,
-.cms-response-more {
+.cms-engagement-more {
 	padding         : 0;
 	font            : inherit;
 	color           : inherit;
@@ -450,7 +450,7 @@ svg.cms-qr-code > rect {
 .cms-rating-remove-button {
 	font-size : 0.875em;
 }
-.cms-response-more {
+.cms-engagement-more {
 	margin-top : 0.75rem;
 	font-size  : 0.9em;
 }
@@ -586,7 +586,7 @@ svg.cms-qr-code > rect {
 	font-size : 0.875em;
 	color     : var(--_muted);
 }
-.cms-response-error {
+.cms-engagement-error {
 	color : oklch(var(--totalform-error));
 }
 .cms-comments-note,
@@ -595,7 +595,7 @@ svg.cms-qr-code > rect {
 }
 // What a person is told about what they sent, such as that their review
 // waits for approval: marked off from the form so it is not read past.
-.cms-response-notice {
+.cms-engagement-notice {
 	padding     : 0.5rem 0.75rem;
 	border-left : 3px solid var(--_on);
 }

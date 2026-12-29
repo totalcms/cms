@@ -132,7 +132,7 @@ Name the element your page lists its reviews in, and each row becomes a filter: 
         {% include 'templates/reviews/item.twig' with {object: review, max: 5} %}
     {% endfor %}
     {% if page.hasMore %}
-        <button type="button" class="cms-response-more"
+        <button type="button" class="cms-engagement-more"
             hx-get="{{ cms.rating.reviewsUrl('products', product, listOptions|merge({page: 2}))|e }}"
             hx-swap="outerHTML">More</button>
     {% endif %}
@@ -392,7 +392,7 @@ This example prints the first five reviews in the page, so they are in the HTML 
     {% endfor %}
 
     {% if page.hasMore %}
-        <button type="button" class="cms-response-more"
+        <button type="button" class="cms-engagement-more"
             hx-get="{{ cms.rating.reviewsUrl('products', product, options|merge({template: 'reviews/item', page: 2, buttonLabel: 'More reviews'}))|e }}"
             hx-swap="outerHTML">More reviews</button>
     {% endif %}
@@ -431,8 +431,8 @@ Set these custom properties on the widget, or on anything around it:
 | `--cms-rating-size` | The size of a star | `1.15em` |
 | `--cms-rating-icon` | The shape a rating is drawn with | `var(--icon-star-filled)`, and `var(--icon-heart-filled)` for a like |
 | `--cms-rating-icon-empty` | The shape on the **Like** button before the member likes it | `var(--icon-heart)`, the outline |
-| `--cms-response-muted` | Dates, counts and notes | Two thirds of the text color |
-| `--cms-response-line` | Field borders and the rule between entries | A quarter of the text color |
+| `--cms-engagement-muted` | Dates, counts and notes | Two thirds of the text color |
+| `--cms-engagement-line` | Field borders and the rule between entries | A quarter of the text color |
 
 ```css
 .product-rating {
@@ -445,7 +445,7 @@ The **Submit** button also has the classes `btn` and `button`, the names most CS
 
 The box for the words grows as a visitor writes, from four rows up to `24rem` (or 60% of the window's height, when that is less), and scrolls past that. Change the ceiling with `max-block-size` on `.cms-rating-form textarea` in your own CSS. A browser without CSS `field-sizing` keeps the four rows, with a corner to drag.
 
-**Remove my review** (`cms-rating-remove-button`) and the **More** button under a list (`cms-response-more`) are buttons that look like links, so they do not compete with **Submit**. The **Like** button (`cms-rating-like`, and `cms-rating-liked` once given) is its icon and the count, with no box. To make **More** a filled button, pass `buttonClass`.
+**Remove my review** (`cms-rating-remove-button`) and the **More** button under a list (`cms-engagement-more`) are buttons that look like links, so they do not compete with **Submit**. The **Like** button (`cms-rating-like`, and `cms-rating-liked` once given) is its icon and the count, with no box. To make **More** a filled button, pass `buttonClass`.
 
 ### The icon
 
@@ -478,7 +478,7 @@ Any `--icon-*` from `icons.css` works, and so does an SVG of your own:
 
 The icon is used as a mask, so only its shape counts, not its colors: the lit and unlit colors come from `--cms-rating-color` and `--cms-rating-empty`. A filled shape reads better in a row of stars than an outline. In your own markup, an element with the classes `cms-rating-stars` or `cms-rating-icon` is drawn the same way, as long as it sits inside an element with the class `cms-rating-widget`, `cms-rating-summary` or `cms-review`.
 
-The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-none`, `cms-rating-form`, `cms-rating-star`, `cms-rating-icon`, `cms-rating-like`, `cms-rating-remove-button`, `cms-rating-given`, `cms-rating-mine` (the folded form of a member who has reviewed, with `cms-rating-mine-value` and `cms-rating-edit` in its summary), `cms-rating-pending` (the "waiting for approval" note beside a member's own rating), `cms-rating-breakdown` (with `cms-rating-breakdown-row`, `-value`, `-bar`, `-count`, `-all`, and `cms-rating-filter` when it filters), `cms-review`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
+The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-none`, `cms-rating-form`, `cms-rating-star`, `cms-rating-icon`, `cms-rating-like`, `cms-rating-remove-button`, `cms-rating-given`, `cms-rating-mine` (the folded form of a member who has reviewed, with `cms-rating-mine-value` and `cms-rating-edit` in its summary), `cms-rating-pending` (the "waiting for approval" note beside a member's own rating), `cms-rating-breakdown` (with `cms-rating-breakdown-row`, `-value`, `-bar`, `-count`, `-all`, and `cms-rating-filter` when it filters), `cms-review`, `cms-engagement-error`, `cms-engagement-notice` and `cms-engagement-more`.
 
 ## When There Is Nothing to Show
 
@@ -501,14 +501,14 @@ One exception to the draft row: `summary()`, `average()`, `count()`, `histogram(
 
 The form and the list use these routes. You can call them from your own script or your own htmx markup. All are under the API base, `/api` on most sites.
 
-In each address, `{responses}` is the reviews collection, `{target}` is the collection of the rated object and `{targetId}` is the object's id.
+In each address, `{engagement}` is the reviews collection, `{target}` is the collection of the rated object and `{targetId}` is the object's id.
 
 | Method | Route | What it does |
 |---|---|---|
-| `GET` | `/api/ratings/{responses}/{target}/{targetId}` | The signed-in member's own review |
-| `PUT` | `/api/ratings/{responses}/{target}/{targetId}` | Save the member's review: a new one, or a change to theirs |
-| `DELETE` | `/api/ratings/{responses}/{target}/{targetId}` | Remove the member's review |
-| `GET` | `/api/ratings/{responses}/{target}/{targetId}/list` | The approved reviews, a page at a time |
+| `GET` | `/api/ratings/{engagement}/{target}/{targetId}` | The signed-in member's own review |
+| `PUT` | `/api/ratings/{engagement}/{target}/{targetId}` | Save the member's review: a new one, or a change to theirs |
+| `DELETE` | `/api/ratings/{engagement}/{target}/{targetId}` | Remove the member's review |
+| `GET` | `/api/ratings/{engagement}/{target}/{targetId}/list` | The approved reviews, a page at a time |
 
 The first three need a signed-in member with a browser session. An API key or an OAuth token gets `403`. The list is public.
 
@@ -656,7 +656,7 @@ Without `template`, a plain request gets JSON:
 With `template`, or for an htmx request, the answer is HTML: each review through the template, then a button while there are more:
 
 ```html
-<button type="button" class="cms-response-more" hx-get="/api/ratings/product-reviews/products/p1/list?page=2&amp;limit=10&amp;template=reviews%2Fitem" hx-swap="outerHTML">More</button>
+<button type="button" class="cms-engagement-more" hx-get="/api/ratings/product-reviews/products/p1/list?page=2&amp;limit=10&amp;template=reviews%2Fitem" hx-swap="outerHTML">More</button>
 ```
 
 Only approved reviews are listed. `mine` is `true` on the signed-in member's own.
@@ -669,7 +669,7 @@ Only approved reviews are listed. `mine` is `true` on the signed-in member's own
 | `400` | The list was asked for a `sort` that is not offered ("Unsupported sort."), or for a `template` that is a path out of `builder/templates/` |
 | `401` | Nobody is signed in |
 | `403` | The member's access group has no `create` on the reviews collection ("You may not review here."). The object does not take reviews from this collection ("This object does not take reviews here."); a collection none of whose objects keeps reviews there gets this answer for every id, whether the object exists or not. The member already has a review and `allowChange` is off ("Reviews here cannot be changed."). An extension refused the review. The caller used an API key or an OAuth token. The CSRF check failed. The edition does not include ratings. |
-| `404` | `{responses}` is not a reviews collection ("Reviews collection not found."). The object does not exist or is a draft ("Not found."). There is no review to read or remove. |
+| `404` | `{engagement}` is not a reviews collection ("Reviews collection not found."). The object does not exist or is a draft ("Not found."). There is no review to read or remove. |
 | `422` | The value is missing or not on the scale ("Rating must be a whole number from 1 to 5."). The title or the text is too long. A title or text was sent to a like or a rating field ("No title or text is taken here."). |
 | `429` | Too many requests from one IP address |
 

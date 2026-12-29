@@ -428,10 +428,10 @@ Both carry the same payload:
 | `userId` | `string` | The author's ID, or `''` for a visitor |
 | `data` | `array` | The fields about to be written, after validation. A review: `value`, `title`, `body`. A new comment: `body`, `name`, `email`, `website`. A changed comment: `body`. Empty on a delete |
 | `existing` | `?array` | The stored review or comment on a change or a delete. `null` for a new one |
-| `verdict` | `ResponseVerdict` | Call `deny()` on it to refuse the write |
+| `verdict` | `EngagementVerdict` | Call `deny()` on it to refuse the write |
 | `actor` | `array` | [Who caused the event](#who-caused-the-event) |
 
-To refuse, call `deny()` on the verdict (`TotalCMS\Domain\Engagement\Data\ResponseVerdict`) with the message the visitor should see:
+To refuse, call `deny()` on the verdict (`TotalCMS\Domain\Engagement\Data\EngagementVerdict`) with the message the visitor should see:
 
 ```php
 $context->addEventListener('ratings.before_write', function (array $payload): void {
@@ -466,7 +466,7 @@ What to know:
 - **A listener that throws does not block the write.** The exception is logged like any other listener's, and the review or comment is saved as if the listener had not run. If your check calls an outside service and the write must not go through when that service is down, catch the failure yourself and call `deny()`.
 - **`data` is a copy.** Changing it does not change what is written.
 - **A removal can be refused too.** Check `operation` if your rule is only about new text.
-- **Only the routes ask.** A moderator who edits or deletes a review in the admin, an import, and `tcms responses:rebuild --prune` do not fire a guard event. Those fire `object.updated`, `object.deleted` and the other events above. A comment turned away by the [bot check](docs/fields/comments#spam-protection) never reaches the listeners.
+- **Only the routes ask.** A moderator who edits or deletes a review in the admin, an import, and `tcms engagement:rebuild --prune` do not fire a guard event. Those fire `object.updated`, `object.deleted` and the other events above. A comment turned away by the [bot check](docs/fields/comments#spam-protection) never reaches the listeners.
 
 In PHP, the names are also the constants `CoreEvent::RATINGS_BEFORE_WRITE` and `CoreEvent::COMMENTS_BEFORE_WRITE` (`TotalCMS\Domain\Event\Data\CoreEvent`).
 

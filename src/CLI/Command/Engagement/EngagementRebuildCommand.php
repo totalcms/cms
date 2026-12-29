@@ -10,9 +10,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\CLI\Command\BaseCommand;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Service\ResponseAggregator;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Service\EngagementAggregator;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
 
 /**
  * Count the reviews and comments again and store the numbers on the objects
@@ -22,14 +22,14 @@ use TotalCMS\Domain\Engagement\Service\ResponseCollections;
  * what happens behind the site's back: a restored backup, files edited or
  * removed by hand, a lowered `max`.
  */
-class ResponsesRebuildCommand extends BaseCommand
+class EngagementRebuildCommand extends BaseCommand
 {
 	#[\Override]
 	protected function configure(): void
 	{
 		parent::configure();
 		$this
-			->setName('responses:rebuild')
+			->setName('engagement:rebuild')
 			->setAliases(['ratings:rebuild', 'comments:rebuild'])
 			->setDescription('Recount the reviews and comments of a collection and store the totals on their objects')
 			->addArgument('collection', InputArgument::OPTIONAL, 'Id of a reviews or comments collection (omit and use --all for every one)')
@@ -41,17 +41,17 @@ class ResponsesRebuildCommand extends BaseCommand
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$container   = $this->totalcms->container();
-		$collections = $container->get(ResponseCollections::class);
+		$collections = $container->get(EngagementCollections::class);
 		$collection  = trim((string)($input->getArgument('collection') ?? ''));
 
 		if ($collection === '' && !$input->getOption('all')) {
 			return $this->outputError($input, $output, 'Specify a collection or --all.');
 		}
-		if ($collection !== '' && !$collections->kindOf($collection) instanceof ResponseKind) {
+		if ($collection !== '' && !$collections->kindOf($collection) instanceof EngagementKind) {
 			return $this->outputError($input, $output, "Not a reviews or comments collection: {$collection}");
 		}
 
-		$aggregator = $container->get(ResponseAggregator::class);
+		$aggregator = $container->get(EngagementAggregator::class);
 		$prune      = (bool)$input->getOption('prune');
 		$reports    = [];
 		foreach ($collection !== '' ? [$collection] : $collections->all() as $id) {

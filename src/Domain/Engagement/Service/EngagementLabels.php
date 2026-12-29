@@ -18,7 +18,7 @@ use TotalCMS\Domain\Translation\TranslationService;
  * HTMX request gets back is rendered by the route, which never saw the
  * page's options.
  */
-final readonly class ResponseLabels
+final readonly class EngagementLabels
 {
 	/** Label option => catalog key, for `cms.rating`. */
 	public const array RATING = [

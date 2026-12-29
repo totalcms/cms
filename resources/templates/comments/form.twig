@@ -13,8 +13,8 @@
 	the form with the list options, so the widget an HTMX request gets back
 	says the same.
 #}
-{% if error %}<p class="cms-response-error" role="alert">{{ error|e }}</p>{% endif %}
-{% if notice %}<p class="cms-response-notice" role="status">{{ notice|e }}</p>{% endif %}
+{% if error %}<p class="cms-engagement-error" role="alert">{{ error|e }}</p>{% endif %}
+{% if notice %}<p class="cms-engagement-notice" role="status">{{ notice|e }}</p>{% endif %}
 {% if mode == 'form' %}
 	<form class="cms-comments-form" method="post" action="{{ actionUrl|e }}" hx-post="{{ actionUrl|e }}" hx-target="closest .cms-comments-widget" hx-swap="outerHTML">
 		{% if csrfToken %}<input type="hidden" name="csrf_token" value="{{ csrfToken|e }}">{% endif %}

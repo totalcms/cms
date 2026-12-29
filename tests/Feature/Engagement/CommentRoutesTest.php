@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Odan\Session\PhpSession;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyCreator;
-use TotalCMS\Domain\Engagement\Data\ResponseFlash;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Data\EngagementFlash;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\License\Data\EditionFeature;
@@ -389,14 +389,14 @@ test('a plain form goes back to its page, where the notice waits', function (): 
 	expect($response->getStatusCode())->toBe(303)
 		->and($response->getHeaderLine('Location'))->toBe('https://totalcms.test/products/p1')
 		->and(commentsOnDisk()[0]['body'])->toBe('By form.')
-		->and(engagementService(PhpSession::class)->getFlash()->get(ResponseFlash::notice(ResponseKind::Comment, 'products', 'p1')))->toBe(['Your comment is waiting for approval.']);
+		->and(engagementService(PhpSession::class)->getFlash()->get(EngagementFlash::notice(EngagementKind::Comment, 'products', 'p1')))->toBe(['Your comment is waiting for approval.']);
 });
 
 test('a plain form that is refused goes back, and the reason waits for the page', function (): void {
 	$response = post(COMMENT_ON_P1, ['body' => '', 'name' => 'Sam'], ['Referer' => 'https://totalcms.test/products/p1']);
 
 	expect($response->getStatusCode())->toBe(303)
-		->and(engagementService(PhpSession::class)->getFlash()->get(ResponseFlash::error(ResponseKind::Comment, 'products', 'p1')))->toBe(['Comment is required.']);
+		->and(engagementService(PhpSession::class)->getFlash()->get(EngagementFlash::error(EngagementKind::Comment, 'products', 'p1')))->toBe(['Comment is required.']);
 });
 
 test('the answer is never cached', function (): void {

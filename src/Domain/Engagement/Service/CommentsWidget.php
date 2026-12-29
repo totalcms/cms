@@ -6,11 +6,11 @@ namespace TotalCMS\Domain\Engagement\Service;
 
 use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
-use TotalCMS\Domain\Engagement\Data\ResponseFlash;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
+use TotalCMS\Domain\Engagement\Data\EngagementFlash;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
+use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
-use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
 use TotalCMS\Domain\Security\BotProtection;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
@@ -43,12 +43,12 @@ final readonly class CommentsWidget
 	public function __construct(
 		private TwigEngine $twig,
 		private CommentGate $gate,
-		private ResponseQuery $query,
+		private EngagementQuery $query,
 		private BotProtection $bots,
 		private CSRFTokenManager $csrf,
 		private SessionInterface $session,
 		private Config $config,
-		private ResponseLabels $labels,
+		private EngagementLabels $labels,
 	) {
 	}
 
@@ -64,9 +64,9 @@ final readonly class CommentsWidget
 	 * The form on its own, in the wrapper it swaps: an empty string when
 	 * $actor may not comment and there is nothing to tell them.
 	 *
-	 * @param array<string,mixed> $state the label options ({@see ResponseLabels::COMMENTS}); after a request also `error`, `notice`, `input` and `posted`
+	 * @param array<string,mixed> $state the label options ({@see EngagementLabels::COMMENTS}); after a request also `error`, `notice`, `input` and `posted`
 	 */
-	public function form(ResponseTarget $target, Actor $actor, array $state = []): string
+	public function form(EngagementTarget $target, Actor $actor, array $state = []): string
 	{
 		$context = $this->context($target, $actor, ['only' => 'form'] + $state);
 		if ($context['mode'] !== 'form' && $context['error'] === '' && $context['notice'] === '') {
@@ -81,9 +81,9 @@ final readonly class CommentsWidget
 	 *
 	 * @param array<string,mixed> $state `limit` and `sort` of the page shown, `buttonClass` and the label options; after a request as for {@see form()}
 	 *
-	 * @throws ResponseRefused 400 for a sort that is not offered
+	 * @throws EngagementRefused 400 for a sort that is not offered
 	 */
-	public function widget(ResponseTarget $target, Actor $actor, array $state = []): string
+	public function widget(EngagementTarget $target, Actor $actor, array $state = []): string
 	{
 		return $this->twig->render(self::WIDGET, $this->context($target, $actor, ['only' => ''] + $state));
 	}
@@ -91,20 +91,20 @@ final readonly class CommentsWidget
 	/**
 	 * What a comment route answers an HTMX form with: the widget, or the
 	 * form alone when the form stood alone. An empty string when the object
-	 * takes no comments from $responses.
+	 * takes no comments from $engagement.
 	 *
 	 * @param array<string,mixed> $state `error` or `notice`, `input` (the request body) and `posted` (the new comment, when it is shown)
 	 */
-	public function forRoute(string $responses, string $collection, string $id, Actor $actor, array $state): string
+	public function forRoute(string $engagement, string $collection, string $id, Actor $actor, array $state): string
 	{
 		try {
-			$target = $this->gate->find($responses, $collection, $id);
+			$target = $this->gate->find($engagement, $collection, $id);
 			$input  = is_array($state['input'] ?? null) ? $state['input'] : [];
 			// The options the form sent back with the comment: the page's
 			// own. Anything that is not plain text is dropped: it is not an
 			// option.
 			$state += array_filter(array_intersect_key($input, ['limit' => 1, 'sort' => 1, 'buttonClass' => 1]), is_scalar(...))
-				+ $this->labels->given($input, ResponseLabels::COMMENTS);
+				+ $this->labels->given($input, EngagementLabels::COMMENTS);
 
 			return ($input['only'] ?? '') === 'form' ? $this->form($target, $actor, $state) : $this->widget($target, $actor, $state);
 		} catch (Refusal) {
@@ -117,24 +117,24 @@ final readonly class CommentsWidget
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function context(ResponseTarget $target, Actor $actor, array $state): array
+	private function context(EngagementTarget $target, Actor $actor, array $state): array
 	{
 		$signedIn = $actor->userId !== '';
 		$refusal  = $this->gate->refusal($target, $actor);
-		$open     = !$refusal instanceof ResponseRefused;
+		$open     = !$refusal instanceof EngagementRefused;
 		$only     = $state['only'] === 'form' ? 'form' : '';
 		$listing  = array_intersect_key($state, ['limit' => 1, 'sort' => 1]);
-		$given    = $this->labels->given($state, ResponseLabels::COMMENTS);
+		$given    = $this->labels->given($state, EngagementLabels::COMMENTS);
 		$class    = is_scalar($state['buttonClass'] ?? null) ? trim((string)$state['buttonClass']) : '';
 		// What the form carries, and the next page's address with it: the
 		// widget a request gets back, and the "More" button after this one,
 		// are built from these and not from the page's call.
 		$options  = $listing + $given + ($class === '' ? [] : ['buttonClass' => $class]);
 		$page     = $only === 'form' ? null : $this->query->page($target, $listing, $actor);
-		$error    = $this->told($state, 'error', ResponseFlash::error(ResponseKind::Comment, $target->collection, $target->id));
+		$error    = $this->told($state, 'error', EngagementFlash::error(EngagementKind::Comment, $target->collection, $target->id));
 
 		return [
-			'target'    => ['collection' => $target->collection, 'id' => $target->id, 'property' => $target->property, 'responses' => $target->responses],
+			'target'    => ['collection' => $target->collection, 'id' => $target->id, 'property' => $target->property, 'engagement' => $target->engagement],
 			'settings'  => $target->settings,
 			'signedIn'  => $signedIn,
 			'mode'      => $open ? 'form' : 'refused',
@@ -143,7 +143,7 @@ final readonly class CommentsWidget
 			'page'      => $page,
 			// The form stands at the end of the thread a new comment joins:
 			// above the newest first, below the oldest first.
-			'formFirst' => $page !== null && ResponseQuery::newestFirst(ResponseKind::Comment, $listing),
+			'formFirst' => $page !== null && EngagementQuery::newestFirst(EngagementKind::Comment, $listing),
 			'options'   => $options,
 			'moreUrl'   => $page !== null && $page['hasMore'] ? $this->query->moreUrl($target, $options, $page['page'] + 1) : '',
 			'posted'    => self::posted($state, $page),
@@ -152,7 +152,7 @@ final readonly class CommentsWidget
 			'actionUrl' => sprintf(
 				'%s/api/comments/%s/%s/%s',
 				rtrim($this->config->api, '/'),
-				rawurlencode($target->responses),
+				rawurlencode($target->engagement),
 				rawurlencode($target->collection),
 				rawurlencode($target->id),
 			),
@@ -162,12 +162,12 @@ final readonly class CommentsWidget
 			'botFields' => $open && !$signedIn ? [
 				'honeypot'   => BotProtection::HONEYPOT_FIELD,
 				'tokenField' => BotProtection::TIMESTAMP_FIELD,
-				'token'      => $this->bots->issue($target->responses, self::FORM_TYPE),
+				'token'      => $this->bots->issue($target->engagement, self::FORM_TYPE),
 			] : null,
 			'error'  => $error,
-			'notice' => $this->told($state, 'notice', ResponseFlash::notice(ResponseKind::Comment, $target->collection, $target->id)),
+			'notice' => $this->told($state, 'notice', EngagementFlash::notice(EngagementKind::Comment, $target->collection, $target->id)),
 			// Every word on the form, and the "More" button's extra classes.
-			'labels'      => $this->labels->resolve($given, ResponseLabels::COMMENTS),
+			'labels'      => $this->labels->resolve($given, EngagementLabels::COMMENTS),
 			'buttonClass' => $class,
 		];
 	}

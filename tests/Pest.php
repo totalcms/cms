@@ -91,7 +91,7 @@ use TotalCMS\Domain\Commerce\Store\Service\LicenseCommerceGate;
 use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionQuery;
 use TotalCMS\Domain\Cron\Service\CronTokenProvider;
 use TotalCMS\Domain\DataView\Service\DataViewFilter;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
 use TotalCMS\Domain\Engagement\Service\ReviewId;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
@@ -320,15 +320,15 @@ function systemActors(): ActorContext
  */
 function systemWriteGate(?ActorContext $actors = null): ObjectWriteGate
 {
-	return new ObjectWriteGate($actors ?? systemActors(), new EventDispatcher(new NullLogger()), (new ReflectionClass(AccessGuard::class))->newInstanceWithoutConstructor(), (new ReflectionClass(AccessDenials::class))->newInstanceWithoutConstructor(), idleEmailChangeHold(), noResponseCollections());
+	return new ObjectWriteGate($actors ?? systemActors(), new EventDispatcher(new NullLogger()), (new ReflectionClass(AccessGuard::class))->newInstanceWithoutConstructor(), (new ReflectionClass(AccessDenials::class))->newInstanceWithoutConstructor(), idleEmailChangeHold(), noEngagementCollections());
 }
 
 /**
- * The response collections of a site that has none, for a hand-built write
+ * The engagement collections of a site that has none, for a hand-built write
  * gate in a test that is not about reviews or comments: no collection holds
  * either, so the gate's rule for them stands aside.
  */
-function noResponseCollections(): ResponseCollections
+function noEngagementCollections(): EngagementCollections
 {
 	$none = new class () extends CollectionFetcher {
 		public function __construct()
@@ -342,7 +342,7 @@ function noResponseCollections(): ResponseCollections
 		}
 	};
 
-	return new ResponseCollections(
+	return new EngagementCollections(
 		(new ReflectionClass(SchemaFetcher::class))->newInstanceWithoutConstructor(),
 		$none,
 		(new ReflectionClass(CollectionLister::class))->newInstanceWithoutConstructor(),
@@ -3048,7 +3048,7 @@ function engagementService(string $class): mixed
  *
  * @return array<string,mixed>
  */
-function seedResponse(string $collection, array $fields): array
+function seedEngagement(string $collection, array $fields): array
 {
 	$c = test()->keptApp->getContainer();
 
@@ -3084,7 +3084,7 @@ function seedReview(string $id, array $fields = []): array
 	$user   = (string)($fields['user'] ?? 'blogger-user-test-com');
 	unset($fields['target'], $fields['user']);
 
-	return seedResponse('product-reviews', $fields + [
+	return seedEngagement('product-reviews', $fields + [
 		'id'               => $id,
 		'targetCollection' => 'products',
 		'targetId'         => $target,
@@ -3127,7 +3127,7 @@ function seedComment(string $id, array $fields = []): array
 	$target = (string)($fields['target'] ?? 'p1');
 	unset($fields['target']);
 
-	return seedResponse('product-comments', $fields + [
+	return seedEngagement('product-comments', $fields + [
 		'id'               => $id,
 		'targetCollection' => 'products',
 		'targetId'         => $target,
@@ -3265,7 +3265,7 @@ function engagementFieldSettings(string $property, array $settings): void
 }
 
 /** Set the status of a stored review or comment, as a moderator's save would. Call inside asTheSite(). */
-function seedResponseStatus(string $collection, string $id, string $status): void
+function seedEngagementStatus(string $collection, string $id, string $status): void
 {
 	engagementService(ObjectUpdater::class)
 		->updateObject($collection, $id, ['status' => $status] + (array)storedObject($collection, $id));

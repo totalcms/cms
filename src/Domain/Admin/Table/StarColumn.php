@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Admin\Table;
 
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
 
 /**
  * Which column of a collection table is drawn as stars: the `value` of a
@@ -17,12 +17,12 @@ final readonly class StarColumn
 {
 	public const string PROPERTY = 'value';
 
-	public function __construct(private ResponseCollections $responses)
+	public function __construct(private EngagementCollections $engagement)
 	{
 	}
 
 	public function applies(string $collection, string $property): bool
 	{
-		return $property === self::PROPERTY && $this->responses->kindOf($collection) === ResponseKind::Review;
+		return $property === self::PROPERTY && $this->engagement->kindOf($collection) === EngagementKind::Review;
 	}
 }

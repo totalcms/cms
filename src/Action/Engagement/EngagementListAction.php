@@ -7,15 +7,15 @@ namespace TotalCMS\Action\Engagement;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
+use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
-use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
 use TotalCMS\Domain\Engagement\Service\CommentsWidget;
+use TotalCMS\Domain\Engagement\Service\EngagementCollections;
+use TotalCMS\Domain\Engagement\Service\EngagementQuery;
+use TotalCMS\Domain\Engagement\Service\EngagementTargetResolver;
 use TotalCMS\Domain\Engagement\Service\RatingWidget;
-use TotalCMS\Domain\Engagement\Service\ResponseCollections;
-use TotalCMS\Domain\Engagement\Service\ResponseQuery;
-use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
 use TotalCMS\Domain\Rendering\Service\FragmentRenderer;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
@@ -30,7 +30,7 @@ use TotalCMS\Renderer\JsonRenderer;
  * another page. `template` names one of the site's own; an HTMX request
  * that names none gets the item template core ships.
  */
-final readonly class ResponseListAction
+final readonly class EngagementListAction
 {
 	/** The item template when an HTMX request names none: core's own. */
 	private const array DEFAULT_TEMPLATE = [
@@ -39,9 +39,9 @@ final readonly class ResponseListAction
 	];
 
 	public function __construct(
-		private ResponseCollections $collections,
-		private ResponseTargetResolver $targets,
-		private ResponseQuery $query,
+		private EngagementCollections $collections,
+		private EngagementTargetResolver $targets,
+		private EngagementQuery $query,
 		private ActorContext $actors,
 		private FragmentRenderer $fragments,
 		private TwigEngine $twig,
@@ -51,18 +51,18 @@ final readonly class ResponseListAction
 	) {
 	}
 
-	/** @param array<string,string> $args the route's `responses`, `target`, `targetId`, and the `kind` it lists */
+	/** @param array<string,string> $args the route's `engagement`, `target`, `targetId`, and the `kind` it lists */
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
 	{
-		$kind      = ResponseKind::tryFrom($args['kind'] ?? '') ?? ResponseKind::Review;
-		$responses = $args['responses'] ?? '';
+		$kind      = EngagementKind::tryFrom($args['kind'] ?? '') ?? EngagementKind::Review;
+		$engagement = $args['engagement'] ?? '';
 		$options   = $request->getQueryParams();
 
 		try {
-			if ($this->collections->kindOf($responses) !== $kind) {
-				throw new ResponseRefused($kind === ResponseKind::Review ? 'Reviews collection not found.' : 'Comments collection not found.', 404);
+			if ($this->collections->kindOf($engagement) !== $kind) {
+				throw new EngagementRefused($kind === EngagementKind::Review ? 'Reviews collection not found.' : 'Comments collection not found.', 404);
 			}
-			$target = $this->targets->resolve($kind, $responses, $args['target'] ?? '', $args['targetId'] ?? '');
+			$target = $this->targets->resolve($kind, $engagement, $args['target'] ?? '', $args['targetId'] ?? '');
 			$page   = $this->query->page($target, $options, $this->actors->current());
 		} catch (Refusal $refusal) {
 			return $this->responder->error($request, $response, $refusal);
@@ -83,12 +83,12 @@ final readonly class ResponseListAction
 	 * @param array<mixed>                                                                               $options
 	 * @param string                                                                                     $template the site's template the request named, or '' for core's own
 	 */
-	private function html(ServerRequestInterface $request, ResponseTarget $target, array $page, array $options, string $template): string
+	private function html(ServerRequestInterface $request, EngagementTarget $target, array $page, array $options, string $template): string
 	{
 		$context = [
-			'collection' => $target->responses,
+			'collection' => $target->engagement,
 			'target'     => ['collection' => $target->collection, 'id' => $target->id],
-			'max'        => $target->kind === ResponseKind::Review ? $target->max() : null,
+			'max'        => $target->kind === EngagementKind::Review ? $target->max() : null,
 		];
 
 		$html = '';
@@ -103,12 +103,12 @@ final readonly class ResponseListAction
 
 		// The button replaces itself with the next page, which ends in the
 		// button for the page after it.
-		$label = is_string($options['buttonLabel'] ?? null) && $options['buttonLabel'] !== '' ? $options['buttonLabel'] : $this->translator->trans($target->kind === ResponseKind::Review ? 'rating.more' : 'comments.more');
+		$label = is_string($options['buttonLabel'] ?? null) && $options['buttonLabel'] !== '' ? $options['buttonLabel'] : $this->translator->trans($target->kind === EngagementKind::Review ? 'rating.more' : 'comments.more');
 		$class = is_string($options['buttonClass'] ?? null) ? $options['buttonClass'] : '';
 
 		return $html . sprintf(
 			'<button type="button" class="%s" hx-get="%s" hx-swap="outerHTML">%s</button>',
-			self::escape(trim('cms-response-more ' . $class)),
+			self::escape(trim('cms-engagement-more ' . $class)),
 			self::escape($this->query->moreUrl($target, $options, $page['page'] + 1)),
 			self::escape($label),
 		);

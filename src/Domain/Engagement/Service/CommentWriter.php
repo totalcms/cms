@@ -7,12 +7,12 @@ namespace TotalCMS\Domain\Engagement\Service;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Engagement\Data\CommentAggregate;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
-use TotalCMS\Domain\Engagement\Data\ResponseVerdict;
-use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
-use TotalCMS\Domain\Engagement\Exception\ResponseValidationException;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
+use TotalCMS\Domain\Engagement\Data\EngagementVerdict;
+use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
+use TotalCMS\Domain\Engagement\Exception\EngagementValidationException;
 use TotalCMS\Domain\Event\Data\CoreEvent;
-use TotalCMS\Domain\Event\Payload\ResponseWritePayload;
+use TotalCMS\Domain\Event\Payload\EngagementWritePayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Object\Exception\ObjectExistsException;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -29,7 +29,7 @@ use TotalCMS\Domain\Translation\TranslationService;
  * system: who wrote a comment, what it is about and whether it is approved
  * are never taken from the request. A member's name comes from their user
  * record; a visitor gives one. The aggregate on the object follows through
- * {@see ResponseAggregator}'s listener, during the write.
+ * {@see EngagementAggregator}'s listener, during the write.
  */
 final readonly class CommentWriter
 {
@@ -48,7 +48,7 @@ final readonly class CommentWriter
 		private ObjectRemover $remover,
 		private ActorContext $actors,
 		private EventDispatcher $events,
-		private ResponseQuery $query,
+		private EngagementQuery $query,
 		private AuthorName $names,
 		private TranslationService $translator,
 	) {
@@ -59,12 +59,12 @@ final readonly class CommentWriter
 	 *
 	 * @param array<mixed> $input `body` (required), `website`, and from a visitor `name` (required) and `email`
 	 *
-	 * @throws ResponseValidationException a field is missing, too long or not what it should be
-	 * @throws ResponseRefused             a listener said no
+	 * @throws EngagementValidationException a field is missing, too long or not what it should be
+	 * @throws EngagementRefused             a listener said no
 	 *
 	 * @return array{comment: array<string,mixed>, aggregate: array{total: int, latest: string}, visible: bool}
 	 */
-	public function create(ResponseTarget $target, Actor $actor, array $input): array
+	public function create(EngagementTarget $target, Actor $actor, array $input): array
 	{
 		$data = $this->validated($actor, $input);
 		$this->ask('create', $target, $actor, $data, null);
@@ -75,7 +75,7 @@ final readonly class CommentWriter
 			// expected, and a second draw settles it.
 			for ($try = 0; ; ++$try) {
 				try {
-					$this->saver->saveObject($target->responses, $fields);
+					$this->saver->saveObject($target->engagement, $fields);
 
 					return;
 				} catch (ObjectExistsException $taken) {
@@ -87,7 +87,7 @@ final readonly class CommentWriter
 			}
 		});
 
-		return $this->answer($target, $actor, $this->stored($target->responses, $fields['id']) ?? $fields);
+		return $this->answer($target, $actor, $this->stored($target->engagement, $fields['id']) ?? $fields);
 	}
 
 	/**
@@ -96,11 +96,11 @@ final readonly class CommentWriter
 	 *
 	 * @param array<mixed> $input
 	 *
-	 * @throws ResponseValidationException as a real comment would be refused
+	 * @throws EngagementValidationException as a real comment would be refused
 	 *
 	 * @return array{comment: array<string,mixed>, aggregate: array{total: int, latest: string}, visible: bool}
 	 */
-	public function decoy(ResponseTarget $target, Actor $actor, array $input): array
+	public function decoy(EngagementTarget $target, Actor $actor, array $input): array
 	{
 		$now    = date(DATE_ATOM);
 		$fields = $this->fields($target, $actor, $this->validated($actor, $input)) + ['created' => $now, 'updated' => $now];
@@ -118,13 +118,13 @@ final readonly class CommentWriter
 	 *
 	 * @param array<mixed> $input `body`; anything else is ignored
 	 *
-	 * @throws ResponseValidationException the words are missing or too long
-	 * @throws ResponseRefused             nobody is signed in (401), there is no such comment here (404),
+	 * @throws EngagementValidationException the words are missing or too long
+	 * @throws EngagementRefused             nobody is signed in (401), there is no such comment here (404),
 	 *                                     it is not the caller's, or a listener said no
 	 *
 	 * @return array{comment: array<string,mixed>, aggregate: array{total: int, latest: string}, visible: bool}
 	 */
-	public function update(ResponseTarget $target, Actor $actor, string $commentId, array $input): array
+	public function update(EngagementTarget $target, Actor $actor, string $commentId, array $input): array
 	{
 		$existing = $this->own($target, $actor, $commentId);
 		$body     = $this->body($input);
@@ -137,27 +137,27 @@ final readonly class CommentWriter
 		}
 
 		$this->actors->runAs(Actor::system(), fn (): mixed => $this->updater->updateObject(
-			$target->responses,
+			$target->engagement,
 			$commentId,
 			['body' => $body, 'status' => $status] + $existing,
 		));
 
-		return $this->answer($target, $actor, $this->stored($target->responses, $commentId) ?? []);
+		return $this->answer($target, $actor, $this->stored($target->engagement, $commentId) ?? []);
 	}
 
 	/**
 	 * Remove the caller's own comment.
 	 *
-	 * @throws ResponseRefused as {@see update()}
+	 * @throws EngagementRefused as {@see update()}
 	 *
 	 * @return array{aggregate: array{total: int, latest: string}}
 	 */
-	public function delete(ResponseTarget $target, Actor $actor, string $commentId): array
+	public function delete(EngagementTarget $target, Actor $actor, string $commentId): array
 	{
 		$existing = $this->own($target, $actor, $commentId);
 		$this->ask('delete', $target, $actor, [], $existing);
 
-		$this->actors->runAs(Actor::system(), fn (): bool => $this->remover->deleteObject($target->responses, $commentId));
+		$this->actors->runAs(Actor::system(), fn (): bool => $this->remover->deleteObject($target->engagement, $commentId));
 
 		return ['aggregate' => $this->aggregate($target)];
 	}
@@ -167,7 +167,7 @@ final readonly class CommentWriter
 	 *
 	 * @return array{total: int, latest: string}
 	 */
-	public function aggregate(ResponseTarget $target): array
+	public function aggregate(EngagementTarget $target): array
 	{
 		$stored = $this->stored($target->collection, $target->id)[$target->property] ?? [];
 
@@ -179,10 +179,10 @@ final readonly class CommentWriter
 	 *
 	 * @return array{comment: array<string,mixed>, aggregate: array{total: int, latest: string}, visible: bool}
 	 */
-	private function answer(ResponseTarget $target, Actor $actor, array $comment): array
+	private function answer(EngagementTarget $target, Actor $actor, array $comment): array
 	{
 		return [
-			'comment'   => $this->query->publicItem($target->responses, $comment, $actor),
+			'comment'   => $this->query->publicItem($target->engagement, $comment, $actor),
 			'aggregate' => $this->aggregate($target),
 			'visible'   => ($comment['status'] ?? '') === self::APPROVED,
 		];
@@ -191,23 +191,23 @@ final readonly class CommentWriter
 	/**
 	 * The comment $commentId of this target, written by $actor.
 	 *
-	 * @throws ResponseRefused
+	 * @throws EngagementRefused
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function own(ResponseTarget $target, Actor $actor, string $commentId): array
+	private function own(EngagementTarget $target, Actor $actor, string $commentId): array
 	{
 		if ($actor->userId === '') {
-			throw new ResponseRefused($this->translator->trans('comments.sign_in'), 401);
+			throw new EngagementRefused($this->translator->trans('comments.sign_in'), 401);
 		}
 
 		// An id is one name in the comments folder, never a path out of it.
-		$stored = preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]*\z/', $commentId) === 1 ? $this->stored($target->responses, $commentId) : null;
+		$stored = preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]*\z/', $commentId) === 1 ? $this->stored($target->engagement, $commentId) : null;
 		if ($stored === null || ($stored['targetCollection'] ?? '') !== $target->collection || ($stored['targetId'] ?? '') !== $target->id) {
-			throw new ResponseRefused($this->translator->trans('comments.not_found'), 404);
+			throw new EngagementRefused($this->translator->trans('comments.not_found'), 404);
 		}
 		if (($stored['userId'] ?? '') !== $actor->userId || ($stored['userCollection'] ?? '') !== $actor->authCollection) {
-			throw new ResponseRefused($this->translator->trans('comments.not_yours'));
+			throw new EngagementRefused($this->translator->trans('comments.not_yours'));
 		}
 
 		return $stored;
@@ -226,7 +226,7 @@ final readonly class CommentWriter
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function fields(ResponseTarget $target, Actor $actor, array $data): array
+	private function fields(EngagementTarget $target, Actor $actor, array $data): array
 	{
 		return [
 			'id'               => self::newId(),
@@ -253,7 +253,7 @@ final readonly class CommentWriter
 	 *
 	 * @param array<mixed> $input
 	 *
-	 * @throws ResponseValidationException
+	 * @throws EngagementValidationException
 	 *
 	 * @return array{body: string, name: string, email: string, website: string}
 	 */
@@ -262,7 +262,7 @@ final readonly class CommentWriter
 		$body    = $this->body($input);
 		$website = self::text($input, 'website');
 		if ($website !== '' && !self::isWebAddress($website)) {
-			throw new ResponseValidationException($this->translator->trans('comments.website_invalid'));
+			throw new EngagementValidationException($this->translator->trans('comments.website_invalid'));
 		}
 
 		if ($actor->userId !== '') {
@@ -271,15 +271,15 @@ final readonly class CommentWriter
 
 		$name = (string)preg_replace('/\s+/u', ' ', self::text($input, 'name'));
 		if ($name === '') {
-			throw new ResponseValidationException($this->translator->trans('comments.name_required'));
+			throw new EngagementValidationException($this->translator->trans('comments.name_required'));
 		}
 		if (mb_strlen($name) > self::NAME_MAX) {
-			throw new ResponseValidationException($this->translator->trans('comments.name_too_long'));
+			throw new EngagementValidationException($this->translator->trans('comments.name_too_long'));
 		}
 
 		$email = self::text($input, 'email');
 		if ($email !== '' && (strlen($email) > self::EMAIL_MAX || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
-			throw new ResponseValidationException($this->translator->trans('comments.email_invalid'));
+			throw new EngagementValidationException($this->translator->trans('comments.email_invalid'));
 		}
 
 		return ['body' => $body, 'name' => $name, 'email' => $email, 'website' => $website];
@@ -288,16 +288,16 @@ final readonly class CommentWriter
 	/**
 	 * @param array<mixed> $input
 	 *
-	 * @throws ResponseValidationException
+	 * @throws EngagementValidationException
 	 */
 	private function body(array $input): string
 	{
 		$body = self::text($input, 'body');
 		if ($body === '') {
-			throw new ResponseValidationException($this->translator->trans('comments.body_required'));
+			throw new EngagementValidationException($this->translator->trans('comments.body_required'));
 		}
 		if (mb_strlen($body) > self::BODY_MAX) {
-			throw new ResponseValidationException($this->translator->trans('comments.body_too_long'));
+			throw new EngagementValidationException($this->translator->trans('comments.body_too_long'));
 		}
 
 		return $body;
@@ -329,14 +329,14 @@ final readonly class CommentWriter
 	 * @param array<string,mixed>      $data
 	 * @param array<string,mixed>|null $existing
 	 *
-	 * @throws ResponseRefused
+	 * @throws EngagementRefused
 	 */
-	private function ask(string $operation, ResponseTarget $target, Actor $actor, array $data, ?array $existing): void
+	private function ask(string $operation, EngagementTarget $target, Actor $actor, array $data, ?array $existing): void
 	{
-		$verdict = new ResponseVerdict($this->translator->trans('comments.not_accepted'));
-		$this->events->dispatch(CoreEvent::COMMENTS_BEFORE_WRITE, new ResponseWritePayload(
+		$verdict = new EngagementVerdict($this->translator->trans('comments.not_accepted'));
+		$this->events->dispatch(CoreEvent::COMMENTS_BEFORE_WRITE, new EngagementWritePayload(
 			$operation,
-			$target->responses,
+			$target->engagement,
 			$target->collection,
 			$target->id,
 			$actor->userId === '' ? '' : $actor->authCollection,
@@ -347,7 +347,7 @@ final readonly class CommentWriter
 		));
 
 		if ($verdict->denied()) {
-			throw new ResponseRefused($verdict->message());
+			throw new EngagementRefused($verdict->message());
 		}
 	}
 }

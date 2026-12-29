@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Event\Payload;
 
-use TotalCMS\Domain\Engagement\Data\ResponseVerdict;
+use TotalCMS\Domain\Engagement\Data\EngagementVerdict;
 
 /**
  * Payload of the guard events `ratings.before_write` and
@@ -12,11 +12,11 @@ use TotalCMS\Domain\Engagement\Data\ResponseVerdict;
  * of core's and is about to be written (or deleted). A listener that wants
  * it refused calls `$event['verdict']->deny('why')`.
  */
-readonly class ResponseWritePayload extends EventPayload
+readonly class EngagementWritePayload extends EventPayload
 {
 	/**
 	 * @param string                   $operation        `save` or `delete` for a review; `create`, `update` or `delete` for a comment
-	 * @param string                   $collection       the collection the response is stored in
+	 * @param string                   $collection       the collection the review or comment is stored in
 	 * @param string                   $targetCollection the collection of the object responded to
 	 * @param string                   $targetId         that object's id
 	 * @param string                   $userCollection   the author's auth collection, '' when anonymous
@@ -33,7 +33,7 @@ readonly class ResponseWritePayload extends EventPayload
 		public string $userId,
 		public array $data,
 		public ?array $existing,
-		public ResponseVerdict $verdict,
+		public EngagementVerdict $verdict,
 	) {
 	}
 

@@ -7,10 +7,10 @@ namespace TotalCMS\Domain\Engagement\Service;
 use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Engagement\Data\EngagementFlash;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
 use TotalCMS\Domain\Engagement\Data\RatingAggregate;
-use TotalCMS\Domain\Engagement\Data\ResponseFlash;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Translation\TranslationService;
@@ -44,15 +44,15 @@ final readonly class RatingWidget
 
 	public function __construct(
 		private TwigEngine $twig,
-		private ResponseTargetResolver $targets,
+		private EngagementTargetResolver $targets,
 		private ReviewWriter $reviews,
 		private AccessGuard $guard,
 		private CSRFTokenManager $csrf,
 		private SessionInterface $session,
 		private Config $config,
-		private ResponseLabels $labels,
+		private EngagementLabels $labels,
 		private TranslationService $translator,
-		private ResponseQuery $query,
+		private EngagementQuery $query,
 	) {
 	}
 
@@ -69,7 +69,7 @@ final readonly class RatingWidget
 			'aggregate' => $aggregate,
 			'max'       => $aggregate['max'] ?? 5,
 			'target'    => $target,
-			'labels'    => $this->labels->resolve($this->labels->given($options, ResponseLabels::RATING), ResponseLabels::RATING),
+			'labels'    => $this->labels->resolve($this->labels->given($options, EngagementLabels::RATING), EngagementLabels::RATING),
 		]);
 	}
 
@@ -85,7 +85,7 @@ final readonly class RatingWidget
 	 * @param array<mixed> $options `target`; the options of the page's own list, sent with the filter:
 	 *                              `template`, `limit`, `sort`, `buttonLabel`, `buttonClass`; `allLabel`
 	 */
-	public function breakdown(RatingAggregate $aggregate, ResponseTarget $target, array $options = []): string
+	public function breakdown(RatingAggregate $aggregate, EngagementTarget $target, array $options = []): string
 	{
 		if ($aggregate->counts === null || $aggregate->max < 2 || $aggregate->total < 1) {
 			return '';
@@ -112,7 +112,7 @@ final readonly class RatingWidget
 			'listTarget'  => $selector,
 			'listUrl'     => $selector === '' ? '' : $this->query->listUrl($target),
 			'listOptions' => $selector === '' ? [] : $sent,
-			'labels'      => $this->labels->resolve($this->labels->given($options, ResponseLabels::RATING), ResponseLabels::RATING),
+			'labels'      => $this->labels->resolve($this->labels->given($options, EngagementLabels::RATING), EngagementLabels::RATING),
 		]);
 	}
 
@@ -120,9 +120,9 @@ final readonly class RatingWidget
 	 * The form on its own, in the wrapper it swaps: an empty string when
 	 * $actor has no form and there is nothing to tell them.
 	 *
-	 * @param array<string,mixed> $state `valueOnly` and the label options ({@see ResponseLabels::RATING}); after a request also `error`, `notice` and `input`
+	 * @param array<string,mixed> $state `valueOnly` and the label options ({@see EngagementLabels::RATING}); after a request also `error`, `notice` and `input`
 	 */
-	public function form(ResponseTarget $target, Actor $actor, array $state = []): string
+	public function form(EngagementTarget $target, Actor $actor, array $state = []): string
 	{
 		$context = $this->context($target, $actor, ['only' => 'form'] + $state);
 		if ($context['mode'] === 'none' && $context['error'] === '' && $context['notice'] === '') {
@@ -137,7 +137,7 @@ final readonly class RatingWidget
 	 *
 	 * @param array<string,mixed> $state as for {@see form()}
 	 */
-	public function widget(ResponseTarget $target, Actor $actor, array $state = []): string
+	public function widget(EngagementTarget $target, Actor $actor, array $state = []): string
 	{
 		return $this->twig->render(self::WIDGET, $this->context($target, $actor, ['only' => ''] + $state));
 	}
@@ -145,21 +145,21 @@ final readonly class RatingWidget
 	/**
 	 * What a rating route answers an HTMX form with: the widget, or the form
 	 * alone when the form stood alone. An empty string when the object takes
-	 * no reviews from $responses.
+	 * no reviews from $engagement.
 	 *
 	 * @param array<string,mixed> $state `error` or `notice`, and `input`: the request body
 	 */
-	public function forRoute(string $responses, string $collection, string $id, Actor $actor, array $state): string
+	public function forRoute(string $engagement, string $collection, string $id, Actor $actor, array $state): string
 	{
 		try {
-			$target = $this->targets->resolve(ResponseKind::Review, $responses, $collection, $id);
+			$target = $this->targets->resolve(EngagementKind::Review, $engagement, $collection, $id);
 		} catch (Refusal) {
 			return '';
 		}
 
 		$input = is_array($state['input'] ?? null) ? $state['input'] : [];
 		// What the page's own call passed, which its form sent back.
-		$state = ['valueOnly' => ($input['valueOnly'] ?? '') !== ''] + $this->labels->given($input, ResponseLabels::RATING) + $state;
+		$state = ['valueOnly' => ($input['valueOnly'] ?? '') !== ''] + $this->labels->given($input, EngagementLabels::RATING) + $state;
 
 		return ($input['only'] ?? '') === 'form' ? $this->form($target, $actor, $state) : $this->widget($target, $actor, $state);
 	}
@@ -169,7 +169,7 @@ final readonly class RatingWidget
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function context(ResponseTarget $target, Actor $actor, array $state): array
+	private function context(EngagementTarget $target, Actor $actor, array $state): array
 	{
 		$signedIn = $actor->userId !== '';
 		$mine     = $signedIn ? $this->reviews->mine($target, $actor) : null;
@@ -177,12 +177,12 @@ final readonly class RatingWidget
 		$max      = $target->max();
 
 		$mode = match (true) {
-			!$signedIn || !$this->guard->groupAllows($actor, $target->responses, 'create') => 'none',
+			!$signedIn || !$this->guard->groupAllows($actor, $target->engagement, 'create') => 'none',
 			$mine !== null && !$change                                                     => 'rated',
 			default                                                                        => 'form',
 		};
 
-		$notice = $this->told($state, 'notice', ResponseFlash::notice(ResponseKind::Review, $target->collection, $target->id));
+		$notice = $this->told($state, 'notice', EngagementFlash::notice(EngagementKind::Review, $target->collection, $target->id));
 		// A member is told their review waits beside the rating they gave.
 		// Where no rating of theirs is shown (no form, or a like), it is a
 		// notice like any other.
@@ -191,10 +191,10 @@ final readonly class RatingWidget
 		if ($notice === '' && $pending && !$beside) {
 			$notice = $this->translator->trans('rating.pending');
 		}
-		$given = $this->labels->given($state, ResponseLabels::RATING);
+		$given = $this->labels->given($state, EngagementLabels::RATING);
 
 		return [
-			'target'    => ['collection' => $target->collection, 'id' => $target->id, 'property' => $target->property, 'responses' => $target->responses],
+			'target'    => ['collection' => $target->collection, 'id' => $target->id, 'property' => $target->property, 'engagement' => $target->engagement],
 			'settings'  => $target->settings,
 			'max'       => $max,
 			'aggregate' => $this->reviews->aggregate($target),
@@ -210,15 +210,15 @@ final readonly class RatingWidget
 			'actionUrl' => sprintf(
 				'%s/api/ratings/%s/%s/%s',
 				rtrim($this->config->api, '/'),
-				rawurlencode($target->responses),
+				rawurlencode($target->engagement),
 				rawurlencode($target->collection),
 				rawurlencode($target->id),
 			),
 			'csrfToken' => $mode === 'none' ? '' : $this->csrf->getToken(),
-			'error'     => $this->told($state, 'error', ResponseFlash::error(ResponseKind::Review, $target->collection, $target->id)),
+			'error'     => $this->told($state, 'error', EngagementFlash::error(EngagementKind::Review, $target->collection, $target->id)),
 			'notice'    => $notice,
 			// Every word on the form, and those the page set: its form carries them.
-			'labels'       => $this->labels->resolve($given, ResponseLabels::RATING),
+			'labels'       => $this->labels->resolve($given, EngagementLabels::RATING),
 			'labelOptions' => $given,
 		];
 	}

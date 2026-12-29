@@ -6,13 +6,13 @@ namespace TotalCMS\Domain\Engagement\Service;
 
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
+use TotalCMS\Domain\Engagement\Data\EngagementVerdict;
 use TotalCMS\Domain\Engagement\Data\RatingAggregate;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
-use TotalCMS\Domain\Engagement\Data\ResponseVerdict;
-use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
-use TotalCMS\Domain\Engagement\Exception\ResponseValidationException;
+use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
+use TotalCMS\Domain\Engagement\Exception\EngagementValidationException;
 use TotalCMS\Domain\Event\Data\CoreEvent;
-use TotalCMS\Domain\Event\Payload\ResponseWritePayload;
+use TotalCMS\Domain\Event\Payload\EngagementWritePayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Object\Exception\ObjectExistsException;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -29,7 +29,7 @@ use TotalCMS\Domain\Translation\TranslationService;
  * The caller has already been let in ({@see ReviewGate}). This checks what
  * was sent, asks the `ratings.before_write` listeners, and writes as the
  * system: the review's identity fields are server-only. The aggregate on
- * the object follows through {@see ResponseAggregator}'s listener, during
+ * the object follows through {@see EngagementAggregator}'s listener, during
  * the write.
  */
 final readonly class ReviewWriter
@@ -47,7 +47,7 @@ final readonly class ReviewWriter
 		private ObjectRemover $remover,
 		private ActorContext $actors,
 		private EventDispatcher $events,
-		private ResponseQuery $query,
+		private EngagementQuery $query,
 		private AuthorName $names,
 		private TranslationService $translator,
 	) {
@@ -58,19 +58,19 @@ final readonly class ReviewWriter
 	 *
 	 * @param array<mixed> $input `value` (required), `title`, `body`; anything else is ignored
 	 *
-	 * @throws ResponseValidationException the value is off the scale, or the text too long
-	 * @throws ResponseRefused             reviews here cannot be changed, or a listener said no
+	 * @throws EngagementValidationException the value is off the scale, or the text too long
+	 * @throws EngagementRefused             reviews here cannot be changed, or a listener said no
 	 *
 	 * @return array{review: array<string,mixed>, aggregate: array<string,mixed>}
 	 */
-	public function save(ResponseTarget $target, Actor $actor, array $input): array
+	public function save(EngagementTarget $target, Actor $actor, array $input): array
 	{
 		$id       = $this->idFor($target, $actor);
-		$existing = $this->stored($target->responses, $id);
+		$existing = $this->stored($target->engagement, $id);
 		$data     = $this->validated($target, $input, $existing);
 
 		if ($existing !== null && !$target->flag('allowChange', true)) {
-			throw new ResponseRefused($this->translator->trans('rating.locked'));
+			throw new EngagementRefused($this->translator->trans('rating.locked'));
 		}
 		$this->ask('save', $target, $actor, $data, $existing);
 
@@ -78,7 +78,7 @@ final readonly class ReviewWriter
 		$this->actors->runAs(Actor::system(), function () use ($target, $actor, $id, $data, $existing): void {
 			if ($existing === null) {
 				try {
-					$this->saver->saveObject($target->responses, [
+					$this->saver->saveObject($target->engagement, [
 						'id'               => $id,
 						'targetCollection' => $target->collection,
 						'targetId'         => $target->id,
@@ -90,15 +90,15 @@ final readonly class ReviewWriter
 					return;
 				} catch (ObjectExistsException) {
 					// The same member's other request got there first: change that one.
-					$existing = $this->stored($target->responses, $id) ?? [];
+					$existing = $this->stored($target->engagement, $id) ?? [];
 				}
 			}
 
-			$this->updater->updateObject($target->responses, $id, ['status' => $this->statusOf($target, $data, $existing)] + $data + $existing);
+			$this->updater->updateObject($target->engagement, $id, ['status' => $this->statusOf($target, $data, $existing)] + $data + $existing);
 		});
 
 		return [
-			'review'    => $this->query->publicItem($target->responses, $this->stored($target->responses, $id) ?? [], $actor),
+			'review'    => $this->query->publicItem($target->engagement, $this->stored($target->engagement, $id) ?? [], $actor),
 			'aggregate' => $this->aggregate($target),
 		];
 	}
@@ -106,24 +106,24 @@ final readonly class ReviewWriter
 	/**
 	 * Remove the caller's review.
 	 *
-	 * @throws ResponseRefused there is none (404), reviews here cannot be changed, or a listener said no
+	 * @throws EngagementRefused there is none (404), reviews here cannot be changed, or a listener said no
 	 *
 	 * @return array{aggregate: array<string,mixed>}
 	 */
-	public function delete(ResponseTarget $target, Actor $actor): array
+	public function delete(EngagementTarget $target, Actor $actor): array
 	{
 		$id       = $this->idFor($target, $actor);
-		$existing = $this->stored($target->responses, $id);
+		$existing = $this->stored($target->engagement, $id);
 
 		if ($existing === null) {
-			throw new ResponseRefused($this->translator->trans('rating.none_to_delete'), 404);
+			throw new EngagementRefused($this->translator->trans('rating.none_to_delete'), 404);
 		}
 		if (!$target->flag('allowChange', true)) {
-			throw new ResponseRefused($this->translator->trans('rating.locked'));
+			throw new EngagementRefused($this->translator->trans('rating.locked'));
 		}
 		$this->ask('delete', $target, $actor, [], $existing);
 
-		$this->actors->runAs(Actor::system(), fn (): bool => $this->remover->deleteObject($target->responses, $id));
+		$this->actors->runAs(Actor::system(), fn (): bool => $this->remover->deleteObject($target->engagement, $id));
 
 		return ['aggregate' => $this->aggregate($target)];
 	}
@@ -133,11 +133,11 @@ final readonly class ReviewWriter
 	 *
 	 * @return array<string,mixed>|null
 	 */
-	public function mine(ResponseTarget $target, Actor $actor): ?array
+	public function mine(EngagementTarget $target, Actor $actor): ?array
 	{
-		$stored = $this->stored($target->responses, $this->idFor($target, $actor));
+		$stored = $this->stored($target->engagement, $this->idFor($target, $actor));
 
-		return $stored === null ? null : $this->query->publicItem($target->responses, $stored, $actor);
+		return $stored === null ? null : $this->query->publicItem($target->engagement, $stored, $actor);
 	}
 
 	/**
@@ -145,14 +145,14 @@ final readonly class ReviewWriter
 	 *
 	 * @return array<string,mixed>
 	 */
-	public function aggregate(ResponseTarget $target): array
+	public function aggregate(EngagementTarget $target): array
 	{
 		$stored = $this->stored($target->collection, $target->id)[$target->property] ?? [];
 
 		return RatingAggregate::fromArray(is_array($stored) ? $stored : [], $target->max())->toArray();
 	}
 
-	private function idFor(ResponseTarget $target, Actor $actor): string
+	private function idFor(EngagementTarget $target, Actor $actor): string
 	{
 		return ReviewId::derive($target->collection, $target->id, $actor->authCollection, $actor->userId);
 	}
@@ -171,7 +171,7 @@ final readonly class ReviewWriter
 	 *
 	 * @return array{value: int, title: string, body: string}
 	 */
-	private function validated(ResponseTarget $target, array $input, ?array $existing): array
+	private function validated(EngagementTarget $target, array $input, ?array $existing): array
 	{
 		$max   = $target->max();
 		$value = $input['value'] ?? null;
@@ -179,14 +179,14 @@ final readonly class ReviewWriter
 			$value = (int)$value;
 		}
 		if (!is_int($value) || $value < 1 || $value > $max) {
-			throw new ResponseValidationException($this->translator->trans('rating.value_invalid', ['max' => (string)$max]));
+			throw new EngagementValidationException($this->translator->trans('rating.value_invalid', ['max' => (string)$max]));
 		}
 
 		// A like and a rating are a value and nothing else: words sent with
 		// one are refused, and any an older review holds are dropped.
 		if (!$target->takesWords()) {
 			if (self::text($input, 'title', null) !== '' || self::text($input, 'body', null) !== '') {
-				throw new ResponseValidationException($this->translator->trans('rating.no_words'));
+				throw new EngagementValidationException($this->translator->trans('rating.no_words'));
 			}
 
 			return ['value' => $value, 'title' => '', 'body' => ''];
@@ -195,10 +195,10 @@ final readonly class ReviewWriter
 		$title = self::text($input, 'title', $existing);
 		$body  = self::text($input, 'body', $existing);
 		if (mb_strlen($title) > self::TITLE_MAX) {
-			throw new ResponseValidationException($this->translator->trans('rating.title_too_long'));
+			throw new EngagementValidationException($this->translator->trans('rating.title_too_long'));
 		}
 		if (mb_strlen($body) > self::BODY_MAX) {
-			throw new ResponseValidationException($this->translator->trans('rating.body_too_long'));
+			throw new EngagementValidationException($this->translator->trans('rating.body_too_long'));
 		}
 
 		return ['value' => $value, 'title' => $title, 'body' => $body];
@@ -221,14 +221,14 @@ final readonly class ReviewWriter
 	 * @param array<string,mixed>      $data
 	 * @param array<string,mixed>|null $existing
 	 *
-	 * @throws ResponseRefused
+	 * @throws EngagementRefused
 	 */
-	private function ask(string $operation, ResponseTarget $target, Actor $actor, array $data, ?array $existing): void
+	private function ask(string $operation, EngagementTarget $target, Actor $actor, array $data, ?array $existing): void
 	{
-		$verdict = new ResponseVerdict($this->translator->trans('rating.not_accepted'));
-		$this->events->dispatch(CoreEvent::RATINGS_BEFORE_WRITE, new ResponseWritePayload(
+		$verdict = new EngagementVerdict($this->translator->trans('rating.not_accepted'));
+		$this->events->dispatch(CoreEvent::RATINGS_BEFORE_WRITE, new EngagementWritePayload(
 			$operation,
-			$target->responses,
+			$target->engagement,
 			$target->collection,
 			$target->id,
 			$actor->authCollection,
@@ -239,7 +239,7 @@ final readonly class ReviewWriter
 		));
 
 		if ($verdict->denied()) {
-			throw new ResponseRefused($verdict->message());
+			throw new EngagementRefused($verdict->message());
 		}
 	}
 
@@ -257,7 +257,7 @@ final readonly class ReviewWriter
 	 * @param array{value: int, title: string, body: string} $data
 	 * @param array<string,mixed>|null                       $existing
 	 */
-	private function statusOf(ResponseTarget $target, array $data, ?array $existing): string
+	private function statusOf(EngagementTarget $target, array $data, ?array $existing): string
 	{
 		if ($existing === null) {
 			return self::held($target, $data) ? self::PENDING : self::APPROVED;
@@ -285,7 +285,7 @@ final readonly class ReviewWriter
 	 *
 	 * @param array<string,mixed> $review
 	 */
-	private static function held(ResponseTarget $target, array $review): bool
+	private static function held(EngagementTarget $target, array $review): bool
 	{
 		$value = $review['value'] ?? null;
 		if (is_int($value) && $value < $target->moderateBelow()) {

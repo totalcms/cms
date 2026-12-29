@@ -51,7 +51,7 @@ test('a moderator approves through the generic API, and the review is counted', 
 
 test('changing the words of an approved review sends it back', function (): void {
 	putJson(MODERATED_P1, ['value' => 4, 'body' => 'Does the job.'])->assertOk();
-	asTheSite(fn () => seedResponseStatus('product-reviews', $this->id, 'approved'));
+	asTheSite(fn () => seedEngagementStatus('product-reviews', $this->id, 'approved'));
 	expect(productRating('p1')['total'])->toBe(1);
 
 	putJson(MODERATED_P1, ['value' => 4, 'body' => 'Does the job, mostly.'])->assertOk();
@@ -62,7 +62,7 @@ test('changing the words of an approved review sends it back', function (): void
 
 test('changing only the stars of an approved review keeps it approved', function (): void {
 	putJson(MODERATED_P1, ['value' => 4, 'body' => 'Does the job.'])->assertOk();
-	asTheSite(fn () => seedResponseStatus('product-reviews', $this->id, 'approved'));
+	asTheSite(fn () => seedEngagementStatus('product-reviews', $this->id, 'approved'));
 
 	putJson(MODERATED_P1, ['value' => 2])->assertOk();
 	putJson(MODERATED_P1, ['value' => 3, 'body' => 'Does the job.'])->assertOk();
@@ -92,7 +92,7 @@ test('without moderation, a review a moderator hid stays hidden when its author 
 	engagementFieldSettings('rating', ['moderate' => false]);
 	putJson(MODERATED_P1, ['value' => 4, 'body' => 'Rude words.'])->assertOk();
 	expect(storedObject('product-reviews', $this->id)['status'])->toBe('approved');
-	asTheSite(fn () => seedResponseStatus('product-reviews', $this->id, 'pending'));
+	asTheSite(fn () => seedEngagementStatus('product-reviews', $this->id, 'pending'));
 
 	putJson(MODERATED_P1, ['value' => 5, 'body' => 'Ruder words.'])->assertOk();
 
@@ -146,7 +146,7 @@ describe('with moderateBelow, a low rating waits whatever it says', function ():
 
 	test('a low review a moderator approved stays approved until its author changes it', function (): void {
 		putJson(MODERATED_P1, ['value' => 2, 'body' => 'Arrived broken.'])->assertOk();
-		asTheSite(fn () => seedResponseStatus('product-reviews', $this->id, 'approved'));
+		asTheSite(fn () => seedEngagementStatus('product-reviews', $this->id, 'approved'));
 
 		putJson(MODERATED_P1, ['value' => 2, 'body' => 'Arrived broken.'])->assertOk();
 		expect(storedObject('product-reviews', $this->id)['status'])->toBe('approved');
@@ -159,7 +159,7 @@ describe('with moderateBelow, a low rating waits whatever it says', function ():
 
 	test('a review a moderator hid for another reason stays hidden', function (): void {
 		putJson(MODERATED_P1, ['value' => 5, 'body' => 'Rude words.'])->assertOk();
-		asTheSite(fn () => seedResponseStatus('product-reviews', $this->id, 'pending'));
+		asTheSite(fn () => seedEngagementStatus('product-reviews', $this->id, 'pending'));
 
 		putJson(MODERATED_P1, ['value' => 4, 'body' => 'Rude words.'])->assertOk();
 

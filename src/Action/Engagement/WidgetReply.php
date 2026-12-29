@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Engagement;
 
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
 
 /**
  * The widget a rating or comment request belongs to: which object's, and how
@@ -18,7 +18,7 @@ final readonly class WidgetReply
 	 *                                                      string when there is none to show
 	 */
 	public function __construct(
-		public ResponseKind $kind,
+		public EngagementKind $kind,
 		public string $collection,
 		public string $id,
 		public \Closure $render,

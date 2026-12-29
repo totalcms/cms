@@ -6,9 +6,9 @@ namespace TotalCMS\Domain\Engagement\Service;
 
 use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
-use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
+use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
 use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
 use TotalCMS\Domain\Engagement\Exception\TargetNotFound;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -22,8 +22,8 @@ use TotalCMS\Domain\Translation\TranslationService;
 final readonly class CommentGate
 {
 	public function __construct(
-		private ResponseCollections $collections,
-		private ResponseTargetResolver $targets,
+		private EngagementCollections $collections,
+		private EngagementTargetResolver $targets,
 		private AccessGuard $guard,
 		private ObjectFetcher $objects,
 		private TranslationService $translator,
@@ -32,35 +32,35 @@ final readonly class CommentGate
 
 	/**
 	 * The comments field of $collection/$id that keeps its comments in
-	 * $responses.
+	 * $engagement.
 	 *
-	 * @throws ResponseRefused     $responses holds no comments (404)
+	 * @throws EngagementRefused     $engagement holds no comments (404)
 	 * @throws TargetNotFound      the object is not there, or is a draft
-	 * @throws TargetNotConfigured the object does not take comments from $responses
+	 * @throws TargetNotConfigured the object does not take comments from $engagement
 	 */
-	public function find(string $responses, string $collection, string $id): ResponseTarget
+	public function find(string $engagement, string $collection, string $id): EngagementTarget
 	{
-		if ($this->collections->kindOf($responses) !== ResponseKind::Comment) {
-			throw new ResponseRefused('Comments collection not found.', 404);
+		if ($this->collections->kindOf($engagement) !== EngagementKind::Comment) {
+			throw new EngagementRefused('Comments collection not found.', 404);
 		}
 
-		return $this->targets->resolve(ResponseKind::Comment, $responses, $collection, $id);
+		return $this->targets->resolve(EngagementKind::Comment, $engagement, $collection, $id);
 	}
 
 	/**
 	 * The same field, for $actor to add a comment to.
 	 *
-	 * @throws ResponseRefused     as {@see find()}; or the thread is closed (403), signing in is required
+	 * @throws EngagementRefused     as {@see find()}; or the thread is closed (403), signing in is required
 	 *                             and nobody is (401), or the caller's groups do not let them comment (403)
 	 * @throws TargetNotFound
 	 * @throws TargetNotConfigured
 	 */
-	public function open(string $responses, string $collection, string $id, Actor $actor): ResponseTarget
+	public function open(string $engagement, string $collection, string $id, Actor $actor): EngagementTarget
 	{
-		$target = $this->find($responses, $collection, $id);
+		$target = $this->find($engagement, $collection, $id);
 
 		$refusal = $this->refusal($target, $actor);
-		if ($refusal instanceof ResponseRefused) {
+		if ($refusal instanceof EngagementRefused) {
 			throw $refusal;
 		}
 
@@ -71,19 +71,19 @@ final readonly class CommentGate
 	 * Why $actor may not add a comment to the thread, or null when they may:
 	 * what a widget shows in place of its form.
 	 */
-	public function refusal(ResponseTarget $target, Actor $actor): ?ResponseRefused
+	public function refusal(EngagementTarget $target, Actor $actor): ?EngagementRefused
 	{
 		if ($this->closed($target)) {
-			return new ResponseRefused($this->translator->trans('comments.closed'));
+			return new EngagementRefused($this->translator->trans('comments.closed'));
 		}
 		if (!$target->flag('requireLogin', false)) {
 			return null;
 		}
 		if ($actor->userId === '') {
-			return new ResponseRefused($this->translator->trans('comments.sign_in'), 401);
+			return new EngagementRefused($this->translator->trans('comments.sign_in'), 401);
 		}
-		if (!$this->guard->groupAllows($actor, $target->responses, 'create')) {
-			return new ResponseRefused($this->translator->trans('comments.not_allowed'));
+		if (!$this->guard->groupAllows($actor, $target->engagement, 'create')) {
+			return new EngagementRefused($this->translator->trans('comments.not_allowed'));
 		}
 
 		return null;
@@ -93,7 +93,7 @@ final readonly class CommentGate
 	 * Whether the thread takes no more comments: the field is closed for
 	 * every object, or this object's own closing property is on.
 	 */
-	public function closed(ResponseTarget $target): bool
+	public function closed(EngagementTarget $target): bool
 	{
 		if ($target->flag('closed', false)) {
 			return true;

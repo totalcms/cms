@@ -131,10 +131,10 @@ use TotalCMS\Domain\Event\Listener\CacheInvalidationListener;
 use TotalCMS\Domain\Event\Listener\CollectionMetadataListener;
 use TotalCMS\Domain\Event\Listener\DataViewListener;
 use TotalCMS\Domain\Event\Listener\DeckFileCleanupListener;
+use TotalCMS\Domain\Event\Listener\EngagementAggregateListener;
 use TotalCMS\Domain\Event\Listener\FragmentCacheInvalidationListener;
 use TotalCMS\Domain\Event\Listener\IndexBuildListener;
 use TotalCMS\Domain\Event\Listener\McpResourceSubscriptionListener;
-use TotalCMS\Domain\Event\Listener\ResponseAggregateListener;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
 use TotalCMS\Domain\Extension\Service\EnvironmentResolver;
@@ -984,18 +984,18 @@ return [
 		// puts the collection's object count right.
 		$dispatcher->listen('bulk.deleted', $lazy(IndexBuildListener::class, 'onBulkDeleted'), -100);
 
-		// ResponseAggregateListener — a rated or commented object keeps the
+		// EngagementAggregateListener — a rated or commented object keeps the
 		// count of its approved reviews and comments. Priority -40: after the
-		// -100 listeners above have put the response collection's own
+		// -100 listeners above have put the engagement collection's own
 		// bookkeeping right, before extension listeners at 0.
 		foreach ([CoreEvent::OBJECT_CREATED, CoreEvent::OBJECT_UPDATED, CoreEvent::OBJECT_DELETED] as $event) {
-			$dispatcher->listen($event, $lazy(ResponseAggregateListener::class, 'onObjectChanged'), -40);
+			$dispatcher->listen($event, $lazy(EngagementAggregateListener::class, 'onObjectChanged'), -40);
 		}
 		foreach ([CoreEvent::IMPORT_CREATED, CoreEvent::IMPORT_UPDATED] as $event) {
-			$dispatcher->listen($event, $lazy(ResponseAggregateListener::class, 'onImportObject'), -40);
+			$dispatcher->listen($event, $lazy(EngagementAggregateListener::class, 'onImportObject'), -40);
 		}
 		foreach ([CoreEvent::BULK_DELETED, CoreEvent::IMPORT_COMPLETED] as $event) {
-			$dispatcher->listen($event, $lazy(ResponseAggregateListener::class, 'onBatchEnd'), -40);
+			$dispatcher->listen($event, $lazy(EngagementAggregateListener::class, 'onBatchEnd'), -40);
 		}
 
 		// DataViewListener

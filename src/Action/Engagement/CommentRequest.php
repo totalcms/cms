@@ -8,7 +8,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
 use TotalCMS\Domain\Engagement\Service\CommentsWidget;
 use TotalCMS\Domain\Translation\TranslationService;
@@ -30,22 +30,22 @@ final readonly class CommentRequest
 	/**
 	 * Run $do and answer with what it returns.
 	 *
-	 * @param array<string,string>                               $args the route's `responses`, `target` and `targetId`
+	 * @param array<string,string>                               $args the route's `engagement`, `target` and `targetId`
 	 * @param \Closure(Actor, array<mixed>): array<string,mixed> $do   given the request body; throws a Refusal to turn the caller down
 	 */
 	public function handle(ServerRequestInterface $request, ResponseInterface $response, array $args, \Closure $do): ResponseInterface
 	{
-		$responses  = $args['responses'] ?? '';
+		$engagement  = $args['engagement'] ?? '';
 		$collection = $args['target'] ?? '';
 		$id         = $args['targetId'] ?? '';
 		$actor      = $this->actors->current();
 		$body       = $this->responder->body($request);
 
 		$widget = new WidgetReply(
-			ResponseKind::Comment,
+			EngagementKind::Comment,
 			$collection,
 			$id,
-			fn (array $state): string => $this->widgets->forRoute($responses, $collection, $id, $actor, $state + ['input' => $body]),
+			fn (array $state): string => $this->widgets->forRoute($engagement, $collection, $id, $actor, $state + ['input' => $body]),
 		);
 
 		try {

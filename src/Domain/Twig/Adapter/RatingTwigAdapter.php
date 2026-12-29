@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Twig\Adapter;
 
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
 use TotalCMS\Domain\Engagement\Data\RatingAggregate;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
+use TotalCMS\Domain\Engagement\Service\EngagementLabels;
+use TotalCMS\Domain\Engagement\Service\EngagementQuery;
+use TotalCMS\Domain\Engagement\Service\EngagementTargetResolver;
 use TotalCMS\Domain\Engagement\Service\RatingWidget;
-use TotalCMS\Domain\Engagement\Service\ResponseLabels;
-use TotalCMS\Domain\Engagement\Service\ResponseQuery;
-use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
 use TotalCMS\Domain\Engagement\Service\ReviewWriter;
 
 /**
@@ -35,10 +35,10 @@ final readonly class RatingTwigAdapter
 {
 	public function __construct(
 		private EngagementTwigGuard $guard,
-		private ResponseTargetResolver $targets,
+		private EngagementTargetResolver $targets,
 		private RatingWidget $widgets,
 		private ReviewWriter $reviews,
-		private ResponseQuery $query,
+		private EngagementQuery $query,
 		private ActorContext $actors,
 	) {
 	}
@@ -143,7 +143,7 @@ final readonly class RatingTwigAdapter
 		return $this->guard->run('cms.rating.form', $collection, $objectOrId, '', fn (): string => $this->widgets->form(
 			$this->target($collection, $objectOrId, $options),
 			$this->actors->current(),
-			['valueOnly' => (bool)($options['valueOnly'] ?? false)] + array_intersect_key($options, ResponseLabels::RATING),
+			['valueOnly' => (bool)($options['valueOnly'] ?? false)] + array_intersect_key($options, EngagementLabels::RATING),
 		));
 	}
 
@@ -159,7 +159,7 @@ final readonly class RatingTwigAdapter
 		return $this->guard->run('cms.rating.widget', $collection, $objectOrId, '', fn (): string => $this->widgets->widget(
 			$this->target($collection, $objectOrId, $options),
 			$this->actors->current(),
-			['valueOnly' => (bool)($options['valueOnly'] ?? false)] + array_intersect_key($options, ResponseLabels::RATING),
+			['valueOnly' => (bool)($options['valueOnly'] ?? false)] + array_intersect_key($options, EngagementLabels::RATING),
 		));
 	}
 
@@ -201,9 +201,9 @@ final readonly class RatingTwigAdapter
 	 * @param array<mixed>|string $objectOrId
 	 * @param array<mixed>        $options
 	 */
-	private function target(string $collection, array|string $objectOrId, array $options): ResponseTarget
+	private function target(string $collection, array|string $objectOrId, array $options): EngagementTarget
 	{
-		return $this->targets->forProperty(ResponseKind::Review, $collection, EngagementTwigGuard::id($objectOrId), EngagementTwigGuard::property($options));
+		return $this->targets->forProperty(EngagementKind::Review, $collection, EngagementTwigGuard::id($objectOrId), EngagementTwigGuard::property($options));
 	}
 
 	/**
@@ -217,8 +217,8 @@ final readonly class RatingTwigAdapter
 	 */
 	private function numbers(string $collection, array|string $objectOrId, array $options): array
 	{
-		$property = $this->targets->property(ResponseKind::Review, $collection, EngagementTwigGuard::property($options))
-			?? throw new TargetNotConfigured(ResponseKind::Review);
+		$property = $this->targets->property(EngagementKind::Review, $collection, EngagementTwigGuard::property($options))
+			?? throw new TargetNotConfigured(EngagementKind::Review);
 
 		$held = is_array($objectOrId) ? ($objectOrId[$property] ?? null) : null;
 		if (is_array($held) && is_int($held['max'] ?? null) && $held['max'] >= 1) {

@@ -26,7 +26,7 @@ final readonly class CommentUpdateAction
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
 	{
 		return $this->comments->handle($request, $response, $args, fn (Actor $actor, array $body): array => $this->writer->update(
-			$this->gate->find($args['responses'] ?? '', $args['target'] ?? '', $args['targetId'] ?? ''),
+			$this->gate->find($args['engagement'] ?? '', $args['target'] ?? '', $args['targetId'] ?? ''),
 			$actor,
 			$args['commentId'] ?? '',
 			$body,

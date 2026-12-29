@@ -58,8 +58,8 @@ return [
 		'TotalCMS\\Domain\\Admin\\FormField\\CommentsField',
 		'TotalCMS\\Domain\\Admin\\FormField\\RatingField',
 		'TotalCMS\\Domain\\Admin\\Table\\StarColumn',
-		'TotalCMS\\Domain\\Event\\Listener\\ResponseAggregateListener',
-		'TotalCMS\\Domain\\Event\\Payload\\ResponseWritePayload',
+		'TotalCMS\\Domain\\Event\\Listener\\EngagementAggregateListener',
+		'TotalCMS\\Domain\\Event\\Payload\\EngagementWritePayload',
 		'TotalCMS\\Domain\\Property\\Data\\CommentsData',
 		'TotalCMS\\Domain\\Property\\Data\\RatingData',
 		'TotalCMS\\Domain\\Twig\\Adapter\\CommentsTwigAdapter',
@@ -69,7 +69,7 @@ return [
 		// A generic class that asks Engagement by name.
 		'TotalCMS\\Domain\\Backup\\Listener\\ObjectBackupListener', // AggregateProperty: a count is not a change worth a version
 		'TotalCMS\\Domain\\Object\\Service\\ObjectCloner',          // AggregateProperty: a copy starts with no reviews
-		'TotalCMS\\Domain\\Object\\Service\\ObjectWriteGate',       // ResponseCollections: who may create in a reviews collection
+		'TotalCMS\\Domain\\Object\\Service\\ObjectWriteGate',       // EngagementCollections: who may create in a reviews collection
 		'TotalCMS\\Domain\\Schema\\Service\\SchemaLinter',          // RatingFieldType: what a rating property may be set to
 	],
 ];

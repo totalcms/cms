@@ -81,7 +81,7 @@ test('a member still creates objects in other collections', function (): void {
 });
 
 test('a member with an update grant can moderate a review', function (): void {
-	seedResponse('product-reviews', ['id' => 'r1', 'targetCollection' => 'products', 'targetId' => 'p1', 'userCollection' => 'auth', 'userId' => 'blogger-user-test-com', 'value' => 4, 'body' => 'Good', 'status' => 'pending']);
+	seedEngagement('product-reviews', ['id' => 'r1', 'targetCollection' => 'products', 'targetId' => 'p1', 'userCollection' => 'auth', 'userId' => 'blogger-user-test-com', 'value' => 4, 'body' => 'Good', 'status' => 'pending']);
 	signInAs($this->app, 'editor-user-test-com', '');
 
 	patchJson('/api/collections/product-reviews/r1', ['status' => 'approved'])->assertOk();
@@ -90,7 +90,7 @@ test('a member with an update grant can moderate a review', function (): void {
 });
 
 test('a moderator cannot change who wrote a review or what it is about', function (): void {
-	seedResponse('product-reviews', ['id' => 'r1', 'targetCollection' => 'products', 'targetId' => 'p1', 'userCollection' => 'auth', 'userId' => 'blogger-user-test-com', 'name' => 'Blogger', 'value' => 4, 'status' => 'approved']);
+	seedEngagement('product-reviews', ['id' => 'r1', 'targetCollection' => 'products', 'targetId' => 'p1', 'userCollection' => 'auth', 'userId' => 'blogger-user-test-com', 'name' => 'Blogger', 'value' => 4, 'status' => 'approved']);
 	signInAs($this->app, 'editor-user-test-com', '');
 
 	patchJson('/api/collections/product-reviews/r1', ['userId' => 'editor-user-test-com', 'targetId' => 'p2', 'name' => 'Someone else', 'status' => 'pending'])->assertOk();
@@ -103,7 +103,7 @@ test('a moderator cannot change who wrote a review or what it is about', functio
 });
 
 test('a member with a delete grant can remove a review', function (): void {
-	seedResponse('product-reviews', ['id' => 'r1', 'targetCollection' => 'products', 'targetId' => 'p1', 'userCollection' => 'auth', 'userId' => 'blogger-user-test-com', 'value' => 1, 'status' => 'approved']);
+	seedEngagement('product-reviews', ['id' => 'r1', 'targetCollection' => 'products', 'targetId' => 'p1', 'userCollection' => 'auth', 'userId' => 'blogger-user-test-com', 'value' => 1, 'status' => 'approved']);
 	signInAs($this->app, 'editor-user-test-com', '');
 
 	deleteJson('/api/collections/product-reviews/r1')->assertOk();

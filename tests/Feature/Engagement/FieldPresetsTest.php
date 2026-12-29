@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Service\EngagementTargetResolver;
 use TotalCMS\Domain\Engagement\Service\ReviewId;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 
@@ -25,8 +25,8 @@ beforeEach(function (): void {
 	signInMember();
 });
 
-/** What the member's response to a1 holds in $collection, or null. */
-function responseToA1(string $collection): ?array
+/** What the member's like or rating of a1 holds in $collection, or null. */
+function engagementOnA1(string $collection): ?array
 {
 	return storedObject($collection, ReviewId::derive('articles', 'a1', 'auth', 'editor-user-test-com'));
 }
@@ -44,7 +44,7 @@ function presetError(mixed $response): string
 // ─── Like ────────────────────────────────────────────────────────────────
 
 test('a like field needs no max: its scale is one', function (): void {
-	$target = engagementService(ResponseTargetResolver::class)->forProperty(ResponseKind::Review, 'articles', 'a1', 'likes');
+	$target = engagementService(EngagementTargetResolver::class)->forProperty(EngagementKind::Review, 'articles', 'a1', 'likes');
 
 	expect($target->max())->toBe(1)
 		->and($target->takesWords())->toBeFalse();
@@ -56,7 +56,7 @@ test('a member likes an object', function (): void {
 	$response->assertOk();
 	expect(responseJson($response)['aggregate'])->toMatchArray(['max' => 1, 'total' => 1, 'sum' => 1])
 		->and(storedObject('articles', 'a1')['likes'])->toMatchArray(['max' => 1, 'total' => 1])
-		->and(responseToA1('article-likes'))->toMatchArray(['value' => 1, 'title' => '', 'body' => '', 'status' => 'approved']);
+		->and(engagementOnA1('article-likes'))->toMatchArray(['value' => 1, 'title' => '', 'body' => '', 'status' => 'approved']);
 });
 
 test('a like is one or nothing', function (): void {
@@ -64,7 +64,7 @@ test('a like is one or nothing', function (): void {
 
 	expect($response->getStatusCode())->toBe(422)
 		->and(presetError($response))->toBe('Rating must be a whole number from 1 to 1.')
-		->and(responseToA1('article-likes'))->toBeNull();
+		->and(engagementOnA1('article-likes'))->toBeNull();
 });
 
 test('a like takes no title or words', function (array $words): void {
@@ -72,7 +72,7 @@ test('a like takes no title or words', function (array $words): void {
 
 	expect($response->getStatusCode())->toBe(422)
 		->and(presetError($response))->toBe('No title or text is taken here.')
-		->and(responseToA1('article-likes'))->toBeNull();
+		->and(engagementOnA1('article-likes'))->toBeNull();
 })->with(['a title' => [['title' => 'Nice']], 'words' => [['body' => 'I liked it.']]]);
 
 test('the like widget is one button holding the count, with no fields to write in', function (): void {
@@ -97,7 +97,7 @@ test('a member rates an object on the field\'s scale', function (): void {
 	$response->assertOk();
 	expect(responseJson($response)['aggregate'])->toMatchArray(['max' => 5, 'total' => 1, 'sum' => 4])
 		->and(storedObject('articles', 'a1')['stars'])->toMatchArray(['max' => 5, 'total' => 1, 'average' => 4])
-		->and(responseToA1('article-stars'))->toMatchArray(['value' => 4, 'title' => '', 'body' => '']);
+		->and(engagementOnA1('article-stars'))->toMatchArray(['value' => 4, 'title' => '', 'body' => '']);
 });
 
 test('a rating takes no title or words', function (array $words): void {
@@ -105,7 +105,7 @@ test('a rating takes no title or words', function (array $words): void {
 
 	expect($response->getStatusCode())->toBe(422)
 		->and(presetError($response))->toBe('No title or text is taken here.')
-		->and(responseToA1('article-stars'))->toBeNull();
+		->and(engagementOnA1('article-stars'))->toBeNull();
 })->with(['a title' => [['title' => 'Solid']], 'words' => [['body' => 'Does the job.']]]);
 
 test('a rating has nothing to read, so a low one is not held for a moderator', function (): void {
@@ -115,34 +115,34 @@ test('a rating has nothing to read, so a low one is not held for a moderator', f
 
 	putJson(STARS_A1, ['value' => 1])->assertOk();
 
-	expect(responseToA1('article-stars')['status'])->toBe('approved')
+	expect(engagementOnA1('article-stars')['status'])->toBe('approved')
 		->and(storedObject('articles', 'a1')['stars']['total'])->toBe(1);
 });
 
 test('empty words with a rating are nothing to refuse', function (): void {
 	putJson(STARS_A1, ['value' => 3, 'title' => '', 'body' => '  '])->assertOk();
 
-	expect(responseToA1('article-stars'))->toMatchArray(['value' => 3, 'title' => '', 'body' => '']);
+	expect(engagementOnA1('article-stars'))->toMatchArray(['value' => 3, 'title' => '', 'body' => '']);
 });
 
 test('a rating is never held for a moderator, since it has no words', function (): void {
 	putJson(STARS_A1, ['value' => 5])->assertOk();
 
-	expect(responseToA1('article-stars')['status'])->toBe('approved');
+	expect(engagementOnA1('article-stars')['status'])->toBe('approved');
 });
 
 // A property that was a reviews field once: the words its reviews hold stay
 // until their author rates again.
 test('rating again drops the words an older review holds', function (): void {
 	$id = ReviewId::derive('articles', 'a1', 'auth', 'editor-user-test-com');
-	seedResponse('article-stars', [
+	seedEngagement('article-stars', [
 		'id' => $id, 'targetCollection' => 'articles', 'targetId' => 'a1', 'userCollection' => 'auth', 'userId' => 'editor-user-test-com',
 		'name' => 'Editor', 'value' => 2, 'title' => 'Old title', 'body' => 'Old words.', 'status' => 'approved',
 	]);
 
 	putJson(STARS_A1, ['value' => 5])->assertOk();
 
-	expect(responseToA1('article-stars'))->toMatchArray(['value' => 5, 'title' => '', 'body' => '', 'status' => 'approved']);
+	expect(engagementOnA1('article-stars'))->toMatchArray(['value' => 5, 'title' => '', 'body' => '', 'status' => 'approved']);
 });
 
 test('the rating widget has the stars and no fields to write in', function (): void {

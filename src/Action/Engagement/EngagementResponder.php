@@ -7,7 +7,7 @@ namespace TotalCMS\Action\Engagement;
 use Odan\Session\SessionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Engagement\Data\ResponseFlash;
+use TotalCMS\Domain\Engagement\Data\EngagementFlash;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\Config;
@@ -53,7 +53,7 @@ final readonly class EngagementResponder
 			return $this->json->json($response, $json);
 		}
 		if ($notice !== '') {
-			$this->session->getFlash()->add(ResponseFlash::notice($widget->kind, $widget->collection, $widget->id), $notice);
+			$this->session->getFlash()->add(EngagementFlash::notice($widget->kind, $widget->collection, $widget->id), $notice);
 		}
 
 		return $response->withStatus(303)->withHeader('Location', $this->back($request));
@@ -79,7 +79,7 @@ final readonly class EngagementResponder
 			return $this->json->json($response, ['error' => ['message' => $message]], $status);
 		}
 
-		$this->session->getFlash()->add(ResponseFlash::error($widget->kind, $widget->collection, $widget->id), $message);
+		$this->session->getFlash()->add(EngagementFlash::error($widget->kind, $widget->collection, $widget->id), $message);
 
 		return $response->withStatus(303)->withHeader('Location', $this->back($request));
 	}

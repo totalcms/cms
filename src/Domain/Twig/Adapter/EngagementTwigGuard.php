@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Twig\Adapter;
 
 use TotalCMS\Domain\Engagement\Exception\TargetNotFound;
-use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
+use TotalCMS\Domain\Engagement\Service\EngagementTargetResolver;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Factory\LogChannel;
@@ -32,7 +32,7 @@ final class EngagementTwigGuard
 
 	public function __construct(
 		private readonly EditionFeatureService $editions,
-		private readonly ResponseTargetResolver $targets,
+		private readonly EngagementTargetResolver $targets,
 		private readonly LoggerFactory $loggers,
 	) {
 	}

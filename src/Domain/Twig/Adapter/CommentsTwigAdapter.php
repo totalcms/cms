@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Twig\Adapter;
 
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
-use TotalCMS\Domain\Engagement\Data\ResponseKind;
-use TotalCMS\Domain\Engagement\Data\ResponseTarget;
+use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Engagement\Data\EngagementTarget;
 use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
 use TotalCMS\Domain\Engagement\Service\CommentsWidget;
 use TotalCMS\Domain\Engagement\Service\CommentWriter;
-use TotalCMS\Domain\Engagement\Service\ResponseLabels;
-use TotalCMS\Domain\Engagement\Service\ResponseQuery;
-use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
+use TotalCMS\Domain\Engagement\Service\EngagementLabels;
+use TotalCMS\Domain\Engagement\Service\EngagementQuery;
+use TotalCMS\Domain\Engagement\Service\EngagementTargetResolver;
 
 /**
  * `cms.comments`: an object's comments in a site's own templates, and the
@@ -30,10 +30,10 @@ final readonly class CommentsTwigAdapter
 {
 	public function __construct(
 		private EngagementTwigGuard $guard,
-		private ResponseTargetResolver $targets,
+		private EngagementTargetResolver $targets,
 		private CommentsWidget $widgets,
 		private CommentWriter $comments,
-		private ResponseQuery $query,
+		private EngagementQuery $query,
 		private ActorContext $actors,
 	) {
 	}
@@ -70,8 +70,8 @@ final readonly class CommentsTwigAdapter
 	 */
 	private function total(string $collection, array|string $objectOrId, array $options): int
 	{
-		$property = $this->targets->property(ResponseKind::Comment, $collection, EngagementTwigGuard::property($options))
-			?? throw new TargetNotConfigured(ResponseKind::Comment);
+		$property = $this->targets->property(EngagementKind::Comment, $collection, EngagementTwigGuard::property($options))
+			?? throw new TargetNotConfigured(EngagementKind::Comment);
 
 		$held = is_array($objectOrId) ? ($objectOrId[$property] ?? null) : null;
 		if (is_array($held) && is_int($held['total'] ?? null)) {
@@ -111,7 +111,7 @@ final readonly class CommentsTwigAdapter
 		return $this->guard->run('cms.comments.form', $collection, $objectOrId, '', fn (): string => $this->widgets->form(
 			$this->target($collection, $objectOrId, $options),
 			$this->actors->current(),
-			array_intersect_key($options, ResponseLabels::COMMENTS),
+			array_intersect_key($options, EngagementLabels::COMMENTS),
 		));
 	}
 
@@ -128,7 +128,7 @@ final readonly class CommentsTwigAdapter
 		return $this->guard->run('cms.comments.widget', $collection, $objectOrId, '', fn (): string => $this->widgets->widget(
 			$this->target($collection, $objectOrId, $options),
 			$this->actors->current(),
-			array_intersect_key($options, ['limit' => 1, 'sort' => 1, 'buttonClass' => 1] + ResponseLabels::COMMENTS),
+			array_intersect_key($options, ['limit' => 1, 'sort' => 1, 'buttonClass' => 1] + EngagementLabels::COMMENTS),
 		));
 	}
 
@@ -152,8 +152,8 @@ final readonly class CommentsTwigAdapter
 	 * @param array<mixed>|string $objectOrId
 	 * @param array<mixed>        $options
 	 */
-	private function target(string $collection, array|string $objectOrId, array $options): ResponseTarget
+	private function target(string $collection, array|string $objectOrId, array $options): EngagementTarget
 	{
-		return $this->targets->forProperty(ResponseKind::Comment, $collection, EngagementTwigGuard::id($objectOrId), EngagementTwigGuard::property($options));
+		return $this->targets->forProperty(EngagementKind::Comment, $collection, EngagementTwigGuard::id($objectOrId), EngagementTwigGuard::property($options));
 	}
 }

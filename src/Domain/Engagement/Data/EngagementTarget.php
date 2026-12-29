@@ -9,13 +9,13 @@ namespace TotalCMS\Domain\Engagement\Data;
  * field's settings as they apply to that object (schema, then collection,
  * then the object's own).
  */
-final readonly class ResponseTarget
+final readonly class EngagementTarget
 {
 	/**
 	 * @param string              $collection the collection of the object responded to
 	 * @param string              $id         that object's id
 	 * @param string              $property   the property that keeps the aggregate
-	 * @param string              $responses  the collection the responses live in
+	 * @param string              $engagement  the collection the reviews or comments live in
 	 * @param array<string,mixed> $settings   the field's resolved settings
 	 * @param string              $field      the property's field type: `like`, `rating`, `reviews` or `comments`
 	 */
@@ -23,9 +23,9 @@ final readonly class ResponseTarget
 		public string $collection,
 		public string $id,
 		public string $property,
-		public string $responses,
+		public string $engagement,
 		public array $settings,
-		public ResponseKind $kind,
+		public EngagementKind $kind,
 		public string $field = '',
 	) {
 	}

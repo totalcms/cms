@@ -22,8 +22,8 @@
 	the page passed, and rides in the form so the widget an HTMX request gets
 	back says the same.
 #}
-{% if error %}<p class="cms-response-error" role="alert">{{ error|e }}</p>{% endif %}
-{% if notice %}<p class="cms-response-notice" role="status">{{ notice|e }}</p>{% endif %}
+{% if error %}<p class="cms-engagement-error" role="alert">{{ error|e }}</p>{% endif %}
+{% if notice %}<p class="cms-engagement-notice" role="status">{{ notice|e }}</p>{% endif %}
 {% set waiting %}{% if pending %}<span class="cms-rating-pending" role="status">{{ t('rating.pending')|e }}</span>{% endif %}{% endset %}
 {% set hidden %}
 	{% if csrfToken %}<input type="hidden" name="csrf_token" value="{{ csrfToken|e }}">{% endif %}
