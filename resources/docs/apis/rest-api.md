@@ -1149,6 +1149,8 @@ curl -O "https://yoursite.com/download/depot/private/files/secret.zip?pwd=ENCRYP
 
 Stream a file with `Content-Disposition: inline` and HTTP range request support. Ideal for video/audio files.
 
+A stream adds one to the file's download count when the file is requested from its first byte. A media player that seeks within the file, or checks its first two bytes before playing, is not counted again, so one play is one count.
+
 ```http
 GET /stream/{collection}/{id}/{property}
 ```

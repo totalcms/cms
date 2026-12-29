@@ -11,11 +11,16 @@ use TotalCMS\Domain\Property\Service\PropertyFile;
 use TotalCMS\Domain\Property\Service\PropertyFileResolver;
 use TotalCMS\Domain\Security\Encryption\Cipher;
 use TotalCMS\Renderer\FileStreamRenderer;
+use TotalCMS\Support\FileRequest;
 
 /**
  * Serve a property file inline with byte-range support, behind the file's
  * own protection. Unlike a download there is no page to show a media player,
  * so every refusal is a 403. Subclasses only say which file.
+ *
+ * A stream is counted and nothing more: it sends no `file.downloaded` event
+ * and writes no file-access log, so a feed or a player that uses it does not
+ * flood listeners. It is counted once per play ({@see FileRequest::startsFile()}).
  */
 abstract class StreamAction
 {
@@ -63,7 +68,10 @@ abstract class StreamAction
 		}
 
 		$record = $file->fetch();
-		$file->recordDownload($record);
+		// One play, not one per request: a player asks for a file in pieces.
+		if (FileRequest::startsFile($request)) {
+			$file->recordDownload($record);
+		}
 
 		$mtime = $record->uploadDate->date !== '' ? (int)strtotime($record->uploadDate->date) : 0;
 

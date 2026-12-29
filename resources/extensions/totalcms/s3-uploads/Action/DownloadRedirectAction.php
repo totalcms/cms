@@ -18,6 +18,7 @@ use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Payload\FileDownloadedPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Renderer\TwigRenderer;
+use TotalCMS\Support\FileRequest;
 
 /**
  * GET|HEAD /api/ext/totalcms/s3-uploads/stream/{collection}/{id}/{property}[/{file}]
@@ -83,7 +84,7 @@ final readonly class DownloadRedirectAction
 			return $this->refuse($request, $response, $collection, $access, $download);
 		}
 
-		if ($this->counts($request)) {
+		if (FileRequest::startsFile($request)) {
 			$this->counter->increment($collection, $id, $fileId === '' ? $property : $property . '/' . $fileId);
 			if ($download) {
 				$this->report($collection, $id, $property, $pointer->name, $access->isProtected());
@@ -155,20 +156,5 @@ final readonly class DownloadRedirectAction
 		} catch (\Throwable) {
 			// The file is still served.
 		}
-	}
-
-	/**
-	 * A GET for the file from its first byte. HEAD, a seek into the file and the
-	 * two-byte probe media players send first are not downloads.
-	 */
-	private function counts(ServerRequestInterface $request): bool
-	{
-		if ($request->getMethod() !== 'GET') {
-			return false;
-		}
-
-		$range = strtolower(str_replace(' ', '', $request->getHeaderLine('Range')));
-
-		return $range === '' || (str_starts_with($range, 'bytes=0-') && $range !== 'bytes=0-1');
 	}
 }
