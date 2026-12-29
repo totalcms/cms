@@ -11,6 +11,7 @@ use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Bundled\S3Uploads\Access\S3Access;
 use TotalCMS\Bundled\S3Uploads\S3\S3Client;
 use TotalCMS\Bundled\S3Uploads\Serving\PointerLocator;
+use TotalCMS\Domain\Auth\Data\Operation;
 
 /**
  * GET /admin/ext/totalcms/s3-uploads/open?collection=&id=&property=[&file=].
@@ -37,7 +38,7 @@ final readonly class OpenAction
 		$text       = fn (string $name): string => is_string($query[$name] ?? null) ? $query[$name] : '';
 		$collection = $text('collection');
 
-		if (!$this->access->can($collection, 'read')) {
+		if (!$this->access->can($collection, Operation::Read, $text('id'))) {
 			throw new HttpForbiddenException($request);
 		}
 

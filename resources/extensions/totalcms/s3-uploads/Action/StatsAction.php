@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpForbiddenException;
 use TotalCMS\Bundled\S3Uploads\Access\S3Access;
 use TotalCMS\Bundled\S3Uploads\Serving\DownloadCounter;
+use TotalCMS\Domain\Auth\Data\Operation;
 use TotalCMS\Renderer\JsonRenderer;
 
 /**
@@ -34,7 +35,7 @@ final readonly class StatsAction
 		$collection = is_string($query['collection'] ?? null) ? $query['collection'] : '';
 		$id         = is_string($query['id'] ?? null) ? $query['id'] : '';
 
-		if (!$this->access->can($collection, 'read')) {
+		if (!$this->access->can($collection, Operation::Read, $id)) {
 			throw new HttpForbiddenException($request);
 		}
 

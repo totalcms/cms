@@ -16,7 +16,6 @@ use TotalCMS\Bundled\S3Uploads\Serving\UrlResolver;
 use TotalCMS\Bundled\S3Uploads\Storage\KeyBuilder;
 use TotalCMS\Bundled\S3Uploads\Storage\Pointer;
 use TotalCMS\Bundled\S3Uploads\Storage\S3Fields;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
 use TotalCMS\Domain\Auth\Service\AccessManager;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -199,7 +198,6 @@ describe('DownloadRedirectAction', function (): void {
 			new S3Access(
 				fn (): bool => !($with['authOff'] ?? false),
 				$manager,
-				$mock(AccessControlService::class),
 				fn (): bool => true,
 				// Core's own rule for who may have a file (UserValidationService::validateFileAccess).
 				function (string $userId, array $groups, string $userCollection) use ($kit, $with): bool {

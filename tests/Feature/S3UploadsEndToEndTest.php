@@ -18,6 +18,7 @@ use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
 
 use function TotalCMS\Slim\Pest\get;
+use function TotalCMS\Slim\Pest\patchJson;
 use function TotalCMS\Slim\Pest\postJson;
 use function TotalCMS\Slim\Pest\putJson;
 
@@ -246,6 +247,34 @@ test('a collection whose only group is "default" serves its files to any signed-
 
 	expect($response->getStatusCode())->toBe(302)
 		->and($response->getHeaderLine('Location'))->toStartWith('https://my-bucket.s3.us-west-2.amazonaws.com/site/docs/doc-one/brochure/');
+});
+
+test('in a collection whose members own their objects, the field works for the owner and for nobody else', function (): void {
+	$container = $this->app->getContainer();
+	$schema    = $container->get(SchemaFetcher::class)->fetchRawSchema('docs')->toArray();
+	$schema['properties']['owner'] = ['type' => 'string', 'field' => 'text', 'help' => 'Owner'];
+	$schema['index'][]             = 'owner';
+	$container->get(SchemaSaver::class)->saveSchema($schema);
+	$container->get(CollectionSaver::class)->patchCollection('docs', ['ownerProperty' => 'owner']);
+	patchJson('/api/collections/docs/doc-one', ['owner' => 'editor-user-test-com'])->assertOk();
+	($this->upload)('a.pdf');
+
+	// A second member of the same group. The group lets both read and update every collection.
+	postJson('/api/collections/auth', [
+		'id' => 'second-editor', 'name' => 'Second Editor', 'email' => 'second-editor@test.com', 'password' => 'Correct-Horse-Battery-9', 'groups' => ['editor'], 'active' => true,
+	])->assertOk();
+
+	$open    = fn (): int => get('/admin/ext/totalcms/s3-uploads/open?collection=docs&id=doc-one&property=brochure')->getStatusCode();
+	$stats   = fn (): int => get('/admin/ext/totalcms/s3-uploads/stats?collection=docs&id=doc-one')->getStatusCode();
+	$presign = fn (): int => postJson('/admin/ext/totalcms/s3-uploads/presign', [
+		'collection' => 'docs', 'id' => 'doc-one', 'property' => 'brochure', 'filename' => 'b.pdf', 'size' => 2048, 'mime' => 'application/pdf',
+	])->getStatusCode();
+
+	signInAs($this->app, 'second-editor', 'auth');
+	expect([$open(), $stats(), $presign()])->toBe([403, 403, 403]);
+
+	signInAs($this->app, 'editor-user-test-com', 'auth');
+	expect([$open(), $stats(), $presign()])->toBe([302, 200, 200]);
 });
 
 test('the preview link is a short signed URL', function (): void {

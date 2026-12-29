@@ -30,9 +30,7 @@ use TotalCMS\Bundled\S3Uploads\Storage\KeyBuilder;
 use TotalCMS\Bundled\S3Uploads\Storage\S3Fields;
 use TotalCMS\Bundled\S3Uploads\Twig\S3TwigAdapter;
 use TotalCMS\Bundled\S3Uploads\Upload\UploadService;
-use TotalCMS\Domain\Auth\Data\Decision;
 use TotalCMS\Domain\Auth\Data\Operation;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
 use TotalCMS\Domain\Auth\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Service\AccessManager;
 use TotalCMS\Domain\Auth\Service\ActorContext;
@@ -124,10 +122,9 @@ class Extension implements ExtensionInterface
 			fn (ContainerInterface $c): S3Access => new S3Access(
 				fn (): bool => $c->get(Config::class)->authEnabled(),
 				$c->get(AccessManager::class),
-				$c->get(AccessControlService::class),
-				// In a collection whose members own their objects, only the owner writes.
-				fn (string $collection, string $id): bool => $c->get(AccessGuard::class)
-					->ownerDecision($c->get(ActorContext::class)->current(), $collection, Operation::Update, $id) === Decision::Allow,
+				// The decision core makes for its own routes: groups, then ownership.
+				fn (string $collection, Operation $operation, string $id): bool => $c->get(AccessGuard::class)
+					->can($c->get(ActorContext::class)->current(), $collection, $operation, $id)->passes(),
 				// The same rule core's /download and /stream apply to a protected file.
 				fn (string $userId, array $groups, string $userCollection): bool => $c->get(UserValidationService::class)->validateFileAccess($userId, array_values(array_map(strval(...), $groups)), $userCollection),
 			),

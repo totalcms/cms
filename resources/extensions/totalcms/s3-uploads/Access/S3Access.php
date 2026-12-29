@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Bundled\S3Uploads\Access;
 
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Data\Operation;
 use TotalCMS\Domain\Auth\Service\AccessManager;
 
 /**
@@ -19,14 +19,13 @@ final readonly class S3Access
 {
 	/**
 	 * @param \Closure(): bool               $authEnabled
-	 * @param \Closure(string, string): bool $ownsObject  (collection, id): whether the collection's ownership rule lets this user change the object
+	 * @param \Closure(string, Operation, string): bool $allowed (collection, operation, object id or ''): core's whole decision for the person asking, groups and ownership together
 	 * @param \Closure(string, array<int|string,mixed>, string): bool $fileAccess (user id, groups, the user's auth collection): core's rule for who may have a file in a collection with those groups
 	 */
 	public function __construct(
 		private \Closure $authEnabled,
 		private AccessManager $accessManager,
-		private AccessControlService $accessControl,
-		private \Closure $ownsObject,
+		private \Closure $allowed,
 		private \Closure $fileAccess,
 	) {
 	}
@@ -51,22 +50,17 @@ final readonly class S3Access
 		return $this->open() || $this->userId() !== '';
 	}
 
-	/** @param string $operation read, update, … as the access groups name them */
-	public function can(string $collection, string $operation): bool
+	/**
+	 * Whether the person asking may do this to one object of a collection.
+	 *
+	 * Core's own decision, not one put together here: the access groups, and
+	 * in a collection whose members own their objects, whether this object is
+	 * theirs. That holds for reading too, so one member cannot open another's
+	 * file by naming its object.
+	 */
+	public function can(string $collection, Operation $operation, string $id): bool
 	{
-		if ($this->open()) {
-			return true;
-		}
-
-		$userId = $this->userId();
-
-		return $userId !== '' && $this->accessControl->canAccessCollection($userId, $collection, $operation);
-	}
-
-	/** Whether the collection's ownership rule lets this user change the object. */
-	public function owns(string $collection, string $id): bool
-	{
-		return $this->open() || ($this->ownsObject)($collection, $id);
+		return ($this->allowed)($collection, $operation, $id);
 	}
 
 	/**

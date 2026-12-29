@@ -17,7 +17,7 @@ use TotalCMS\Bundled\S3Uploads\Serving\DownloadCounter;
 use TotalCMS\Bundled\S3Uploads\Storage\KeyBuilder;
 use TotalCMS\Bundled\S3Uploads\Storage\S3Fields;
 use TotalCMS\Bundled\S3Uploads\Upload\UploadService;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Data\Operation;
 use TotalCMS\Domain\Auth\Service\AccessManager;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -128,6 +128,9 @@ if (!function_exists('s3SchemaFetcher')) {
 			/** @var list<array{string,string,array<string,mixed>}> every patchObject() call */
 			public array $patched = [];
 
+			/** @var list<array{string,Operation,string}> every access decision asked for: collection, operation, object id */
+			public array $asked = [];
+
 			/** @return list<string> */
 			public function lockFiles(): array
 			{
@@ -181,8 +184,14 @@ if (!function_exists('s3SchemaFetcher')) {
 		$manager = $mock(AccessManager::class);
 		$manager->method('userData')->willReturn($user === null ? [] : ['id' => $user]);
 
-		$access = $mock(AccessControlService::class);
-		$access->method('canAccessCollection')->willReturn($with['canUpdate'] ?? true);
+		// Core's decision (AccessGuard::can), stood in for: somebody is signed in, and groups
+		// and ownership both allow. A site with authentication off refuses nobody. What was
+		// asked is kept.
+		$allowed = function (string $collection, Operation $operation, string $id) use ($kit, $with, $user): bool {
+			$kit->asked[] = [$collection, $operation, $id];
+
+			return ($with['authOff'] ?? false) || ($user !== null && ($with['canUpdate'] ?? true) && ($with['owns'] ?? true));
+		};
 
 		$settings = s3Settings($with['settings'] ?? []);
 		$clock    = fn (): DateTimeImmutable => new DateTimeImmutable('@' . $kit->clock->now);
@@ -196,7 +205,7 @@ if (!function_exists('s3SchemaFetcher')) {
 			$kit->tokens,
 			$fetcher,
 			$patcher,
-			new S3Access(fn (): bool => !($with['authOff'] ?? false), $manager, $access, fn (): bool => $with['owns'] ?? true, fn (): bool => true),
+			new S3Access(fn (): bool => !($with['authOff'] ?? false), $manager, $allowed, fn (): bool => true),
 			new FileLock($kit->datadir),
 			fn (): int => $kit->clock->now,
 		);

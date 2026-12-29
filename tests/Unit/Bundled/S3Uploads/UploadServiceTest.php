@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use TotalCMS\Bundled\S3Uploads\Upload\UploadError;
+use TotalCMS\Domain\Auth\Data\Operation;
 use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
 use TotalCMS\Domain\Property\Data\JsonData;
 use TotalCMS\Support\HttpResponse;
@@ -73,14 +74,17 @@ describe('UploadService::presign', function (): void {
 	});
 
 	test('in a collection where members own their objects, only the owner gets an upload link', function (): void {
-		$service = s3UploadService($this, ['owns' => false])->service;
+		$kit = s3UploadService($this, ['owns' => false]);
 
 		try {
-			$service->presign('blog', 'post-1', 'brochure', 'a.pdf', 2048, 'application/pdf');
+			$kit->service->presign('blog', 'post-1', 'brochure', 'a.pdf', 2048, 'application/pdf');
 			$this->fail('Expected an UploadError.');
 		} catch (UploadError $e) {
 			expect($e->status)->toBe(403)->and($e->errorCode)->toBe('s3.forbidden');
 		}
+
+		// One decision, asked of core for this object: not a group check and an ownership check of its own.
+		expect($kit->asked)->toBe([['blog', Operation::Update, 'post-1']]);
 	});
 
 	test('on a site with authentication switched off, an upload needs nobody signed in', function (): void {

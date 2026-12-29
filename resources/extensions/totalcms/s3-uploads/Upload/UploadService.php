@@ -11,6 +11,7 @@ use TotalCMS\Bundled\S3Uploads\S3\S3Settings;
 use TotalCMS\Bundled\S3Uploads\Storage\KeyBuilder;
 use TotalCMS\Bundled\S3Uploads\Storage\Pointer;
 use TotalCMS\Bundled\S3Uploads\Storage\S3Fields;
+use TotalCMS\Domain\Auth\Data\Operation;
 use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectPatcher;
@@ -96,9 +97,9 @@ final readonly class UploadService
 			throw new UploadError('s3.no_object', 404, 'Save the object before uploading.');
 		}
 
-		// The save at commit enforces both again; checking here keeps a user
-		// who would be refused then from filling the bucket first.
-		if (!$this->access->can($collection, 'update') || !$this->access->owns($collection, $id)) {
+		// The save at commit decides again; checking here keeps a user who
+		// would be refused then from filling the bucket first.
+		if (!$this->access->can($collection, Operation::Update, $id)) {
 			throw $this->forbidden($collection);
 		}
 
