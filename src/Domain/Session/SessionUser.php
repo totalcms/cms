@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Session;
 
 use Odan\Session\SessionInterface;
-use TotalCMS\Domain\Auth\Service\SessionLogin;
+use TotalCMS\Domain\Auth\Login\Service\SessionLogin;
 
 /**
  * The user a session is logged in as: the AUTH_USER / AUTH_COLLECTION pair

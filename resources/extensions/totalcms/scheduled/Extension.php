@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Bundled\Scheduled;
 
 use Psr\Container\ContainerInterface;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Extension\ExtensionContext;
 use TotalCMS\Domain\Extension\ExtensionInterface;
 use TotalCMS\Support\Config;

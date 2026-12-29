@@ -8,7 +8,7 @@ use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Routing\RouteContext;
-use TotalCMS\Domain\Auth\Service\EmailVerificationService;
+use TotalCMS\Domain\Auth\Account\Service\EmailVerificationService;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\SameOriginRedirect;

@@ -7,7 +7,7 @@ namespace TotalCMS\Bundled\Pushover;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Renderer\JsonRenderer;

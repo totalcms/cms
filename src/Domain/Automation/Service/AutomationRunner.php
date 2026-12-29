@@ -6,8 +6,8 @@ namespace TotalCMS\Domain\Automation\Service;
 
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Automation\Data\RunRecord;
 use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Builder\Service\StarterService;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;

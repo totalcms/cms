@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Service\AccessGuard;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Mcp\Auth\Data\McpCallerKind;
 use TotalCMS\Domain\Mcp\Auth\Service\PersonaContext;

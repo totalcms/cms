@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Store\Data;
 
-use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 
 /**
  * The mark staff leave on an order or a subscription they have dealt with:

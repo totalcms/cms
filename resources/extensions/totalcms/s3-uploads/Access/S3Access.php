@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Bundled\S3Uploads\Access;
 
-use TotalCMS\Domain\Auth\Data\Operation;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 
 /**
  * Who is asking, and what they may do with a collection.

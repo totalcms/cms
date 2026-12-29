@@ -4,7 +4,7 @@ namespace TotalCMS\Action\Auth;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Service\LogoutService;
+use TotalCMS\Domain\Auth\Login\Service\LogoutService;
 use TotalCMS\Support\SameOriginRedirect;
 
 readonly class AuthLogoutAction

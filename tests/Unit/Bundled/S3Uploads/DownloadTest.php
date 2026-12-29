@@ -16,7 +16,7 @@ use TotalCMS\Bundled\S3Uploads\Serving\UrlResolver;
 use TotalCMS\Bundled\S3Uploads\Storage\KeyBuilder;
 use TotalCMS\Bundled\S3Uploads\Storage\Pointer;
 use TotalCMS\Bundled\S3Uploads\Storage\S3Fields;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Event\Data\CoreEvent;

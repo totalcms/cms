@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Service\AccessControlService;
-use TotalCMS\Domain\Auth\Service\LoginService;
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Login\Service\LoginService;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Object\Repository\ObjectRepository;
 

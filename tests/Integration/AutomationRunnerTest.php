@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Automation\Service\AutomationActivityLogger;
 use TotalCMS\Domain\Automation\Service\AutomationContextFactory;
 use TotalCMS\Domain\Automation\Service\AutomationGuard;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Admin\Table;
 
 use Odan\Session\PhpSession;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
-use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\ObjectUrlBuilder;

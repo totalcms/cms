@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Commerce\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionAdmin;
 
 /**

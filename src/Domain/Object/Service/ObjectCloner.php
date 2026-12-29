@@ -2,7 +2,7 @@
 
 namespace TotalCMS\Domain\Object\Service;
 
-use TotalCMS\Domain\Auth\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
 use TotalCMS\Domain\Collection\Service\OidAllocator;
 use TotalCMS\Domain\Engagement\Data\AggregateProperty;
 use TotalCMS\Domain\Event\Data\CoreEvent;

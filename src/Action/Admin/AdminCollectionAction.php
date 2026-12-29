@@ -5,7 +5,7 @@ namespace TotalCMS\Action\Admin;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Routing\RouteContext;
-use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
+use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\SingletonCollectionResolver;

@@ -8,7 +8,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Slim\Exception\HttpBadRequestException;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Renderer\JsonRenderer;

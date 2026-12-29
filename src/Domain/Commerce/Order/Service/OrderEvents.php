@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Order\Service;
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Event\Payload\OrderEventPayload;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use DI\Container;
 use Psr\Log\AbstractLogger;
-use TotalCMS\Domain\Auth\Service\LoginService;
+use TotalCMS\Domain\Auth\Login\Service\LoginService;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
 use TotalCMS\Domain\Extension\Service\ExtensionDependencySorter;
 use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
@@ -99,7 +99,7 @@ describe('Container definition override guard', function (): void {
 		// would still autowire the real class on get(); the hijack factory must
 		// not be installed.)
 		$warnings = array_column($logger->records, 'message');
-		expect($warnings)->toContain("Extension 'test-vendor/container-defs-ext' attempted to override protected service 'TotalCMS\\Domain\\Auth\\Service\\LoginService'; definition skipped.");
+		expect($warnings)->toContain("Extension 'test-vendor/container-defs-ext' attempted to override protected service 'TotalCMS\\Domain\\Auth\\Login\\Service\\LoginService'; definition skipped.");
 		expect($warnings)->toContain("Extension 'test-vendor/container-defs-ext' attempted to override protected service 'core.protected-entry'; definition skipped.");
 	});
 

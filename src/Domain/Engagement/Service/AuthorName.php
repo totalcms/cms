@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Engagement\Service;
 
-use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 
 /**

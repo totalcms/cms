@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Data\ActorKind;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
 use TotalCMS\Domain\Engagement\Service\ResponseQuery;

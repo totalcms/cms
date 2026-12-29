@@ -42,14 +42,14 @@
   <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Admin/TotalForm.php" method="build"/>
   <violation rule="PHPMD\Rule\ExcessivePublicCount" file="src/Domain/Admin/TotalFormFactory.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="src/Domain/Admin/TotalFormFactory.php" method="__construct"/>
-  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="src/Domain/Auth/Data/UserAuthority.php"/>
-  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="src/Domain/Auth/Service/AccessControlService.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="src/Domain/Auth/Service/PasskeyService.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Auth/Service/PersistentLoginService.php" method="restoreFromPersistentToken"/>
-  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Auth/Service/PersistentLoginService.php" method="restoreFromPersistentToken"/>
-  <violation rule="PHPMD\Rule\Controversial\Superglobals" file="src/Domain/Auth/Service/PersistentLoginService.php" method="restoreFromPersistentToken"/>
-  <violation rule="PHPMD\Rule\Controversial\Superglobals" file="src/Domain/Auth/Service/PersistentLoginService.php" method="clearPersistentLogin"/>
-  <violation rule="PHPMD\Rule\Controversial\Superglobals" file="src/Domain/Auth/Service/PersistentLoginService.php" method="clearPersistentCookie"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="src/Domain/Auth/Access/Data/UserAuthority.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="src/Domain/Auth/Access/Service/AccessControlService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="src/Domain/Auth/Login/Service/PasskeyService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="src/Domain/Auth/Login/Service/PersistentLoginService.php" method="restoreFromPersistentToken"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="src/Domain/Auth/Login/Service/PersistentLoginService.php" method="restoreFromPersistentToken"/>
+  <violation rule="PHPMD\Rule\Controversial\Superglobals" file="src/Domain/Auth/Login/Service/PersistentLoginService.php" method="restoreFromPersistentToken"/>
+  <violation rule="PHPMD\Rule\Controversial\Superglobals" file="src/Domain/Auth/Login/Service/PersistentLoginService.php" method="clearPersistentLogin"/>
+  <violation rule="PHPMD\Rule\Controversial\Superglobals" file="src/Domain/Auth/Login/Service/PersistentLoginService.php" method="clearPersistentCookie"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="src/Domain/Automation/Data/AutomationContext.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="src/Domain/Automation/Data/AutomationContext.php" method="__construct"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="src/Domain/Automation/Service/AutomationContextFactory.php"/>

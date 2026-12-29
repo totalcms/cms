@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Auth;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Service\AuthPages;
+use TotalCMS\Domain\Auth\Login\Service\AuthPages;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
 

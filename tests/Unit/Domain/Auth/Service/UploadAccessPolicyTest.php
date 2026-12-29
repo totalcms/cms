@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Auth\Service;
 
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Auth\Service\UploadAccessPolicy;
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Access\Service\UploadAccessPolicy;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Schema\Data\SchemaData;

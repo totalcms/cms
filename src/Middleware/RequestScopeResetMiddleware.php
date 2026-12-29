@@ -8,10 +8,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use TotalCMS\Domain\Auth\Service\AccessGuard;
-use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Auth\Service\ActorResolver;
-use TotalCMS\Domain\Auth\Service\EmailChangeHold;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Account\Service\EmailChangeHold;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
 
 /**
  * Starts every request with fresh access state, so a long-lived worker

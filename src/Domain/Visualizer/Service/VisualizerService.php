@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Visualizer\Service;
 
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 
 /**

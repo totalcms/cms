@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Mcp\Tool\Data;
 
 use Closure;
 use Mcp\Schema\ToolAnnotations;
-use TotalCMS\Domain\Auth\Data\UserAuthority;
+use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\Mcp\Auth\Data\McpAccessLevel;
 use TotalCMS\Domain\Mcp\Auth\Data\McpPersona;

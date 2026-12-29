@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Data\UserAuthority;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\OAuth\Data\OAuthUserRef;
 
 // ──────────────────────────────────────────────────────────────────────────────

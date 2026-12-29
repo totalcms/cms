@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Property\Service;
 
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
 

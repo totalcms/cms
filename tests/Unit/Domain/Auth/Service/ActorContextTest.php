@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Data\ActorKind;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 
 test('a fresh context is anonymous: nothing set fails closed', function (): void {
 	expect((new ActorContext())->current()->kind)->toBe(ActorKind::Anonymous);

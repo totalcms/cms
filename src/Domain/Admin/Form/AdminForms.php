@@ -18,7 +18,7 @@ use TotalCMS\Domain\Admin\Form\Builder\LoginForm;
 use TotalCMS\Domain\Admin\Form\Builder\ReportForm;
 use TotalCMS\Domain\Admin\Form\Builder\ResetPasswordForm;
 use TotalCMS\Domain\Admin\TotalFormFactory;
-use TotalCMS\Domain\Auth\Service\AuthPages;
+use TotalCMS\Domain\Auth\Login\Service\AuthPages;
 use TotalCMS\Domain\Cache\Service\DevModeManager;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
 use TotalCMS\Domain\License\Data\EditionFeature;

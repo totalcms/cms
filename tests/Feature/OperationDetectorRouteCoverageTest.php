@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Psr\Container\ContainerInterface;
 use Slim\App;
-use TotalCMS\Domain\Auth\Service\OperationDetector;
+use TotalCMS\Domain\Auth\Access\Service\OperationDetector;
 
 /**
  * Guardrail for the OperationDetector route map.

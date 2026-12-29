@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Checkout\Service;
 
-use TotalCMS\Domain\Auth\Service\PasswordResetService;
+use TotalCMS\Domain\Auth\Account\Service\PasswordResetService;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Security\SignedToken;

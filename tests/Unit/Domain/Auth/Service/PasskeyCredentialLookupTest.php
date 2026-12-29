@@ -8,7 +8,7 @@ use Odan\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Service\PasskeyService;
+use TotalCMS\Domain\Auth\Login\Service\PasskeyService;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Data\ObjectData;

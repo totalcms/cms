@@ -7,8 +7,8 @@ namespace TotalCMS\Domain\Builder\PageMiddleware;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Service\AccessManager;
-use TotalCMS\Domain\Auth\Service\LoginUrl;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\Auth\Login\Service\LoginUrl;
 use TotalCMS\Domain\Builder\Data\PageData;
 
 /**

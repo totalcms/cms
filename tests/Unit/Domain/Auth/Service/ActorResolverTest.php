@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Odan\Session\SessionInterface;
-use TotalCMS\Domain\Auth\Data\ActorKind;
-use TotalCMS\Domain\Auth\Data\UserAuthority;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
-use TotalCMS\Domain\Auth\Service\ActorResolver;
+use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
+use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\Config;
 

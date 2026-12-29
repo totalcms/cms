@@ -6,11 +6,11 @@ namespace Tests\Unit\Middleware\Access;
 
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\AccessDenials;
-use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Auth\Service\ActorResolver;
-use TotalCMS\Domain\Auth\Service\OperationDetector;
+use TotalCMS\Domain\Auth\Access\Service\AccessDenials;
+use TotalCMS\Domain\Auth\Access\Service\OperationDetector;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Middleware\Access\BaseAccessMiddleware;
 use TotalCMS\Renderer\JsonRenderer;

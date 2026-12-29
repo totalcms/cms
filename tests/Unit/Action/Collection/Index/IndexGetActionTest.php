@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Collection\Index\IndexGetAction;
-use TotalCMS\Domain\Auth\Data\ReadScope;
+use TotalCMS\Domain\Auth\Access\Data\ReadScope;
 use TotalCMS\Domain\Collection\Data\OwnerScope;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexFilter;

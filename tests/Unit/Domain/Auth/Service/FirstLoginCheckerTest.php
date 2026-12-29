@@ -9,7 +9,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupManager;
-use TotalCMS\Domain\Auth\Service\FirstLoginChecker;
+use TotalCMS\Domain\Auth\Login\Service\FirstLoginChecker;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Object\Data\ObjectData;

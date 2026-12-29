@@ -7,7 +7,7 @@ namespace TotalCMS\Domain\Activity\Service;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Data\ActivityEntry;
 use TotalCMS\Domain\Activity\Repository\ActivityRepository;
-use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Support\Config;
 
 /**

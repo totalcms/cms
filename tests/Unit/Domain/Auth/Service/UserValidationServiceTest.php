@@ -6,7 +6,7 @@ namespace Tests\Unit\Domain\Auth\Service;
 
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Index\Service\IndexSearcher;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;

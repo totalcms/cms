@@ -10,7 +10,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Slim\Exception\HttpException;
-use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
+use TotalCMS\Domain\Auth\Access\Exception\AccessDeniedException;
 use TotalCMS\Domain\Builder\Exception\PageNotFoundException;
 use TotalCMS\Domain\Cache\Service\OPcacheService;
 use TotalCMS\Domain\Template\Exception\TemplatesLockedException;

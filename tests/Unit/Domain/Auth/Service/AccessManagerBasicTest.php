@@ -6,7 +6,7 @@ namespace Tests\Unit\Domain\Auth\Service;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 
 #[AllowMockObjectsWithoutExpectations]
 final class AccessManagerBasicTest extends TestCase

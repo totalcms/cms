@@ -6,8 +6,8 @@ namespace Tests\Unit\Domain\Auth\Service;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Auth\Service\AccessManager;
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 
 /**
  * Test SuperAdmin cross-collection access functionality.

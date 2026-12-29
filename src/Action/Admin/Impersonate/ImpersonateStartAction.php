@@ -7,8 +7,8 @@ namespace TotalCMS\Action\Admin\Impersonate;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Interfaces\RouteParserInterface;
-use TotalCMS\Domain\Auth\Exception\ImpersonationException;
-use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
+use TotalCMS\Domain\Auth\Login\Exception\ImpersonationException;
+use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
 use TotalCMS\Support\Config;
 
 /**

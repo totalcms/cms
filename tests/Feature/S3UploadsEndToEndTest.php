@@ -5,7 +5,7 @@ declare(strict_types=1);
 use DI\Container;
 use Tests\Fakes\RecordingHttpClient;
 use TotalCMS\Bundled\S3Uploads\Field\S3Field;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;

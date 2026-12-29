@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Data\ActorKind;
-use TotalCMS\Domain\Auth\Data\Operation;
-use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Exception\AccessDeniedException;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Engagement\Service\ReviewId;
 use TotalCMS\Domain\Object\Service\ObjectWriteGate;
 

@@ -4,7 +4,7 @@ namespace TotalCMS\Domain\Factory\Service;
 
 use Faker\Generator as FakerGenerator;
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\DataView\Service\DataViewFilter;

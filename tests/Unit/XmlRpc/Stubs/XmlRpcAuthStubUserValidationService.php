@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\XmlRpc\Stubs;
 
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 
 /**
  * Returns the injected user, or throws when constructed with null — the two

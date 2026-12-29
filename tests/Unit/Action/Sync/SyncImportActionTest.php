@@ -13,7 +13,7 @@ use Psr\Http\Message\StreamInterface;
 use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Action\Sync\SyncImportAction;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\OperationResult;

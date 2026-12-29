@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Activity\Service;
 
 use TotalCMS\Domain\Activity\Data\ActivityEntry;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Support\OperationResult;
 
 /**

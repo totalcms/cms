@@ -6,7 +6,7 @@ namespace Tests\Unit\Domain\Mcp\Tool\Compat;
 
 use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Auth\Data\ReadScope;
+use TotalCMS\Domain\Auth\Access\Data\ReadScope;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\ObjectUrlBuilder;

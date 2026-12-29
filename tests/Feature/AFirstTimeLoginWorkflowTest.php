@@ -1,8 +1,8 @@
 <?php
 
-use TotalCMS\Domain\Auth\Service\FirstLoginChecker;
-use TotalCMS\Domain\Auth\Service\LoginService;
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Login\Service\FirstLoginChecker;
+use TotalCMS\Domain\Auth\Login\Service\LoginService;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Index\Service\IndexReader;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Engagement\Service;
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\ResponseRefused;

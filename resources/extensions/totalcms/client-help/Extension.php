@@ -6,8 +6,8 @@ namespace TotalCMS\Bundled\ClientHelp;
 
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Docs\Service\DocsMarkdownRenderer;

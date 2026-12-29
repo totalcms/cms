@@ -7,7 +7,7 @@ namespace TotalCMS\Domain\Mcp\Tool\Admin;
 use Mcp\Schema\ToolAnnotations;
 use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
-use TotalCMS\Domain\Auth\Data\UserAuthority;
+use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Mcp\Auth\Data\McpPersona;

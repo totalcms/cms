@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use TotalCMS\Bundled\S3Uploads\Upload\UploadError;
-use TotalCMS\Domain\Auth\Data\Operation;
-use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Exception\AccessDeniedException;
 use TotalCMS\Domain\Property\Data\JsonData;
 use TotalCMS\Support\HttpResponse;
 

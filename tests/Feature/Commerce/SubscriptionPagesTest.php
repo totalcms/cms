@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Odan\Session\PhpSession;
 use Tests\Fakes\ClosedCommerceGate;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Data\ActorKind;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Checkout\Service\CheckoutService;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;

@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Service\AuthTokenService;
+use TotalCMS\Domain\Auth\Account\Service\AuthTokenService;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Factory\LoggerFactory;
 

@@ -11,7 +11,7 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Routing\RouteContext;
 use Slim\Routing\RoutingResults;
 use TotalCMS\Action\Auth\AuthVerifyEmailAction;
-use TotalCMS\Domain\Auth\Service\EmailVerificationService;
+use TotalCMS\Domain\Auth\Account\Service\EmailVerificationService;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;

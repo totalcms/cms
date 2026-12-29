@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Psr\Log\NullLogger;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Data\ActorKind;
-use TotalCMS\Domain\Auth\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
 use TotalCMS\Domain\Collection\Service\OwnerPropertyResolver;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;

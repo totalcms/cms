@@ -18,7 +18,7 @@ use Mcp\Server\Subscription\NotificationBusInterface;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Service\McpToolActivity;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
-use TotalCMS\Domain\Auth\Data\UserAuthority;
+use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Bundled\StockPhotos;
 
-use TotalCMS\Domain\Auth\Service\AccessControlService;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Support\Config;
 
 /**

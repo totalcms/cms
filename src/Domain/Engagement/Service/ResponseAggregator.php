@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Engagement\Service;
 
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Engagement\Data\CommentAggregate;
 use TotalCMS\Domain\Engagement\Data\RatingAggregate;
 use TotalCMS\Domain\Engagement\Data\RebuildReport;

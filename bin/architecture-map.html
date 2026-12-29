@@ -575,7 +575,7 @@ const DATA = /*__DATA__*/null;
 	drawFlowSide();
 	drawFindings();
 	drawModules();
-	focus('TotalCMS\\Domain\\Auth\\Service\\AccessGuard');
+	focus('TotalCMS\\Domain\\Auth\\Access\\Service\\AccessGuard');
 	const start = (location.hash || '').slice(1);
 	show(views.includes(start) ? start : 'flow');
 })();

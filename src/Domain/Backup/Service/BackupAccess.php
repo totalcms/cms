@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Backup\Service;
 
-use TotalCMS\Domain\Auth\Data\Decision;
-use TotalCMS\Domain\Auth\Data\Operation;
-use TotalCMS\Domain\Auth\Service\AccessGuard;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Access\Data\Decision;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 
 /**
  * Who may look at backup history and restore from it in the admin.

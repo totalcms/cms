@@ -4,7 +4,7 @@ namespace TotalCMS\Action\Collection\Index;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Data\ReadScope;
+use TotalCMS\Domain\Auth\Access\Data\ReadScope;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexFilter;
 use TotalCMS\Domain\Index\Service\IndexReader;

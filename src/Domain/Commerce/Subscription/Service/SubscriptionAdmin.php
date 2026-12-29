@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Commerce\Subscription\Service;
 
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Commerce\Contract\SubscriptionProvider;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
 use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEvent;

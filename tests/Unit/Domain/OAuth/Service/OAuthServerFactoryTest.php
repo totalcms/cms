@@ -8,7 +8,7 @@ use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\ResourceServer;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\OAuth\Adapter\LeagueAccessTokenRepository;
 use TotalCMS\Domain\OAuth\Adapter\LeagueAuthCodeRepository;
 use TotalCMS\Domain\OAuth\Adapter\LeagueClientRepository;

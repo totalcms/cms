@@ -9,7 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Collection\Index\IndexQueryAction;
 use TotalCMS\Action\QueryActionRenderer;
-use TotalCMS\Domain\Auth\Data\ReadScope;
+use TotalCMS\Domain\Auth\Access\Data\ReadScope;
 use TotalCMS\Domain\Collection\Data\OwnerScope;
 use TotalCMS\Domain\Index\Service\IndexQueryService;
 use TotalCMS\Domain\Query\Data\QueryResult;

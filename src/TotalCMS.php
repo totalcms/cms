@@ -9,7 +9,7 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Slim\ResponseEmitter;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Backup\Service\BackupStore;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
 use TotalCMS\Domain\Backup\Service\ObjectRestorer;

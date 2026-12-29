@@ -6,7 +6,7 @@ namespace Tests\Unit\Domain\Auth\Data;
 
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
-use TotalCMS\Domain\Auth\Data\UserAuthority;
+use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
 
 // UserAuthority is the one permission engine. AccessControlService used to
 // carry a second, session-flavoured copy of every rule (fourteen near-identical

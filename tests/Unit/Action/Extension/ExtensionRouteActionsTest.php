@@ -16,7 +16,7 @@ use Slim\Psr7\Response;
 use TotalCMS\Action\Extension\ExtensionAdminRouteAction;
 use TotalCMS\Action\Extension\ExtensionRouteAction;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyAuthenticator;
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Extension\Data\ExtensionRoute;
 use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Security\CSRF\CSRFRequestValidator;

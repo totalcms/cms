@@ -10,7 +10,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Action\ImageWorks\ImageWorksUploadFetchAction;
-use TotalCMS\Domain\Auth\Service\RawUploadGate;
+use TotalCMS\Domain\Auth\Access\Service\RawUploadGate;
 use TotalCMS\Domain\ImageWorks\Service\ImageGenerator;
 use TotalCMS\Domain\Property\Service\UploadFetcher;
 

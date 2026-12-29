@@ -200,7 +200,7 @@
       "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Security/Request --class='TotalCMS\\Domain\\Security\\Request\\CidrMatcher' --min=91",
       "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Security/Request --class='TotalCMS\\Domain\\Security\\Request\\ClientIpResolver' --min=80",
       "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Security/CSRFTokenManagerTest.php --class='TotalCMS\\Domain\\Security\\CSRF\\CSRFTokenManager' --min=89",
-      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Auth/Service --class='TotalCMS\\Domain\\Auth\\Service\\AccessGuard' --min=77",
+      "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Auth/Service --class='TotalCMS\\Domain\\Auth\\Access\\Service\\AccessGuard' --min=77",
       "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Commerce/TableTaxCalculatorTest.php --class='TotalCMS\\Domain\\Commerce\\Order\\Service\\TableTaxCalculator' --min=87",
       "php -d apc.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=src vendor/bin/pest --mutate --covered-only --parallel tests/Unit/Domain/Commerce/TableShippingCalculatorTest.php --class='TotalCMS\\Domain\\Commerce\\Order\\Service\\TableShippingCalculator' --min=82"
     ],

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Service\AuthThrottle;
+use TotalCMS\Domain\Auth\Login\Service\AuthThrottle;
 use TotalCMS\Domain\Cache\CacheManager;
 
 // Login attempts used to be counted in the session, so a client that dropped

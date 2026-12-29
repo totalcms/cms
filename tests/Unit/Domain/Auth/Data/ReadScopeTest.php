@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Auth\Data;
 
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Auth\Data\ReadScope;
+use TotalCMS\Domain\Auth\Access\Data\ReadScope;
 use TotalCMS\Domain\Collection\Data\OwnerScope;
 
 final class ReadScopeTest extends TestCase

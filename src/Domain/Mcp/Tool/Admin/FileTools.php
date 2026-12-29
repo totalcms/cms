@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Mcp\Tool\Admin;
 
 use Mcp\Schema\ToolAnnotations;
 use Mcp\Server\Exception\ToolCallException;
-use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
+use TotalCMS\Domain\Auth\Access\Exception\AccessDeniedException;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Mcp\Auth\Service\PersonaContext;
 use TotalCMS\Domain\Mcp\Tool\Data\McpToolDefinition;

@@ -7,7 +7,7 @@ use Slim\Interfaces\RouteInterface;
 use Slim\Interfaces\RouteParserInterface;
 use Slim\Routing\RouteContext;
 use Slim\Routing\RoutingResults;
-use TotalCMS\Domain\Auth\Service\OperationDetector;
+use TotalCMS\Domain\Auth\Access\Service\OperationDetector;
 
 /**
  * OperationDetector is the central route-name → CRUD-operation mapping used by

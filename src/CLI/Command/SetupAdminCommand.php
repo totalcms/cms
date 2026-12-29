@@ -9,7 +9,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Input\StreamableInputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use TotalCMS\Domain\Auth\Service\FirstLoginChecker;
+use TotalCMS\Domain\Auth\Login\Service\FirstLoginChecker;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 
 /**

@@ -7,7 +7,7 @@ namespace TotalCMS\Middleware\Access;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Interfaces\RouteInterface;
 use Slim\Routing\RouteContext;
-use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 
 /**
  * Schema Access Middleware.

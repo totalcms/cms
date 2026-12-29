@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Auth;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Service\PasskeyService;
+use TotalCMS\Domain\Auth\Login\Service\PasskeyService;
 use TotalCMS\Renderer\JsonRenderer;
 
 readonly class PasskeyLoginOptionsAction

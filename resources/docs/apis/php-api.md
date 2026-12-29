@@ -184,8 +184,8 @@ When running from CLI, set `DOCUMENT_ROOT` so Total CMS can locate your data dir
 <?php
 
 use Monolog\Level;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\TotalCMS;
 
 // Set DOCUMENT_ROOT for CLI mode

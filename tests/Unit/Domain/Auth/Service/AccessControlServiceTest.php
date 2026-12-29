@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\AccessGroup\Repository\AccessGroupRepository;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\OAuth\Data\OAuthUserRef;
 use TotalCMS\Support\Config;
 

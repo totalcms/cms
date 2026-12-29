@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\Mcp\Auth\Data;
 
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyGrants;
-use TotalCMS\Domain\Auth\Data\UserAuthority;
+use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
 
 /**
  * The `mcp.access` level a collection, data view, prompt or tool is exposed

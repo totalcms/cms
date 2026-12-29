@@ -6,12 +6,12 @@ namespace Tests\Unit\Domain\Auth\Service;
 
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use TotalCMS\Domain\Auth\Exception\AccountNotActiveException;
-use TotalCMS\Domain\Auth\Exception\InvalidCredentialsException;
-use TotalCMS\Domain\Auth\Service\FirstLoginChecker;
-use TotalCMS\Domain\Auth\Service\LastLoginUpdateService;
-use TotalCMS\Domain\Auth\Service\LoginService;
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Login\Exception\AccountNotActiveException;
+use TotalCMS\Domain\Auth\Login\Exception\InvalidCredentialsException;
+use TotalCMS\Domain\Auth\Login\Service\FirstLoginChecker;
+use TotalCMS\Domain\Auth\Login\Service\LastLoginUpdateService;
+use TotalCMS\Domain\Auth\Login\Service\LoginService;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;

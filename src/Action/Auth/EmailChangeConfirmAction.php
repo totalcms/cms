@@ -6,9 +6,9 @@ namespace TotalCMS\Action\Auth;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Service\EmailChangeHold;
-use TotalCMS\Domain\Auth\Service\EmailChangeService;
-use TotalCMS\Domain\Auth\Service\PendingEmailChanges;
+use TotalCMS\Domain\Auth\Account\Repository\PendingEmailChanges;
+use TotalCMS\Domain\Auth\Account\Service\EmailChangeHold;
+use TotalCMS\Domain\Auth\Account\Service\EmailChangeService;
 
 /**
  * The confirm link of an email change, mailed to the new address.

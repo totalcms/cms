@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Object\Service;
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Data\Operation;
-use TotalCMS\Domain\Auth\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Property\Service\PropertyFactory;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;

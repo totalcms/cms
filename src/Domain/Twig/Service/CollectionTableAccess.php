@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Twig\Service;
 
-use TotalCMS\Domain\Auth\Data\Operation;
-use TotalCMS\Domain\Auth\Service\AccessGuard;
-use TotalCMS\Domain\Auth\Service\ActorResolver;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
 use TotalCMS\Domain\Collection\Utilities\SortRuleParser;
 use TotalCMS\Domain\Index\Service\IndexQueryService;
 use TotalCMS\Support\Config;

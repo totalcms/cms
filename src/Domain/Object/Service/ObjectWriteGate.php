@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Object\Service;
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Data\Decision;
-use TotalCMS\Domain\Auth\Data\Operation;
-use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
-use TotalCMS\Domain\Auth\Service\AccessDenials;
-use TotalCMS\Domain\Auth\Service\AccessGuard;
-use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Auth\Service\EmailChangeHold;
+use TotalCMS\Domain\Auth\Access\Data\Decision;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Exception\AccessDeniedException;
+use TotalCMS\Domain\Auth\Access\Service\AccessDenials;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Account\Service\EmailChangeHold;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Service\ResponseCollections;
 use TotalCMS\Domain\Event\Service\EventDispatcher;

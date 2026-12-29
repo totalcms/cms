@@ -8,7 +8,7 @@ use TotalCMS\Domain\Activity\Data\ActivityEntry;
 use TotalCMS\Domain\Activity\Data\ActivityFilter;
 use TotalCMS\Domain\Activity\Repository\ActivityRepository;
 use TotalCMS\Domain\Activity\Service\MailActivity;
-use TotalCMS\Domain\Auth\Data\ActorKind;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
 use TotalCMS\Domain\Automation\Service\AutomationLoader;
 use TotalCMS\Domain\Automation\Service\AutomationRunReader;
 use TotalCMS\Domain\Cache\CacheReporter;

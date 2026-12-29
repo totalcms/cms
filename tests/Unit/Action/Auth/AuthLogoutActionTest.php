@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use TotalCMS\Action\Auth\AuthLogoutAction;
 use TotalCMS\Bundled\Protect\ProtectMiddleware;
-use TotalCMS\Domain\Auth\Service\LogoutService;
+use TotalCMS\Domain\Auth\Login\Service\LogoutService;
 use TotalCMS\Domain\Builder\Data\PageData;
 
 require_once dirname(__DIR__, 4) . '/resources/extensions/totalcms/protect/ProtectMiddleware.php';

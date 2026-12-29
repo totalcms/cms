@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Event\Service;
 
 use Psr\Log\LoggerInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Payload\EventPayload;
 

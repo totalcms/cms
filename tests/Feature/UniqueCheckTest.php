@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Odan\Session\PhpSession;
 use TotalCMS\Domain\Admin\TotalFormFactory;
-use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Auth\Service\ActorResolver;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\UniqueValueChecker;

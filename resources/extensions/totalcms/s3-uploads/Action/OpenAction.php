@@ -11,7 +11,7 @@ use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Bundled\S3Uploads\Access\S3Access;
 use TotalCMS\Bundled\S3Uploads\S3\S3Client;
 use TotalCMS\Bundled\S3Uploads\Serving\PointerLocator;
-use TotalCMS\Domain\Auth\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
 
 /**
  * GET /admin/ext/totalcms/s3-uploads/open?collection=&id=&property=[&file=].

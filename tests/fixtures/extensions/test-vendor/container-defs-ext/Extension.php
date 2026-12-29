@@ -26,7 +26,7 @@ class Extension implements ExtensionInterface
 
 		// Hijack attempt: core class under the TotalCMS\ namespace.
 		$context->addContainerDefinition(
-			'TotalCMS\\Domain\\Auth\\Service\\LoginService',
+			'TotalCMS\\Domain\\Auth\\Login\\Service\\LoginService',
 			fn (ContainerInterface $c): object => (object)['source' => 'hijack'],
 		);
 

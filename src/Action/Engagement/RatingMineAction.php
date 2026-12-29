@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Engagement;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
 use TotalCMS\Domain\Engagement\Service\ReviewWriter;

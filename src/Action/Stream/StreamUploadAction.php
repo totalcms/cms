@@ -6,7 +6,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpForbiddenException;
 use Slim\Exception\HttpNotFoundException;
-use TotalCMS\Domain\Auth\Service\RawUploadGate;
+use TotalCMS\Domain\Auth\Access\Service\RawUploadGate;
 use TotalCMS\Domain\Property\Service\UploadFetcher;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;
 use TotalCMS\Renderer\FileStreamRenderer;

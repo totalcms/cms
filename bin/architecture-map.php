@@ -50,27 +50,27 @@ const MODULES = [
 	'access' => [
 		'label' => 'Access control',
 		'front' => [
-			'TotalCMS\\Domain\\Auth\\Service\\AccessGuard',
-			'TotalCMS\\Domain\\Auth\\Service\\AccessControlService',
-			'TotalCMS\\Domain\\Auth\\Service\\ActorContext',
+			'TotalCMS\\Domain\\Auth\\Access\\Service\\AccessGuard',
+			'TotalCMS\\Domain\\Auth\\Access\\Service\\AccessControlService',
+			'TotalCMS\\Domain\\Auth\\Actor\\Service\\ActorContext',
 		],
 		'internals' => [
 			'TotalCMS\\Domain\\Collection\\Service\\OwnerPropertyResolver',
-			'TotalCMS\\Domain\\Auth\\Service\\ActorResolver',
-			'TotalCMS\\Domain\\Auth\\Service\\AccessDenials',
+			'TotalCMS\\Domain\\Auth\\Actor\\Service\\ActorResolver',
+			'TotalCMS\\Domain\\Auth\\Access\\Service\\AccessDenials',
 		],
 		// Methods listed in `decides` make an access decision; a caller that
 		// only uses the others (identity lookups) is reported as low.
 		'parallel' => [
-			'TotalCMS\\Domain\\Auth\\Service\\AccessManager' => [
+			'TotalCMS\\Domain\\Auth\\Access\\Service\\AccessManager' => [
 				'why'     => 'makes its own session-based access check',
 				'decides' => ['userHasAccess', 'restrictPageAccess', 'sessionIsSuperAdmin'],
 			],
-			'TotalCMS\\Domain\\Auth\\Service\\FileAccessManager' => [
+			'TotalCMS\\Domain\\Auth\\Access\\Service\\FileAccessManager' => [
 				'why'     => 'decides file and depot access from the session itself',
 				'decides' => ['userHasAccess', 'isProtectedByGroups', 'verfiyPassword', 'verfiyPasswordOnly'],
 			],
-			'TotalCMS\\Domain\\Auth\\Service\\UploadAccessPolicy' => [
+			'TotalCMS\\Domain\\Auth\\Access\\Service\\UploadAccessPolicy' => [
 				'why'     => 'decides raw-upload access from the session itself',
 				'decides' => [],
 			],

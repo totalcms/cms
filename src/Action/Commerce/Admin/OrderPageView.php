@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Commerce\Admin;
 
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Service\OrderAdmin;
 use TotalCMS\Domain\Commerce\Order\Service\OrderLabels;

@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 
 use function TotalCMS\Slim\Pest\get;
 

@@ -9,7 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpForbiddenException;
 use TotalCMS\Bundled\S3Uploads\Access\S3Access;
 use TotalCMS\Bundled\S3Uploads\Serving\DownloadCounter;
-use TotalCMS\Domain\Auth\Data\Operation;
+use TotalCMS\Domain\Auth\Access\Data\Operation;
 use TotalCMS\Renderer\JsonRenderer;
 
 /**

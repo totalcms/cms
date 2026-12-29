@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Auth\Service\ActorResolver;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
 use TotalCMS\Domain\Commerce\Catalog\Data\ProductView;
 use TotalCMS\Domain\Commerce\Catalog\Service\ProductCatalog;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;

@@ -785,8 +785,8 @@ The refused fields are not an error. The rest of the save goes through, and `acc
 So when your extension writes on a member's behalf, the save follows that member's rules. That is usually right. When the extension itself decides the write is allowed, such as creating a member account once someone in your Leadership group approves an application, or any write to a user of the default auth collection that an admin did not make, run the save as the system actor:
 
 ```php
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 
 public function boot(ExtensionContext $context): void

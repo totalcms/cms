@@ -10,7 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpForbiddenException;
 use Slim\Routing\RouteContext;
 use TotalCMS\Action\Admin\Utils\BackupsPageData;
-use TotalCMS\Domain\Auth\Exception\AccessDeniedException;
+use TotalCMS\Domain\Auth\Access\Exception\AccessDeniedException;
 use TotalCMS\Domain\Backup\Service\BackupAccess;
 use TotalCMS\Domain\Backup\Service\BackupStore;
 use TotalCMS\Domain\Backup\Service\ObjectHistory;

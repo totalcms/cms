@@ -7,8 +7,8 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
 use TotalCMS\Action\Admin\Impersonate\ImpersonateStartAction;
 use TotalCMS\Action\Admin\Impersonate\ImpersonateStopAction;
-use TotalCMS\Domain\Auth\Exception\ImpersonationException;
-use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
+use TotalCMS\Domain\Auth\Login\Exception\ImpersonationException;
+use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
 use TotalCMS\Support\Config;
 
 function makeRouteParser(string $adminUrl = '/admin'): RouteParserInterface

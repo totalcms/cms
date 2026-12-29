@@ -6,8 +6,8 @@ namespace TotalCMS\Action\Auth;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Service\EmailChangeService;
-use TotalCMS\Domain\Auth\Service\PendingEmailChanges;
+use TotalCMS\Domain\Auth\Account\Repository\PendingEmailChanges;
+use TotalCMS\Domain\Auth\Account\Service\EmailChangeService;
 
 /**
  * The cancel link of an email change, in the notice mailed to the account's

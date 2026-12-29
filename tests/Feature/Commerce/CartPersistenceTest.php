@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Data\ActorKind;
-use TotalCMS\Domain\Auth\Service\ActorContext;
-use TotalCMS\Domain\Auth\Service\LoginService;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Auth\Login\Service\LoginService;
 use TotalCMS\Domain\Backup\Service\BackupStore;
 use TotalCMS\Domain\Collection\Service\CollectionRemover;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;

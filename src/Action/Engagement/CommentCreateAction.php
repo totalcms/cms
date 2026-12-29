@@ -6,7 +6,7 @@ namespace TotalCMS\Action\Engagement;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Engagement\Exception\ResponseValidationException;
 use TotalCMS\Domain\Engagement\Service\CommentGate;
 use TotalCMS\Domain\Engagement\Service\CommentWriter;

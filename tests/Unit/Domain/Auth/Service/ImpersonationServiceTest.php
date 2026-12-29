@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Psr\Log\NullLogger;
 use Tests\Unit\Domain\Auth\Service\InMemorySession;
-use TotalCMS\Domain\Auth\Exception\ImpersonationException;
-use TotalCMS\Domain\Auth\Service\ImpersonationService;
-use TotalCMS\Domain\Auth\Service\RegistrationCollections;
-use TotalCMS\Domain\Auth\Service\SessionLogin;
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Account\Service\RegistrationCollections;
+use TotalCMS\Domain\Auth\Login\Exception\ImpersonationException;
+use TotalCMS\Domain\Auth\Login\Service\ImpersonationService;
+use TotalCMS\Domain\Auth\Login\Service\SessionLogin;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;

@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Slim\Interfaces\RouteParserInterface;
 use Slim\Routing\RouteContext;
 use Slim\Routing\RoutingResults;
-use TotalCMS\Domain\Auth\Service\LoginRedirector;
+use TotalCMS\Domain\Auth\Login\Service\LoginRedirector;
 use TotalCMS\Domain\Session\SessionKeys;
 
 // Sending an unauthenticated visitor to the login (or denied) page remembers

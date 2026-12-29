@@ -6,7 +6,7 @@ namespace TotalCMS\Domain\ApiKey\Service;
 
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
-use TotalCMS\Domain\Auth\Data\UserAuthority;
+use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
 
 /**
  * A key's paths and methods read as an access group, for surfaces that

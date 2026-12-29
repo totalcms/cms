@@ -7,7 +7,7 @@ namespace TotalCMS\Action\Collection\Index;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\QueryActionRenderer;
-use TotalCMS\Domain\Auth\Data\ReadScope;
+use TotalCMS\Domain\Auth\Access\Data\ReadScope;
 use TotalCMS\Domain\Index\Service\IndexQueryService;
 use TotalCMS\Middleware\Access\CollectionAccessMiddleware;
 use TotalCMS\Support\Config;

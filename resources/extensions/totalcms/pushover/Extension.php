@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Bundled\Pushover;
 
-use TotalCMS\Domain\Auth\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Extension\Data\FormAction;
 use TotalCMS\Domain\Extension\ExtensionContext;

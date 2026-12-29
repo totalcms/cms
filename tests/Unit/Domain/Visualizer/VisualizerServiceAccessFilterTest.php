@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Visualizer\Service\AccessGroupAnalyzer;
 use TotalCMS\Domain\Visualizer\Service\AccessGroupMatrixPresenter;

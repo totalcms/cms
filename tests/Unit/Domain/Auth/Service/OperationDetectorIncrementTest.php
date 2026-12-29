@@ -8,7 +8,7 @@ use Slim\Interfaces\RouteParserInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Routing\RouteContext;
 use Slim\Routing\RoutingResults;
-use TotalCMS\Domain\Auth\Service\OperationDetector;
+use TotalCMS\Domain\Auth\Access\Service\OperationDetector;
 
 /**
  * The counter routes are ordinary updates for a logged-in user, but for the

@@ -14,7 +14,7 @@ use TotalCMS\Domain\Admin\Table\CardSummary;
 use TotalCMS\Domain\Admin\Table\InlineEditable;
 use TotalCMS\Domain\Admin\Table\StarColumn;
 use TotalCMS\Domain\Admin\TotalFormFactory;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectPatcher;

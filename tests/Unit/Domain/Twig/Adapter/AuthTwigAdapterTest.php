@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Odan\Session\SessionInterface;
-use TotalCMS\Domain\Auth\Service\AccessControlService;
-use TotalCMS\Domain\Auth\Service\AccessManager;
-use TotalCMS\Domain\Auth\Service\AuthTokenService;
-use TotalCMS\Domain\Auth\Service\FileAccessManager;
-use TotalCMS\Domain\Auth\Service\ImpersonationServiceInterface;
-use TotalCMS\Domain\Auth\Service\PendingEmailChanges;
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
+use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\Auth\Access\Service\FileAccessManager;
+use TotalCMS\Domain\Auth\Account\Repository\PendingEmailChanges;
+use TotalCMS\Domain\Auth\Account\Service\AuthTokenService;
+use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\License\Data\EditionFeature;

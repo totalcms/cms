@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Store\Service;
 
-use TotalCMS\Domain\Auth\Service\UserValidationService;
+use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Support\Config;
 
 /**

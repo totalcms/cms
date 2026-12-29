@@ -11,7 +11,7 @@ use TotalCMS\Domain\Activity\Repository\ActivityRepository;
 use TotalCMS\Domain\Activity\Service\ActivityRecorder;
 use TotalCMS\Domain\Activity\Service\MailActivity;
 use TotalCMS\Domain\Activity\Service\McpToolActivity;
-use TotalCMS\Domain\Auth\Data\ActorKind;
+use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
 
 /** The Activity utility: one filtered, paged slice of the activity log. */
 final readonly class ActivityPageData implements UtilsPageData

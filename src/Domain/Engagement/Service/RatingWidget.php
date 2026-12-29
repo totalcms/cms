@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Engagement\Service;
 
 use Odan\Session\SessionInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Engagement\Data\RatingAggregate;
 use TotalCMS\Domain\Engagement\Data\ResponseFlash;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Middleware\Access;
 
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Auth\Data\Actor;
-use TotalCMS\Domain\Auth\Service\OperationDetector;
+use TotalCMS\Domain\Auth\Access\Service\OperationDetector;
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
 
 /**
  * Cache Access Middleware.
