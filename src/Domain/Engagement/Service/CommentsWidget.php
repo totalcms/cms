@@ -35,6 +35,8 @@ final readonly class CommentsWidget
 	/** One comment in a list. */
 	public const string ITEM = 'comments/item.twig';
 
+	public const string SUMMARY = 'comments/summary.twig';
+
 	/** The form type a visitor's bot token is signed for. */
 	public const string FORM_TYPE = 'comment';
 
@@ -48,6 +50,14 @@ final readonly class CommentsWidget
 		private Config $config,
 		private ResponseLabels $labels,
 	) {
+	}
+
+	/**
+	 * How many comments an object has, at a glance: the icon and the number.
+	 */
+	public function summary(int $total): string
+	{
+		return $this->twig->render(self::SUMMARY, ['total' => $total]);
 	}
 
 	/**
@@ -131,6 +141,9 @@ final readonly class CommentsWidget
 			// Said once: a refused request already carries it as its error.
 			'note'      => $open || $refusal->getMessage() === $error ? '' : $refusal->getMessage(),
 			'page'      => $page,
+			// The form stands at the end of the thread a new comment joins:
+			// above the newest first, below the oldest first.
+			'formFirst' => $page !== null && ResponseQuery::newestFirst(ResponseKind::Comment, $listing),
 			'options'   => $options,
 			'moreUrl'   => $page !== null && $page['hasMore'] ? $this->query->moreUrl($target, $options, $page['page'] + 1) : '',
 			'posted'    => self::posted($state, $page),

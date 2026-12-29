@@ -8,8 +8,13 @@
 	page shown does not reach it. `only` is `form` when `cms.comments.form()`
 	put the form on the page alone. `labels.buttonLabel` and `buttonClass`
 	are the "More" button's word and its extra classes.
+
+	`formFirst` puts the form above the list: the thread is the newest first,
+	so a new comment lands right under the form. The oldest first, the form
+	follows the list.
 #}
 <div class="cms-comments-widget" data-collection="{{ target.collection|e }}" data-id="{{ target.id|e }}">
+	{% if formFirst %}{% include 'comments/form.twig' %}{% endif %}
 	{% if only != 'form' %}
 		<div class="cms-comments-list">
 			{% for object in page.items %}{% include 'comments/item.twig' %}{% endfor %}
@@ -17,5 +22,5 @@
 			{% if posted %}{% include 'comments/item.twig' with {object: posted} %}{% endif %}
 		</div>
 	{% endif %}
-	{% include 'comments/form.twig' %}
+	{% if not formFirst %}{% include 'comments/form.twig' %}{% endif %}
 </div>

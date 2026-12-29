@@ -31,7 +31,21 @@ test('the count of an object the template already holds, or of one named by its 
 		->and(comments()->count('products', 'p2'))->toBe(0);
 });
 
-test('the list is a page of the approved comments, the oldest first, with nobody\'s email', function (): void {
+test('the summary is the comment icon and the count, with the count in words for a screen reader', function (): void {
+	seedComment('c1');
+
+	$many = comments()->summary('products', ['id' => 'p1', 'comments' => ['total' => 42, 'latest' => '2026-09-05T14:02:11+00:00']]);
+	$one  = comments()->summary('products', 'p1');
+	$none = comments()->summary('products', 'p2');
+
+	expect($many)->toContain('<span class="cms-comments-summary" role="img" aria-label="42 comments">')
+		->toContain('<span class="cms-comments-icon" aria-hidden="true"></span> <span class="cms-comments-count">42</span>')
+		->and($one)->toContain('aria-label="1 comment"')
+		->and($none)->toContain('aria-label="0 comments"')
+		->toContain('<span class="cms-comments-count">0</span>');
+});
+
+test('the list is a page of the approved comments, the newest first, with nobody\'s email', function (): void {
 	seedComment('c2', ['created' => '2026-09-07T08:00:00+00:00', 'email' => 'second@example.com']);
 	seedComment('c1', ['created' => '2026-09-05T08:00:00+00:00', 'email' => 'first@example.com']);
 	seedComment('c3', ['status' => 'pending']);
@@ -39,8 +53,9 @@ test('the list is a page of the approved comments, the oldest first, with nobody
 	$page = comments()->list('products', 'p1', ['limit' => 1]);
 
 	expect(array_diff_key($page, ['items' => 1]))->toBe(['total' => 2, 'page' => 1, 'pages' => 2, 'hasMore' => true])
-		->and($page['items'][0])->toMatchArray(['id' => 'c1', 'name' => 'A Visitor', 'body' => 'Nice.', 'mine' => false])
-		->and($page['items'][0])->not->toHaveKeys(['email', 'userId', 'userCollection']);
+		->and($page['items'][0])->toMatchArray(['id' => 'c2', 'name' => 'A Visitor', 'body' => 'Nice.', 'mine' => false])
+		->and($page['items'][0])->not->toHaveKeys(['email', 'userId', 'userCollection'])
+		->and(comments()->list('products', 'p1', ['limit' => 1, 'sort' => 'created:asc'])['items'][0]['id'])->toBe('c1');
 });
 
 test('a sort that is not offered gives an empty page, not an error', function (): void {
@@ -157,9 +172,27 @@ test('the widget offers more when there are more', function (): void {
 
 	$html = comments()->widget('products', 'p1');
 
-	expect($html)->toContain('Comment 10.')
-		->and($html)->not->toContain('Comment 11.')
+	expect($html)->toContain('Comment 12.')
+		->and($html)->toContain('Comment 3.')
+		->and($html)->not->toContain('Comment 2.')
 		->and(html_entity_decode($html))->toContain('hx-get="/api/comments/product-comments/products/p1/list?page=2&limit=10"');
+});
+
+test('the form stands where a new comment lands: above the newest first, below the oldest first', function (): void {
+	seedComment('c1', ['created' => '2026-09-05T08:00:00+00:00', 'body' => 'An older comment.']);
+	seedComment('c2', ['created' => '2026-09-07T08:00:00+00:00', 'body' => 'A newer comment.']);
+
+	$newest = comments()->widget('products', 'p1');
+	$oldest = comments()->widget('products', 'p1', ['sort' => 'created:asc']);
+
+	expect(strpos($newest, '<form'))->toBeLessThan(strpos($newest, 'class="cms-comments-list"'))
+		->and(strpos($newest, 'A newer comment.'))->toBeLessThan(strpos($newest, 'An older comment.'))
+		->and(strpos($oldest, 'class="cms-comments-list"'))->toBeLessThan(strpos($oldest, '<form'))
+		->and(strpos($oldest, 'An older comment.'))->toBeLessThan(strpos($oldest, 'A newer comment.'))
+		// The form sends the order back, so the widget a comment returns keeps it.
+		->and($oldest)->toContain('name="sort" value="created:asc"')
+		->and(substr_count($newest, '<form'))->toBe(1)
+		->and(substr_count($oldest, '<form'))->toBe(1);
 });
 
 // --- when there is nothing to show -----------------------------------------
@@ -172,7 +205,8 @@ test('a target with no usable comments field gives the empty value, and a warnin
 		->and(comments()->form($collection, $object, $options))->toBe('')
 		->and(comments()->widget($collection, $object, $options))->toBe('')
 		->and(comments()->listUrl($collection, $object, $options))->toBe('')
-		->and($log->count())->toBe(5)
+		->and(comments()->summary($collection, $object, $options))->toBe('')
+		->and($log->count())->toBe(6)
 		->and($log[0])->toStartWith('warning: cms.comments.count: ');
 })->with([
 	'a collection with no comments field' => ['product-comments', 'c1', []],

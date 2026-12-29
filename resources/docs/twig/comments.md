@@ -41,7 +41,9 @@ Every helper takes the `property` option: the name of the comments property to u
 
 ### widget()
 
-The first page of the thread and the form, in one wrapper. This is the helper most pages need.
+The form and the first page of the thread, in one wrapper. This is the helper most pages need.
+
+The newest comment comes first and the form sits above the list, so a comment a visitor posts appears right under the form. Pass `sort: 'created:asc'` for a thread read from the top down: the oldest comes first and the form moves below the list.
 
 ```twig
 <section class="post-comments">
@@ -53,7 +55,7 @@ The first page of the thread and the form, in one wrapper. This is the helper mo
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | `limit` | integer | `10` | Comments shown before the **More** button, up to 50 |
-| `sort` | string | `created:asc` | `created:asc` puts the oldest first, `created:desc` the newest |
+| `sort` | string | `created:desc` | `created:desc` puts the newest first with the form above the list. `created:asc` puts the oldest first with the form below it. |
 | `buttonLabel` | string | `More` | The label of the **More** button |
 | `buttonClass` | string | | A class added to that button |
 | `property` | string | | The comments property, when the schema has more than one |
@@ -124,9 +126,28 @@ How many approved comments the object has. Pass the object when the template alr
 
 **Returns:** `int`
 
+### summary()
+
+The count with a comment icon, as HTML. Made for a card in a list or a [`{% cmsgrid %}`](docs/twig/cmsgrid-tag) item.
+
+```twig
+{% cmsgrid cms.collection.objects('blog') from 'blog' %}
+    <h3>{{ object.title|e }}</h3>
+    {{ cms.comments.summary(collection, object) }}
+{% endcmsgrid %}
+```
+
+It prints the icon and the number, from zero, and carries the count in words ("12 comments") for screen readers. Like `count()`, it reads the number from the object you pass. To print nothing for a post without comments, wrap the call in `{% if cms.comments.count('blog', post) %}`.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `property` | string | | The comments property, when the schema has more than one |
+
+**Returns:** `string`
+
 ### list()
 
-One page of the object's approved comments, the oldest first.
+One page of the object's approved comments, the newest first.
 
 ```twig
 {% set page = cms.comments.list('blog', post, {limit: 20}) %}
@@ -144,7 +165,7 @@ One page of the object's approved comments, the oldest first.
 |---|---|---|---|
 | `limit` | integer | `10` | Comments per page, up to 50 |
 | `page` | integer | `1` | The page to return |
-| `sort` | string | `created:asc` | `created`, with `:asc` or `:desc` |
+| `sort` | string | `created:desc` | `created`, with `:asc` or `:desc` |
 | `property` | string | | The comments property, when the schema has more than one |
 
 **Returns:** `array`
@@ -203,7 +224,7 @@ Here `builder/templates/comments/item.twig` is a template of your own that print
 | `template` | string | | The template for one comment, relative to `builder/templates/`. Without it, an htmx request gets the item template Total CMS ships. |
 | `limit` | integer | `10` | Comments per page, up to 50 |
 | `page` | integer | `1` | The page the address asks for |
-| `sort` | string | `created:asc` | As for `list()` |
+| `sort` | string | `created:desc` | As for `list()` |
 | `buttonLabel` | string | `More` | The label of the button that loads the next page |
 | `buttonClass` | string | | A class added to that button |
 | `property` | string | | The comments property, when the schema has more than one |
@@ -261,6 +282,7 @@ Set these custom properties on the widget, or on anything around it:
 |---|---|---|
 | `--cms-response-muted` | Dates, counts and notes | Two thirds of the text color |
 | `--cms-response-line` | Field borders and the rule between comments | A quarter of the text color |
+| `--cms-comments-icon` | The icon beside the count that `summary()` prints | `var(--icon-comment)` |
 
 ```css
 .post-comments {
@@ -273,7 +295,7 @@ The **Post comment** button also has the classes `btn` and `button`, the names m
 
 The **More** button (`cms-response-more`) is a button that looks like a link, so it does not compete with **Post comment**. To make it a filled button, pass `buttonClass`.
 
-The main classes: `cms-comments-widget`, `cms-comments-list`, `cms-comment`, `cms-comment-name`, `cms-comment-website`, `cms-comment-date`, `cms-comment-body`, `cms-comments-form`, `cms-comments-note`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
+The main classes: `cms-comments-widget`, `cms-comments-summary`, `cms-comments-icon`, `cms-comments-count`, `cms-comments-list`, `cms-comment`, `cms-comment-name`, `cms-comment-website`, `cms-comment-date`, `cms-comment-body`, `cms-comments-form`, `cms-comments-note`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
 
 ## When There Is Nothing to Show
 
@@ -400,7 +422,7 @@ GET /api/comments/blog-comments/blog/my-first-post/list?page=1&limit=10
 |---|---|---|
 | `page` | `1` | The page. A page past the end is `200` with no items. |
 | `limit` | `10` | Comments per page, up to 50. Anything that is not a number of 1 or more gives 10. |
-| `sort` | `created:asc` | `created`, with `:asc` or `:desc` |
+| `sort` | `created:desc` | `created`, with `:asc` or `:desc` |
 | `template` | | Render each comment with this template (relative to `builder/templates/`) and answer with HTML |
 | `buttonLabel` | `More` | The label of the button that loads the next page, in an HTML answer |
 | `buttonClass` | | A class added to that button |

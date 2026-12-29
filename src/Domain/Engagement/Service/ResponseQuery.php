@@ -36,7 +36,7 @@ final class ResponseQuery
 
 	private const array DEFAULT_SORT = [
 		'reviews'  => 'created:desc',
-		'comments' => 'created:asc',
+		'comments' => 'created:desc',
 	];
 
 	public function __construct(
@@ -170,6 +170,20 @@ final class ResponseQuery
 		}
 
 		return is_string($value) && preg_match('/^-?[0-9]{1,9}\z/', $value) === 1 ? (int)$value : null;
+	}
+
+	/**
+	 * Whether a list with these options starts at the newest item. The
+	 * comments widget puts its form at that end, beside where a new comment
+	 * lands.
+	 *
+	 * @param array<mixed> $options
+	 *
+	 * @throws ResponseRefused
+	 */
+	public static function newestFirst(ResponseKind $kind, array $options): bool
+	{
+		return self::sort($kind, $options) === 'created:desc';
 	}
 
 	/**

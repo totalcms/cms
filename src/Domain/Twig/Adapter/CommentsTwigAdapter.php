@@ -46,21 +46,43 @@ final readonly class CommentsTwigAdapter
 	 */
 	public function count(string $collection, array|string $objectOrId, array $options = []): int
 	{
-		return $this->guard->run('cms.comments.count', $collection, $objectOrId, 0, function () use ($collection, $objectOrId, $options): int {
-			$property = $this->targets->property(ResponseKind::Comment, $collection, EngagementTwigGuard::property($options))
-				?? throw new TargetNotConfigured(ResponseKind::Comment);
-
-			$held = is_array($objectOrId) ? ($objectOrId[$property] ?? null) : null;
-			if (is_array($held) && is_int($held['total'] ?? null)) {
-				return max(0, $held['total']);
-			}
-
-			return $this->comments->aggregate($this->target($collection, $objectOrId, ['property' => $property]))['total'];
-		});
+		return $this->guard->run('cms.comments.count', $collection, $objectOrId, 0, fn (): int => $this->total($collection, $objectOrId, $options));
 	}
 
 	/**
-	 * A page of the approved comments, the oldest first.
+	 * The count at a glance, as HTML: the comment icon and the number. For a
+	 * card in a list.
+	 *
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options    `property`
+	 */
+	public function summary(string $collection, array|string $objectOrId, array $options = []): string
+	{
+		return $this->guard->run('cms.comments.summary', $collection, $objectOrId, '', fn (): string => $this->widgets->summary($this->total($collection, $objectOrId, $options)));
+	}
+
+	/**
+	 * The count the object holds, when the template passed one that carries
+	 * it, else counted from the comments.
+	 *
+	 * @param array<mixed>|string $objectOrId
+	 * @param array<mixed>        $options
+	 */
+	private function total(string $collection, array|string $objectOrId, array $options): int
+	{
+		$property = $this->targets->property(ResponseKind::Comment, $collection, EngagementTwigGuard::property($options))
+			?? throw new TargetNotConfigured(ResponseKind::Comment);
+
+		$held = is_array($objectOrId) ? ($objectOrId[$property] ?? null) : null;
+		if (is_array($held) && is_int($held['total'] ?? null)) {
+			return max(0, $held['total']);
+		}
+
+		return $this->comments->aggregate($this->target($collection, $objectOrId, ['property' => $property]))['total'];
+	}
+
+	/**
+	 * A page of the approved comments, the newest first unless `sort` says otherwise.
 	 *
 	 * @param array<mixed>|string $objectOrId
 	 * @param array<mixed>        $options    `limit`, `page`, `sort` (`created`, with `:asc` or `:desc`), `property`

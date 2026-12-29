@@ -150,14 +150,15 @@ test('a list does not tell which ids a collection that takes no comments holds',
 		->and((string)$gone->getBody())->toBe((string)$there->getBody());
 });
 
-test('comments list oldest first, and cannot sort by stars', function (): void {
+test('comments list newest first, oldest first when asked, and cannot sort by stars', function (): void {
 	seedComment('c2', ['created' => '2026-09-07T08:00:00+00:00', 'email' => 'second@example.com']);
 	seedComment('c1', ['created' => '2026-09-05T08:00:00+00:00', 'email' => 'first@example.com', 'userCollection' => 'auth', 'userId' => 'somebody']);
 	seedComment('c3', ['created' => '2026-09-09T08:00:00+00:00', 'status' => 'pending']);
 
 	$json = responseJson(getJson(COMMENTS_OF_P1));
 
-	expect(array_column($json['items'], 'id'))->toBe(['c1', 'c2'])
+	expect(array_column($json['items'], 'id'))->toBe(['c2', 'c1'])
+		->and(array_column(responseJson(getJson(COMMENTS_OF_P1 . '?sort=created:asc'))['items'], 'id'))->toBe(['c1', 'c2'])
 		->and($json['items'][0])->toMatchArray(['name' => 'A Visitor', 'body' => 'Nice.', 'mine' => false])
 		->and($json['items'][0])->not->toHaveKeys(['userId', 'userCollection', 'email'])
 		->and(getJson(COMMENTS_OF_P1 . '?sort=value:desc')->getStatusCode())->toBe(400);

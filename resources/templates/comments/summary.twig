@@ -1,0 +1,7 @@
+{#
+	How many comments an object has, at a glance: the icon and the number,
+	for a card in a list. `total` is the count of the approved comments.
+
+	The icon is drawn in CSS from `--cms-comments-icon`.
+#}
+<span class="cms-comments-summary" role="img" aria-label="{{ t(total == 1 ? 'comments.count_one' : 'comments.count', {count: total})|e }}"><span class="cms-comments-icon" aria-hidden="true"></span> <span class="cms-comments-count">{{ total }}</span></span>
