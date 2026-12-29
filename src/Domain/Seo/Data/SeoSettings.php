@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Seo\Data;
 
+use TotalCMS\Domain\Locale\PostalAddress;
+
 /**
  * The Site SEO record — the `seo-site` singleton — typed and normalised once so
  * MetaBuilder and the JSON-LD providers never look at the raw record.
@@ -92,6 +94,7 @@ final readonly class SeoSettings
 
 	/**
 	 * @param list<string> $sameAs
+	 * @param array<string,string> $address The organization's address as the `postal-address` card stores it (`line1`, `line2`, `city`, `region`, `postalCode`, `country` as an ISO code), with only the parts that were filled in; `[]` for no address
 	 * @param string $metaTags Raw markup for the head, emitted as written after the SEO tags
 	 * @param string $iconSvg Absolute URL of the SVG icon (`/favicon.svg`), or `''`
 	 * @param string $icon32 Absolute ImageWorks URLs of the PNG icon set, or `''` when there is no Icon
@@ -144,7 +147,20 @@ final readonly class SeoSettings
 		 * @var array<array-key,mixed>
 		 */
 		public array $socialImageOptions = [],
+		public array $address = [],
 	) {
+	}
+
+	/**
+	 * The organization's address as the lines of a letter: the street
+	 * lines, the city with its region and postal code, the country by
+	 * name. `[]` when no address was entered.
+	 *
+	 * @return list<string>
+	 */
+	public function addressLines(): array
+	{
+		return PostalAddress::lines($this->address);
 	}
 
 	/** Whether the head has any icon tag to print. The Icon is what makes that true. */
@@ -220,6 +236,7 @@ final readonly class SeoSettings
 			indexNowKey: $str('indexNowKey'),
 			emitGenerator: !array_key_exists('emitGenerator', $data) || filter_var($data['emitGenerator'], FILTER_VALIDATE_BOOL),
 			socialImageOptions: self::json($data['socialImageOptions'] ?? null),
+			address: PostalAddress::clean($data['address'] ?? null),
 		);
 	}
 
@@ -287,6 +304,7 @@ final readonly class SeoSettings
 			indexNowKey: $this->indexNowKey,
 			emitGenerator: $this->emitGenerator,
 			socialImageOptions: $this->socialImageOptions,
+			address: $this->address,
 		);
 	}
 }

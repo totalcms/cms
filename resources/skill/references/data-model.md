@@ -69,7 +69,7 @@ happen.
 | an email / a URL / a phone | `email` / `url` / `phone` | `text` |
 | one image / several / a file / a file library | `image` / `gallery` / `file` / `depot` | a path in `text` |
 | a hosted video | `video` | `url` |
-| a fixed group of related fields (address, hero) | `card` | flat `addressLine1`, `addressCity`… |
+| a fixed group of related fields (address, hero) | `card` (for an address use the shipped `postal-address` schema, 3.7.0+: `"schemaref": "https://www.totalcms.co/schemas/postal-address.json"`, fields `line1` `line2` `city` `region` `postalCode` `country`; print with `address\|addressLines`) | flat `addressLine1`, `addressCity`…, or a home-made address schema |
 | repeating structured items (FAQs, team, line items) | `deck` (`deckTable` for short rows; image and file columns work there too) | a `list`, a `json` |
 | an API key / token the site reuses | `secret` | `text`, `password` |
 | a password to verify, never to read back | `password` | `secret` |

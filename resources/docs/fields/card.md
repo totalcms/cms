@@ -168,47 +168,7 @@ A card that groups sitemap configuration into a single nested object:
 
 Because a card's shape is defined by a separate schema, the same schema can back **multiple card fields on the same parent**. This is the most common real-world pattern: one reusable building block, dropped in wherever it's needed.
 
-The classic example is an address. An `order` needs both a billing address and a shipping address — same shape, same fields, two distinct values. Define the address shape once, then reference it from both cards.
-
-**Address schema (`address.json`):**
-```json
-{
-	"properties": {
-		"street1": {
-			"type"  : "string",
-			"field" : "input",
-			"label" : "Street Address"
-		},
-		"street2": {
-			"type"  : "string",
-			"field" : "input",
-			"label" : "Apt / Suite"
-		},
-		"city": {
-			"type"  : "string",
-			"field" : "input",
-			"label" : "City"
-		},
-		"state": {
-			"type"  : "string",
-			"field" : "input",
-			"label" : "State / Region"
-		},
-		"zip": {
-			"type"  : "string",
-			"field" : "input",
-			"label" : "Postal Code"
-		},
-		"country": {
-			"type"    : "string",
-			"field"   : "select",
-			"label"   : "Country",
-			"options" : ["US", "CA", "GB", "DE", "FR"],
-			"default" : "US"
-		}
-	}
-}
-```
+The classic example is an address. An `order` needs both a billing address and a shipping address — same shape, same fields, two distinct values. Total CMS ships that shape, so there is nothing to define: point both cards at the `postal-address` schema.
 
 **Order schema — two cards, one referenced shape:**
 ```json
@@ -222,13 +182,13 @@ The classic example is an address. An `order` needs both a billing address and a
 		"$ref"      : "https://www.totalcms.co/schemas/properties/card.json",
 		"field"     : "card",
 		"label"     : "Billing Address",
-		"schemaref" : "https://example.com/schemas/address.json"
+		"schemaref" : "https://www.totalcms.co/schemas/postal-address.json"
 	},
 	"shipping_address": {
 		"$ref"      : "https://www.totalcms.co/schemas/properties/card.json",
 		"field"     : "card",
 		"label"     : "Shipping Address",
-		"schemaref" : "https://example.com/schemas/address.json"
+		"schemaref" : "https://www.totalcms.co/schemas/postal-address.json"
 	}
 }
 ```
@@ -238,20 +198,20 @@ The classic example is an address. An `order` needs both a billing address and a
 {
 	"id": "ord-1042",
 	"billing_address": {
-		"street1" : "123 Main St",
-		"street2" : "Suite 400",
-		"city"    : "Austin",
-		"state"   : "TX",
-		"zip"     : "78701",
-		"country" : "US"
+		"line1"      : "123 Main St",
+		"line2"      : "Suite 400",
+		"city"       : "Austin",
+		"region"     : "TX",
+		"postalCode" : "78701",
+		"country"    : "US"
 	},
 	"shipping_address": {
-		"street1" : "456 Oak Ave",
-		"street2" : "",
-		"city"    : "Portland",
-		"state"   : "OR",
-		"zip"     : "97201",
-		"country" : "US"
+		"line1"      : "456 Oak Ave",
+		"line2"      : "",
+		"city"       : "Portland",
+		"region"     : "OR",
+		"postalCode" : "97201",
+		"country"    : "US"
 	}
 }
 ```
@@ -260,14 +220,43 @@ The classic example is an address. An `order` needs both a billing address and a
 ```twig
 <h3>Ship to</h3>
 <address>
-	{{ order.shipping_address.street1 }}<br>
-	{% if order.shipping_address.street2 %}
-		{{ order.shipping_address.street2 }}<br>
-	{% endif %}
-	{{ order.shipping_address.city }}, {{ order.shipping_address.state }} {{ order.shipping_address.zip }}<br>
-	{{ order.shipping_address.country }}
+	{% for line in order.shipping_address|addressLines %}{{ line|e }}<br>{% endfor %}
 </address>
 ```
+
+A card schema of your own is reused the same way: give its address as the `schemaref` of each card.
+
+### The `postal-address` schema
+
+`postal-address` ships with Total CMS (3.7.0+). Its fields:
+
+| Field | Label | Holds |
+|---|---|---|
+| `line1` | Address | The street address |
+| `line2` | Address Line 2 | Apartment, suite, floor or building. Optional |
+| `city` | City | City or town |
+| `region` | State or Region | Written the way it should print: `OR`, `Bavaria` |
+| `postalCode` | Postal Code | ZIP or postal code |
+| `country` | Country | A select of every country, saved as its two-letter code (`US`) |
+
+It has no name, company or phone: those describe who is at the address, and belong to your own schema.
+
+**Print it** with the [`addressLines`](docs/twig/localization#addresses) filter, which gives the lines of a letter: the two street lines, the city with its region and postal code, and the country by name. Empty parts are left out.
+
+**Or inherit it.** When an object has exactly one address and you want the six fields on the object itself, name the schema in [`inheritFrom`](docs/schemas/reference#inheritfrom) instead of adding a card:
+
+```json
+{
+	"id": "office",
+	"type": "object",
+	"inheritFrom": ["postal-address"],
+	"properties": {
+		"title": { "type": "string", "field": "text", "label": "Title" }
+	}
+}
+```
+
+The object then has `line1`, `city` and the rest beside its own fields, and the whole object goes to the filter: `{{ office|addressLines|join(', ') }}`. A card keeps the address under one key, allows more than one address, and cannot collide with a field of yours called `city` or `country`, so prefer the card unless you need the flat fields.
 
 The same pattern applies anywhere you'd otherwise duplicate field definitions — author bios, contact blocks, geographic coordinates, social-link sets. Define the shape once, reference it as many times as you need.
 
@@ -276,4 +265,4 @@ The same pattern applies anywhere you'd otherwise duplicate field definitions �
 - **Grouped settings** — sitemap, SEO, OpenGraph, schema.org metadata
 - **Integration credentials** — paired API keys and endpoints (combine with `secret` fields for the sensitive parts)
 - **Feature toggles** — a single `features` card with checkbox sub-fields
-- **Reusable address blocks** — billing/shipping/mailing addresses sharing one `address` schema (see [Reusing a Card Schema](#reusing-a-card-schema))
+- **Reusable address blocks** — billing/shipping/mailing addresses sharing the shipped `postal-address` schema (see [Reusing a Card Schema](#reusing-a-card-schema))

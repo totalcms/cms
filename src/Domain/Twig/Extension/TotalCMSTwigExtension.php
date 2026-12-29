@@ -9,6 +9,7 @@ use TotalCMS\Domain\Collection\Utilities\ManualSorter;
 use TotalCMS\Domain\Commerce\Service\MoneyFilter;
 use TotalCMS\Domain\Factory\Service\FakerFactory;
 use TotalCMS\Domain\Locale\CountryNames;
+use TotalCMS\Domain\Locale\PostalAddress;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Adapter\BarcodeTwigAdapter;
@@ -102,6 +103,10 @@ class TotalCMSTwigExtension extends AbstractExtension implements GlobalsInterfac
 		// IntlExtension is loaded, its own registration replaces this one.
 		// Not is_safe: an unknown code comes back as given.
 		$filters[] = new TwigFilter('country_name', CountryNames::name(...));
+
+		// A `postal-address` card, or any object with its fields, as the
+		// lines of a letter. Not is_safe: the lines are what was typed.
+		$filters[] = new TwigFilter('addressLines', PostalAddress::lines(...));
 
 		// Needs the store's currency and the site's locale, which a static
 		// filter cannot reach.

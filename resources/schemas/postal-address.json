@@ -1,0 +1,79 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://www.totalcms.co/schemas/postal-address.json",
+	"id": "postal-address",
+	"type": "object",
+	"title": "Postal Address",
+	"category": "Internal",
+	"description": "A postal address: two street lines, city, region, postal code and country. Use it as a card on any schema (a field of type card with this schemaref), or name it in inheritFrom to put the six fields on a schema directly. Print it with the addressLines filter.",
+	"formgrid": "line1 line2\ncity region\npostalCode country",
+	"required": [],
+	"index": [
+		"id"
+	],
+	"properties": {
+		"id": {
+			"$ref": "https://www.totalcms.co/schemas/properties/slug.json",
+			"field": "id",
+			"label": "ID",
+			"help": "Reserved — required by the schema system but unused for cards.",
+			"factory": "slug",
+			"settings": {
+				"readonly": true,
+				"hide": true
+			}
+		},
+		"line1": {
+			"type": "string",
+			"field": "text",
+			"label": "Address",
+			"help": "Street address.",
+			"factory": "streetAddress"
+		},
+		"line2": {
+			"type": "string",
+			"field": "text",
+			"label": "Address Line 2",
+			"help": "Apartment, suite, floor or building. Optional."
+		},
+		"city": {
+			"type": "string",
+			"field": "text",
+			"label": "City",
+			"help": "City or town.",
+			"factory": "city"
+		},
+		"region": {
+			"type": "string",
+			"field": "text",
+			"label": "State or Region",
+			"help": "The state, province or region, written the way it should print: OR, Bavaria.",
+			"factory": "stateAbbr"
+		},
+		"postalCode": {
+			"type": "string",
+			"field": "text",
+			"label": "Postal Code",
+			"help": "ZIP or postal code.",
+			"factory": "postcode"
+		},
+		"country": {
+			"type": "string",
+			"field": "select",
+			"label": "Country",
+			"help": "Saved as its two-letter code, such as US or DE, and printed by name.",
+			"default": "",
+			"factory": "countryCode",
+			"options": [
+				{
+					"value": "",
+					"label": "None"
+				}
+			],
+			"settings": {
+				"propertyOptions": "countries",
+				"sortOptions": false
+			}
+		}
+	}
+}

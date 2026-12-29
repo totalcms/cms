@@ -50,6 +50,7 @@ final class DefaultCollectionsTest extends TestCase
 		'mcp-prompt-arg'               => 'embedded in mcp-prompt via schemaref',
 		'mcp-property'                 => 'embedded sub-object, never standalone',
 		'mcp-tool'                     => 'embedded in mcp-collection via schemaref',
+		'postal-address'               => 'embedded in seo-site (and opt-in schemas) via schemaref, or inherited',
 		'preset-item'                  => 'embedded sub-object, never standalone',
 		'reviews'                      => 'built per target by the operator',
 		'seo'                          => 'embedded in builder-page (and opt-in schemas) via schemaref',

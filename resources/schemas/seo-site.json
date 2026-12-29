@@ -5,7 +5,7 @@
 	"type": "object",
 	"category": "Internal",
 	"description": "Site-wide SEO defaults used by cms.seo.head(): site name, base URL, title template, default description and social image, organization and extra meta tags. One record per site.",
-	"formgrid": "siteName baseUrl\ntitleTemplate socialTitleTemplate\ndefaultDescription defaultSocialDescription\n---Social Sharing---\ndefaultImage twitterHandle\nsocialImageOptions socialImageOptions\n---Organization---\norganizationName sameAs\ncontactEmail sameAs\ncontactUrl sameAs\norganizationLogo .\n---Favicons---\nicon touchIcon\niconSvg themeColor\n---Meta Tags---\nmetaTags metaTags\n---Output---\nemitJsonLd emitSocial\nemitGenerator .\n---Search Engines---\nindexNowEnabled indexNowKey\n---\nupdated created",
+	"formgrid": "siteName baseUrl\ntitleTemplate socialTitleTemplate\ndefaultDescription defaultSocialDescription\n---Social Sharing---\ndefaultImage twitterHandle\nsocialImageOptions socialImageOptions\n---Organization---\norganizationName sameAs\ncontactEmail sameAs\ncontactUrl sameAs\norganizationLogo .\naddress address\n---Favicons---\nicon touchIcon\niconSvg themeColor\n---Meta Tags---\nmetaTags metaTags\n---Output---\nemitJsonLd emitSocial\nemitGenerator .\n---Search Engines---\nindexNowEnabled indexNowKey\n---\nupdated created",
 	"properties": {
 		"id": {
 			"$ref": "https://www.totalcms.co/schemas/properties/slug.json",
@@ -87,6 +87,13 @@
 			"field": "image",
 			"label": "Organization Logo",
 			"help": "Square logo for the Organization structured data, at least 112×112"
+		},
+		"address": {
+			"$ref": "https://www.totalcms.co/schemas/properties/card.json",
+			"field": "card",
+			"label": "Address",
+			"help": "The organization's postal address. When any part of it is filled in, it is added to the Organization structured data, and it is the address of receipts and of the email footer when Settings → Commerce has none. Leave it empty to publish no address.",
+			"schemaref": "https://www.totalcms.co/schemas/postal-address.json"
 		},
 		"icon": {
 			"$ref": "https://www.totalcms.co/schemas/properties/image.json",

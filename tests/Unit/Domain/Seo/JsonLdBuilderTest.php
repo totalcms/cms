@@ -43,6 +43,28 @@ describe('JsonLdBuilder', function (): void {
 			->and($org['contactPoint'])->toBe([['@type' => 'ContactPoint', 'contactType' => 'customer support', 'email' => 'hello@bistro.test', 'url' => 'https://bistro.test/support']]);
 	});
 
+	test('an address becomes the PostalAddress of the Organization, with only the parts filled in', function () use ($build): void {
+		$org = fn (array $settings): array => array_values(array_filter($build(seoCtx(['settings' => SeoSettings::fromArray(['siteName' => 'Bistro'] + $settings, 'example.com')])), fn (array $n): bool => $n['@type'] === 'Organization'))[0];
+
+		// The address is a `postal-address` card: its two street lines are one streetAddress.
+		expect($org(['address' => ['id' => '', 'line1' => ' 12  Mill Lane ', 'line2' => 'Suite 4', 'city' => 'Portland', 'region' => 'OR', 'postalCode' => '97201', 'country' => 'us']])['address'])->toBe([
+			'@type' => 'PostalAddress', 'streetAddress' => '12 Mill Lane, Suite 4', 'addressLocality' => 'Portland', 'addressRegion' => 'OR', 'postalCode' => '97201', 'addressCountry' => 'US',
+		])
+			->and($org(['address' => ['city' => 'Lisbon', 'country' => 'PT']])['address'])->toBe(['@type' => 'PostalAddress', 'addressLocality' => 'Lisbon', 'addressCountry' => 'PT'])
+			->and($org([]))->not->toHaveKey('address')
+			->and($org(['address' => ['id' => 'address', 'line1' => '  ', 'city' => '', 'country' => null]]))->not->toHaveKey('address')
+			->and($org(['address' => 'not a card']))->not->toHaveKey('address');
+	});
+
+	test('an address is written out as the lines of a letter', function (): void {
+		$lines = fn (array $settings): array => SeoSettings::fromArray($settings, 'example.com')->addressLines();
+
+		expect($lines(['address' => ['line1' => '12 Mill Lane', 'line2' => 'Suite 4', 'city' => 'Portland', 'region' => 'OR', 'postalCode' => '97201', 'country' => 'US']]))->toBe(['12 Mill Lane', 'Suite 4', 'Portland, OR 97201', 'United States'])
+			->and($lines(['address' => ['city' => 'Lisbon', 'postalCode' => '1100-148', 'country' => 'PT']]))->toBe(['Lisbon 1100-148', 'Portugal'])
+			->and($lines(['address' => ['region' => 'OR']]))->toBe(['OR'])
+			->and($lines([]))->toBe([]);
+	});
+
 	test('no contact fields means no email and no ContactPoint on the Organization', function () use ($build): void {
 		$org = array_values(array_filter($build(seoCtx()), fn (array $n): bool => $n['@type'] === 'Organization'))[0];
 

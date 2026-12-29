@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Seo\Service\JsonLd;
 
+use TotalCMS\Domain\Locale\PostalAddress;
 use TotalCMS\Domain\Seo\Data\MetaPayload;
 use TotalCMS\Domain\Seo\Data\SeoContext;
 
@@ -48,6 +49,10 @@ final class OrganizationProvider implements JsonLdProvider
 		}
 		if ($ctx->settings->sameAs !== []) {
 			$node['sameAs'] = $ctx->settings->sameAs;
+		}
+		// Only the parts that were entered: an empty address is no address.
+		if ($ctx->settings->address !== []) {
+			$node['address'] = ['@type' => 'PostalAddress'] + PostalAddress::schemaOrg($ctx->settings->address);
 		}
 
 		// A way to reach the organization is a trust signal search engines and

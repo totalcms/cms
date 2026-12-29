@@ -74,6 +74,7 @@ class SchemaData
 		'number',
 		'builder-page',
 		'playground',
+		'postal-address',
 		'preset-item',
 		'reviews',
 		'seo',

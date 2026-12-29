@@ -217,6 +217,26 @@ The other filters on this page need the PHP `intl` extension; `country_name` wor
 {{ member.country|country_name }}
 ```
 
+### Addresses
+
+`addressLines` turns a postal address into the lines of a letter: the two street lines, the city with its region and postal code, and the country by name. It reads the fields of the [`postal-address`](docs/fields/card#the-postal-address-schema) schema (`line1`, `line2`, `city`, `region`, `postalCode`, `country`) and leaves out whatever is empty.
+
+```twig
+<address>
+	{% for line in venue.location|addressLines %}{{ line|e }}<br>{% endfor %}
+</address>
+{# 12 Mill Lane
+   Suite 4
+   Portland, OR 97201
+   United States #}
+
+{{ venue.location|addressLines|join(', ') }}
+```
+
+The lines are plain text, so escape them with `|e` in HTML. The country's name is in the site's language; pass a locale to override it: `venue.location|addressLines('fr')`. A country that is not a two-letter code prints as it was typed. The order of the lines is the same for every country.
+
+It takes a card, or a whole object whose schema [inherits `postal-address`](docs/fields/card#the-postal-address-schema); other fields of the object are ignored. An order's shipping and billing addresses in Commerce have the same six fields, so they work too. Like `country_name`, it works without the PHP `intl` extension.
+
 ### Language Names
 
 ```twig
