@@ -5772,6 +5772,26 @@
             "since": "3.5.0"
         },
         {
+            "name": "imageworks:prune",
+            "description": "Clear the ImageWorks cache files that nobody has requested in a number of days, and keep the rest. A cleared image is made again when it is next requested. It does the same work as **Clear Unused Images** on Utilities \u2192 Image Cache.",
+            "arguments": [],
+            "options": [
+                {
+                    "name": "--days",
+                    "description": "Clear images unused for this many days. Default: the `imageworks.cacheUnusedDays` setting, or 30 when that is 0"
+                },
+                {
+                    "name": "--dry-run",
+                    "description": "Count what would be cleared and clear nothing"
+                }
+            ],
+            "examples": [
+                "tcms imageworks:prune --dry-run\ntcms imageworks:prune --days=60\ntcms imageworks:prune blog --days=90"
+            ],
+            "url": "https://docs.totalcms.co/extensions/cli/",
+            "since": "3.5.0"
+        },
+        {
             "name": "jobs:process",
             "description": "Process the pending job queue. This is typically run via cron.",
             "arguments": [],
