@@ -37,9 +37,6 @@ use TotalCMS\Domain\Storage\FileLock;
  */
 final readonly class AccessGrantService
 {
-	/** An order in one of these states is still the buyer's. One in dispute is, until the dispute is lost. */
-	private const array PAID = ['paid', 'partially_refunded', 'disputed'];
-
 	/** A customer's orders are read to see what they have paid for. More than this, and the oldest are not counted. */
 	private const int ORDERS_READ = 2000;
 
@@ -77,7 +74,8 @@ final readonly class AccessGrantService
 		}
 
 		foreach ($this->orders->forCustomer($collection, $customerId, self::ORDERS_READ) as $order) {
-			if (!in_array($order->paymentStatus(), self::PAID, true)) {
+			// An order in dispute still backs its group, until the dispute is lost.
+			if (!$order->holdsPayment()) {
 				continue;
 			}
 			foreach ($order->lines() as $line) {

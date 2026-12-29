@@ -358,7 +358,7 @@ final readonly class SubscriptionEventProcessor
 		if ($order->needsAttention() === 'grant_failed') {
 			$order = $order->with(['needsAttention' => '']);
 		}
-		if (!in_array($order->paymentStatus(), ['paid', 'partially_refunded'], true)) {
+		if (!$order->paidUndisputed()) {
 			return $order;
 		}
 

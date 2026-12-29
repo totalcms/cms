@@ -81,6 +81,8 @@ final readonly class OrderPage
 			'base'            => $this->config->api,
 			'polls'           => $polls,
 			'waiting'         => $order->paymentStatus() === 'pending' && $polls < self::MAX_POLLS,
+			// The order's own rule, so the page does not list statuses of its own.
+			'received'        => $order->paidUndisputed(),
 		];
 	}
 

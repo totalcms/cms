@@ -51,7 +51,7 @@ final readonly class CommerceDashboard
 		foreach ($this->orders->index() as $row) {
 			$status = $row['paymentStatus'] ?? '';
 			$paidAt = is_string($row['paidAt'] ?? null) && $row['paidAt'] !== '' ? strtotime($row['paidAt']) : false;
-			if (!in_array($status, ['paid', 'partially_refunded', 'disputed'], true) || $paidAt === false || $paidAt < $since) {
+			if (!in_array($status, OrderData::HOLDS_PAYMENT, true) || $paidAt === false || $paidAt < $since) {
 				continue;
 			}
 

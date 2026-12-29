@@ -27,6 +27,16 @@ final readonly class OrderData
 	/** Where an order keeps the payment it was held for review with: flags.heldPayment. */
 	public const string HELD_PAYMENT = 'heldPayment';
 
+	/**
+	 * The payment statuses in which the store holds money for an order. For
+	 * code that has a row of the index and no order: ask {@see holdsPayment()}
+	 * otherwise.
+	 */
+	public const array HOLDS_PAYMENT = ['paid', 'partially_refunded', 'disputed'];
+
+	/** The payment statuses of an order that is paid and not in dispute: {@see paidUndisputed()}. */
+	private const array PAID_UNDISPUTED = ['paid', 'partially_refunded'];
+
 	/** @param array<string,mixed> $data the order as stored */
 	public function __construct(private array $data)
 	{
@@ -462,11 +472,25 @@ final readonly class OrderData
 
 	/**
 	 * Whether the store holds money for this order: paid, and not all of it
-	 * given back. What is owed to a buyer is owed on such an order only.
+	 * given back. What is owed to a buyer is owed on such an order only. An
+	 * order in dispute still counts: the money is the store's until the
+	 * dispute is lost.
 	 */
 	public function holdsPayment(): bool
 	{
-		return in_array($this->paymentStatus(), ['paid', 'partially_refunded', 'disputed'], true);
+		return in_array($this->paymentStatus(), self::HOLDS_PAYMENT, true);
+	}
+
+	/**
+	 * Whether the order is paid and nobody disputes it. Downloads, and the
+	 * word that a payment was received, are given on such an order only: a
+	 * dispute stops them until it is settled, while the buyer keeps the
+	 * group they bought ({@see holdsPayment()}) so a dispute the store wins
+	 * never locked them out.
+	 */
+	public function paidUndisputed(): bool
+	{
+		return in_array($this->paymentStatus(), self::PAID_UNDISPUTED, true);
 	}
 
 	/**

@@ -23,9 +23,6 @@ final readonly class DownloadLinks
 {
 	public const string PURPOSE = 'commerce-download';
 
-	/** The payment statuses in which what was bought is still the buyer's. */
-	private const array PAID = ['paid', 'partially_refunded'];
-
 	public function __construct(
 		private ProductDownload $downloads,
 		private SignedToken $tokens,
@@ -80,7 +77,7 @@ final readonly class DownloadLinks
 	/** Whether what the order bought is the buyer's to download. */
 	public function entitled(OrderData $order): bool
 	{
-		return in_array($order->paymentStatus(), self::PAID, true);
+		return $order->paidUndisputed();
 	}
 
 	/**
