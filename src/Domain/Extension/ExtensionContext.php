@@ -12,6 +12,7 @@ use Mcp\Schema\ToolAnnotations;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
+use TotalCMS\Domain\Automation\Service\AutomationQueue;
 use TotalCMS\Domain\Builder\PageMiddleware\PageMiddlewareInterface;
 use TotalCMS\Domain\Commerce\Contract\CheckoutValidator;
 use TotalCMS\Domain\Commerce\Contract\DownloadSource;
@@ -878,6 +879,33 @@ final class ExtensionContext
 	public function getRegisteredAutomations(): array
 	{
 		return $this->automations;
+	}
+
+	/**
+	 * Queue a run of one of this extension's own automations. It runs on the
+	 * next automations tick (`tcms automations:process`, or the cron URL), not
+	 * in this request: use it for a retry, or for work a command or a route
+	 * starts and should not wait for.
+	 *
+	 * The handler gets `$ctx->args` and `$ctx->event` as given here, and a
+	 * `$ctx->trigger` of `['type' => 'queued']`.
+	 *
+	 * @param string                   $id    the id given to {@see addAutomation()}
+	 * @param array<string,mixed>      $args  inputs for the run
+	 * @param array<string,mixed>|null $event an event payload to hand the run, if it has one
+	 *
+	 * @throws \InvalidArgumentException when this extension registered no automation with that id
+	 *
+	 * @return string the id of the queued run
+	 */
+	public function queueAutomation(string $id, array $args = [], ?array $event = null): string
+	{
+		$known = array_map(static fn (Data\AutomationDefinition $automation): string => $automation->id, $this->automations);
+		if (!in_array($id, $known, true)) {
+			throw new \InvalidArgumentException("Extension '{$this->manifest->id}' has no automation '{$id}'. Register it with addAutomation() first.");
+		}
+
+		return $this->container->get(AutomationQueue::class)->enqueue($this->manifest->id . ':' . $id, ['type' => 'queued'], $args, $event);
 	}
 
 	/**

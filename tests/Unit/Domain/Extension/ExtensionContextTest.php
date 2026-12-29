@@ -3,6 +3,7 @@
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Console\Command\Command;
+use TotalCMS\Domain\Automation\Service\AutomationQueue;
 use TotalCMS\Domain\Extension\Data\AdminNavItem;
 use TotalCMS\Domain\Extension\Data\DashboardWidget;
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
@@ -12,6 +13,7 @@ use TotalCMS\Domain\License\Data\Edition;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Schema\Repository\SchemaRepository;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Storage\StorageAdapterInterface;
 use TotalCMS\Domain\Storage\StorageFilesystemAdapter;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -504,5 +506,37 @@ describe('ExtensionContext settings', function (): void {
 	it('has no defaults when the schema cannot be read', function (): void {
 		expect(contextWithSettingsSchema(null, '{not json')->settings())->toBe([])
 			->and(createTestContext()->setting('width', 5))->toBe(5);
+	});
+});
+
+describe('ExtensionContext::queueAutomation', function (): void {
+	it('queues a run of the extension\'s own automation under its full id', function (): void {
+		$files     = test()->createMock(StorageAdapterInterface::class);
+		$written   = [];
+		$files->expects(test()->once())->method('write')->willReturnCallback(function (string $path, string $json) use (&$written): bool {
+			$written = json_decode($json, true);
+
+			return true;
+		});
+		$container = test()->createStub(ContainerInterface::class);
+		$container->method('get')->willReturn(new AutomationQueue($files));
+
+		$manifest = ExtensionManifest::fromArray(['id' => 'test-vendor/test-ext', 'name' => 'Test', 'version' => '1.0.0']);
+		$ctx      = new ExtensionContext($manifest, '/tmp', $container, new ExtensionSettingsManager(test()->createStub(StorageFilesystemAdapter::class)), new NullLogger());
+		$ctx->addAutomation('capture', 'Capture', [], fn (): null => null);
+
+		$runId = $ctx->queueAutomation('capture', ['attempt' => 2], ['collection' => 'pages']);
+
+		expect($written)->toMatchArray([
+			'runId'   => $runId,
+			'id'      => 'test-vendor/test-ext:capture',
+			'trigger' => ['type' => 'queued'],
+			'args'    => ['attempt' => 2],
+			'event'   => ['collection' => 'pages'],
+		]);
+	});
+
+	it('refuses an automation the extension did not register', function (): void {
+		expect(fn () => createTestContext()->queueAutomation('nope'))->toThrow(InvalidArgumentException::class, "has no automation 'nope'");
 	});
 });

@@ -142,6 +142,9 @@ Rules that bite:
   `installSchema()`: creates it once, leaves an existing one as its owner has
   it, throws when the id is taken on another schema. Never drive
   `CollectionSaver` from an extension.
+- **Run later.** `$context->queueAutomation('id', args: [...])` queues a run of
+  the extension's own automation for the next tick. Do not write to the
+  automation queue directly.
 - **Twig collision protection.** An extension cannot override a core Twig
   function or filter; namespace yours (`acme_price`, not `price`).
 - **CLI names cannot shadow built-ins.**

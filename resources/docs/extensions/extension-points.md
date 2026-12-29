@@ -476,6 +476,14 @@ Extension automations appear in the automations admin **read-only**, grouped und
 
 Note that the failure guard applies to your automations too: five consecutive failures on Production auto-disables one, so a handler that throws every tick will stop being scheduled. The failure count and the reset button are how an operator sees and recovers from that.
 
+To run one of your own automations later, and not in the current request, queue it:
+
+```php
+$runId = $context->queueAutomation('capture', args: ['attempt' => 2]);
+```
+
+The run starts on the next automations tick (the cron URL, or `tcms automations:process`). The handler gets the `args` you passed, an `event` payload if you gave one as the third argument, and a `trigger` of `['type' => 'queued']`. Use it for a retry, or for work a route or a command starts and should not wait for. It takes the id you gave `addAutomation()`, and throws for an id your extension did not register.
+
 For **HTTP triggers**, register a [public route](#public-routes) rather than a `webhook` trigger — an extension automation's id (`vendor/name:id`) isn't a URL path, so webhook triggers stay reserved for user-authored automations.
 
 **Capability:** `automations`
