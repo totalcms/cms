@@ -445,3 +445,64 @@ describe('ExtensionContext', function (): void {
 		expect($ctx->getRegisteredContainerDefinitions())->toBe([]);
 	});
 });
+
+describe('ExtensionContext settings', function (): void {
+	/**
+	 * A context for an extension with a settings schema on disk.
+	 *
+	 * @param array<string,mixed>|null $saved what the admin saved, or null when the form was never saved
+	 */
+	function contextWithSettingsSchema(?array $saved, ?string $schemaJson = null): ExtensionContext
+	{
+		$dir = tcmsTestTempDir('ext-settings');
+		mkdir($dir, 0o755, true);
+		file_put_contents($dir . '/settings.json', $schemaJson ?? json_encode(['properties' => [
+			'width'  => ['type' => 'integer', 'default' => 1600],
+			'kid'    => ['type' => 'string', 'default' => 'tcms-2026-a'],
+			'secret' => ['type' => 'string'],
+		]]));
+
+		$storage = test()->createStub(StorageFilesystemAdapter::class);
+		$storage->method('fileExists')->willReturn($saved !== null);
+		$storage->method('read')->willReturn((string)json_encode($saved ?? []));
+
+		$manifest = ExtensionManifest::fromArray(['id' => 'test-vendor/test-ext', 'name' => 'Test', 'version' => '1.0.0', 'settings_schema' => 'settings.json']);
+
+		$context = new ExtensionContext($manifest, $dir, test()->createStub(ContainerInterface::class), new ExtensionSettingsManager($storage), new NullLogger());
+
+		// The schema is read once, on the first read of a setting: read it, then
+		// take the file away so the test leaves nothing behind.
+		$context->settings();
+		unlink($dir . '/settings.json');
+		rmdir($dir);
+
+		return $context;
+	}
+
+	it('reads a setting nobody saved as its default in the settings schema', function (): void {
+		$ctx = contextWithSettingsSchema(null);
+
+		expect($ctx->setting('width'))->toBe(1600)
+			->and($ctx->setting('kid', 'in-code'))->toBe('tcms-2026-a')
+			->and($ctx->settings())->toBe(['width' => 1600, 'kid' => 'tcms-2026-a']);
+	});
+
+	it('gives the saved value over the schema default, and the caller\'s default last', function (): void {
+		$ctx = contextWithSettingsSchema(['width' => 800]);
+
+		expect($ctx->setting('width'))->toBe(800)
+			->and($ctx->setting('kid'))->toBe('tcms-2026-a')
+			->and($ctx->setting('secret', 'fallback'))->toBe('fallback')
+			->and($ctx->setting('unknown'))->toBeNull()
+			->and($ctx->settings())->toBe(['width' => 800, 'kid' => 'tcms-2026-a']);
+	});
+
+	it('keeps a value the admin saved as empty', function (): void {
+		expect(contextWithSettingsSchema(['kid' => ''])->setting('kid'))->toBe('');
+	});
+
+	it('has no defaults when the schema cannot be read', function (): void {
+		expect(contextWithSettingsSchema(null, '{not json')->settings())->toBe([])
+			->and(createTestContext()->setting('width', 5))->toBe(5);
+	});
+});

@@ -16,6 +16,9 @@ final class ExtensionSettingsManager
 	/** @var array<string,array<string,mixed>> */
 	private array $cache = [];
 
+	/** @var array<string,array<string,mixed>> schema defaults by schema file, once read */
+	private array $defaults = [];
+
 	/**
 	 * @param string $datadir Absolute datadir path, used to enforce 0600 on
 	 *                        written settings files. Always supplied in
@@ -59,6 +62,32 @@ final class ExtensionSettingsManager
 		$settings = $this->getSettings($extensionId);
 
 		return $settings[$key] ?? $default;
+	}
+
+	/**
+	 * The `default` of each property in a settings schema file: what a setting
+	 * reads as until the admin saves the form, and what the form shows for it.
+	 * A file that is missing or cannot be read has none.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function schemaDefaults(string $schemaFile): array
+	{
+		if (isset($this->defaults[$schemaFile])) {
+			return $this->defaults[$schemaFile];
+		}
+
+		$schema     = is_file($schemaFile) ? json_decode((string)file_get_contents($schemaFile), true) : null;
+		$properties = is_array($schema) && is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
+		$defaults   = [];
+
+		foreach ($properties as $name => $property) {
+			if (is_array($property) && array_key_exists('default', $property)) {
+				$defaults[(string)$name] = $property['default'];
+			}
+		}
+
+		return $this->defaults[$schemaFile] = $defaults;
 	}
 
 	/**

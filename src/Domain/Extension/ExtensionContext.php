@@ -180,15 +180,38 @@ final class ExtensionContext
 	// Settings (per-extension config stored in tcms-data)
 	// -------------------------------------------------------------------------
 
-	/** @return array<string,mixed> */
+	/**
+	 * The extension's settings: what the admin saved, over the defaults its
+	 * settings schema declares. A setting nobody has saved yet reads as its
+	 * schema default, which is what the settings form shows for it.
+	 *
+	 * @return array<string,mixed>
+	 */
 	public function settings(): array
 	{
-		return $this->settingsManager->getSettings($this->manifest->id);
+		return $this->settingsManager->getSettings($this->manifest->id) + $this->settingDefaults();
 	}
 
+	/**
+	 * One setting: the saved value, else the default in the settings schema,
+	 * else $default.
+	 */
 	public function setting(string $key, mixed $default = null): mixed
 	{
-		return $this->settingsManager->getSetting($this->manifest->id, $key, $default);
+		return $this->settingsManager->getSetting($this->manifest->id, $key) ?? $this->settingDefaults()[$key] ?? $default;
+	}
+
+	/**
+	 * The defaults the extension's settings schema declares, or none when it
+	 * has no schema.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function settingDefaults(): array
+	{
+		return $this->manifest->settingsSchema === null
+			? []
+			: $this->settingsManager->schemaDefaults($this->extensionPath . '/' . $this->manifest->settingsSchema);
 	}
 
 	// -------------------------------------------------------------------------

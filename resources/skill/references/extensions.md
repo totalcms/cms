@@ -131,6 +131,9 @@ Rules that bite:
   guard (a throw counts toward quarantine; a failed `apply()` leaves the image
   as it was). A longer vendor keeps its prefix: `acme` cannot register
   `acme-labs-…` while `acme-labs` is installed. Capability `imageworks:filters`.
+- **Settings read their schema defaults.** `$context->setting('width')` gives
+  the saved value, else the `default` in the settings schema, else the second
+  argument. Do not repeat a schema default in code.
 - **Twig collision protection.** An extension cannot override a core Twig
   function or filter; namespace yours (`acme_price`, not `price`).
 - **CLI names cannot shadow built-ins.**

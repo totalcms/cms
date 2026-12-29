@@ -725,6 +725,8 @@ Settings access is not a separate capability — `$context->setting()` and `$con
 
 Define a `settings_schema` in your manifest to enable a settings form in the admin UI. Settings are managed by admins through the extension settings page in the dashboard.
 
+A setting nobody has saved yet reads as the `default` its property declares in the settings schema, which is the value the form shows for it. So `$context->setting('width')` returns `1600` on a new install when the schema says `"default": 1600`, and you do not repeat the default in code. The order is: the saved value, then the schema default, then the second argument of `setting()`. `settings()` returns the saved values over the schema defaults.
+
 The form shows one field per row, in the order of `properties`. To group fields, give the schema a `formgrid`, written as in a [collection schema](docs/schemas/formgrid): columns, `---` dividers, `--- Title` section headers and `[[ ]]` fieldsets (accordions are not supported here). The extension's permission toggles keep the top row.
 
 ```json
