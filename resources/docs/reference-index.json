@@ -2558,6 +2558,13 @@
             "url": "https://docs.totalcms.co/twig/"
         },
         {
+            "name": "cms.rating.breakdown",
+            "signature": "breakdown(string $collection, array|string $objectOrId, array $options = []): string",
+            "description": "The reviews per rating, as HTML: a row for each value with a bar and the count. With `options.target`, the CSS selector of the element the page lists its reviews in, choosing a row narrows that list to it.",
+            "examples": [],
+            "url": "https://docs.totalcms.co/twig/"
+        },
+        {
             "name": "cms.rating.count",
             "signature": "count(string $collection, array|string $objectOrId, array $options = []): int",
             "description": "How many reviews count toward the rating.",
