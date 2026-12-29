@@ -119,6 +119,35 @@ Installable schemas:
 
 `installSchema()` is gated to **Pro edition or higher**. On lower editions the call returns silently without copying anything, so the same boot code is safe to ship without an explicit edition check.
 
+## Installing a Collection
+
+A schema describes records; a collection holds them. When your extension keeps records of its own, create their collection with `installCollection()`, after the schema:
+
+```php
+public function boot(ExtensionContext $context): void
+{
+    $context->installSchema([...]);
+
+    $context->installCollection([
+        'id'               => 'product-reviews',
+        'schema'           => 'product-reviews',
+        'name'             => 'Product Reviews',
+        'labelSingular'    => 'Review',
+        'category'         => 'Commerce',
+        'publicOperations' => [],
+    ]);
+}
+```
+
+It takes the settings a collection has in the admin, and needs `id` and `schema`. It returns `true` when it created the collection.
+
+- It only creates. A collection of that id on the same schema is left exactly as it is, so a name or a setting the site owner changed stays changed. It is safe to call on every request.
+- A collection of that id on **another** schema is the site's own. The call throws a `DomainException` and your extension shows the error on the Extensions page, because it would otherwise write its records into somebody else's collection. Pick ids with your vendor name in them (`acme-reviews`) to stay clear of that.
+- On a site that cannot have the schema (its edition is below Pro, so `installSchema()` skipped it) nothing is created, the call returns `false`, and `extensions.log` says why.
+- The collection is created as the system, whoever's request `boot()` runs in, and it stays after the extension is removed: the records are the site's.
+
+To add starting records, save them [as the system](docs/extensions/extension-points#writing-as-the-system) once the collection is there, and only when `installCollection()` returned `true` or the record is missing: a record the owner edited or deleted should not come back.
+
 ## When to Use Which
 
 | Approach | Use When |

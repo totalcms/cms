@@ -35,7 +35,7 @@ settings. Four homes, chosen by the nature of the data:
 | **Settings** — `settings_schema` in the manifest, read with `$context->setting('key')` | configuration read at boot, changed rarely, no screen of its own | API keys, toggles, defaults, a webhook URL |
 | **An admin page** — `addAdminNavItem()` + `addAdminRoutes()` | operational or per-item work needing its own tables, forms or actions | a report, a review queue, a sync log with retry |
 | **A dashboard widget** — `addDashboardWidget()` | a read-only glance at status | a score, a count, last run time |
-| **A collection** — a built-in schema, or the extension's own (`schemas/` or `installSchema()`, Pro and above) | content editors manage, or records that accumulate | redirects, testimonials, submissions, audit entries |
+| **A collection** — `installCollection()` on a built-in schema, or on the extension's own (`schemas/` or `installSchema()`, Pro and above) | content editors manage, or records that accumulate | redirects, testimonials, submissions, audit entries |
 
 Tests: would an operator set it once and forget it? Setting. Does it have a
 lifecycle, a list, or a history? Not a setting — a page over a collection.
@@ -138,6 +138,10 @@ Rules that bite:
   in `extension.json`, the block `composer.json` carries; no `require_once`
   list and no `vendor/autoload.php` for the extension's own classes. A folder
   outside the extension, or a namespace under `TotalCMS\`, stops it loading.
+- **Own collection.** `$context->installCollection([...])` in `boot()`, after
+  `installSchema()`: creates it once, leaves an existing one as its owner has
+  it, throws when the id is taken on another schema. Never drive
+  `CollectionSaver` from an extension.
 - **Twig collision protection.** An extension cannot override a core Twig
   function or filter; namespace yours (`acme_price`, not `price`).
 - **CLI names cannot shadow built-ins.**

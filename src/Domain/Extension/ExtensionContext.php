@@ -20,6 +20,7 @@ use TotalCMS\Domain\Commerce\Contract\PriceResolver;
 use TotalCMS\Domain\Extension\Data\AdminNavItem;
 use TotalCMS\Domain\Extension\Data\DashboardWidget;
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
+use TotalCMS\Domain\Extension\Service\ExtensionCollectionInstaller;
 use TotalCMS\Domain\Extension\Service\ExtensionSettingsManager;
 use TotalCMS\Domain\ImageWorks\Contract\ImageFilter;
 use TotalCMS\Domain\License\Data\Edition;
@@ -309,6 +310,28 @@ final class ExtensionContext
 		} catch (\Throwable $e) {
 			$this->logger->error("installSchema failed for '{$id}': " . $e->getMessage());
 		}
+	}
+
+	/**
+	 * Create a collection the extension keeps its records in, unless it is
+	 * already there. Call it from boot(), or from a command of your own: it
+	 * is safe to run on every request.
+	 *
+	 * A collection of that id on the same schema is left as it is, whatever
+	 * its other settings: once created it is the site owner's to change. On a
+	 * site that cannot have the schema (installSchema() skipped it, or the
+	 * edition lacks it) nothing is created.
+	 *
+	 * @param array<string,mixed> $collectionData Collection settings with at least 'id' and 'schema'
+	 *
+	 * @throws \InvalidArgumentException when 'id' or 'schema' is missing
+	 * @throws \DomainException          when a collection of that id exists on another schema, or the settings are refused
+	 *
+	 * @return bool true when the collection was created
+	 */
+	public function installCollection(array $collectionData): bool
+	{
+		return $this->container->get(ExtensionCollectionInstaller::class)->install($this->manifest->id, $collectionData, $this->logger);
 	}
 
 	// -------------------------------------------------------------------------

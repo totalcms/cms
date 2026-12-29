@@ -697,7 +697,7 @@ one is the most common design mistake in a first extension.
 | **Settings** (`settings_schema`) | configuration read at boot, changed rarely, with no screen of its own | API keys, feature toggles, default values, a webhook URL |
 | **An admin page** (`addAdminNavItem` + `addAdminRoutes`) | operational or per-item work that needs its own tables, forms or actions | a report, a review queue, a sync log with a retry button, anything an operator visits repeatedly |
 | **A dashboard widget** (`addDashboardWidget`) | a read-only glance at status | a score, a count, the last run time, a warning |
-| **A collection** (`installSchema` + a collection) | content that editors manage, or records that accumulate | redirects, testimonials, form submissions, audit entries |
+| **A collection** ([`installSchema` + `installCollection`](docs/extensions/schemas#installing-a-collection)) | content that editors manage, or records that accumulate | redirects, testimonials, form submissions, audit entries |
 
 Two tests settle most cases. If an operator would change the value once and
 forget it, it is a setting. If the value has a lifecycle, a list, or a
