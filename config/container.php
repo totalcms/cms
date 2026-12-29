@@ -220,6 +220,7 @@ use TotalCMS\Domain\Migration\Migration\EnsureMcpPromptCollectionMigration;
 use TotalCMS\Domain\Migration\Migration\FoldReverseSortIntoSortByMigration;
 use TotalCMS\Domain\Migration\Migration\LegacyTemplatesMigration;
 use TotalCMS\Domain\Migration\Migration\ProtectDataDirectoryMigration;
+use TotalCMS\Domain\Migration\Migration\RespellCanceledOrdersMigration;
 use TotalCMS\Domain\Migration\Migration\RetireSidecarLocksMigration;
 use TotalCMS\Domain\Migration\Migration\SqliteIndexMigration;
 use TotalCMS\Domain\Migration\Repository\MigrationStateRepository;
@@ -1364,6 +1365,13 @@ return [
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
 	),
 
+	RespellCanceledOrdersMigration::class => fn (ContainerInterface $container): RespellCanceledOrdersMigration => new RespellCanceledOrdersMigration(
+		$container->get(CommerceSettings::class),
+		$container->get(CollectionFetcher::class),
+		$container->get(OrderRepository::class),
+		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
+	),
+
 	MigrationRunner::class => fn (ContainerInterface $container): MigrationRunner => new MigrationRunner(
 		[
 			// First: protect the data folder before anything else writes to it.
@@ -1377,6 +1385,7 @@ return [
 			$container->get(FoldReverseSortIntoSortByMigration::class),
 			$container->get(SqliteIndexMigration::class),
 			$container->get(RetireSidecarLocksMigration::class),
+			$container->get(RespellCanceledOrdersMigration::class),
 		],
 		$container->get(MigrationStateRepository::class),
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),

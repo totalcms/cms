@@ -35,7 +35,7 @@ final readonly class OrderAdmin
 		private DownloadIssuer $downloads,
 		private SubscriptionEventProcessor $access,
 		private OrderQuery $query,
-		private OrderCanceller $canceller,
+		private OrderCanceler $canceler,
 	) {
 	}
 
@@ -110,14 +110,14 @@ final readonly class OrderAdmin
 
 	/**
 	 * Cancel an order that is still waiting to be paid. A paid order is not
-	 * cancelled, it is refunded. A subscription the order was to start never
-	 * begins: the checkout cancels the same way ({@see OrderCanceller}).
+	 * canceled, it is refunded. A subscription the order was to start never
+	 * begins: the checkout cancels the same way ({@see OrderCanceler}).
 	 *
 	 * @throws CommerceException no such order, or one that is not waiting to be paid
 	 */
 	public function cancel(string $orderId): OrderData
 	{
-		return $this->canceller->cancel($orderId) ?? throw CommerceException::orderNotPending();
+		return $this->canceler->cancel($orderId) ?? throw CommerceException::orderNotPending();
 	}
 
 	/**

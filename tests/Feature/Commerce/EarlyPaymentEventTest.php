@@ -105,7 +105,7 @@ test('when the provider cannot say the order was paid, the event is refused so t
 	'not a paid one'  => [fn () => commercePaymentEvent(PaymentEventType::Expired, 'order-x', 100, 'session-sess_1-expired')],
 ]);
 
-test('an order that was cancelled or failed is not waited for', function (string $status): void {
+test('an order that was canceled or failed is not waited for', function (string $status): void {
 	$this->orders->withLock($this->order->id(), static fn (OrderData $fresh): OrderData => $fresh->with(['paymentStatus' => $status]));
 
 	($this->send)(commercePaymentEvent(PaymentEventType::Disputed, $this->order->id(), $this->total, 'evt_dispute'));

@@ -191,7 +191,7 @@ describe('sending the receipt again', function (): void {
 	});
 });
 
-describe('cancelling', function (): void {
+describe('canceling', function (): void {
 	beforeEach(fn () => signInAs($this->app, 'boss', 'auth'));
 
 	it('cancels an order nobody paid for', function (): void {
@@ -200,7 +200,7 @@ describe('cancelling', function (): void {
 		$after = $this->orders->find($order->id());
 
 		expect($res->getStatusCode())->toBe(200)
-			->and($after->status())->toBe('cancelled')
+			->and($after->status())->toBe('canceled')
 			->and($after->paymentStatus())->toBe('expired');
 	});
 

@@ -35,8 +35,8 @@ describe('each rule of the table', function (): void {
 		'pending, paid the wrong amount'     => ['pending', T::Paid, 100, [], true, 'review', 'open', 'amount_mismatch', 0, [SideEffect::AdminNotice]],
 		'failed, paid the wrong amount'      => ['failed', T::Paid, 4000, [], true, 'review', 'open', 'amount_mismatch', 0, [SideEffect::AdminNotice]],
 		'pending, failed'                    => ['pending', T::Failed, 3998, [], true, 'failed', 'open', '', 0, []],
-		'pending, expired'                   => ['pending', T::Expired, 3998, [], true, 'expired', 'cancelled', '', 0, []],
-		'failed, expired'                    => ['failed', T::Expired, 3998, [], true, 'expired', 'cancelled', '', 0, []],
+		'pending, expired'                   => ['pending', T::Expired, 3998, [], true, 'expired', 'canceled', '', 0, []],
+		'failed, expired'                    => ['failed', T::Expired, 3998, [], true, 'expired', 'canceled', '', 0, []],
 		'paid, part refunded'                => ['paid', T::Refunded, 1000, [], true, 'partially_refunded', 'open', '', 1000, [SideEffect::Restock, SideEffect::DispatchRefunded]],
 		'part refunded, refunded some more'  => ['partially_refunded', T::Refunded, 500, ['refundedTotal' => 1000], true, 'partially_refunded', 'open', '', 1500, [SideEffect::Restock, SideEffect::DispatchRefunded]],
 		'paid, refunded in full'             => ['paid', T::Refunded, 3998, ['status' => 'completed'], true, 'refunded', 'completed', '', 3998, [SideEffect::Restock, SideEffect::DispatchRefunded]],
@@ -77,13 +77,13 @@ it('ignores a second paid event, and says why', function (): void {
 	expect($t->applied)->toBeFalse()->and($t->reason)->toBe('duplicate');
 });
 
-it('never lets a payment for a cancelled order vanish: it goes to review', function (string $from): void {
-	$t = $this->sm->apply(commerceOrder(3998, $from, ['status' => 'cancelled']), commercePaidEvent());
+it('never lets a payment for a canceled order vanish: it goes to review', function (string $from): void {
+	$t = $this->sm->apply(commerceOrder(3998, $from, ['status' => 'canceled']), commercePaidEvent());
 
 	expect($t->applied)->toBeTrue()
 		->and($t->paymentStatus)->toBe('review')
 		->and($t->needsAttention)->toBe('paid_after_expiry')
-		->and($t->status)->toBe('cancelled')
+		->and($t->status)->toBe('canceled')
 		->and($t->effects)->toBe([SideEffect::AdminNotice]);
 })->with(['expired']);
 
@@ -141,7 +141,7 @@ describe('what staff do', function (): void {
 	it('cancels an order that has not been paid', function (string $from): void {
 		$t = $this->sm->applyAdmin(commerceOrder(3998, $from), AdminEvent::Cancel);
 
-		expect($t->applied)->toBeTrue()->and($t->status)->toBe('cancelled')->and($t->paymentStatus)->toBe('expired')->and($t->effects)->toBe([]);
+		expect($t->applied)->toBeTrue()->and($t->status)->toBe('canceled')->and($t->paymentStatus)->toBe('expired')->and($t->effects)->toBe([]);
 	})->with(['pending', 'failed']);
 
 	it('refuses admin cancel on a paid order: that is a refund', function (string $from): void {
@@ -160,7 +160,7 @@ describe('what staff do', function (): void {
 			->and($t->effects)->toBe(PAID_EFFECTS);
 	})->with([
 		'the wrong amount'                     => [['needsAttention' => 'amount_mismatch'], 'open'],
-		'paid after the checkout was given up' => [['needsAttention' => 'paid_after_expiry', 'status' => 'cancelled'], 'open'],
+		'paid after the checkout was given up' => [['needsAttention' => 'paid_after_expiry', 'status' => 'canceled'], 'open'],
 		'nothing in it to send'                => [['needsAttention' => 'amount_mismatch', 'lines' => ['l1' => ['type' => 'service', 'requiresShipping' => false]]], 'completed'],
 	]);
 
@@ -216,7 +216,7 @@ describe('money that goes back', function (): void {
 		// Nothing was ever sent or counted, so nobody is told of a refund.
 		expect($t->applied)->toBeTrue()
 			->and($t->paymentStatus)->toBe('refunded')
-			->and($t->status)->toBe('cancelled')
+			->and($t->status)->toBe('canceled')
 			->and($t->needsAttention)->toBe('')
 			->and($t->refundedTotal)->toBe(0)
 			->and($t->effects)->toBe([]);

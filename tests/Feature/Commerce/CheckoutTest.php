@@ -143,7 +143,7 @@ describe('starting a checkout', function (): void {
 		($this->buy)();
 		[$first, $second] = ($this->all)();
 
-		expect([$first->status(), $first->paymentStatus()])->toBe(['cancelled', 'expired'])
+		expect([$first->status(), $first->paymentStatus()])->toBe(['canceled', 'expired'])
 			->and([$second->status(), $second->paymentStatus()])->toBe(['open', 'pending'])
 			->and($second->grandTotal())->toBe(2500)
 			->and($second->cartKey())->toBe($first->cartKey())
@@ -159,7 +159,7 @@ describe('starting a checkout', function (): void {
 		expect($res->getStatusCode())->toBe(502)
 			->and(($this->code)($res))->toBe('provider_error')
 			->and((string)$res->getBody())->not->toContain('fake_failure', 'told to fail')
-			->and([$order->status(), $order->paymentStatus()])->toBe(['cancelled', 'expired']);
+			->and([$order->status(), $order->paymentStatus()])->toBe(['canceled', 'expired']);
 	});
 
 	it('marks a zero-total order paid without a provider call', function (): void {

@@ -66,7 +66,7 @@ Orders hold your buyers' names, addresses and what they paid, so seeing them is 
 - A **super admin** sees and does everything.
 - Anyone else needs an access group with **Commerce Orders** switched on. Open **Utilities → Access Groups**, edit a group, and tick it under **Dashboard Features**.
 
-With that permission a team member can read orders, mark items as sent, keep notes and resend a receipt. Refunding, cancelling and running fulfillment again stay with super admins.
+With that permission a team member can read orders, mark items as sent, keep notes and resend a receipt. Refunding, canceling and running fulfillment again stay with super admins.
 
 No built-in group has the permission except `admin`. After you add Commerce to a site, grant it to whoever needs it.
 

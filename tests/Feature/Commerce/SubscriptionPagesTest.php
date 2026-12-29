@@ -37,7 +37,7 @@ use function TotalCMS\Slim\Pest\withHeader;
  *
  * It opens for the customer the subscription belongs to, and for anyone
  * holding its signed link (the one in their emails). Nobody else is told
- * it exists. Cancelling asks the provider and writes nothing: the
+ * it exists. Canceling asks the provider and writes nothing: the
  * subscription changes when the provider says it has.
  *
  * Pat and Sam are customers. Pat subscribes to the club, $10.00 a month.
@@ -151,7 +151,7 @@ describe('who it opens for', function (): void {
 	});
 });
 
-describe('cancelling', function (): void {
+describe('canceling', function (): void {
 	it('asks the provider to cancel at the end of the period, and changes nothing itself', function (): void {
 		$response = post("/commerce/subscription/{$this->id}/cancel");
 		$sub      = ($this->kept)();

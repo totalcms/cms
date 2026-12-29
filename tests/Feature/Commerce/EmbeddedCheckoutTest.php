@@ -156,7 +156,7 @@ describe('the pay page', function (): void {
 		($this->buy)();
 		$stale = $this->orders->find($this->order->id());
 
-		expect($stale->status())->toBe('cancelled')->and($stale->providerClientSecret())->toBe('');
+		expect($stale->status())->toBe('canceled')->and($stale->providerClientSecret())->toBe('');
 	});
 
 	it('never shows the client secret through the order a template is given', function (): void {

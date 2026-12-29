@@ -366,7 +366,7 @@
 			"type": "number",
 			"field": "number",
 			"label": "Abandoned Checkout Lifetime (hours)",
-			"help": "An order that was started and never paid is cancelled after this long.",
+			"help": "An order that was started and never paid is canceled after this long.",
 			"placeholder": "24",
 			"default": 24,
 			"min": 1,

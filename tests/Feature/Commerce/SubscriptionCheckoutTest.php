@@ -389,9 +389,9 @@ describe('a cart with a plan', function (): void {
 		($this->buy)();
 		[$order] = ($this->allOrders)();
 
-		$cancelled = $this->c->get(OrderAdmin::class)->cancel($order->id());
+		$canceled = $this->c->get(OrderAdmin::class)->cancel($order->id());
 
-		expect($cancelled->paymentStatus())->toBe('expired')
+		expect($canceled->paymentStatus())->toBe('expired')
 			->and($this->subs->find($order->subscriptionId())->status())->toBe('canceled');
 	});
 });

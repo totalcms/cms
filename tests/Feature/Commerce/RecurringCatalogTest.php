@@ -17,7 +17,7 @@ use TotalCMS\Domain\Twig\Adapter\CommerceTwigAdapter;
 
 /*
  * A product can be a plan: billed again every so often until it is
- * cancelled. The catalog knows how often, and the cart keeps to what a
+ * canceled. The catalog knows how often, and the cart keeps to what a
  * payment provider can bill: one billing period for the whole cart.
  *
  * The club is $10.00 a month. Its yearly variant is $100.00 a year.

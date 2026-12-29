@@ -14,7 +14,7 @@ use TotalCMS\Domain\Session\SessionKeys;
  * gave up. They go back to the page they checked out from, with their cart
  * as it was.
  *
- * The order is left alone. It is cancelled when they check out again, or
+ * The order is left alone. It is canceled when they check out again, or
  * when the provider says the payment page expired.
  */
 final readonly class CheckoutCancelAction

@@ -10,14 +10,14 @@ use TotalCMS\Domain\Commerce\Subscription\SubscriptionRepository;
 use TotalCMS\Domain\Commerce\Subscription\SubscriptionStateMachine;
 
 /**
- * Gives up on an order nobody paid for: the order is cancelled, and the
+ * Gives up on an order nobody paid for: the order is canceled, and the
  * subscription it was to start, if it was to start one, never begins.
  *
  * The one place for it. The checkout does this to an order its buyer left
  * behind and to one the payment provider would not take; staff do it from
  * the admin. All three must leave the same thing behind.
  */
-final readonly class OrderCanceller
+final readonly class OrderCanceler
 {
 	public function __construct(
 		private OrderRepository $orders,
@@ -29,25 +29,25 @@ final readonly class OrderCanceller
 
 	/**
 	 * Cancel an order that is still waiting to be paid. A paid order is not
-	 * cancelled, it is refunded.
+	 * canceled, it is refunded.
 	 *
 	 * @throws CommerceException no such order
 	 *
-	 * @return OrderData|null the order as cancelled, or null when it was not waiting to be paid and nothing changed
+	 * @return OrderData|null the order as canceled, or null when it was not waiting to be paid and nothing changed
 	 */
 	public function cancel(string $orderId): ?OrderData
 	{
-		$cancelled = false;
-		$order     = $this->orders->withLock($orderId, function (OrderData $order) use (&$cancelled): OrderData {
+		$canceled = false;
+		$order     = $this->orders->withLock($orderId, function (OrderData $order) use (&$canceled): OrderData {
 			$transition = $this->machine->applyAdmin($order, AdminEvent::Cancel);
-			$cancelled  = $transition->applied;
+			$canceled  = $transition->applied;
 
-			// A cancelled order's checkout at the provider is of no more use to anyone.
-			return $cancelled
+			// A canceled order's checkout at the provider is of no more use to anyone.
+			return $canceled
 				? $order->withStatuses($transition->paymentStatus, $transition->fulfillmentStatus, $transition->status)->with(['providerClientSecret' => ''])
 				: $order;
 		});
-		if (!$cancelled) {
+		if (!$canceled) {
 			return null;
 		}
 

@@ -223,7 +223,7 @@
 			"type": "boolean",
 			"field": "toggle",
 			"label": "Cancels at Period End",
-			"help": "The subscriber has cancelled; it stays active until the period ends.",
+			"help": "The subscriber has canceled; it stays active until the period ends.",
 			"default": false,
 			"serverOnly": true
 		},

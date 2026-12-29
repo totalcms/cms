@@ -31,7 +31,7 @@ use function TotalCMS\Slim\Pest\withHeader;
 
 /*
  * The store's subscriptions in the admin: a list, a page for one, and the
- * two things staff can do to one. Cancelling asks the provider, like the
+ * two things staff can do to one. Canceling asks the provider, like the
  * subscriber's own button; "check with the provider" asks where it stands
  * and puts the store's record right.
  *

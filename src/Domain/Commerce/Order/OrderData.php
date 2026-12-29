@@ -92,7 +92,7 @@ final readonly class OrderData
 
 	// ─── Status ────────────────────────────────────────────────────────────
 
-	/** open | completed | cancelled */
+	/** open | completed | canceled */
 	public function status(): string
 	{
 		return $this->text('status');

@@ -284,7 +284,7 @@ final readonly class CommerceSettings
 		return is_numeric($value) ? max(0, (int)$value) : 5;
 	}
 
-	/** How long an order that was started and never paid is kept before it is cancelled. */
+	/** How long an order that was started and never paid is kept before it is canceled. */
 	public function pendingOrderTtlHours(): int
 	{
 		return $this->atLeastOne('pendingOrderTtlHours', 24);

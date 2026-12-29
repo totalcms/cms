@@ -342,7 +342,7 @@ describe('an order held for review', function (): void {
 		$accept = ($this->accept)();
 
 		expect($order->paymentStatus())->toBe('refunded')
-			->and($order->status())->toBe('cancelled')
+			->and($order->status())->toBe('canceled')
 			->and($order->needsAttention())->toBe('')
 			->and(($this->payments)('refund'))->toHaveCount(1)
 			->and(($this->named)(CoreEvent::ORDER_REFUNDED))->toBe([])
@@ -401,7 +401,7 @@ it('closes an order in review when the other provider that took the money gives 
 	($this->processor)()->process(new PaymentEvent('other', 'evt_o1', T::Paid, $this->order->id(), Money::of(3998, 'USD'), 'ref_o1', 'pay_other_1'));
 	($this->processor)()->process(new PaymentEvent('other', 'evt_o2', T::Refunded, $this->order->id(), Money::of(3998, 'USD'), 're_o1', 'pay_other_1'));
 
-	expect(($this->found)()->paymentStatus())->toBe('refunded')->and(($this->found)()->status())->toBe('cancelled');
+	expect(($this->found)()->paymentStatus())->toBe('refunded')->and(($this->found)()->status())->toBe('canceled');
 });
 
 it('ignores an event for an unknown order without throwing', function (): void {

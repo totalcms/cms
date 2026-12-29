@@ -30,7 +30,7 @@ final readonly class ProductView
 	 * @param array<string,mixed>       $meta             fulfillment data, copied onto each order line
 	 * @param array<string,VariantView> $variants         keyed by variant id
 	 * @param string                    $image            the main image's URL, or ''
-	 * @param string                    $billing          `once`, or `recurring` for a plan: billed again every interval until it is cancelled
+	 * @param string                    $billing          `once`, or `recurring` for a plan: billed again every interval until it is canceled
 	 * @param string                    $interval         for a plan: day, week, month or year; '' otherwise
 	 * @param int                       $intervalCount    for a plan: billed every this many intervals; 0 otherwise
 	 * @param int                       $trialDays        for a plan: free days before the first payment
@@ -112,7 +112,7 @@ final readonly class ProductView
 	}
 
 	/**
-	 * A plan: billed again every interval until it is cancelled. A variant
+	 * A plan: billed again every interval until it is canceled. A variant
 	 * that names its own billing decides for its line; one that does not
 	 * follows the product.
 	 */

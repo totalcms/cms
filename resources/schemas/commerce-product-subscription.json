@@ -15,7 +15,7 @@
 			"type": "string",
 			"field": "select",
 			"label": "Billing",
-			"help": "A subscription is billed by the payment provider every interval until it is cancelled. A subscription cannot be a product that ships.",
+			"help": "A subscription is billed by the payment provider every interval until it is canceled. A subscription cannot be a product that ships.",
 			"default": "once",
 			"options": [
 				{

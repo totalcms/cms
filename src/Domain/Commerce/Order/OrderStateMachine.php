@@ -29,7 +29,7 @@ final readonly class OrderStateMachine
 
 	private const string OPEN      = 'open';
 	private const string COMPLETED = 'completed';
-	private const string CANCELLED = 'cancelled';
+	public const string CANCELED = 'canceled';
 
 	/**
 	 * What a paid order is owed, in the order it is done. Also what is
@@ -53,7 +53,7 @@ final readonly class OrderStateMachine
 				? Transition::to($order, ['paymentStatus' => self::FAILED])
 				: Transition::ignored($order, 'not_pending'),
 			PaymentEventType::Expired     => $this->awaitsPayment($order)
-				? Transition::to($order, ['paymentStatus' => self::EXPIRED, 'status' => self::CANCELLED])
+				? Transition::to($order, ['paymentStatus' => self::EXPIRED, 'status' => self::CANCELED])
 				: Transition::ignored($order, 'not_pending'),
 			PaymentEventType::Refunded    => $this->refunded($order, $event),
 			PaymentEventType::Disputed    => $this->wasPaid($order)
@@ -84,9 +84,9 @@ final readonly class OrderStateMachine
 	public function applyAdmin(OrderData $order, AdminEvent $event): Transition
 	{
 		if ($event === AdminEvent::Cancel) {
-			// A paid order is not cancelled, it is refunded: the money has to go back.
+			// A paid order is not canceled, it is refunded: the money has to go back.
 			return $this->awaitsPayment($order)
-				? Transition::to($order, ['paymentStatus' => self::EXPIRED, 'status' => self::CANCELLED])
+				? Transition::to($order, ['paymentStatus' => self::EXPIRED, 'status' => self::CANCELED])
 				: Transition::ignored($order, 'not_pending');
 		}
 		if ($event === AdminEvent::AcceptPayment) {
@@ -159,7 +159,7 @@ final readonly class OrderStateMachine
 			return Transition::ignored($order, 'in_review');
 		}
 		// The buyer paid a checkout the store had given up on. The money is
-		// real, so the order must not sit there looking cancelled and unpaid.
+		// real, so the order must not sit there looking canceled and unpaid.
 		if ($from === self::EXPIRED) {
 			return Transition::to($order, ['paymentStatus' => self::REVIEW, 'needsAttention' => 'paid_after_expiry'], [SideEffect::AdminNotice]);
 		}
@@ -231,7 +231,7 @@ final readonly class OrderStateMachine
 		// Part of it: the order waits for staff as before. Whoever saves the
 		// order counts the refund off what is held.
 		return $event->amount->amount() >= $held['amount']
-			? Transition::to($order, ['paymentStatus' => self::REFUNDED, 'status' => self::CANCELLED, 'needsAttention' => ''])
+			? Transition::to($order, ['paymentStatus' => self::REFUNDED, 'status' => self::CANCELED, 'needsAttention' => ''])
 			: Transition::to($order, []);
 	}
 

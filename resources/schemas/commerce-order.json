@@ -70,7 +70,7 @@
 			"type": "string",
 			"field": "select",
 			"label": "Status",
-			"help": "Open until it is fulfilled or cancelled.",
+			"help": "Open until it is fulfilled or canceled.",
 			"default": "open",
 			"options": [
 				{
@@ -82,8 +82,8 @@
 					"label": "Completed"
 				},
 				{
-					"value": "cancelled",
-					"label": "Cancelled"
+					"value": "canceled",
+					"label": "Canceled"
 				}
 			],
 			"serverOnly": true

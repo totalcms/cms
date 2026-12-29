@@ -26,7 +26,7 @@ final readonly class AdminOrderCancelAction
 		return $this->responder->run($request, $response, $args['id'] ?? '', function (string $id): string {
 			$this->admin->cancel($id);
 
-			return 'This order is cancelled.';
+			return 'This order is canceled.';
 		});
 	}
 }

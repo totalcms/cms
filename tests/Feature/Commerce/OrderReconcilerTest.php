@@ -85,7 +85,7 @@ test('an order whose checkout ran out at the provider is given up on', function 
 	$report = ($this->run)();
 
 	expect(($this->fresh)($order)->paymentStatus())->toBe('expired')
-		->and(($this->fresh)($order)->status())->toBe('cancelled')
+		->and(($this->fresh)($order)->status())->toBe('canceled')
 		->and($report[0]['result'])->toBe('expired');
 });
 

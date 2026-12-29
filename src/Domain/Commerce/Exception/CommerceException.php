@@ -182,10 +182,10 @@ final class CommerceException extends \RuntimeException
 		return new self('order_not_paid', 409, 'This order has not been paid.');
 	}
 
-	/** A paid order is not cancelled, it is refunded: the money has to go back. */
+	/** A paid order is not canceled, it is refunded: the money has to go back. */
 	public static function orderNotPending(): self
 	{
-		return new self('order_not_pending', 409, 'Only an order that is still waiting to be paid can be cancelled. Refund a paid order instead.');
+		return new self('order_not_pending', 409, 'Only an order that is still waiting to be paid can be canceled. Refund a paid order instead.');
 	}
 
 	public static function orderNotInReview(): self

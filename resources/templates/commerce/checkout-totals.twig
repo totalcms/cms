@@ -56,7 +56,7 @@
 			<dt>{{ quote.interval ? 'Due today' : 'Total' }}{% if quote.taxAtPayment %} before tax{% endif %}</dt>
 			<dd><strong>{{ quote.total|money(quote.currency) }}</strong></dd>
 		</div>
-		{# A plan is paid for again every period, until it is cancelled. #}
+		{# A plan is paid for again every period, until it is canceled. #}
 		{% if quote.interval %}
 			<div class="commerce-checkout-recurring">
 				<dt>Then every {{ quote.intervalCount > 1 ? quote.intervalCount ~ ' ' ~ quote.interval ~ 's' : quote.interval }}</dt>

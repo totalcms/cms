@@ -29,7 +29,7 @@ The address bar keeps your filters, so a filtered list can be bookmarked.
 | **Pending** | The buyer started to check out and has not paid. If the buyer says they did, see [Orders that stay pending](#orders-that-stay-pending). |
 | **Paid** | The payment provider confirmed the payment. |
 | **Failed** | The payment did not go through. |
-| **Expired** | Nobody paid, and the checkout was given up or cancelled. |
+| **Expired** | Nobody paid, and the checkout was given up or canceled. |
 | **In review** | Money arrived that the store could not match to the order. Nothing was sent. See [Orders in review](#orders-in-review). |
 | **Part refunded** | Some of the money went back. |
 | **Refunded** | All of the money went back. |
@@ -117,7 +117,7 @@ The payment provider says it was paid, but what it says does not match the order
 You settle it one of two ways.
 
 - **Accept the payment.** On the order's page, a super admin chooses **Accept this payment**. The order becomes **Paid**, the buyer gets their receipt, and what they bought is delivered, as if the payment had matched. The page says how much was paid and what the order's total is. **Payments** keeps a line with who accepted it.
-- **Refund it at the payment provider.** When all of the money has gone back, the order closes by itself: it shows **Refunded** and is cancelled.
+- **Refund it at the payment provider.** When all of the money has gone back, the order closes by itself: it shows **Refunded** and is canceled.
 
 If the buyer paid too much, refund the difference at the payment provider first, then accept the rest. If they paid too little and you accept it, the order can later be refunded up to what was paid, not up to its total.
 
@@ -157,7 +157,7 @@ Refunds are for super admins.
 
 ### Cancel
 
-**Cancel this order** is for an order nobody has paid for. A paid order is refunded, not cancelled.
+**Cancel this order** is for an order nobody has paid for. A paid order is refunded, not canceled.
 
 ### Run fulfillment again
 

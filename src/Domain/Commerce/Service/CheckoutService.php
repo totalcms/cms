@@ -12,7 +12,7 @@ use TotalCMS\Domain\Commerce\Order\Address;
 use TotalCMS\Domain\Commerce\Order\CheckoutInput;
 use TotalCMS\Domain\Commerce\Order\OrderAccess;
 use TotalCMS\Domain\Commerce\Order\OrderBuilder;
-use TotalCMS\Domain\Commerce\Order\OrderCanceller;
+use TotalCMS\Domain\Commerce\Order\OrderCanceler;
 use TotalCMS\Domain\Commerce\Order\OrderData;
 use TotalCMS\Domain\Commerce\Order\OrderDraft;
 use TotalCMS\Domain\Commerce\Order\OrderEvents;
@@ -67,7 +67,7 @@ final readonly class CheckoutService
 		private CheckoutValidatorRegistry $validators,
 		private PaymentProviderRegistry $providers,
 		private OrderRepository $orders,
-		private OrderCanceller $canceller,
+		private OrderCanceler $canceler,
 		private OrderAccess $access,
 		private OrderEvents $events,
 		private TransactionLedger $ledger,
@@ -169,17 +169,17 @@ final readonly class CheckoutService
 	 * buyer who goes back and changes the cart is not left with an order at
 	 * the old total.
 	 *
-	 * @return int how many were cancelled
+	 * @return int how many were canceled
 	 */
 	public function cancelStalePending(string $cartKey): int
 	{
-		$cancelled = 0;
+		$canceled = 0;
 		foreach ($this->orders->pendingForCart($cartKey) as $stale) {
-			$this->canceller->cancel($stale->id());
-			$cancelled++;
+			$this->canceler->cancel($stale->id());
+			$canceled++;
 		}
 
-		return $cancelled;
+		return $canceled;
 	}
 
 	/**
@@ -244,9 +244,9 @@ final readonly class CheckoutService
 		try {
 			$session = $provider->createCheckout($this->request($order, $draft, $this->uiModeFor($provider), $subscription));
 		} catch (ProviderException $e) {
-			$this->canceller->cancel($order->id());
+			$this->canceler->cancel($order->id());
 			// The provider's code, never its message: that can quote the request.
-			$this->logger->error('A payment provider could not start a checkout; the order was cancelled', ['provider' => $provider->id(), 'orderId' => $order->id(), 'code' => $e->providerCode]);
+			$this->logger->error('A payment provider could not start a checkout; the order was canceled', ['provider' => $provider->id(), 'orderId' => $order->id(), 'code' => $e->providerCode]);
 
 			throw CommerceException::providerError();
 		}
