@@ -36,17 +36,17 @@ readonly class EmailChangeCancelAction
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
 		$user      = $this->accessManager->publicUserData();
-		$cancelled = $this->pending->drop(
+		$canceled = $this->pending->drop(
 			is_string($user['collection'] ?? null) ? $user['collection'] : '',
 			is_string($user['email'] ?? null) ? $user['email'] : '',
 		);
 
 		if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
-			return $this->renderer->json($response, ['success' => true, 'cancelled' => $cancelled]);
+			return $this->renderer->json($response, ['success' => true, 'canceled' => $canceled]);
 		}
 
-		if ($cancelled) {
-			$this->session->getFlash()->add('success', $this->translator->trans('flash.email_change_cancelled'));
+		if ($canceled) {
+			$this->session->getFlash()->add('success', $this->translator->trans('flash.email_change_canceled'));
 		}
 
 		$body      = (array)$request->getParsedBody();

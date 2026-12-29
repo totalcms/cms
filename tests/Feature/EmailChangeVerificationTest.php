@@ -353,7 +353,7 @@ describe('confirming', function (): void {
 	});
 });
 
-describe('cancelling', function (): void {
+describe('canceling', function (): void {
 	it('lets the member cancel from their account', function (): void {
 		patchJson('/api/collections/auth/' . EMAIL_MEMBER, ['email' => EMAIL_NEW])->assertOk();
 		$token = emailChangeToken($this->sent, 'confirm-email');

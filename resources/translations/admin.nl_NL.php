@@ -116,7 +116,7 @@ return [
 	'flash.email_change_confirmed'     => 'Uw e-mailadres is gewijzigd.',
 	'flash.email_change_failed'        => 'Deze bevestigingslink is ongeldig of verlopen. Wijzig uw e-mailadres opnieuw om een nieuwe te ontvangen.',
 	'flash.email_change_taken'         => 'Dat e-mailadres hoort inmiddels bij een ander account en is daarom niet gewijzigd.',
-	'flash.email_change_cancelled'     => 'De wijziging van het e-mailadres is geannuleerd.',
+	'flash.email_change_canceled'     => 'De wijziging van het e-mailadres is geannuleerd.',
 	'flash.email_change_cancel_failed' => 'Deze link is ongeldig of verlopen. Mogelijk is er geen wijziging meer om te annuleren.',
 	'flash.download_too_many'          => 'Te veel downloadpogingen',
 	'flash.download_invalid_password'  => 'Ongeldig wachtwoord',

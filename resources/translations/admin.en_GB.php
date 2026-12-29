@@ -116,7 +116,7 @@ return [
 	'flash.email_change_confirmed'     => 'Your email address has been changed.',
 	'flash.email_change_failed'        => 'This confirmation link is invalid or has expired. Change your email address again to get a new one.',
 	'flash.email_change_taken'         => 'That email address now belongs to another account, so it was not changed.',
-	'flash.email_change_cancelled'     => 'The email address change has been cancelled.',
+	'flash.email_change_canceled'      => 'The email address change has been cancelled.',
 	'flash.email_change_cancel_failed' => 'This link is invalid or has expired. There may be no change left to cancel.',
 	'flash.download_too_many'          => 'Too many download attempts',
 	'flash.download_invalid_password'  => 'Invalid password',

@@ -116,7 +116,7 @@ return [
 	'flash.email_change_confirmed'     => 'Il tuo indirizzo email è stato modificato.',
 	'flash.email_change_failed'        => 'Questo link di conferma non è valido o è scaduto. Modifica di nuovo il tuo indirizzo email per riceverne uno nuovo.',
 	'flash.email_change_taken'         => 'Questo indirizzo email appartiene ora a un altro account, quindi non è stato modificato.',
-	'flash.email_change_cancelled'     => 'La modifica dell\'indirizzo email è stata annullata.',
+	'flash.email_change_canceled'      => 'La modifica dell\'indirizzo email è stata annullata.',
 	'flash.email_change_cancel_failed' => 'Questo link non è valido o è scaduto. Potrebbe non esserci più alcuna modifica da annullare.',
 	'flash.download_too_many'          => 'Troppi tentativi di download',
 	'flash.download_invalid_password'  => 'Password non valida',

@@ -9,7 +9,7 @@ return [
 	'confirm.delete_file'          => 'Are you sure that you want to delete this file?',
 	'confirm.delete_item'          => 'Are you sure that you want to delete this? This cannot be undone.',
 	'confirm.delete_files'         => 'Are you sure that you want to delete {count} files? This cannot be undone.',
-	'confirm.delete_folder_name'   => 'Folder name entered does not match. Deletion cancelled.',
+	'confirm.delete_folder_name'   => 'Folder name entered does not match. Deletion canceled.',
 	'confirm.delete_folder'        => 'Are you sure that you want to delete this folder and all of its contents? This cannot be undone. Type the folder name to confirm this action: "{name}"',
 	'confirm.image_in_use'         => 'This image is currently used in the content. Deleting it will break the reference. Continue?',
 	'confirm.file_in_use'          => 'This file is currently referenced in the content. Deleting it will break the link. Continue?',

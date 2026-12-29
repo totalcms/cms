@@ -29,7 +29,7 @@ readonly class JobQueuer
 	/**
 	 * Cancel a bulk send batch's email jobs that have not run yet.
 	 *
-	 * @return int how many were cancelled
+	 * @return int how many were canceled
 	 */
 	public function cancelEmailBatch(string $batchId): int
 	{

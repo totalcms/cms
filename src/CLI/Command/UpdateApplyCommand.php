@@ -60,7 +60,7 @@ class UpdateApplyCommand extends BaseCommand
 			$output->writeln('<comment>This will update Total CMS and briefly put the site in maintenance mode.</comment>');
 			$output->writeln('');
 		}
-		$refused = $this->confirmOrRefuse($input, $output, "Update to {$updateInfo->version}? [y/N] ", 'Update cancelled.');
+		$refused = $this->confirmOrRefuse($input, $output, "Update to {$updateInfo->version}? [y/N] ", 'Update canceled.');
 		if ($refused !== null) {
 			return $refused;
 		}

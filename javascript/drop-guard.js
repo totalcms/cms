@@ -7,7 +7,7 @@
 // throws away everything typed so far.
 //
 // The guard listens on the window, after every element has had its turn, and
-// refuses file drops nothing claimed. A dropzone claims a drag by cancelling
+// refuses file drops nothing claimed. A dropzone claims a drag by canceling
 // `dragover` (Dropzone, ProseMirror and CodeMirror all do), so theirs never
 // reach the refusal. Only files are refused: dragging text into a field is
 // the browser's own editing and stays as it is.
@@ -15,7 +15,7 @@
 
 const hasFiles = transfer => Array.from(transfer?.types ?? []).includes('Files');
 
-// A plain file picker takes a dropped file without any script, so cancelling
+// A plain file picker takes a dropped file without any script, so canceling
 // there would break it.
 const onFilePicker = target => Boolean(target?.closest?.('input[type="file"]'));
 

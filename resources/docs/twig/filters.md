@@ -1060,7 +1060,7 @@ Groups items by a property value, returning an associative array where keys are 
 <div class="order-stats">
     <p>Pending: {{ ordersByStatus.pending | length | default(0) }}</p>
     <p>Completed: {{ ordersByStatus.completed | length | default(0) }}</p>
-    <p>Cancelled: {{ ordersByStatus.cancelled | length | default(0) }}</p>
+    <p>Canceled: {{ ordersByStatus.canceled | length | default(0) }}</p>
 </div>
 
 {# Group team members by department #}

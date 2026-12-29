@@ -549,13 +549,13 @@ The override replaces **To** only. If the template has **CC** or **BCC** address
 |---|---|
 | Queued | When the batch was queued |
 | Audience | The collection; a **Test** badge and address for override sends; how many objects were left out as already sent |
-| Status | *Scheduled*, *In progress*, *Complete*, *Failures*, *Nothing sent*, or *Cancelled* |
+| Status | *Scheduled*, *In progress*, *Complete*, *Failures*, *Nothing sent*, or *Canceled* |
 | Sent / Failed / Skipped | Emails processed so far, counting each object once |
-| Pending | Queued emails not yet sent, failed, skipped, or cancelled |
+| Pending | Queued emails not yet sent, failed, skipped, or canceled |
 
 The panel shows the 10 most recent batches and refreshes after each queue; click **Refresh** to update it while a batch is sending.
 
-A batch with emails still waiting (*Scheduled* or *In progress*) has a **Cancel** button under its status. It asks first, then removes the emails not sent yet from the queue. Emails already sent stay sent, and the batch shows as *Cancelled* with how many were called off. To send to the same audience later, queue the send again: objects that never got the email are still eligible. *Skipped* counts objects that received the email from another batch after this one was queued — two overlapping sends of the same template, for example. A failed email is one that couldn't be sent, or whose object was deleted after the send was queued; `email.log` in your logs folder has the reason.
+A batch with emails still waiting (*Scheduled* or *In progress*) has a **Cancel** button under its status. It asks first, then removes the emails not sent yet from the queue. Emails already sent stay sent, and the batch shows as *Canceled* with how many were called off. To send to the same audience later, queue the send again: objects that never got the email are still eligible. *Skipped* counts objects that received the email from another batch after this one was queued — two overlapping sends of the same template, for example. A failed email is one that couldn't be sent, or whose object was deleted after the send was queued; `email.log` in your logs folder has the reason.
 
 The history is stored in `tcms-data/.system/bulkmailer`, a SQLite database. Deleting that file erases the send history and resets the hourly and daily counts — and **every object becomes eligible to receive every template again**.
 
@@ -608,7 +608,7 @@ $result = $this->bulkMailer->queueRenderedSend($message, 'contacts', $contactIds
 - Pass `overrideTo` to send every email to one address as a test. Test sends skip the dedupe and the recipient filter.
 - The Pro edition is required, as for Bulk Send.
 
-`cancelBatch($batchId)` cancels the emails of a batch that have not gone out yet: a scheduled send called off, or the rest of one in progress. It works for template batches too. Emails already sent stay sent, and Send History shows the batch as *Cancelled*.
+`cancelBatch($batchId)` cancels the emails of a batch that have not gone out yet: a scheduled send called off, or the rest of one in progress. It works for template batches too. Emails already sent stay sent, and Send History shows the batch as *Canceled*.
 
 To add headers to a single email, pass `headers` (name ⇒ value) to `EmailSender::send()`, or as the last argument of `sendEmail()`. Headers the mailer writes itself (From, To, Subject and the like), invalid names, and values containing line breaks are dropped and logged.
 

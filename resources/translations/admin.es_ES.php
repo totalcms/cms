@@ -116,7 +116,7 @@ return [
 	'flash.email_change_confirmed'     => 'Su dirección de correo electrónico se ha cambiado.',
 	'flash.email_change_failed'        => 'Este enlace de confirmación no es válido o ha caducado. Cambie de nuevo su dirección de correo electrónico para recibir otro.',
 	'flash.email_change_taken'         => 'Esa dirección de correo electrónico pertenece ahora a otra cuenta, por lo que no se ha cambiado.',
-	'flash.email_change_cancelled'     => 'Se ha cancelado el cambio de dirección de correo electrónico.',
+	'flash.email_change_canceled'     => 'Se ha cancelado el cambio de dirección de correo electrónico.',
 	'flash.email_change_cancel_failed' => 'Este enlace no es válido o ha caducado. Puede que ya no quede ningún cambio por cancelar.',
 	'flash.download_too_many'          => 'Demasiados intentos de descarga',
 	'flash.download_invalid_password'  => 'Contraseña inválida',

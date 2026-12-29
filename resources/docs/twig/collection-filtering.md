@@ -743,7 +743,7 @@ When multiple items have the same ordered value, the remainder rule sorts them:
     | filterCollection([
         {property: "date", operator: "thisWeek"},
         {property: "date", operator: "isWeekday"},
-        {property: "cancelled", operator: "isfalse"}
+        {property: "canceled", operator: "isfalse"}
     ])
     | sortCollection([
         {property: "date"},

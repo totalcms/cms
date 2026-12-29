@@ -350,9 +350,9 @@ final class JobRepositoryQueueTest extends TestCase
 		$this->assertSame([JobData::STATUS_PENDING => 1], $raw['allStatuses']);
 	}
 
-	// ── Cancelling a bulk send ───────────────────────────────────────────────
+	// ── Canceling a bulk send ───────────────────────────────────────────────
 
-	public function testCancellingAnEmailBatchDeletesOnlyItsPendingJobs(): void
+	public function testCancelingAnEmailBatchDeletesOnlyItsPendingJobs(): void
 	{
 		$repo = $this->repository();
 		$repo->queueJob(JobData::TYPE_EMAIL, 'contacts', '{"batchId":"bulk_1","objectId":"a"}', '2030-01-01 00:00:00');
@@ -365,7 +365,7 @@ final class JobRepositoryQueueTest extends TestCase
 		$this->assertSame(0, $repo->deletePendingEmailBatch('bulk_1'));
 	}
 
-	public function testCancellingAnEmailBatchLeavesAJobThatIsAlreadySending(): void
+	public function testCancelingAnEmailBatchLeavesAJobThatIsAlreadySending(): void
 	{
 		$repo = $this->repository();
 		$repo->queueJob(JobData::TYPE_EMAIL, 'contacts', '{"batchId":"bulk_1","objectId":"a"}');

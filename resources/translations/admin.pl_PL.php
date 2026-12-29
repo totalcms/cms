@@ -116,7 +116,7 @@ return [
 	'flash.email_change_confirmed'     => 'Twój adres e-mail został zmieniony.',
 	'flash.email_change_failed'        => 'Ten link potwierdzający jest nieprawidłowy lub wygasł. Zmień adres e-mail ponownie, aby otrzymać nowy.',
 	'flash.email_change_taken'         => 'Ten adres e-mail należy teraz do innego konta, więc nie został zmieniony.',
-	'flash.email_change_cancelled'     => 'Zmiana adresu e-mail została anulowana.',
+	'flash.email_change_canceled'     => 'Zmiana adresu e-mail została anulowana.',
 	'flash.email_change_cancel_failed' => 'Ten link jest nieprawidłowy lub wygasł. Być może nie ma już zmiany do anulowania.',
 	'flash.download_too_many'          => 'Zbyt wiele prób pobierania',
 	'flash.download_invalid_password'  => 'Nieprawidłowe hasło',

@@ -29,12 +29,12 @@ it('requires a batch and its mailer', function (): void {
 
 it('cancels the batch and reloads Send History', function (): void {
 	$this->service->expects($this->once())->method('cancelBatch')->with('b1', 'news')
-		->willReturn(OperationResult::success('Cancelled 3 emails', ['batchId' => 'b1', 'cancelled' => 3]));
+		->willReturn(OperationResult::success('Canceled 3 emails', ['batchId' => 'b1', 'cancelled' => 3]));
 
 	$response = ($this->cancel)(['batchId' => 'b1', 'mailerId' => 'news']);
 
 	expect($response->getHeaderLine('HX-Trigger'))->toBe('bulk-send-cancelled')
-		->and((string)$response->getBody())->toContain('Cancelled 3 emails');
+		->and((string)$response->getBody())->toContain('Canceled 3 emails');
 });
 
 it('shows why nothing was cancelled', function (): void {

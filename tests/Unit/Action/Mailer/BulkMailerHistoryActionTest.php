@@ -69,8 +69,8 @@ it('marks a batch whose remaining jobs were cancelled', function (): void {
 	$this->repository->recordCancelled('b1', 2);
 
 	expect(bulkHistoryRender($this->repository, 'news'))
-		->toContain('Cancelled')
-		->toContain('2 cancelled')
+		->toContain('Canceled')
+		->toContain('2 canceled')
 		->not->toContain('Scheduled');
 });
 

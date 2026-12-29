@@ -242,21 +242,21 @@ async function post(name, body) {
  * Upload one file for a property of a saved object.
  *
  * @param {{ collection: string, id: string, property: string }} target
- * Setting `options.handle.cancelled` stops the upload at the next step, and
+ * Setting `options.handle.canceled` stops the upload at the next step, and
  * aborts the PUT if it is running. Once the commit has been sent it is too
  * late: the file is on the object.
  *
- * @param {{ onProgress?: (fraction: number) => void, handle?: { cancelled?: boolean, xhr?: XMLHttpRequest } }} options
+ * @param {{ onProgress?: (fraction: number) => void, handle?: { canceled?: boolean, xhr?: XMLHttpRequest } }} options
  * @returns {Promise<{ value: any, item: object }>} the property's new stored value
  */
 export async function uploadOne(target, file, options = {}) {
-	const stopIfCancelled = () => {
-		if (options.handle?.cancelled) throw { aborted: true };
+	const stopIfCanceled = () => {
+		if (options.handle?.canceled) throw { aborted: true };
 	};
 
 	const duration = await probeDuration(file);
 	const mime     = file.type || "application/octet-stream";
-	stopIfCancelled();
+	stopIfCanceled();
 
 	const upload = await post("presign", {
 		collection : target.collection,
@@ -267,7 +267,7 @@ export async function uploadOne(target, file, options = {}) {
 		mime,
 	});
 
-	stopIfCancelled();
+	stopIfCanceled();
 
 	try {
 		await putWithProgress(upload.url, file, upload.headers || { "Content-Type": mime }, options.onProgress, options.handle);
@@ -275,7 +275,7 @@ export async function uploadOne(target, file, options = {}) {
 		if (failure?.aborted) throw failure;
 		throw new Error(putErrorMessage(failure));
 	}
-	stopIfCancelled();
+	stopIfCanceled();
 
 	return post("commit", duration === null ? { token: upload.token } : { token: upload.token, duration });
 }
@@ -488,7 +488,7 @@ export function defineS3FileField(TotalField) {
 			if (this.uploading) {
 				// start() cleans up when the running step notices. Before the PUT
 				// that is the next step; during it, the abort.
-				this.handle.cancelled = true;
+				this.handle.canceled = true;
 				this.handle.xhr?.abort();
 				return;
 			}
@@ -839,7 +839,7 @@ export function defineS3DepotField(TotalField) {
 
 		cancel(job) {
 			if (job.state === "uploading") {
-				job.handle.cancelled = true;
+				job.handle.canceled = true;
 				job.handle.xhr?.abort(); // run() cleans up when the step notices
 				return;
 			}

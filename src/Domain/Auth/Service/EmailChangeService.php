@@ -187,9 +187,9 @@ readonly class EmailChangeService
 		$collection = (string)$link->data['collection'];
 		$this->pending->drop($collection, (string)$link->data['currentEmail']);
 
-		$this->logger->info('Email change cancelled from the notice', ['collection' => $collection]);
+		$this->logger->info('Email change canceled from the notice', ['collection' => $collection]);
 
-		return OperationResult::success('The email change has been cancelled.', ['collection' => $collection]);
+		return OperationResult::success('The email change has been canceled.', ['collection' => $collection]);
 	}
 
 	/**

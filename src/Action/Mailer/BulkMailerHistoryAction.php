@@ -92,7 +92,7 @@ readonly class BulkMailerHistoryAction
 		}
 
 		if ($batch->cancelled > 0) {
-			return '<span class="dash-badge sm warning">Cancelled</span><br><small>' . $batch->cancelled . ' cancelled</small>';
+			return '<span class="dash-badge sm warning">Canceled</span><br><small>' . $batch->cancelled . ' canceled</small>';
 		}
 
 		if ($batch->failed > 0) {

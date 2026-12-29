@@ -128,7 +128,7 @@ This will show only published posts that are not drafts or archived.
   	"label"      : "name",
   	"value"      : "id",
   	"include"    : "featured",
-  	"exclude"    : "cancelled"
+  	"exclude"    : "canceled"
   }
 }
 ```

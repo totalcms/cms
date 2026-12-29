@@ -78,7 +78,7 @@ Place the message inside the form or anywhere around it: the form reveals the ne
 - runs its usual after-save actions (the rest of the save went through);
 - dispatches a `cms:form:email-change-pending` event, with `detail.pendingEmail` and `detail.response`, for custom scripts.
 
-## Showing and cancelling a pending change
+## Showing and canceling a pending change
 
 `cms.auth.pendingEmail()` returns the address that is waiting for the signed-in user, or an empty string. `cms.auth.cancelEmailChange()` is the address a form posts to in order to cancel it:
 

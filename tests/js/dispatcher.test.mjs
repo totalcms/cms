@@ -68,7 +68,7 @@ describe('TotalDispatcher', () => {
 		dispatcher.flush();
 		expect(seen).toEqual([2]);
 
-		// The debounced timer was cancelled: nothing fires a second time.
+		// The debounced timer was canceled: nothing fires a second time.
 		vi.advanceTimersByTime(300);
 		expect(seen).toEqual([2]);
 		vi.useRealTimers();

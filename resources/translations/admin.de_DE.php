@@ -116,7 +116,7 @@ return [
 	'flash.email_change_confirmed'     => 'Ihre E-Mail-Adresse wurde geändert.',
 	'flash.email_change_failed'        => 'Dieser Bestätigungslink ist ungültig oder abgelaufen. Ändern Sie Ihre E-Mail-Adresse erneut, um einen neuen zu erhalten.',
 	'flash.email_change_taken'         => 'Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto und wurde daher nicht geändert.',
-	'flash.email_change_cancelled'     => 'Die Änderung der E-Mail-Adresse wurde abgebrochen.',
+	'flash.email_change_canceled'     => 'Die Änderung der E-Mail-Adresse wurde abgebrochen.',
 	'flash.email_change_cancel_failed' => 'Dieser Link ist ungültig oder abgelaufen. Möglicherweise gibt es keine Änderung mehr, die abgebrochen werden kann.',
 	'flash.download_too_many'          => 'Zu viele Download-Versuche',
 	'flash.download_invalid_password'  => 'Ungültiges Passwort',

@@ -558,7 +558,7 @@ describe('S3FileField', () => {
 		field.selectFile(pdf());
 		await settled();
 		// The PUT finishes in the same instant the editor cancels.
-		field.handle.cancelled = true;
+		field.handle.canceled = true;
 		FakeXHR.requests[0].answer(200);
 		await settled();
 
@@ -621,7 +621,7 @@ describe('S3FileField', () => {
 		expect(field.root.dataset.state).toBe('empty');
 	});
 
-	test('cancelling a failed upload keeps an unsaved removal unsaved', async () => {
+	test('canceling a failed upload keeps an unsaved removal unsaved', async () => {
 		fakeRoutes();
 		FakeXHR.status = 0;
 		const field = build({ value: POINTER });
@@ -897,7 +897,7 @@ describe('S3DepotField', () => {
 		expect(field.isUnsaved()).toBe(false);
 	});
 
-	test('a failed file can be tried again or cancelled without touching the others', async () => {
+	test('a failed file can be tried again or canceled without touching the others', async () => {
 		depotRoutes();
 		FakeXHR.status = 0;
 		const field = buildDepot();

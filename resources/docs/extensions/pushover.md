@@ -240,8 +240,8 @@ When `group` is `true`, the notification is sent to the group key. When `false` 
 		"deleteActions": [
 			{
 				"action": "pushover",
-				"title": "Order Cancelled",
-				"message": "Order #{{ data.id }} was cancelled by {{ user.name }}",
+				"title": "Order Canceled",
+				"message": "Order #{{ data.id }} was canceled by {{ user.name }}",
 				"priority": 1,
 				"continue": true
 			},

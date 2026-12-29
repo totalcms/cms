@@ -159,7 +159,7 @@ readonly class BulkMailerService
 		$this->bulkMailerRepository->recordCancelled($batchId, $cancelled);
 		$this->logger->info('Bulk send cancelled', ['batchId' => $batchId, 'cancelled' => $cancelled]);
 
-		return OperationResult::success(sprintf('Cancelled %d emails', $cancelled), ['batchId' => $batchId, 'cancelled' => $cancelled]);
+		return OperationResult::success(sprintf('Canceled %d emails', $cancelled), ['batchId' => $batchId, 'cancelled' => $cancelled]);
 	}
 
 	/**

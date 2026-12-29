@@ -381,7 +381,7 @@ $products = $filter->fetchFilteredIndex('products', [
 
 **URL Parameters:**
 ```
-?exclude=cancelled                       # Exclude cancelled events
+?exclude=canceled                       # Exclude canceled events
 ?include=status:upcoming                 # Only upcoming events
 ?include=featured&exclude=soldout        # Featured, not sold out
 ```
@@ -390,7 +390,7 @@ $products = $filter->fetchFilteredIndex('products', [
 ```php
 $events = $filter->fetchFilteredIndex('events', [
     'include' => 'status:upcoming',
-    'exclude' => 'cancelled:true,soldout:true'
+    'exclude' => 'canceled:true,soldout:true'
 ]);
 ```
 
@@ -433,10 +433,10 @@ $products = $filter->fetchFilteredIndex('products', [
     'include' => 'categories:electronics,instock:true'
 ]);
 
-// Events with "featured" tag, excluding cancelled
+// Events with "featured" tag, excluding canceled
 $events = $filter->fetchFilteredIndex('events', [
     'include' => 'tags:featured',
-    'exclude' => 'tags:cancelled,tags:soldout'
+    'exclude' => 'tags:canceled,tags:soldout'
 ]);
 ```
 
@@ -553,8 +553,8 @@ GET /api/collections/blog/index?include=published:true
 # Get featured products that are in stock
 GET /api/collections/products/index?include=featured:true,instock:true
 
-# Get events excluding cancelled
-GET /api/collections/events/index?exclude=cancelled:true
+# Get events excluding canceled
+GET /api/collections/events/index?exclude=canceled:true
 
 # Get blog posts with "travel" tag
 GET /api/collections/blog/index?include=tags:travel

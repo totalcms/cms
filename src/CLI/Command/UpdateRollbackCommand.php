@@ -30,7 +30,7 @@ class UpdateRollbackCommand extends BaseCommand
 			$output->writeln('<comment>This will restore the previous version of Total CMS.</comment>');
 			$output->writeln('');
 		}
-		$refused = $this->confirmOrRefuse($input, $output, 'Roll back to previous version? [y/N] ', 'Rollback cancelled.');
+		$refused = $this->confirmOrRefuse($input, $output, 'Roll back to previous version? [y/N] ', 'Rollback canceled.');
 		if ($refused !== null) {
 			return $refused;
 		}

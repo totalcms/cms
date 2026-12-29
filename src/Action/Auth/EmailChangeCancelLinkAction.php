@@ -46,7 +46,7 @@ readonly class EmailChangeCancelLinkAction
 		$result = $this->emailChanges->cancelByToken($token);
 
 		return $result->success
-			? $this->responder->leave($request, $response, 'success', 'flash.email_change_cancelled', (string)($result->data['collection'] ?? ''))
+			? $this->responder->leave($request, $response, 'success', 'flash.email_change_canceled', (string)($result->data['collection'] ?? ''))
 			: $this->responder->leave($request, $response, 'error', 'flash.email_change_cancel_failed');
 	}
 }
