@@ -46,6 +46,7 @@ final readonly class CommentsWidget
 		private CSRFTokenManager $csrf,
 		private SessionInterface $session,
 		private Config $config,
+		private ResponseLabels $labels,
 	) {
 	}
 
@@ -53,7 +54,7 @@ final readonly class CommentsWidget
 	 * The form on its own, in the wrapper it swaps: an empty string when
 	 * $actor may not comment and there is nothing to tell them.
 	 *
-	 * @param array<string,mixed> $state after a request: `error`, `notice`, `input` and `posted`
+	 * @param array<string,mixed> $state the label options ({@see ResponseLabels::COMMENTS}); after a request also `error`, `notice`, `input` and `posted`
 	 */
 	public function form(ResponseTarget $target, Actor $actor, array $state = []): string
 	{
@@ -68,7 +69,7 @@ final readonly class CommentsWidget
 	/**
 	 * The thread's first page and the form in one wrapper.
 	 *
-	 * @param array<string,mixed> $state `limit` and `sort` of the page shown; after a request as for {@see form()}
+	 * @param array<string,mixed> $state `limit` and `sort` of the page shown, `buttonClass` and the label options; after a request as for {@see form()}
 	 *
 	 * @throws ResponseRefused 400 for a sort that is not offered
 	 */
@@ -89,9 +90,11 @@ final readonly class CommentsWidget
 		try {
 			$target = $this->gate->find($responses, $collection, $id);
 			$input  = is_array($state['input'] ?? null) ? $state['input'] : [];
-			// The list options the form sent back with the comment. Anything
-			// that is not plain text is dropped: it is not an option.
-			$state += array_filter(array_intersect_key($input, ['limit' => 1, 'sort' => 1]), is_scalar(...));
+			// The options the form sent back with the comment: the page's
+			// own. Anything that is not plain text is dropped: it is not an
+			// option.
+			$state += array_filter(array_intersect_key($input, ['limit' => 1, 'sort' => 1, 'buttonClass' => 1]), is_scalar(...))
+				+ $this->labels->given($input, ResponseLabels::COMMENTS);
 
 			return ($input['only'] ?? '') === 'form' ? $this->form($target, $actor, $state) : $this->widget($target, $actor, $state);
 		} catch (Refusal) {
@@ -110,8 +113,14 @@ final readonly class CommentsWidget
 		$refusal  = $this->gate->refusal($target, $actor);
 		$open     = !$refusal instanceof ResponseRefused;
 		$only     = $state['only'] === 'form' ? 'form' : '';
-		$options  = array_intersect_key($state, ['limit' => 1, 'sort' => 1]);
-		$page     = $only === 'form' ? null : $this->query->page($target, $options, $actor);
+		$listing  = array_intersect_key($state, ['limit' => 1, 'sort' => 1]);
+		$given    = $this->labels->given($state, ResponseLabels::COMMENTS);
+		$class    = is_scalar($state['buttonClass'] ?? null) ? trim((string)$state['buttonClass']) : '';
+		// What the form carries, and the next page's address with it: the
+		// widget a request gets back, and the "More" button after this one,
+		// are built from these and not from the page's call.
+		$options  = $listing + $given + ($class === '' ? [] : ['buttonClass' => $class]);
+		$page     = $only === 'form' ? null : $this->query->page($target, $listing, $actor);
 		$error    = $this->told($state, 'error', ResponseFlash::error(ResponseKind::Comment, $target->collection, $target->id));
 
 		return [
@@ -144,6 +153,9 @@ final readonly class CommentsWidget
 			] : null,
 			'error'  => $error,
 			'notice' => $this->told($state, 'notice', ResponseFlash::notice(ResponseKind::Comment, $target->collection, $target->id)),
+			// Every word on the form, and the "More" button's extra classes.
+			'labels'      => $this->labels->resolve($given, ResponseLabels::COMMENTS),
+			'buttonClass' => $class,
 		];
 	}
 

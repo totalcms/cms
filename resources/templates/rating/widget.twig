@@ -4,8 +4,10 @@
 	class `cms-rating-widget` on the outer element.
 
 	`only` is `form` when `cms.rating.form()` put the form on the page alone.
+
+	A member who may like gets no summary: the like button is the count too.
 #}
 <div class="cms-rating-widget" data-collection="{{ target.collection|e }}" data-id="{{ target.id|e }}">
-	{% if only != 'form' %}{% include 'rating/summary.twig' %}{% endif %}
+	{% if only != 'form' and not (max == 1 and mode != 'none') %}{% include 'rating/summary.twig' %}{% endif %}
 	{% include 'rating/form.twig' %}
 </div>

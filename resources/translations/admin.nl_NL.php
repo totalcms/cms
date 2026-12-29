@@ -2078,4 +2078,53 @@ return [
 	// Commerce: the store's admin pages
 	'commerce.orders'        => 'Bestellingen',
 	'commerce.subscriptions' => 'Abonnementen',
+
+	// Ratings, reviews and comments: the widgets on a site's own pages.
+	// A page can replace any label through the helper's options.
+	'rating.rating_label'      => 'Je beoordeling',
+	'rating.title_label'       => 'Titel',
+	'rating.body_label'        => 'Recensie',
+	'rating.submit'            => 'Versturen',
+	'rating.update'            => 'Bijwerken',
+	'rating.remove'            => 'Mijn recensie verwijderen',
+	'rating.like'              => 'Vind ik leuk',
+	'rating.liked'             => 'Vind je leuk',
+	'rating.more'              => 'Meer',
+
+	'rating.number_label'      => 'Je beoordeling, van 1 tot {max}',
+	'rating.value_of'          => '{value} van {max}',
+	'rating.given'             => 'Je gaf dit {value} van {max}.',
+	'rating.pending'           => 'Je recensie wacht op goedkeuring.',
+
+	'rating.sign_in'           => 'Log in om een recensie te schrijven.',
+	'rating.not_allowed'       => 'Je mag hier geen recensie schrijven.',
+	'rating.locked'            => 'Recensies kunnen hier niet worden gewijzigd.',
+	'rating.none_to_delete'    => 'Geen recensie om te verwijderen.',
+	'rating.value_invalid'     => 'De beoordeling moet een geheel getal van 1 tot {max} zijn.',
+	'rating.no_words'          => 'Een titel of tekst wordt hier niet aangenomen.',
+	'rating.title_too_long'    => 'De titel is te lang.',
+	'rating.body_too_long'     => 'De recensie is te lang.',
+	'rating.not_accepted'      => 'Je recensie is niet geaccepteerd.',
+
+	'comments.name_label'      => 'Naam',
+	'comments.email_label'     => 'E-mail (wordt niet getoond)',
+	'comments.website_label'   => 'Website',
+	'comments.body_label'      => 'Reactie',
+	'comments.submit'          => 'Reactie plaatsen',
+	'comments.more'            => 'Meer',
+	'comments.honeypot'        => 'Laat dit veld leeg',
+	'comments.pending'         => 'Je reactie wacht op goedkeuring.',
+
+	'comments.closed'          => 'Reacties zijn gesloten.',
+	'comments.sign_in'         => 'Log in om te reageren.',
+	'comments.not_allowed'     => 'Je mag hier niet reageren.',
+	'comments.not_found'       => 'Reactie niet gevonden.',
+	'comments.not_yours'       => 'Je kunt alleen je eigen reacties wijzigen.',
+	'comments.website_invalid' => 'De website moet een http- of https-adres zijn.',
+	'comments.name_required'   => 'Een naam is verplicht.',
+	'comments.name_too_long'   => 'De naam is te lang.',
+	'comments.email_invalid'   => 'Het e-mailadres is niet geldig.',
+	'comments.body_required'   => 'Een reactie is verplicht.',
+	'comments.body_too_long'   => 'De reactie is te lang.',
+	'comments.not_accepted'    => 'Je reactie is niet geaccepteerd.',
 ];

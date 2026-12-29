@@ -11,6 +11,7 @@ use TotalCMS\Domain\Auth\Service\ActorContext;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
 use TotalCMS\Domain\Engagement\Service\CommentsWidget;
+use TotalCMS\Domain\Translation\TranslationService;
 
 /**
  * What the three comment routes have in common: who is asking, and the
@@ -18,13 +19,11 @@ use TotalCMS\Domain\Engagement\Service\CommentsWidget;
  */
 final readonly class CommentRequest
 {
-	/** What the author is told when their comment is stored but not yet shown. */
-	public const string WAITING = 'Your comment is waiting for approval.';
-
 	public function __construct(
 		private ActorContext $actors,
 		private EngagementResponder $responder,
 		private CommentsWidget $widgets,
+		private TranslationService $translator,
 	) {
 	}
 
@@ -62,7 +61,8 @@ final readonly class CommentRequest
 			$response,
 			$json,
 			$widget,
-			$visible ? '' : self::WAITING,
+			// What the author is told when their comment is stored but not yet shown.
+			$visible ? '' : $this->translator->trans('comments.pending'),
 			// Shown in the widget even when the thread's first page does not reach it.
 			['posted' => $visible && is_array($json['comment'] ?? null) ? $json['comment'] : null],
 		);

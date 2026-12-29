@@ -54,7 +54,11 @@ The first page of the thread and the form, in one wrapper. This is the helper mo
 |---|---|---|---|
 | `limit` | integer | `10` | Comments shown before the **More** button, up to 50 |
 | `sort` | string | `created:asc` | `created:asc` puts the oldest first, `created:desc` the newest |
+| `buttonLabel` | string | `More` | The label of the **More** button |
+| `buttonClass` | string | | A class added to that button |
 | `property` | string | | The comments property, when the schema has more than one |
+
+It also takes the [label options](#labels-and-languages), to change any word on the form.
 
 The widget shows the approved comments, then a **More** button when there are more than `limit`, then the form.
 
@@ -78,9 +82,34 @@ The form on its own, without the thread. Use it with `list()` when you print the
 {{ cms.comments.form('blog', post) }}
 ```
 
-It returns an empty string when the visitor gets no form: the thread is closed, or it asks for a sign-in the visitor does not have.
+It takes the [label options](#labels-and-languages). It returns an empty string when the visitor gets no form: the thread is closed, or it asks for a sign-in the visitor does not have.
 
 **Returns:** `string`
+
+### Labels and languages
+
+The words on the widget are in the language of the site: the [locale](docs/operations/supported-locales) in the settings, when Total CMS ships text for it, and English otherwise. That covers the labels, the buttons and what the form tells a visitor, such as "Comments are closed."
+
+To change a label, pass it to `widget()` or `form()`:
+
+```twig
+{{ cms.comments.widget('blog', post, {
+    bodyLabel: 'Your thoughts',
+    submitLabel: 'Send',
+    buttonLabel: 'Older comments'
+}) }}
+```
+
+| Option | Default | Where it shows |
+|---|---|---|
+| `nameLabel` | `Name` | The name field a visitor fills in |
+| `emailLabel` | `Email (not shown)` | The email field |
+| `websiteLabel` | `Website` | The website field |
+| `bodyLabel` | `Comment` | The comment field |
+| `submitLabel` | `Post comment` | The button |
+| `buttonLabel` | `More` | The button that loads more comments (`widget()` only) |
+
+A label you set is shown exactly as written, in every language. A site in several languages passes its own translated text, as it does for the rest of the page. The widget keeps your labels when an htmx request swaps it.
 
 ### count()
 
@@ -239,6 +268,10 @@ Set these custom properties on the widget, or on anything around it:
     --cms-response-line: #e5e7eb;
 }
 ```
+
+The **Post comment** button also has the classes `btn` and `button`, the names most CSS frameworks style a button by, so it takes your site's button style with no CSS of your own. Total CMS gives those two classes no style.
+
+The **More** button (`cms-response-more`) is a button that looks like a link, so it does not compete with **Post comment**. To make it a filled button, pass `buttonClass`.
 
 The main classes: `cms-comments-widget`, `cms-comments-list`, `cms-comment`, `cms-comment-name`, `cms-comment-website`, `cms-comment-date`, `cms-comment-body`, `cms-comments-form`, `cms-comments-note`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
 

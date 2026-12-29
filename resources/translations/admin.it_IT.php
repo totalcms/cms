@@ -2078,4 +2078,53 @@ return [
 	// Commerce: the store's admin pages
 	'commerce.orders'        => 'Ordini',
 	'commerce.subscriptions' => 'Abbonamenti',
+
+	// Ratings, reviews and comments: the widgets on a site's own pages.
+	// A page can replace any label through the helper's options.
+	'rating.rating_label'      => 'La tua valutazione',
+	'rating.title_label'       => 'Titolo',
+	'rating.body_label'        => 'Recensione',
+	'rating.submit'            => 'Invia',
+	'rating.update'            => 'Aggiorna',
+	'rating.remove'            => 'Rimuovi la mia recensione',
+	'rating.like'              => 'Mi piace',
+	'rating.liked'             => 'Ti piace',
+	'rating.more'              => 'Altro',
+
+	'rating.number_label'      => 'La tua valutazione, da 1 a {max}',
+	'rating.value_of'          => '{value} su {max}',
+	'rating.given'             => 'Hai dato una valutazione di {value} su {max}.',
+	'rating.pending'           => 'La tua recensione è in attesa di approvazione.',
+
+	'rating.sign_in'           => 'Accedi per scrivere una recensione.',
+	'rating.not_allowed'       => 'Non puoi scrivere recensioni qui.',
+	'rating.locked'            => 'Qui le recensioni non possono essere modificate.',
+	'rating.none_to_delete'    => 'Nessuna recensione da eliminare.',
+	'rating.value_invalid'     => 'La valutazione deve essere un numero intero da 1 a {max}.',
+	'rating.no_words'          => 'Qui non sono ammessi titolo o testo.',
+	'rating.title_too_long'    => 'Il titolo è troppo lungo.',
+	'rating.body_too_long'     => 'La recensione è troppo lunga.',
+	'rating.not_accepted'      => 'La tua recensione non è stata accettata.',
+
+	'comments.name_label'      => 'Nome',
+	'comments.email_label'     => 'Email (non mostrata)',
+	'comments.website_label'   => 'Sito web',
+	'comments.body_label'      => 'Commento',
+	'comments.submit'          => 'Pubblica commento',
+	'comments.more'            => 'Altro',
+	'comments.honeypot'        => 'Lascia vuoto questo campo',
+	'comments.pending'         => 'Il tuo commento è in attesa di approvazione.',
+
+	'comments.closed'          => 'I commenti sono chiusi.',
+	'comments.sign_in'         => 'Accedi per commentare.',
+	'comments.not_allowed'     => 'Non puoi commentare qui.',
+	'comments.not_found'       => 'Commento non trovato.',
+	'comments.not_yours'       => 'Puoi modificare solo i tuoi commenti.',
+	'comments.website_invalid' => 'Il sito web deve essere un indirizzo http o https.',
+	'comments.name_required'   => 'Il nome è obbligatorio.',
+	'comments.name_too_long'   => 'Il nome è troppo lungo.',
+	'comments.email_invalid'   => 'L\'indirizzo email non è valido.',
+	'comments.body_required'   => 'Il commento è obbligatorio.',
+	'comments.body_too_long'   => 'Il commento è troppo lungo.',
+	'comments.not_accepted'    => 'Il tuo commento non è stato accettato.',
 ];

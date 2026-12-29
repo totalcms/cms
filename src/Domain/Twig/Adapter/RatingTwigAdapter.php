@@ -10,6 +10,7 @@ use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
 use TotalCMS\Domain\Engagement\Service\RatingWidget;
+use TotalCMS\Domain\Engagement\Service\ResponseLabels;
 use TotalCMS\Domain\Engagement\Service\ResponseQuery;
 use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
 use TotalCMS\Domain\Engagement\Service\ReviewWriter;
@@ -46,14 +47,14 @@ final readonly class RatingTwigAdapter
 	 * The stars, the average and the count: "★★★★☆ 4.4 (128)".
 	 *
 	 * @param array<mixed>|string $objectOrId
-	 * @param array<mixed>        $options    `property`
+	 * @param array<mixed>        $options    `property`, `noneLabel` (the words for an object nobody rated)
 	 */
 	public function summary(string $collection, array|string $objectOrId, array $options = []): string
 	{
 		return $this->guard->run('cms.rating.summary', $collection, $objectOrId, '', function () use ($collection, $objectOrId, $options): string {
 			[$aggregate, $property] = $this->numbers($collection, $objectOrId, $options);
 
-			return $this->widgets->summary($aggregate->toArray(), ['collection' => $collection, 'id' => EngagementTwigGuard::id($objectOrId), 'property' => $property]);
+			return $this->widgets->summary($aggregate->toArray(), ['collection' => $collection, 'id' => EngagementTwigGuard::id($objectOrId), 'property' => $property], $options);
 		});
 	}
 
@@ -114,14 +115,17 @@ final readonly class RatingTwigAdapter
 	 * member may not review.
 	 *
 	 * @param array<mixed>|string $objectOrId
-	 * @param array<mixed>        $options    `property`; `valueOnly` leaves out the title and the words
+	 * @param array<mixed>        $options    `property`; `valueOnly` leaves out the title and the words; the labels,
+	 *                                        each the site's language when not set: `ratingLabel`, `titleLabel`,
+	 *                                        `bodyLabel`, `submitLabel`, `updateLabel`, `removeLabel`, `likeLabel`,
+	 *                                        `likedLabel`, `noneLabel`
 	 */
 	public function form(string $collection, array|string $objectOrId, array $options = []): string
 	{
 		return $this->guard->run('cms.rating.form', $collection, $objectOrId, '', fn (): string => $this->widgets->form(
 			$this->target($collection, $objectOrId, $options),
 			$this->actors->current(),
-			['valueOnly' => (bool)($options['valueOnly'] ?? false)],
+			['valueOnly' => (bool)($options['valueOnly'] ?? false)] + array_intersect_key($options, ResponseLabels::RATING),
 		));
 	}
 
@@ -137,7 +141,7 @@ final readonly class RatingTwigAdapter
 		return $this->guard->run('cms.rating.widget', $collection, $objectOrId, '', fn (): string => $this->widgets->widget(
 			$this->target($collection, $objectOrId, $options),
 			$this->actors->current(),
-			['valueOnly' => (bool)($options['valueOnly'] ?? false)],
+			['valueOnly' => (bool)($options['valueOnly'] ?? false)] + array_intersect_key($options, ResponseLabels::RATING),
 		));
 	}
 

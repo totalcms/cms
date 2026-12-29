@@ -11,6 +11,7 @@ use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
 use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
 use TotalCMS\Domain\Engagement\Exception\TargetNotFound;
+use TotalCMS\Domain\Translation\TranslationService;
 
 /**
  * Whether a caller may review an object, and through which field. The
@@ -23,6 +24,7 @@ final readonly class ReviewGate
 		private ResponseCollections $collections,
 		private ResponseTargetResolver $targets,
 		private AccessGuard $guard,
+		private TranslationService $translator,
 	) {
 	}
 
@@ -42,13 +44,13 @@ final readonly class ReviewGate
 	{
 		// A review belongs to a person: not to an API key, and not to nobody.
 		if ($actor->userId === '') {
-			throw new ResponseRefused('Sign in to review.', 401);
+			throw new ResponseRefused($this->translator->trans('rating.sign_in'), 401);
 		}
 		if ($this->collections->kindOf($responses) !== ResponseKind::Review) {
 			throw new ResponseRefused('Reviews collection not found.', 404);
 		}
 		if ($write && !$this->guard->groupAllows($actor, $responses, 'create')) {
-			throw new ResponseRefused('You may not review here.');
+			throw new ResponseRefused($this->translator->trans('rating.not_allowed'));
 		}
 
 		return $this->targets->resolve(ResponseKind::Review, $responses, $collection, $id);

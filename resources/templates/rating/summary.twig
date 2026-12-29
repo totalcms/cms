@@ -1,13 +1,22 @@
 {#
 	An object's rating at a glance: the stars, the average and the count.
 	`aggregate` holds max, total, sum, average and (up to a scale of ten)
-	counts; `max` is the scale; `target` names the object.
+	counts; `max` is the scale; `target` names the object. An object nobody
+	rated says so, in place of a zero average and a zero count; likes are
+	counted from zero. `labels.noneLabel` is what "nobody rated" reads as.
+
+	The stars and the heart are drawn in CSS from `--cms-rating-icon`.
 #}
 {% if max == 1 %}
-<span class="cms-rating-summary cms-rating-likes" role="img" aria-label="{{ aggregate.total }} {{ aggregate.total == 1 ? 'like' : 'likes' }}"><span class="cms-rating-heart" aria-hidden="true">♥</span> <span class="cms-rating-count">{{ aggregate.total }}</span></span>
+<span class="cms-rating-summary cms-rating-likes" role="img" aria-label="{{ t(aggregate.total == 1 ? 'rating.likes_one' : 'rating.likes', {count: aggregate.total})|e }}"><span class="cms-rating-heart cms-rating-icon" aria-hidden="true"></span> <span class="cms-rating-count">{{ aggregate.total }}</span></span>
+{% elseif aggregate.total|default(0) == 0 %}
+<span class="cms-rating-summary cms-rating-unrated">
+	{% if max <= 10 %}<span class="cms-rating-stars" aria-hidden="true" style="--cms-rating: 0; --cms-rating-max: {{ max }}"></span>{% endif %}
+	<span class="cms-rating-none">{{ labels.noneLabel|e }}</span>
+</span>
 {% else %}
 <span class="cms-rating-summary">
-	{% if max <= 10 %}<span class="cms-rating-stars" role="img" aria-label="{{ aggregate.average }} of {{ max }}" style="--cms-rating: {{ aggregate.average }}; --cms-rating-max: {{ max }}"></span>{% endif %}
+	{% if max <= 10 %}<span class="cms-rating-stars" role="img" aria-label="{{ t('rating.value_of', {value: aggregate.average, max: max})|e }}" style="--cms-rating: {{ aggregate.average }}; --cms-rating-max: {{ max }}"></span>{% endif %}
 	<span class="cms-rating-average">{{ aggregate.average }}{% if max > 10 %} / {{ max }}{% endif %}</span>
 	<span class="cms-rating-count">({{ aggregate.total }})</span>
 </span>

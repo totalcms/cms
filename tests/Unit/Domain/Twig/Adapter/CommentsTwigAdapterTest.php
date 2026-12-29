@@ -74,6 +74,13 @@ test('a visitor gets a form with a name, the bot fields and no token of a sessio
 		->and($html)->not->toContain('name="csrf_token"');
 });
 
+// `btn` and `button` are the names most CSS frameworks style a button by, so
+// the form's button takes the site's own look with no CSS written for it.
+test('the Post comment button carries the classes a framework styles buttons by', function (): void {
+	expect(comments()->form('products', 'p1'))
+		->toContain('<button type="submit" class="cms-comments-submit btn button">Post comment</button>');
+});
+
 test('the token in a visitor\'s form is one the comment route accepts', function (): void {
 	$html = comments()->form('products', 'p1');
 

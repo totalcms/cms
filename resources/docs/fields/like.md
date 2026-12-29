@@ -46,7 +46,7 @@ Add `likes` to the schema's [`index`](docs/schemas/reference#index) to sort and 
 {{ cms.rating.widget('blog', post, {property: 'likes'}) }}
 ```
 
-The widget shows a heart with the count, and the button for a signed-in member. `property` is only needed when the schema has more than one like, rating or reviews property. See [cms.rating](docs/twig/ratings) for every helper.
+For a signed-in member the widget is one button: a heart and the count, an outline until they like the object and filled after. Pressing it again takes the like back. A visitor sees the heart and the count, which nothing can press. `property` is only needed when the schema has more than one like, rating or reviews property. See [cms.rating](docs/twig/ratings) for every helper.
 
 ## Settings
 

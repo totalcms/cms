@@ -74,14 +74,16 @@ test('a like takes no title or words', function (array $words): void {
 		->and(responseToA1('article-likes'))->toBeNull();
 })->with(['a title' => [['title' => 'Nice']], 'words' => [['body' => 'I liked it.']]]);
 
-test('the like widget is a button and a count, with no fields to write in', function (): void {
+test('the like widget is one button holding the count, with no fields to write in', function (): void {
 	putJson(LIKE_A1, ['value' => 1])->assertOk();
-	signInMember('blogger-user-test-com');
 
 	$html = presetPage("{{ cms.rating.widget('articles', 'a1', {property: 'likes'}) }}");
 
-	expect($html)->toContain('cms-rating-likes')
-		->toContain('cms-rating-like')
+	expect(substr_count($html, '<button'))->toBe(1)
+		->and(substr_count($html, 'cms-rating-count'))->toBe(1)
+		->and($html)->toContain('cms-rating-like cms-rating-liked')
+		->toContain('<span class="cms-rating-count">1</span></button>')
+		->not->toContain('cms-rating-summary')
 		->not->toContain('name="title"')
 		->not->toContain('name="body"');
 });

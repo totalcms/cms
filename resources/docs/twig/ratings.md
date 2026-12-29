@@ -61,7 +61,14 @@ The stars, the average and the count, as HTML.
 {{ cms.rating.summary('products', product) }}
 ```
 
-On a scale of 1 it prints a heart and the number of likes. On a scale above 10 it prints the average, `/ max` and the count, with no stars. The stars are drawn with CSS and carry a text label such as "4.5 of 5" for screen readers.
+An object nobody has rated gets unlit stars and "No reviews yet" in place of a zero average and a zero count. To print nothing instead, wrap the call in `{% if cms.rating.count('products', product) %}`.
+
+On a scale of 1 it prints a heart and the number of likes, from zero. On a scale above 10 it prints the average, `/ max` and the count, with no stars. The stars are drawn with CSS and carry a text label such as "4.5 of 5" for screen readers. To draw another shape, see [The icon](#the-icon).
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `noneLabel` | string | `No reviews yet` | The words for an object nobody has rated |
+| `property` | string | | The rating property, when the schema has more than one |
 
 **Returns:** `string`
 
@@ -134,6 +141,8 @@ The summary and the form in one wrapper. This is the helper most pages need.
 | `valueOnly` | boolean | `false` | Leave out the title and the review text: a rating and nothing else. A like and a rating field never have them, so the option only changes a reviews field. |
 | `property` | string | | The rating property, when the schema has more than one |
 
+It also takes the [label options](#labels-and-languages), to change any word on the form.
+
 What the visitor sees depends on who they are:
 
 | Who | What the widget shows |
@@ -148,7 +157,36 @@ A member whose review waits for approval sees "Your review is waiting for approv
 
 The form follows the field and its scale: one **Like** button for a like field, a row of stars up to 10, a number input above that. Only a reviews field adds the title and the review text. See [Scales](docs/fields/rating#scales).
 
+A like is one control. A member who may like sees a single button: the icon and the number of likes. The icon is an outline until they like the object and filled after, and pressing the button again takes the like back. Where `allowChange` is off, a member who has liked sees the same button, filled and switched off. A visitor sees the count alone. The button works in a list or inside [`{% cmsgrid %}`](docs/twig/cmsgrid-tag) as it does on a page of its own: `{{ cms.rating.widget(collection, object) }}`. It looks up the member's own like for each object, so use `summary()` where the list is long and the count is all you need.
+
 **Returns:** `string`
+
+### A like button on a card
+
+In a list, choose by what the visitor should be able to do there:
+
+| On each card | Helper |
+|---|---|
+| The count only | `{{ cms.rating.summary('coffees', coffee) }}` |
+| The like button, which a member presses without opening the object | `{{ cms.rating.widget('coffees', coffee) }}` |
+
+A button cannot sit inside a link, so a card that is one big `<a>` cannot hold the like button. Link the title instead and stretch that link over the card, then lift the button above it:
+
+```twig
+<article class="card">
+    <h3><a class="card-link" href="{{ cms.collection.objectUrl('coffees', coffee) }}">{{ coffee.name }}</a></h3>
+    <p>{{ coffee.summary }}</p>
+    <span class="card-likes">{{ cms.rating.widget('coffees', coffee) }}</span>
+</article>
+```
+
+```css
+.card { position: relative; }
+.card-link::after { content: ""; position: absolute; inset: 0; }
+.card-likes { position: relative; z-index: 1; }
+```
+
+The whole card still opens the object, and the like button is pressed on its own. It needs htmx on the page to update in place; without it the press reloads the page.
 
 ### form()
 
@@ -165,6 +203,34 @@ It takes the same options as `widget()`. It returns an empty string when the vis
 A summary printed with `summary()` elsewhere on the page is not refreshed when this form saves. It shows the new numbers on the next page load. Use `widget()` when the numbers should change at once.
 
 **Returns:** `string`
+
+### Labels and languages
+
+The words on the widget are in the language of the site: the [locale](docs/operations/supported-locales) in the settings, when Total CMS ships text for it, and English otherwise. That covers the labels, the buttons and what the form tells a member, such as "Your review is waiting for approval."
+
+To change a label, pass it to `widget()` or `form()`:
+
+```twig
+{{ cms.rating.widget('products', product, {
+    ratingLabel: 'How was it?',
+    submitLabel: 'Post review',
+    removeLabel: 'Delete my review'
+}) }}
+```
+
+| Option | Default | Where it shows |
+|---|---|---|
+| `ratingLabel` | `Your rating` | Above the stars, or beside the number input |
+| `titleLabel` | `Title` | The title field of a reviews field |
+| `bodyLabel` | `Review` | The text field of a reviews field |
+| `submitLabel` | `Submit` | The button, for a member who has not reviewed |
+| `updateLabel` | `Update` | The button, for a member who has |
+| `removeLabel` | `Remove my review` | The link that removes the member's review |
+| `likeLabel` | `Like` | The name of the like button for a screen reader, and its tooltip. The button shows the icon and the count, not the word. |
+| `likedLabel` | `Liked` | The same, once the member likes the object |
+| `noneLabel` | `No reviews yet` | The summary of an object nobody has rated |
+
+A label you set is shown exactly as written, in every language. A site in several languages passes its own translated text, as it does for the rest of the page. The widget keeps your labels when an htmx request swaps it.
 
 ### How the form saves
 
@@ -257,10 +323,9 @@ This example prints the first five reviews in the page, so they are in the HTML 
 **1. The template for one review**, saved as `builder/templates/reviews/item.twig`. It receives the review as `object` and the scale as `max`.
 
 ```twig
-<article class="review">
-    <p class="review-stars" aria-label="{{ object.value }} of {{ max }}">
-        {% for n in 1..max %}{{ n <= object.value ? '★' : '☆' }}{% endfor %}
-    </p>
+<article class="review cms-review">
+    <span class="cms-rating-stars" role="img" aria-label="{{ object.value }} of {{ max }}"
+        style="--cms-rating: {{ object.value }}; --cms-rating-max: {{ max }}"></span>
     {% if object.title %}<h4>{{ object.title|e }}</h4>{% endif %}
     {% if object.body %}<p>{{ object.body|e|nl2br }}</p>{% endif %}
     <footer>{{ object.name|e }}, {{ object.created|date('M j, Y') }}</footer>
@@ -320,6 +385,8 @@ Set these custom properties on the widget, or on anything around it:
 | `--cms-rating-color` | A lit star | The accent color |
 | `--cms-rating-empty` | An unlit star | A quarter of the text color |
 | `--cms-rating-size` | The size of a star | `1.15em` |
+| `--cms-rating-icon` | The shape a rating is drawn with | `var(--icon-star-filled)`, and `var(--icon-heart-filled)` for a like |
+| `--cms-rating-icon-empty` | The shape on the **Like** button before the member likes it | `var(--icon-heart)`, the outline |
 | `--cms-response-muted` | Dates, counts and notes | Two thirds of the text color |
 | `--cms-response-line` | Field borders and the rule between entries | A quarter of the text color |
 
@@ -330,7 +397,42 @@ Set these custom properties on the widget, or on anything around it:
 }
 ```
 
-The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-form`, `cms-rating-star`, `cms-rating-given`, `cms-review`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
+The **Submit** button also has the classes `btn` and `button`, the names most CSS frameworks style a button by, so it takes your site's button style with no CSS of your own. Total CMS gives those two classes no style.
+
+**Remove my review** (`cms-rating-remove-button`) and the **More** button under a list (`cms-response-more`) are buttons that look like links, so they do not compete with **Submit**. The **Like** button (`cms-rating-like`, and `cms-rating-liked` once given) is its icon and the count, with no box. To make **More** a filled button, pass `buttonClass`.
+
+### The icon
+
+The stars, the heart of a like and the icon on the **Like** button are one shape, drawn with CSS from `--cms-rating-icon`. `icons.css` has three made for it, each filled and as an outline:
+
+| Icon | Filled | Outline |
+|---|---|---|
+| Star | `var(--icon-star-filled)` | `var(--icon-star)` |
+| Heart | `var(--icon-heart-filled)` | `var(--icon-heart)` |
+| Thumbs up | `var(--icon-thumbs-up-filled)` | `var(--icon-thumbs-up)` |
+
+The **Like** button shows the outline until the member likes the object, then the filled shape and the count in the rating color. `--cms-rating-icon-empty` is that outline. Without it, the button shows `--cms-rating-icon` in both states.
+
+```css
+/* Thumbs up for every like on the site */
+.cms-rating-like-form,
+.cms-rating-likes {
+    --cms-rating-icon: var(--icon-thumbs-up-filled);
+    --cms-rating-icon-empty: var(--icon-thumbs-up);
+}
+```
+
+Any `--icon-*` from `icons.css` works, and so does an SVG of your own:
+
+```css
+.product-rating {
+    --cms-rating-icon: url("/assets/icons/bean.svg");
+}
+```
+
+The icon is used as a mask, so only its shape counts, not its colors: the lit and unlit colors come from `--cms-rating-color` and `--cms-rating-empty`. A filled shape reads better in a row of stars than an outline. In your own markup, an element with the classes `cms-rating-stars` or `cms-rating-icon` is drawn the same way, as long as it sits inside an element with the class `cms-rating-widget`, `cms-rating-summary` or `cms-review`.
+
+The main classes: `cms-rating-widget`, `cms-rating-summary`, `cms-rating-stars`, `cms-rating-average`, `cms-rating-count`, `cms-rating-none`, `cms-rating-form`, `cms-rating-star`, `cms-rating-icon`, `cms-rating-like`, `cms-rating-remove-button`, `cms-rating-given`, `cms-review`, `cms-response-error`, `cms-response-notice` and `cms-response-more`.
 
 ## When There Is Nothing to Show
 

@@ -6,13 +6,14 @@
 	`page` holds items, total, page, pages and hasMore; `moreUrl` is where
 	the next page is listed; `posted` is the visitor's new comment when the
 	page shown does not reach it. `only` is `form` when `cms.comments.form()`
-	put the form on the page alone.
+	put the form on the page alone. `labels.buttonLabel` and `buttonClass`
+	are the "More" button's word and its extra classes.
 #}
 <div class="cms-comments-widget" data-collection="{{ target.collection|e }}" data-id="{{ target.id|e }}">
 	{% if only != 'form' %}
 		<div class="cms-comments-list">
 			{% for object in page.items %}{% include 'comments/item.twig' %}{% endfor %}
-			{% if moreUrl %}<button type="button" class="cms-response-more" hx-get="{{ moreUrl|e }}" hx-swap="outerHTML">More</button>{% endif %}
+			{% if moreUrl %}<button type="button" class="{{ ('cms-response-more ' ~ buttonClass)|trim|e }}" hx-get="{{ moreUrl|e }}" hx-swap="outerHTML">{{ labels.buttonLabel|e }}</button>{% endif %}
 			{% if posted %}{% include 'comments/item.twig' with {object: posted} %}{% endif %}
 		</div>
 	{% endif %}

@@ -111,7 +111,7 @@ It warns when `max` or `reviews` is not set in the schema (every collection then
 
 | `max` | The form | The summary |
 |---|---|---|
-| `1` | One **Like** button. Pressing it again takes the like back. | A heart and the number of likes |
+| `1` | One **Like** button: a heart and the count, an outline until pressed. Pressing it again takes the like back. | A heart and the number of likes |
 | `2` to `10` | A row of stars | Stars, the average and the count |
 | above `10` | A number input | The average, `/ max` and the count |
 

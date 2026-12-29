@@ -12,6 +12,7 @@ use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;
 
@@ -35,9 +36,6 @@ final readonly class RatingWidget
 	/** One review in a list. */
 	public const string ITEM = 'rating/item.twig';
 
-	/** What a member is told while their review waits for a moderator. */
-	public const string PENDING = 'Your review is waiting for approval.';
-
 	public function __construct(
 		private TwigEngine $twig,
 		private ResponseTargetResolver $targets,
@@ -46,6 +44,8 @@ final readonly class RatingWidget
 		private CSRFTokenManager $csrf,
 		private SessionInterface $session,
 		private Config $config,
+		private ResponseLabels $labels,
+		private TranslationService $translator,
 	) {
 	}
 
@@ -54,17 +54,23 @@ final readonly class RatingWidget
 	 *
 	 * @param array<string,mixed>   $aggregate the stored aggregate: `max`, `total`, `sum`, `average` and `counts`
 	 * @param array<string,string>  $target    `collection`, `id` and `property` of the object it belongs to
+	 * @param array<mixed>          $options   `noneLabel`
 	 */
-	public function summary(array $aggregate, array $target): string
+	public function summary(array $aggregate, array $target, array $options = []): string
 	{
-		return $this->twig->render(self::SUMMARY, ['aggregate' => $aggregate, 'max' => $aggregate['max'] ?? 5, 'target' => $target]);
+		return $this->twig->render(self::SUMMARY, [
+			'aggregate' => $aggregate,
+			'max'       => $aggregate['max'] ?? 5,
+			'target'    => $target,
+			'labels'    => $this->labels->resolve($this->labels->given($options, ResponseLabels::RATING), ResponseLabels::RATING),
+		]);
 	}
 
 	/**
 	 * The form on its own, in the wrapper it swaps: an empty string when
 	 * $actor has no form and there is nothing to tell them.
 	 *
-	 * @param array<string,mixed> $state `valueOnly`; after a request also `error`, `notice` and `input`
+	 * @param array<string,mixed> $state `valueOnly` and the label options ({@see ResponseLabels::RATING}); after a request also `error`, `notice` and `input`
 	 */
 	public function form(ResponseTarget $target, Actor $actor, array $state = []): string
 	{
@@ -102,7 +108,8 @@ final readonly class RatingWidget
 		}
 
 		$input = is_array($state['input'] ?? null) ? $state['input'] : [];
-		$state = ['valueOnly' => ($input['valueOnly'] ?? '') !== ''] + $state;
+		// What the page's own call passed, which its form sent back.
+		$state = ['valueOnly' => ($input['valueOnly'] ?? '') !== ''] + $this->labels->given($input, ResponseLabels::RATING) + $state;
 
 		return ($input['only'] ?? '') === 'form' ? $this->form($target, $actor, $state) : $this->widget($target, $actor, $state);
 	}
@@ -127,8 +134,9 @@ final readonly class RatingWidget
 
 		$notice = $this->told($state, 'notice', ResponseFlash::notice(ResponseKind::Review, $target->collection, $target->id));
 		if ($notice === '' && ($mine['status'] ?? '') === 'pending') {
-			$notice = self::PENDING;
+			$notice = $this->translator->trans('rating.pending');
 		}
+		$given = $this->labels->given($state, ResponseLabels::RATING);
 
 		return [
 			'target'    => ['collection' => $target->collection, 'id' => $target->id, 'property' => $target->property, 'responses' => $target->responses],
@@ -153,6 +161,9 @@ final readonly class RatingWidget
 			'csrfToken' => $mode === 'none' ? '' : $this->csrf->getToken(),
 			'error'     => $this->told($state, 'error', ResponseFlash::error(ResponseKind::Review, $target->collection, $target->id)),
 			'notice'    => $notice,
+			// Every word on the form, and those the page set: its form carries them.
+			'labels'       => $this->labels->resolve($given, ResponseLabels::RATING),
+			'labelOptions' => $given,
 		];
 	}
 

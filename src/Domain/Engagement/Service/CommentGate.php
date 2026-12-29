@@ -12,6 +12,7 @@ use TotalCMS\Domain\Engagement\Exception\ResponseRefused;
 use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
 use TotalCMS\Domain\Engagement\Exception\TargetNotFound;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Translation\TranslationService;
 
 /**
  * Decides whether a caller may comment on an object, before anything they
@@ -25,6 +26,7 @@ final readonly class CommentGate
 		private ResponseTargetResolver $targets,
 		private AccessGuard $guard,
 		private ObjectFetcher $objects,
+		private TranslationService $translator,
 	) {
 	}
 
@@ -72,16 +74,16 @@ final readonly class CommentGate
 	public function refusal(ResponseTarget $target, Actor $actor): ?ResponseRefused
 	{
 		if ($this->closed($target)) {
-			return new ResponseRefused('Comments are closed.');
+			return new ResponseRefused($this->translator->trans('comments.closed'));
 		}
 		if (!$target->flag('requireLogin', false)) {
 			return null;
 		}
 		if ($actor->userId === '') {
-			return new ResponseRefused('Sign in to comment.', 401);
+			return new ResponseRefused($this->translator->trans('comments.sign_in'), 401);
 		}
 		if (!$this->guard->groupAllows($actor, $target->responses, 'create')) {
-			return new ResponseRefused('You may not comment here.');
+			return new ResponseRefused($this->translator->trans('comments.not_allowed'));
 		}
 
 		return null;

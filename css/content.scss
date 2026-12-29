@@ -175,6 +175,11 @@ svg.cms-qr-code > rect {
 //   --cms-rating-color    a lit star (the accent color)
 //   --cms-rating-empty    an unlit star (a quarter of the text color)
 //   --cms-rating-size     1.15em
+//   --cms-rating-icon     the shape a rating is drawn with: `var(--icon-star-filled)`,
+//                         and `var(--icon-heart-filled)` for a like. Any `--icon-*`
+//                         from icons.css, or a site's own `url(...)` to an SVG
+//   --cms-rating-icon-empty  the Like button before a member likes it:
+//                         `var(--icon-heart)`, the outline
 //   --cms-response-muted  dates, counts and notes (two thirds of the text color)
 //   --cms-response-line   field borders and the rule between entries
 
@@ -187,6 +192,26 @@ svg.cms-qr-code > rect {
 	--_off   : var(--cms-rating-empty, color-mix(in oklab, currentColor 25%, transparent));
 	--_muted : var(--cms-response-muted, color-mix(in oklab, currentColor 66%, transparent));
 	--_line  : var(--cms-response-line, color-mix(in oklab, currentColor 25%, transparent));
+	// The last one is for a page that loads this file without icons.css.
+	--_icon  : var(--cms-rating-icon, var(--icon-star-filled, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.95 6.2 6.8.9-4.98 4.72 1.26 6.74L12 17.77l-6.03 3.29 1.26-6.74L2.25 9.6l6.8-.9z'/%3E%3C/svg%3E")));
+}
+// A like is a heart, unless the site names another shape.
+.cms-rating-likes,
+.cms-rating-like-form {
+	--_icon : var(--cms-rating-icon, var(--icon-heart-filled, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E")));
+}
+// A like not given yet is the outline, where the site has one.
+:where(.cms-rating-like:not(.cms-rating-liked)) {
+	--_icon : var(--cms-rating-icon-empty, var(--cms-rating-icon, var(--icon-heart, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E"))));
+}
+// One shape in the text's own color: a star to pick, the heart of a like.
+.cms-rating-icon {
+	display        : inline-block;
+	width          : 1em;
+	height         : 1em;
+	vertical-align : -0.125em;
+	background     : currentColor;
+	mask           : var(--_icon) center / contain no-repeat;
 }
 .cms-rating-summary {
 	display     : inline-flex;
@@ -196,14 +221,14 @@ svg.cms-qr-code > rect {
 // One row of stars, filled from the left as far as the average reaches.
 .cms-rating-stars {
 	--_size    : var(--cms-rating-size, 1.15em);
-	--_star    : url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.95 6.2 6.8.9-4.98 4.72 1.26 6.74L12 17.77l-6.03 3.29 1.26-6.74L2.25 9.6l6.8-.9z'/%3E%3C/svg%3E");
 	display    : inline-block;
 	width      : calc(var(--cms-rating-max, 5) * var(--_size));
 	height     : var(--_size);
 	background : linear-gradient(90deg, var(--_on) calc(var(--cms-rating, 0) / var(--cms-rating-max, 5) * 100%), var(--_off) 0);
-	mask       : var(--_star) 0 0 / var(--_size) var(--_size) repeat-x;
+	mask       : var(--_icon) 0 0 / var(--_size) var(--_size) repeat-x;
 }
-.cms-rating-count {
+.cms-rating-count,
+.cms-rating-none {
 	color : var(--_muted);
 }
 .cms-rating-form,
@@ -236,7 +261,30 @@ svg.cms-qr-code > rect {
 .cms-rating-remove {
 	margin-top : 0.5rem;
 }
-// The stars a member picks: radio buttons under star glyphs. Every star up
+// "Remove my review" and the "More" button under a list read as links, so
+// neither competes with the form's own button. Both stay buttons: one posts
+// a form and the other loads the next page in place. A site that wants a
+// filled button passes `buttonClass`, or styles the class itself.
+.cms-rating-remove-button,
+.cms-response-more {
+	padding         : 0;
+	font            : inherit;
+	color           : inherit;
+	text-decoration : underline;
+	background      : none;
+	border          : 0;
+	border-radius   : 0;
+	appearance      : none;
+	cursor          : pointer;
+}
+.cms-rating-remove-button {
+	font-size : 0.875em;
+}
+.cms-response-more {
+	margin-top : 0.75rem;
+	font-size  : 0.9em;
+}
+// The stars a member picks: radio buttons under the rating's shape. Every star up
 // to the one chosen is lit; hovering previews the choice.
 .cms-rating-input {
 	margin  : 0;
@@ -254,7 +302,7 @@ svg.cms-qr-code > rect {
 .cms-rating-star {
 	position    : relative;
 	display     : inline-block;
-	font-size   : calc(var(--cms-rating-size, 1.15em) * 1.4);
+	font-size   : calc(var(--cms-rating-size, 1.15em) * 1.25);
 	line-height : 1;
 	cursor      : pointer;
 	color       : var(--_off);
@@ -288,10 +336,36 @@ svg.cms-qr-code > rect {
 .cms-rating-heart {
 	color : var(--_on);
 }
+// The like button is its icon and the count, without a button's box.
+:where(.cms-rating-like:disabled) {
+	cursor : default;
+}
+.cms-rating-like {
+	display     : inline-flex;
+	align-items : center;
+	gap         : 0.35em;
+	padding     : 0;
+	font        : inherit;
+	background  : none;
+	border      : 0;
+	appearance  : none;
+	cursor      : pointer;
+}
+:where(.cms-rating-like:not(.cms-rating-liked)) {
+	color : inherit;
+}
+// A like that can be pressed takes the rating color under the pointer.
+:where(.cms-rating-like:not(:disabled):hover, .cms-rating-like:not(:disabled):focus-visible) {
+	color : var(--_on);
+}
 .cms-review,
 .cms-comment {
 	padding       : 0.75rem 0;
 	border-bottom : 1px solid var(--_line);
+}
+// Room between the last comment and the form under it.
+:where(.cms-comments-list:has(.cms-comment)) {
+	margin-bottom : 1.5rem;
 }
 .cms-review-head,
 .cms-comment-head {
@@ -299,12 +373,6 @@ svg.cms-qr-code > rect {
 	flex-wrap   : wrap;
 	align-items : baseline;
 	gap         : 0.5em;
-}
-.cms-review-value {
-	color : var(--_off);
-}
-.cms-star-on {
-	color : var(--_on);
 }
 .cms-review-date,
 .cms-comment-date,

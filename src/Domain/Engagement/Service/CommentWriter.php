@@ -19,6 +19,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectRemover;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
+use TotalCMS\Domain\Translation\TranslationService;
 
 /**
  * Stores a comment on an object, from a signed-in member or a visitor.
@@ -49,6 +50,7 @@ final readonly class CommentWriter
 		private EventDispatcher $events,
 		private ResponseQuery $query,
 		private AuthorName $names,
+		private TranslationService $translator,
 	) {
 	}
 
@@ -125,7 +127,7 @@ final readonly class CommentWriter
 	public function update(ResponseTarget $target, Actor $actor, string $commentId, array $input): array
 	{
 		$existing = $this->own($target, $actor, $commentId);
-		$body     = self::body($input);
+		$body     = $this->body($input);
 		$this->ask('update', $target, $actor, ['body' => $body], $existing);
 
 		// Changed words wait for a moderator again where comments are moderated.
@@ -196,16 +198,16 @@ final readonly class CommentWriter
 	private function own(ResponseTarget $target, Actor $actor, string $commentId): array
 	{
 		if ($actor->userId === '') {
-			throw new ResponseRefused('Sign in to comment.', 401);
+			throw new ResponseRefused($this->translator->trans('comments.sign_in'), 401);
 		}
 
 		// An id is one name in the comments folder, never a path out of it.
 		$stored = preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]*\z/', $commentId) === 1 ? $this->stored($target->responses, $commentId) : null;
 		if ($stored === null || ($stored['targetCollection'] ?? '') !== $target->collection || ($stored['targetId'] ?? '') !== $target->id) {
-			throw new ResponseRefused('Comment not found.', 404);
+			throw new ResponseRefused($this->translator->trans('comments.not_found'), 404);
 		}
 		if (($stored['userId'] ?? '') !== $actor->userId || ($stored['userCollection'] ?? '') !== $actor->authCollection) {
-			throw new ResponseRefused('You can only change your own comments.');
+			throw new ResponseRefused($this->translator->trans('comments.not_yours'));
 		}
 
 		return $stored;
@@ -257,10 +259,10 @@ final readonly class CommentWriter
 	 */
 	private function validated(Actor $actor, array $input): array
 	{
-		$body    = self::body($input);
+		$body    = $this->body($input);
 		$website = self::text($input, 'website');
 		if ($website !== '' && !self::isWebAddress($website)) {
-			throw new ResponseValidationException('Website must be an http or https address.');
+			throw new ResponseValidationException($this->translator->trans('comments.website_invalid'));
 		}
 
 		if ($actor->userId !== '') {
@@ -269,15 +271,15 @@ final readonly class CommentWriter
 
 		$name = (string)preg_replace('/\s+/u', ' ', self::text($input, 'name'));
 		if ($name === '') {
-			throw new ResponseValidationException('Name is required.');
+			throw new ResponseValidationException($this->translator->trans('comments.name_required'));
 		}
 		if (mb_strlen($name) > self::NAME_MAX) {
-			throw new ResponseValidationException('Name is too long.');
+			throw new ResponseValidationException($this->translator->trans('comments.name_too_long'));
 		}
 
 		$email = self::text($input, 'email');
 		if ($email !== '' && (strlen($email) > self::EMAIL_MAX || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
-			throw new ResponseValidationException('Email address is not valid.');
+			throw new ResponseValidationException($this->translator->trans('comments.email_invalid'));
 		}
 
 		return ['body' => $body, 'name' => $name, 'email' => $email, 'website' => $website];
@@ -288,14 +290,14 @@ final readonly class CommentWriter
 	 *
 	 * @throws ResponseValidationException
 	 */
-	private static function body(array $input): string
+	private function body(array $input): string
 	{
 		$body = self::text($input, 'body');
 		if ($body === '') {
-			throw new ResponseValidationException('Comment is required.');
+			throw new ResponseValidationException($this->translator->trans('comments.body_required'));
 		}
 		if (mb_strlen($body) > self::BODY_MAX) {
-			throw new ResponseValidationException('Comment is too long.');
+			throw new ResponseValidationException($this->translator->trans('comments.body_too_long'));
 		}
 
 		return $body;
@@ -331,7 +333,7 @@ final readonly class CommentWriter
 	 */
 	private function ask(string $operation, ResponseTarget $target, Actor $actor, array $data, ?array $existing): void
 	{
-		$verdict = ResponseVerdict::forComment();
+		$verdict = new ResponseVerdict($this->translator->trans('comments.not_accepted'));
 		$this->events->dispatch(CoreEvent::COMMENTS_BEFORE_WRITE, new ResponseWritePayload(
 			$operation,
 			$target->responses,

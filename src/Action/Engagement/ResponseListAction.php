@@ -17,6 +17,7 @@ use TotalCMS\Domain\Engagement\Service\ResponseCollections;
 use TotalCMS\Domain\Engagement\Service\ResponseQuery;
 use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
 use TotalCMS\Domain\Rendering\Service\FragmentRenderer;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Renderer\JsonRenderer;
 
@@ -46,6 +47,7 @@ final readonly class ResponseListAction
 		private TwigEngine $twig,
 		private EngagementResponder $responder,
 		private JsonRenderer $json,
+		private TranslationService $translator,
 	) {
 	}
 
@@ -101,7 +103,7 @@ final readonly class ResponseListAction
 
 		// The button replaces itself with the next page, which ends in the
 		// button for the page after it.
-		$label = is_string($options['buttonLabel'] ?? null) && $options['buttonLabel'] !== '' ? $options['buttonLabel'] : 'More';
+		$label = is_string($options['buttonLabel'] ?? null) && $options['buttonLabel'] !== '' ? $options['buttonLabel'] : $this->translator->trans($target->kind === ResponseKind::Review ? 'rating.more' : 'comments.more');
 		$class = is_string($options['buttonClass'] ?? null) ? $options['buttonClass'] : '';
 
 		return $html . sprintf(

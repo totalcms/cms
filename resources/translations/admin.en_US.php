@@ -2078,4 +2078,53 @@ return [
 	// Commerce: the store's admin pages
 	'commerce.orders'        => 'Orders',
 	'commerce.subscriptions' => 'Subscriptions',
+
+	// Ratings, reviews and comments: the widgets on a site's own pages.
+	// A page can replace any label through the helper's options.
+	'rating.rating_label'      => 'Your rating',
+	'rating.title_label'       => 'Title',
+	'rating.body_label'        => 'Review',
+	'rating.submit'            => 'Submit',
+	'rating.update'            => 'Update',
+	'rating.remove'            => 'Remove my review',
+	'rating.like'              => 'Like',
+	'rating.liked'             => 'Liked',
+	'rating.more'              => 'More',
+
+	'rating.number_label'      => 'Your rating, from 1 to {max}',
+	'rating.value_of'          => '{value} of {max}',
+	'rating.given'             => 'You rated this {value} of {max}.',
+	'rating.pending'           => 'Your review is waiting for approval.',
+
+	'rating.sign_in'           => 'Sign in to review.',
+	'rating.not_allowed'       => 'You may not review here.',
+	'rating.locked'            => 'Reviews here cannot be changed.',
+	'rating.none_to_delete'    => 'No review to delete.',
+	'rating.value_invalid'     => 'Rating must be a whole number from 1 to {max}.',
+	'rating.no_words'          => 'No title or text is taken here.',
+	'rating.title_too_long'    => 'Title is too long.',
+	'rating.body_too_long'     => 'Review is too long.',
+	'rating.not_accepted'      => 'Your review was not accepted.',
+
+	'comments.name_label'      => 'Name',
+	'comments.email_label'     => 'Email (not shown)',
+	'comments.website_label'   => 'Website',
+	'comments.body_label'      => 'Comment',
+	'comments.submit'          => 'Post comment',
+	'comments.more'            => 'More',
+	'comments.honeypot'        => 'Leave this field empty',
+	'comments.pending'         => 'Your comment is waiting for approval.',
+
+	'comments.closed'          => 'Comments are closed.',
+	'comments.sign_in'         => 'Sign in to comment.',
+	'comments.not_allowed'     => 'You may not comment here.',
+	'comments.not_found'       => 'Comment not found.',
+	'comments.not_yours'       => 'You can only change your own comments.',
+	'comments.website_invalid' => 'Website must be an http or https address.',
+	'comments.name_required'   => 'Name is required.',
+	'comments.name_too_long'   => 'Name is too long.',
+	'comments.email_invalid'   => 'Email address is not valid.',
+	'comments.body_required'   => 'Comment is required.',
+	'comments.body_too_long'   => 'Comment is too long.',
+	'comments.not_accepted'    => 'Your comment was not accepted.',
 ];

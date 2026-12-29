@@ -10,6 +10,7 @@ use TotalCMS\Domain\Engagement\Data\ResponseTarget;
 use TotalCMS\Domain\Engagement\Exception\TargetNotConfigured;
 use TotalCMS\Domain\Engagement\Service\CommentsWidget;
 use TotalCMS\Domain\Engagement\Service\CommentWriter;
+use TotalCMS\Domain\Engagement\Service\ResponseLabels;
 use TotalCMS\Domain\Engagement\Service\ResponseQuery;
 use TotalCMS\Domain\Engagement\Service\ResponseTargetResolver;
 
@@ -80,13 +81,15 @@ final readonly class CommentsTwigAdapter
 	 * for a sign-in and the visitor has none.
 	 *
 	 * @param array<mixed>|string $objectOrId
-	 * @param array<mixed>        $options    `property`
+	 * @param array<mixed>        $options    `property`; the labels, each the site's language when not set:
+	 *                                        `nameLabel`, `emailLabel`, `websiteLabel`, `bodyLabel`, `submitLabel`
 	 */
 	public function form(string $collection, array|string $objectOrId, array $options = []): string
 	{
 		return $this->guard->run('cms.comments.form', $collection, $objectOrId, '', fn (): string => $this->widgets->form(
 			$this->target($collection, $objectOrId, $options),
 			$this->actors->current(),
+			array_intersect_key($options, ResponseLabels::COMMENTS),
 		));
 	}
 
@@ -95,14 +98,15 @@ final readonly class CommentsTwigAdapter
 	 * the new one.
 	 *
 	 * @param array<mixed>|string $objectOrId
-	 * @param array<mixed>        $options    `limit` and `sort` of the comments shown, `property`
+	 * @param array<mixed>        $options    `limit` and `sort` of the comments shown, `property`; the labels of
+	 *                                        {@see form()}; `buttonLabel` and `buttonClass` for the "More" button
 	 */
 	public function widget(string $collection, array|string $objectOrId, array $options = []): string
 	{
 		return $this->guard->run('cms.comments.widget', $collection, $objectOrId, '', fn (): string => $this->widgets->widget(
 			$this->target($collection, $objectOrId, $options),
 			$this->actors->current(),
-			array_intersect_key($options, ['limit' => 1, 'sort' => 1]),
+			array_intersect_key($options, ['limit' => 1, 'sort' => 1, 'buttonClass' => 1] + ResponseLabels::COMMENTS),
 		));
 	}
 

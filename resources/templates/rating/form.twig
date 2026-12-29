@@ -7,6 +7,11 @@
 	change it) or `none`. `mine` is the member's own review or null, `values`
 	what the fields hold, `max` the scale, `valueOnly` leaves out the title
 	and the words, `canRemove` offers "Remove my review".
+
+	`labels` holds the words on the form: what the page passed (`submitLabel`
+	and the like), else the site's language. `labelOptions` holds only what
+	the page passed, and rides in the form so the widget an HTMX request gets
+	back says the same.
 #}
 {% if error %}<p class="cms-response-error" role="alert">{{ error|e }}</p>{% endif %}
 {% if notice %}<p class="cms-response-notice" role="status">{{ notice|e }}</p>{% endif %}
@@ -14,51 +19,60 @@
 	{% if csrfToken %}<input type="hidden" name="csrf_token" value="{{ csrfToken|e }}">{% endif %}
 	{% if only %}<input type="hidden" name="only" value="{{ only|e }}">{% endif %}
 	{% if valueOnly and max > 1 %}<input type="hidden" name="valueOnly" value="1">{% endif %}
+	{% for name, text in labelOptions %}<input type="hidden" name="{{ name|e }}" value="{{ text|e }}">{% endfor %}
 {% endset %}
-{% if mode == 'rated' %}
-	<p class="cms-rating-given">{% if max == 1 %}You liked this.{% else %}You rated this {{ mine.value }} of {{ max }}.{% endif %}</p>
-{% elseif mode == 'form' and max == 1 %}
-	{# A scale of one is a like: one button, which gives it or takes it back. #}
+{% if max == 1 and mode != 'none' %}
+	{#
+		A scale of one is a like, and one control: the icon and the count.
+		The icon is hollow until the member likes the object and filled after,
+		and the button gives the like or takes it back. Where a like cannot be
+		taken back, the button is filled and switched off. Its word ("Like",
+		"Liked") is its name for a screen reader and its tooltip.
+	#}
 	{% set liked = mine is not null %}
+	{% set word = liked ? labels.likedLabel : labels.likeLabel %}
+	{% set count = aggregate.total|default(0) %}
 	<form class="cms-rating-form cms-rating-like-form" method="post" action="{{ actionUrl|e }}" {{ liked ? 'hx-delete' : 'hx-put' }}="{{ actionUrl|e }}" hx-target="closest .cms-rating-widget" hx-swap="outerHTML">
 		<input type="hidden" name="_METHOD" value="{{ liked ? 'DELETE' : 'PUT' }}">
 		<input type="hidden" name="value" value="1">
 		{{ hidden }}
-		<button type="submit" class="cms-rating-like{% if liked %} cms-rating-liked{% endif %}" aria-pressed="{{ liked ? 'true' : 'false' }}">{{ liked ? 'Liked' : 'Like' }}</button>
+		<button type="submit" class="cms-rating-like{% if liked %} cms-rating-liked{% endif %}" aria-pressed="{{ liked ? 'true' : 'false' }}" aria-label="{{ word|e }} ({{ t(count == 1 ? 'rating.likes_one' : 'rating.likes', {count: count})|e }})" title="{{ word|e }}"{% if mode == 'rated' %} disabled{% endif %}><span class="cms-rating-icon" aria-hidden="true"></span><span class="cms-rating-count">{{ count }}</span></button>
 	</form>
+{% elseif mode == 'rated' %}
+	<p class="cms-rating-given">{{ t('rating.given', {value: mine.value, max: max})|e }}</p>
 {% elseif mode == 'form' %}
 	<form class="cms-rating-form" method="post" action="{{ actionUrl|e }}" hx-put="{{ actionUrl|e }}" hx-target="closest .cms-rating-widget" hx-swap="outerHTML">
 		<input type="hidden" name="_METHOD" value="PUT">
 		{{ hidden }}
 		{% if max <= 10 %}
 			<fieldset class="cms-rating-input">
-				<legend class="cms-rating-legend">Your rating</legend>
+				<legend class="cms-rating-legend">{{ labels.ratingLabel|e }}</legend>
 				<span class="cms-rating-choices">
 					{%- for n in 1..max -%}
-						<label class="cms-rating-star"><input type="radio" name="value" value="{{ n }}"{% if n == values.value %} checked{% endif %} aria-label="{{ n }} of {{ max }}" required><span aria-hidden="true">★</span></label>
+						<label class="cms-rating-star"><input type="radio" name="value" value="{{ n }}"{% if n == values.value %} checked{% endif %} aria-label="{{ t('rating.value_of', {value: n, max: max})|e }}" required><span class="cms-rating-icon" aria-hidden="true"></span></label>
 					{%- endfor -%}
 				</span>
 			</fieldset>
 		{% else %}
-			<label class="cms-rating-number">Your rating, from 1 to {{ max }}
+			<label class="cms-rating-number">{{ (labelOptions.ratingLabel ?? t('rating.number_label', {max: max}))|e }}
 				<input type="number" name="value" min="1" max="{{ max }}" step="1" inputmode="numeric"{% if values.value %} value="{{ values.value }}"{% endif %} required>
 			</label>
 		{% endif %}
 		{% if not valueOnly %}
-			<label class="cms-rating-title">Title
+			<label class="cms-rating-title">{{ labels.titleLabel|e }}
 				<input type="text" name="title" maxlength="200" value="{{ values.title|e }}">
 			</label>
-			<label class="cms-rating-body">Review
+			<label class="cms-rating-body">{{ labels.bodyLabel|e }}
 				<textarea name="body" rows="4" maxlength="10000">{{ values.body|e }}</textarea>
 			</label>
 		{% endif %}
-		<button type="submit" class="cms-rating-submit">{{ mine is null ? 'Submit' : 'Update' }}</button>
+		<button type="submit" class="cms-rating-submit btn button">{{ (mine is null ? labels.submitLabel : labels.updateLabel)|e }}</button>
 	</form>
 	{% if canRemove %}
 		<form class="cms-rating-remove" method="post" action="{{ actionUrl|e }}" hx-delete="{{ actionUrl|e }}" hx-target="closest .cms-rating-widget" hx-swap="outerHTML">
 			<input type="hidden" name="_METHOD" value="DELETE">
 			{{ hidden }}
-			<button type="submit" class="cms-rating-remove-button">Remove my review</button>
+			<button type="submit" class="cms-rating-remove-button">{{ labels.removeLabel|e }}</button>
 		</form>
 	{% endif %}
 {% endif %}

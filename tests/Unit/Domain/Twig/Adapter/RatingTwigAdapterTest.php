@@ -69,6 +69,26 @@ test('the summary shows the stars, the average and the count', function (): void
 		->and($html)->toContain('aria-label="4.5 of 5"');
 });
 
+test('the summary of an object nobody rated says so, with no numbers', function (): void {
+	$html = rating()->summary('products', 'p2');
+
+	expect($html)->toContain('cms-rating-summary')
+		->and($html)->toContain('<span class="cms-rating-none">No reviews yet</span>')
+		->and($html)->toContain('cms-rating-stars')
+		->and($html)->not->toContain('cms-rating-average')
+		->and($html)->not->toContain('(0)')
+		->and($html)->not->toContain('aria-label="0 of 5"');
+});
+
+test('likes are counted from zero: a heart and 0', function (): void {
+	bootEngagementSite();
+	$html = rating()->summary('articles', 'a1', ['property' => 'likes']);
+
+	expect($html)->toContain('cms-rating-likes')
+		->and($html)->toContain('<span class="cms-rating-count">0</span>')
+		->and($html)->not->toContain('No reviews yet');
+});
+
 // --- the form ---------------------------------------------------------------
 
 test('there is no form for someone who is not signed in', function (): void {
@@ -146,8 +166,10 @@ test('a scale of one is a like button', function (): void {
 
 	$html = rating()->form('products', 'p1');
 
+	// One control: the icon and the count. Its word is its name, not its text.
 	expect(substr_count($html, '<button'))->toBe(1)
-		->and($html)->toContain('Like')
+		->and($html)->toContain('class="cms-rating-like" aria-pressed="false" aria-label="Like (0 likes)" title="Like">')
+		->and($html)->toContain('<span class="cms-rating-count">0</span></button>')
 		->and($html)->not->toContain('Liked')
 		->and($html)->toContain('name="value" value="1"')
 		->and($html)->not->toContain('type="radio"')
@@ -162,9 +184,21 @@ test('a like that was given is taken back with the same button', function (): vo
 	$html = rating()->form('products', 'p1');
 
 	expect(substr_count($html, '<button'))->toBe(1)
-		->and($html)->toContain('Liked')
-		->and($html)->toContain('aria-pressed="true"')
+		->and($html)->toContain('class="cms-rating-like cms-rating-liked" aria-pressed="true" aria-label="Liked (1 like)" title="Liked">')
+		->and($html)->toContain('<span class="cms-rating-count">1</span></button>')
+		->and($html)->not->toContain('disabled')
 		->and($html)->toContain('name="_METHOD" value="DELETE"');
+});
+
+test('a like that cannot be taken back is the same button, filled and switched off', function (): void {
+	engagementFieldSettings('rating', ['max' => 1, 'allowChange' => false]);
+	seedMemberReview(['value' => 1]);
+	signInMember();
+
+	$html = rating()->form('products', 'p1');
+
+	expect($html)->toContain('class="cms-rating-like cms-rating-liked" aria-pressed="true" aria-label="Liked (1 like)" title="Liked" disabled>')
+		->and($html)->not->toContain('cms-rating-given');
 });
 
 test('the form can ask for the stars alone', function (): void {
@@ -270,6 +304,13 @@ test('the widget is the summary and the form in one wrapper', function (): void 
 		->and($html)->toContain('cms-rating-summary')
 		->and($html)->toContain('<form')
 		->and(substr_count($html, 'class="cms-rating-widget"'))->toBe(1);
+});
+
+test('the Submit button carries the classes a framework styles buttons by', function (): void {
+	signInMember();
+
+	expect(rating()->form('products', 'p1'))
+		->toContain('<button type="submit" class="cms-rating-submit btn button">Submit</button>');
 });
 
 test('a visitor gets the widget with no form', function (): void {

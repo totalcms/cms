@@ -19,6 +19,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectRemover;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
+use TotalCMS\Domain\Translation\TranslationService;
 
 /**
  * Stores a member's review of an object: one per member per object, under
@@ -48,6 +49,7 @@ final readonly class ReviewWriter
 		private EventDispatcher $events,
 		private ResponseQuery $query,
 		private AuthorName $names,
+		private TranslationService $translator,
 	) {
 	}
 
@@ -68,7 +70,7 @@ final readonly class ReviewWriter
 		$data     = $this->validated($target, $input, $existing);
 
 		if ($existing !== null && !$target->flag('allowChange', true)) {
-			throw new ResponseRefused('Reviews here cannot be changed.');
+			throw new ResponseRefused($this->translator->trans('rating.locked'));
 		}
 		$this->ask('save', $target, $actor, $data, $existing);
 
@@ -114,10 +116,10 @@ final readonly class ReviewWriter
 		$existing = $this->stored($target->responses, $id);
 
 		if ($existing === null) {
-			throw new ResponseRefused('No review to delete.', 404);
+			throw new ResponseRefused($this->translator->trans('rating.none_to_delete'), 404);
 		}
 		if (!$target->flag('allowChange', true)) {
-			throw new ResponseRefused('Reviews here cannot be changed.');
+			throw new ResponseRefused($this->translator->trans('rating.locked'));
 		}
 		$this->ask('delete', $target, $actor, [], $existing);
 
@@ -177,14 +179,14 @@ final readonly class ReviewWriter
 			$value = (int)$value;
 		}
 		if (!is_int($value) || $value < 1 || $value > $max) {
-			throw new ResponseValidationException(sprintf('Rating must be a whole number from 1 to %d.', $max));
+			throw new ResponseValidationException($this->translator->trans('rating.value_invalid', ['max' => (string)$max]));
 		}
 
 		// A like and a rating are a value and nothing else: words sent with
 		// one are refused, and any an older review holds are dropped.
 		if (!$target->takesWords()) {
 			if (self::text($input, 'title', null) !== '' || self::text($input, 'body', null) !== '') {
-				throw new ResponseValidationException('No title or text is taken here.');
+				throw new ResponseValidationException($this->translator->trans('rating.no_words'));
 			}
 
 			return ['value' => $value, 'title' => '', 'body' => ''];
@@ -193,10 +195,10 @@ final readonly class ReviewWriter
 		$title = self::text($input, 'title', $existing);
 		$body  = self::text($input, 'body', $existing);
 		if (mb_strlen($title) > self::TITLE_MAX) {
-			throw new ResponseValidationException('Title is too long.');
+			throw new ResponseValidationException($this->translator->trans('rating.title_too_long'));
 		}
 		if (mb_strlen($body) > self::BODY_MAX) {
-			throw new ResponseValidationException('Review is too long.');
+			throw new ResponseValidationException($this->translator->trans('rating.body_too_long'));
 		}
 
 		return ['value' => $value, 'title' => $title, 'body' => $body];
@@ -223,7 +225,7 @@ final readonly class ReviewWriter
 	 */
 	private function ask(string $operation, ResponseTarget $target, Actor $actor, array $data, ?array $existing): void
 	{
-		$verdict = ResponseVerdict::forReview();
+		$verdict = new ResponseVerdict($this->translator->trans('rating.not_accepted'));
 		$this->events->dispatch(CoreEvent::RATINGS_BEFORE_WRITE, new ResponseWritePayload(
 			$operation,
 			$target->responses,

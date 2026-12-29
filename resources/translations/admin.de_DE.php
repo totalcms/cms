@@ -2078,4 +2078,53 @@ return [
 	// Commerce: the store's admin pages
 	'commerce.orders'        => 'Bestellungen',
 	'commerce.subscriptions' => 'Abonnements',
+
+	// Ratings, reviews and comments: the widgets on a site's own pages.
+	// A page can replace any label through the helper's options.
+	'rating.rating_label'      => 'Ihre Bewertung',
+	'rating.title_label'       => 'Titel',
+	'rating.body_label'        => 'Rezension',
+	'rating.submit'            => 'Absenden',
+	'rating.update'            => 'Aktualisieren',
+	'rating.remove'            => 'Meine Rezension entfernen',
+	'rating.like'              => 'Gefällt mir',
+	'rating.liked'             => 'Gefällt mir',
+	'rating.more'              => 'Mehr',
+
+	'rating.number_label'      => 'Ihre Bewertung, von 1 bis {max}',
+	'rating.value_of'          => '{value} von {max}',
+	'rating.given'             => 'Sie haben dies mit {value} von {max} bewertet.',
+	'rating.pending'           => 'Ihre Rezension wartet auf Freigabe.',
+
+	'rating.sign_in'           => 'Melden Sie sich an, um zu bewerten.',
+	'rating.not_allowed'       => 'Sie dürfen hier nicht bewerten.',
+	'rating.locked'            => 'Bewertungen können hier nicht geändert werden.',
+	'rating.none_to_delete'    => 'Keine Rezension zum Löschen vorhanden.',
+	'rating.value_invalid'     => 'Die Bewertung muss eine ganze Zahl von 1 bis {max} sein.',
+	'rating.no_words'          => 'Titel und Text werden hier nicht angenommen.',
+	'rating.title_too_long'    => 'Der Titel ist zu lang.',
+	'rating.body_too_long'     => 'Die Rezension ist zu lang.',
+	'rating.not_accepted'      => 'Ihre Rezension wurde nicht angenommen.',
+
+	'comments.name_label'      => 'Name',
+	'comments.email_label'     => 'E-Mail (wird nicht angezeigt)',
+	'comments.website_label'   => 'Website',
+	'comments.body_label'      => 'Kommentar',
+	'comments.submit'          => 'Kommentar senden',
+	'comments.more'            => 'Mehr',
+	'comments.honeypot'        => 'Dieses Feld leer lassen',
+	'comments.pending'         => 'Ihr Kommentar wartet auf Freigabe.',
+
+	'comments.closed'          => 'Die Kommentare sind geschlossen.',
+	'comments.sign_in'         => 'Melden Sie sich an, um zu kommentieren.',
+	'comments.not_allowed'     => 'Sie dürfen hier nicht kommentieren.',
+	'comments.not_found'       => 'Kommentar nicht gefunden.',
+	'comments.not_yours'       => 'Sie können nur Ihre eigenen Kommentare ändern.',
+	'comments.website_invalid' => 'Die Website muss eine http- oder https-Adresse sein.',
+	'comments.name_required'   => 'Ein Name ist erforderlich.',
+	'comments.name_too_long'   => 'Der Name ist zu lang.',
+	'comments.email_invalid'   => 'Die E-Mail-Adresse ist ungültig.',
+	'comments.body_required'   => 'Ein Kommentar ist erforderlich.',
+	'comments.body_too_long'   => 'Der Kommentar ist zu lang.',
+	'comments.not_accepted'    => 'Ihr Kommentar wurde nicht angenommen.',
 ];

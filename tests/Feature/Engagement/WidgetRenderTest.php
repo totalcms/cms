@@ -7,6 +7,7 @@ use TotalCMS\Domain\Engagement\Data\ResponseFlash;
 use TotalCMS\Domain\Engagement\Data\ResponseKind;
 use TotalCMS\Domain\Engagement\Service\ReviewWriter;
 use TotalCMS\Domain\Template\Service\TemplateLister;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 
 use function TotalCMS\Slim\Pest\deleteJson;
@@ -137,7 +138,7 @@ test('removing by HTMX returns the widget with an empty form', function (): void
 	$html = (string)deleteJson(WIDGET_RATE_P1, [], ['HX-Request' => 'true'])->getBody();
 
 	expect($html)->toContain('cms-rating-widget')
-		->and($html)->toContain('(0)')
+		->and($html)->toContain('No reviews yet')
 		->and($html)->not->toContain('checked')
 		->and($html)->not->toContain('Remove my review');
 });
@@ -260,4 +261,96 @@ test('a plain form\'s comment is acknowledged on the page it returns to', functi
 	expect(engagementService(PhpSession::class)->getFlash()->has(ResponseFlash::notice(ResponseKind::Comment, 'products', 'p1')))->toBeTrue()
 		->and(page("{{ cms.comments.widget('products', 'p1') }}"))->toContain('Your comment is waiting for approval.')
 		->and(page("{{ cms.comments.widget('products', 'p1') }}"))->not->toContain('waiting for approval');
+});
+
+test('a page sets the words on the rating form, and the widget that comes back keeps them', function (): void {
+	signInMember();
+
+	$html = page("{{ cms.rating.widget('products', 'p1', {ratingLabel: 'How was it?', titleLabel: 'Headline', bodyLabel: 'Your thoughts', submitLabel: 'Send <it>', noneLabel: 'Be the first'}) }}");
+
+	expect($html)->toContain('>How was it?</legend>')
+		->toContain('<label class="cms-rating-title">Headline')
+		->toContain('<label class="cms-rating-body">Your thoughts')
+		->toContain('>Send &lt;it&gt;</button>')
+		->toContain('<span class="cms-rating-none">Be the first</span>')
+		->toContain('<input type="hidden" name="submitLabel" value="Send &lt;it&gt;">')
+		// A label the page left alone is not carried: it stays the site's.
+		->not->toContain('name="updateLabel"');
+
+	$back = (string)putJson(WIDGET_RATE_P1, ['value' => 4, 'updateLabel' => 'Change it', 'removeLabel' => 'Take it down'], ['HX-Request' => 'true'])->getBody();
+
+	expect($back)->toContain('>Change it</button>')
+		->toContain('>Take it down</button>')
+		->toContain('<input type="hidden" name="removeLabel" value="Take it down">');
+});
+
+test('the summary alone takes the words for an object nobody rated', function (): void {
+	expect(page("{{ cms.rating.summary('products', 'p1', {noneLabel: 'Not rated'}) }}"))->toContain('<span class="cms-rating-none">Not rated</span>')
+		->and(page("{{ cms.rating.summary('products', 'p1') }}"))->toContain('<span class="cms-rating-none">No reviews yet</span>');
+});
+
+test('a page sets the words on the comment form and its More button, and both keep them', function (): void {
+	seedComment('c1', ['body' => 'One.']);
+	seedComment('c2', ['body' => 'Two.']);
+
+	$html = page("{{ cms.comments.widget('products', 'p1', {limit: 1, nameLabel: 'Who are you?', bodyLabel: 'Say something', submitLabel: 'Send', buttonLabel: 'Older comments', buttonClass: 'btn small'}) }}");
+
+	expect($html)->toContain('<label class="cms-comments-name">Who are you?')
+		->toContain('<label class="cms-comments-body">Say something')
+		->toContain('>Send</button>')
+		->toContain('class="cms-response-more btn small"')
+		->toContain('>Older comments</button>')
+		->toContain('buttonLabel=Older+comments')
+		->toContain('buttonClass=btn+small')
+		->toContain('<input type="hidden" name="submitLabel" value="Send">');
+
+	$back = (string)postJson(WIDGET_COMMENT_P1, ['body' => '', 'name' => 'Sam', 'limit' => '1', 'submitLabel' => 'Send', 'buttonLabel' => 'Older comments', 'buttonClass' => 'btn small'], ['HX-Request' => 'true'])->getBody();
+
+	expect($back)->toContain('>Send</button>')
+		->toContain('class="cms-response-more btn small"')
+		->toContain('>Older comments</button>');
+});
+
+test('the widgets speak the site\'s language, and so do their refusals', function (): void {
+	$translator = engagementService(TranslationService::class);
+	$translator->setLocale('de_DE');
+
+	try {
+		signInMember();
+		$rating   = page("{{ cms.rating.widget('products', 'p1') }}");
+		$refused  = (string)putJson(WIDGET_RATE_P1, ['value' => 9], ['HX-Request' => 'true'])->getBody();
+		$comments = page("{{ cms.comments.widget('products', 'p1') }}");
+		// A label the page sets is shown as written, whatever the language.
+		$own = page("{{ cms.rating.widget('products', 'p1', {submitLabel: 'Envoyer'}) }}");
+	} finally {
+		$translator->setLocale('en_US');
+	}
+
+	expect($rating)->toContain('>Ihre Bewertung</legend>')
+		->toContain('>Absenden</button>')
+		->toContain('Noch keine Bewertungen')
+		->toContain('aria-label="3 von 5"')
+		->and($refused)->toContain('Die Bewertung muss eine ganze Zahl von 1 bis 5 sein.')
+		->and($comments)->toContain('>Kommentar senden</button>')
+		->and($own)->toContain('>Envoyer</button>');
+});
+
+test('stars and the heart are drawn from the icon, with no character standing in for one', function (): void {
+	seedReview('r1', ['value' => 4]);
+	signInMember();
+
+	$widget = page("{{ cms.rating.widget('products', 'p1') }}");
+	$item   = (string)get(WIDGET_RATE_P1 . '/list', ['HX-Request' => 'true'])->getBody();
+	$like   = page("{{ cms.rating.widget('articles', 'a1', {property: 'likes'}) }}");
+	// Nobody signed in: the count alone, which nothing can press.
+	signOutOfEngagementSite();
+	$visitor = page("{{ cms.rating.widget('articles', 'a1', {property: 'likes'}) }}");
+
+	expect($widget)->toContain('<span class="cms-rating-icon" aria-hidden="true"></span></label>')
+		->and($item)->toContain('class="cms-review-value cms-rating-stars" role="img" aria-label="4 of 5" style="--cms-rating: 4; --cms-rating-max: 5"')
+		->and($like)->toContain('<span class="cms-rating-icon" aria-hidden="true"></span><span class="cms-rating-count">0</span></button>')
+		->and($visitor)->toContain('<span class="cms-rating-heart cms-rating-icon" aria-hidden="true"></span>')
+		->not->toContain('<button')
+		->and($widget . $item . $like)->not->toContain('★')
+		->not->toContain('♥');
 });

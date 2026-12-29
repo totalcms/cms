@@ -1,10 +1,18 @@
 {#
 	One review in a list. `object` is the public review: id, name, value,
 	title, body, status, created, updated and `mine`. `max` is the scale.
+
+	Up to a scale of ten the value is a row of stars, drawn in CSS like the
+	summary's; above it, the number.
 #}
 <article class="cms-review{% if object.mine %} cms-review-mine{% endif %}" id="review-{{ object.id|e }}">
 	<header class="cms-review-head">
-		<span class="cms-review-value" role="img" aria-label="{{ object.value }} of {{ max|default(5) }}">{% for n in 1..max|default(5) %}<span class="cms-star{% if n <= object.value %} cms-star-on{% endif %}" aria-hidden="true">★</span>{% endfor %}</span>
+		{% set scale = max|default(5) %}
+		{% if scale <= 10 %}
+			<span class="cms-review-value cms-rating-stars" role="img" aria-label="{{ t('rating.value_of', {value: object.value, max: scale})|e }}" style="--cms-rating: {{ object.value }}; --cms-rating-max: {{ scale }}"></span>
+		{% else %}
+			<span class="cms-review-value">{{ object.value }} / {{ scale }}</span>
+		{% endif %}
 		<strong class="cms-review-name">{{ object.name|e }}</strong>
 		{% if object.created %}<time class="cms-review-date" datetime="{{ object.created|e }}">{{ object.created|date('M j, Y') }}</time>{% endif %}
 	</header>
