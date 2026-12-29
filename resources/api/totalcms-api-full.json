@@ -10381,7 +10381,7 @@
                 ]
             }
         },
-        "/api/comments/{responses}/{target}/{targetId}": {
+        "/api/comments/{engagement}/{target}/{targetId}": {
             "post": {
                 "operationId": "comment-create",
                 "tags": [
@@ -10389,7 +10389,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "responses",
+                        "name": "engagement",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -10436,7 +10436,7 @@
                     }
                 },
                 "security": [],
-                "x-tcms-route": "/api/comments/{responses}/{target}/{targetId}",
+                "x-tcms-route": "/api/comments/{engagement}/{target}/{targetId}",
                 "x-tcms-action": "CommentCreateAction",
                 "x-tcms-middleware": [
                     "OptionalSessionMiddleware",
@@ -10448,7 +10448,7 @@
                 ]
             }
         },
-        "/api/comments/{responses}/{target}/{targetId}/list": {
+        "/api/comments/{engagement}/{target}/{targetId}/list": {
             "get": {
                 "operationId": "comment-list",
                 "tags": [
@@ -10456,7 +10456,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "responses",
+                        "name": "engagement",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -10486,8 +10486,8 @@
                     }
                 },
                 "security": [],
-                "x-tcms-route": "/api/comments/{responses}/{target}/{targetId}/list",
-                "x-tcms-action": "ResponseListAction",
+                "x-tcms-route": "/api/comments/{engagement}/{target}/{targetId}/list",
+                "x-tcms-action": "EngagementListAction",
                 "x-tcms-middleware": [
                     "RatingsEditionMiddleware",
                     "OAuthRestScopeMiddleware",
@@ -10495,7 +10495,7 @@
                 ]
             }
         },
-        "/api/comments/{responses}/{target}/{targetId}/{commentId}": {
+        "/api/comments/{engagement}/{target}/{targetId}/{commentId}": {
             "put": {
                 "operationId": "comment-update",
                 "tags": [
@@ -10503,7 +10503,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "responses",
+                        "name": "engagement",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -10563,7 +10563,7 @@
                         "CsrfToken": []
                     }
                 ],
-                "x-tcms-route": "/api/comments/{responses}/{target}/{targetId}/{commentId}",
+                "x-tcms-route": "/api/comments/{engagement}/{target}/{targetId}/{commentId}",
                 "x-tcms-action": "CommentUpdateAction",
                 "x-tcms-middleware": [
                     "OAuthRestScopeMiddleware",
@@ -10582,7 +10582,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "responses",
+                        "name": "engagement",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -10625,7 +10625,7 @@
                         "CsrfToken": []
                     }
                 ],
-                "x-tcms-route": "/api/comments/{responses}/{target}/{targetId}/{commentId}",
+                "x-tcms-route": "/api/comments/{engagement}/{target}/{targetId}/{commentId}",
                 "x-tcms-action": "CommentDeleteAction",
                 "x-tcms-middleware": [
                     "OAuthRestScopeMiddleware",
@@ -13736,7 +13736,7 @@
                 ]
             }
         },
-        "/api/ratings/{responses}/{target}/{targetId}": {
+        "/api/ratings/{engagement}/{target}/{targetId}": {
             "get": {
                 "operationId": "rating-mine",
                 "tags": [
@@ -13744,7 +13744,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "responses",
+                        "name": "engagement",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -13778,7 +13778,7 @@
                         "SessionAuth": []
                     }
                 ],
-                "x-tcms-route": "/api/ratings/{responses}/{target}/{targetId}",
+                "x-tcms-route": "/api/ratings/{engagement}/{target}/{targetId}",
                 "x-tcms-action": "RatingMineAction",
                 "x-tcms-middleware": [
                     "OAuthRestScopeMiddleware",
@@ -13796,7 +13796,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "responses",
+                        "name": "engagement",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -13848,7 +13848,7 @@
                         "CsrfToken": []
                     }
                 ],
-                "x-tcms-route": "/api/ratings/{responses}/{target}/{targetId}",
+                "x-tcms-route": "/api/ratings/{engagement}/{target}/{targetId}",
                 "x-tcms-action": "RatingSaveAction",
                 "x-tcms-middleware": [
                     "RatingsRateLimitMiddleware",
@@ -13867,7 +13867,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "responses",
+                        "name": "engagement",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -13902,7 +13902,7 @@
                         "CsrfToken": []
                     }
                 ],
-                "x-tcms-route": "/api/ratings/{responses}/{target}/{targetId}",
+                "x-tcms-route": "/api/ratings/{engagement}/{target}/{targetId}",
                 "x-tcms-action": "RatingDeleteAction",
                 "x-tcms-middleware": [
                     "RatingsRateLimitMiddleware",
@@ -13915,7 +13915,7 @@
                 ]
             }
         },
-        "/api/ratings/{responses}/{target}/{targetId}/list": {
+        "/api/ratings/{engagement}/{target}/{targetId}/list": {
             "get": {
                 "operationId": "rating-list",
                 "tags": [
@@ -13923,7 +13923,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "responses",
+                        "name": "engagement",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -13953,8 +13953,8 @@
                     }
                 },
                 "security": [],
-                "x-tcms-route": "/api/ratings/{responses}/{target}/{targetId}/list",
-                "x-tcms-action": "ResponseListAction",
+                "x-tcms-route": "/api/ratings/{engagement}/{target}/{targetId}/list",
+                "x-tcms-action": "EngagementListAction",
                 "x-tcms-middleware": [
                     "RatingsEditionMiddleware",
                     "OAuthRestScopeMiddleware",
