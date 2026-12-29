@@ -6,22 +6,33 @@ namespace TotalCMS\Domain\Mailer\Service;
 
 use Psr\Log\LoggerInterface;
 use TijsVerkoyen\CssToInlineStyles\CssToInlineStyles;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Service\BusinessDetails;
+use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
+use TotalCMS\Domain\Template\Repository\TemplateRepository;
+use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 
 /**
- * The one look of every mail a site sends: the body of a mail is put in a
- * shared page (EmailLayoutMarkup), so a receipt, a password reset and an
- * extension's notice look like they come from the same place.
+ * Puts the body of a mail in an email layout: a Twig template that is the
+ * page around it. Core ships one, the Default layout
+ * (resources/templates/email/layouts/default.twig), and a site adds its own
+ * as email templates in Site Builder (`builder/email/<id>.twig`). Which one
+ * a mail gets is a choice of three kinds:
+ *
+ *   `none`         the body is sent as written
+ *   `default`      the layout the site chose in Settings → Mailer
+ *   `email/<id>`  that email template of Site Builder
+ *
+ * A mailer template stores its choice (MailerData::$layout); a mail sent
+ * without one (a password reset, EmailSender::send()) follows the site.
  *
  * A body is a fragment: a heading, paragraphs, and a few classes for a
  * button, detail rows, a code and a note. A body that is a page already
  * (it has a doctype, an html or a body tag) is the author's own design and
- * is sent as it is. So is a mail whose template has Layout set to None,
- * and every mail when Settings → Mailer → Email Layout is off.
+ * is sent as it is, whatever was chosen.
  *
  * Not final, so a test can stand in for it.
  */
@@ -32,6 +43,18 @@ class EmailLayout
 
 	/** What a logo is asked for: twice the 36px it is shown at, as a PNG every mail client draws. */
 	public const array LOGO_IMAGE = ['h' => 72, 'fit' => 'max', 'fm' => 'png'];
+
+	/** Settings → Mailer → Layout, when it names core's own layout. */
+	public const string BUILT_IN = 'default';
+
+	/** Core's Default layout, as the Twig loader names it. */
+	public const string BUILT_IN_TEMPLATE = 'email/layouts/default.twig';
+
+	/** The body Site Builder previews an email template around. */
+	private const string SAMPLE_BODY = 'email/layouts/sample-body.twig';
+
+	/** The Site Builder category of email templates: a choice of one starts with it. */
+	public const string CATEGORY = 'email';
 
 	private const string DARK_TEXT = '#1c1917';
 
@@ -46,16 +69,11 @@ class EmailLayout
 		private readonly Config $config,
 		private readonly InkyRenderer $inky,
 		private readonly SeoSettingsLoader $seo,
-		private readonly CommerceSettings $commerce,
+		private readonly BusinessDetails $business,
+		private readonly TwigEngine $twig,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Email);
-	}
-
-	/** Whether the site puts its mails in the layout at all (Settings → Mailer). */
-	public function enabled(): bool
-	{
-		return ($this->config->mailer['layout'] ?? true) !== false;
 	}
 
 	/**
@@ -68,62 +86,206 @@ class EmailLayout
 	}
 
 	/**
+	 * Whether a stored choice names an email template of Site Builder:
+	 * `email/`, then the template's id as Site Builder shows it, folders
+	 * included (`email/shop/receipt`). Nothing that could leave the folder.
+	 */
+	public static function isTemplateChoice(string $choice): bool
+	{
+		return preg_match('~^' . self::CATEGORY . '(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$~', $choice) === 1;
+	}
+
+	/** The source of the Default layout, for the copy a site starts its own template from. */
+	public static function builtInSource(): string
+	{
+		$source = file_get_contents(TemplateRepository::reservedTemplateDir() . self::BUILT_IN_TEMPLATE);
+
+		return $source === false ? '' : $source;
+	}
+
+	/**
+	 * The Twig template a choice names, or null for no layout. A named
+	 * template that Site Builder no longer has gives the site's layout, and
+	 * a site whose own choice is gone gets the Default: a mail still goes
+	 * out looking like the rest.
+	 */
+	public function template(string $choice): ?string
+	{
+		if ($choice === MailerData::LAYOUT_NONE) {
+			return null;
+		}
+
+		if ($choice !== MailerData::LAYOUT_SITE) {
+			$named = $this->siteBuilderTemplate($choice);
+			if ($named !== null) {
+				return $named;
+			}
+			$this->logger->warning('The email template is not in Site Builder, so the mail gets the site\'s layout', ['template' => $choice]);
+		}
+
+		$site = $this->config->mailer['layout'] ?? self::BUILT_IN;
+		if (is_string($site) && $site !== '' && $site !== self::BUILT_IN) {
+			$named = $this->siteBuilderTemplate($site);
+			if ($named !== null) {
+				return $named;
+			}
+			$this->logger->warning('The email template chosen in Settings → Mailer is not in Site Builder, so the mail gets the Default layout', ['template' => $site]);
+		}
+
+		return self::BUILT_IN_TEMPLATE;
+	}
+
+	/**
 	 * A body as its author wrote it, made into the mail that is sent: the
 	 * Inky step, then the layout. Whether the body is a fragment is asked
 	 * before the Inky step, because Pinky hands a fragment back as a page.
 	 *
-	 * @param bool                $allowed false when the mail's template has Layout set to None
+	 * @param string              $choice  `none`, `default` (the site's layout) or `email/<id>`
 	 * @param array<string,mixed> $context `subject` and `unsubscribeUrl`, both optional
 	 */
-	public function compose(string $html, bool $allowed = true, array $context = []): string
+	public function compose(string $html, string $choice = MailerData::LAYOUT_SITE, array $context = []): string
 	{
-		$wrap = $allowed && $this->enabled() && $html !== '' && !self::isFullPage($html);
-		$html = $this->inky->render($html);
+		$template = $html === '' || self::isFullPage($html) ? null : $this->template($choice);
+		$html     = $this->inky->render($html);
 
-		return $wrap ? $this->apply($html, true, $context) : $html;
+		return $template === null ? $html : $this->wrap($html, $template, $context);
 	}
 
 	/**
-	 * Put a body in the layout.
+	 * Put a body in a layout.
 	 *
-	 * @param bool|null           $layout  null: wrap a fragment, leave a page alone.
-	 *                                     false: leave it alone. true: wrap it, and
-	 *                                     when it is a page take its body out first
-	 *                                     (the caller knows it was a fragment before
-	 *                                     Pinky made a page of it).
+	 * @param bool|string|null    $layout  null: the site's layout around a fragment, a page left alone.
+	 *                                     A choice (`none`, `default`, `email/<id>`): the same, with
+	 *                                     that layout. false: leave it alone. true: the site's layout,
+	 *                                     and when the body is a page take its body out first (the
+	 *                                     caller knows it was a fragment before Pinky made a page of it).
 	 * @param array<string,mixed> $context `subject` and `unsubscribeUrl`, both optional
 	 */
-	public function apply(string $html, ?bool $layout = null, array $context = []): string
+	public function apply(string $html, bool|string|null $layout = null, array $context = []): string
 	{
-		if ($html === '' || $layout === false || !$this->enabled()) {
+		if ($html === '' || $layout === false) {
+			return $html;
+		}
+		if ($layout !== true && self::isFullPage($html)) {
 			return $html;
 		}
 
-		$isPage = self::isFullPage($html);
-		if ($layout === null && $isPage) {
-			return $html;
-		}
+		$template = $this->template(is_string($layout) ? $layout : MailerData::LAYOUT_SITE);
 
+		return $template === null ? $html : $this->wrap($html, $template, $context);
+	}
+
+	/**
+	 * The body in the template, with every style block written onto the
+	 * tags it matches. A template that cannot be rendered gives way to the
+	 * Default layout, and a mail the Default cannot hold goes out without
+	 * one: it still says what it has to say.
+	 *
+	 * @param array<string,mixed> $context
+	 */
+	private function wrap(string $html, string $template, array $context): string
+	{
 		try {
-			[$body, $styles] = $isPage ? $this->unwrap($html) : [$html, ''];
-			$accent          = $this->accent();
-
-			$page = EmailLayoutMarkup::page([
-				'title'  => $this->text($context['subject'] ?? ''),
-				'name'   => $this->showName() ? $this->config->displayName() : '',
-				'logo'   => $this->logo(),
-				'body'   => $body,
-				'footer' => $this->footer($body, $this->text($context['unsubscribeUrl'] ?? '')),
-				'styles' => $styles,
-			]);
-
-			return new CssToInlineStyles()->convert($page, EmailLayoutMarkup::styles($accent, self::textOn($accent), self::tint($accent)));
+			[$body, $styles] = self::isFullPage($html) ? $this->unwrap($html) : [$html, ''];
+			$variables       = $this->variables($body, $context);
 		} catch (\Throwable $e) {
-			// A mail without the layout still says what it has to say.
 			$this->logger->warning('The email layout failed, so the mail goes out without it', ['error' => $e->getMessage()]);
 
 			return $html;
 		}
+
+		foreach (array_unique([$template, self::BUILT_IN_TEMPLATE]) as $name) {
+			try {
+				$page = trim($this->twig->renderOrFail($name, $variables));
+				if ($page === '') {
+					throw new \RuntimeException('The layout rendered nothing.');
+				}
+				// Without a doctype libxml writes the HTML 4 one, and some mail
+				// clients then lay the page out in quirks mode.
+				if (stripos($page, '<!doctype') === false) {
+					$page = "<!doctype html>\n" . $page;
+				}
+
+				return new CssToInlineStyles()->convert(self::withStyles($page, $styles));
+			} catch (\Throwable $e) {
+				$this->logger->warning('An email layout could not be rendered', ['template' => $name, 'error' => $e->getMessage()]);
+			}
+		}
+
+		return $html;
+	}
+
+	/**
+	 * What a layout template is given.
+	 *
+	 * @param array<string,mixed> $context
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function variables(string $body, array $context): array
+	{
+		$accent = $this->accent();
+
+		return [
+			'body'           => $body,
+			'subject'        => $this->text($context['subject'] ?? ''),
+			'siteName'       => $this->config->displayName(),
+			'showName'       => $this->showName(),
+			'logo'           => $this->logo(),
+			'accent'         => $accent,
+			'accentText'     => self::textOn($accent),
+			'accentTint'     => self::tint($accent),
+			'footer'         => $this->footer(),
+			'unsubscribeUrl' => $this->unsubscribeUrl($body, $this->text($context['unsubscribeUrl'] ?? '')),
+		];
+	}
+
+	/**
+	 * What a layout is given for a mail that shows every kind of thing a
+	 * body is written with: the preview of an email template in Site Builder.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function sampleVariables(): array
+	{
+		return $this->variables($this->twig->renderOrFail(self::SAMPLE_BODY), [
+			'subject'        => 'A sample email',
+			'unsubscribeUrl' => 'https://example.com/unsubscribe',
+		]);
+	}
+
+	/** A choice as the template the loader has for it, or null when Site Builder has none. */
+	private function siteBuilderTemplate(string $choice): ?string
+	{
+		if (!self::isTemplateChoice($choice)) {
+			return null;
+		}
+
+		$name = $choice . TemplateRepository::FILE_EXT;
+
+		// Core keeps its own mail templates in a folder of the same name, and
+		// the loader reads core's first. A site file named as one of them
+		// (email/password-reset) is never read, so it is not a layout.
+		if (is_file(TemplateRepository::reservedTemplateDir() . $name)) {
+			return null;
+		}
+
+		return $this->twig->templateExists($name) ? $name : null;
+	}
+
+	/**
+	 * The style blocks the Inky step put in a body's head, in the head of
+	 * the page: a layout author does not have to know about them.
+	 */
+	private static function withStyles(string $page, string $styles): string
+	{
+		if ($styles === '') {
+			return $page;
+		}
+
+		$at = stripos($page, '</head>');
+
+		return $at === false ? $styles . "\n" . $page : substr($page, 0, $at) . $styles . "\n" . substr($page, $at);
 	}
 
 	/**
@@ -220,25 +382,31 @@ class EmailLayout
 	}
 
 	/**
-	 * The footer as markup: the lines written in the settings, else the
-	 * business name and address of the store on one line (never its tax
-	 * ID), which is the site's name when the store has set neither. A bulk
-	 * send's unsubscribe link follows, unless the body has it already.
+	 * The footer's lines, as plain text: the lines written in the settings,
+	 * else one line of the business name and address (never a tax ID),
+	 * which is the site's name when no name or address is set anywhere.
+	 *
+	 * @return list<string>
 	 */
-	private function footer(string $body, string $unsubscribeUrl): string
+	private function footer(): array
 	{
-		$e      = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
 		$custom = self::lines($this->text($this->config->mailer['layoutFooter'] ?? ''));
 
-		$footer = $custom !== []
-			? implode('<br>', array_map($e, $custom))
-			: $e(implode(' · ', [$this->commerce->businessName(), ...$this->commerce->businessAddress()]));
+		return $custom !== [] ? $custom : [implode(' · ', [$this->business->name(), ...$this->business->address()])];
+	}
 
-		if ($unsubscribeUrl !== '' && preg_match('~^https?://~i', $unsubscribeUrl) === 1 && !str_contains(html_entity_decode($body, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $unsubscribeUrl)) {
-			$footer .= '<br><a href="' . $e($unsubscribeUrl) . '">Unsubscribe</a>';
+	/**
+	 * A bulk send's unsubscribe address for the layout to print, or '': it
+	 * has to be an http(s) address, and a body that links it already needs
+	 * no second link under it.
+	 */
+	private function unsubscribeUrl(string $body, string $url): string
+	{
+		if ($url === '' || preg_match('~^https?://~i', $url) !== 1) {
+			return '';
 		}
 
-		return $footer;
+		return str_contains(html_entity_decode($body, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $url) ? '' : $url;
 	}
 
 	/** @return list<string> */

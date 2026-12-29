@@ -107,6 +107,7 @@ use TotalCMS\Domain\Commerce\Payment\ProviderEventRouter;
 use TotalCMS\Domain\Commerce\Payment\SubscriptionEvent;
 use TotalCMS\Domain\Commerce\Pricing\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Pricing\PricingService;
+use TotalCMS\Domain\Commerce\Service\BusinessDetails;
 use TotalCMS\Domain\Commerce\Service\CheckoutService;
 use TotalCMS\Domain\Commerce\Service\CommerceDashboardView;
 use TotalCMS\Domain\Commerce\Service\CommerceGate;
@@ -872,6 +873,7 @@ return [
 		fn (): TwigEngine => $container->get(TwigEngine::class),
 		fn (): CommerceDashboardView => $container->get(CommerceDashboardView::class),
 		fn (): AccountLink => $container->get(AccountLink::class),
+		fn (): BusinessDetails => $container->get(BusinessDetails::class),
 	),
 
 	// HttpClientInterface → GuzzleHttpClient. Interface binding (autowiring can't

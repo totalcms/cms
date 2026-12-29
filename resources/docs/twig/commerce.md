@@ -33,8 +33,8 @@ A product's own `price` field is different: it is written as you typed it (`19.9
 | `available()` | `true` when the site has Commerce, even before a provider is set up. |
 | `currency()` | The store's currency code. |
 | `storeName()` | What the store goes by: the site's name, set under **Settings → General**. |
-| `businessName()` | The seller's legal name for a receipt or an invoice, from [Business Details](docs/commerce/setup#business-details). The site's name until one is set. Print it with `\|e`. |
-| `businessAddress()` | The seller's address as a list of lines, empty when none is set. Loop over it in HTML (`{{ line\|e }}<br>`), or `\|join("\n")` in a text body. |
+| `businessName()` | The seller's legal name for a receipt or an invoice, from [Business Details](docs/commerce/setup#business-details). Until one is set, the Organization Name of the SEO settings, then the site's name. Print it with `\|e`. |
+| `businessAddress()` | The seller's address as a list of lines: the Business Address, or the address of the SEO settings when that is empty. Empty when neither is set. Loop over it in HTML (`{{ line\|e }}<br>`), or `\|join("\n")` in a text body. |
 | `businessTaxId()` | The seller's tax ID as they wrote it, or an empty string. Print it with `\|e`. |
 | `products(options)` | Active products. Takes the options of `cms.collection.query()`: `filter`, `sort`, `search`, `limit`, `page`. Returns `{objects, total, page, pages, hasMore}`. |
 | `product(id)` | One product, with all its fields, or `null`. Visitors get active products only. |

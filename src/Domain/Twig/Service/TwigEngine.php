@@ -201,6 +201,20 @@ readonly class TwigEngine
 		}
 	}
 
+	/**
+	 * Render a template, and throw when it cannot be rendered. render()
+	 * prints the error where the page would be, which suits a page someone
+	 * is looking at; a mail must not go out as an error block.
+	 *
+	 * @param array<mixed> $data
+	 *
+	 * @throws \Throwable
+	 */
+	public function renderOrFail(string $templateName, array $data = []): string
+	{
+		return $this->compat->capture(fn (): string => $this->twig->render($templateName, $data))[0];
+	}
+
 	/** True when the loader can find this template, such as `pages/blog.twig`. */
 	public function templateExists(string $name): bool
 	{

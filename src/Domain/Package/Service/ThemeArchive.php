@@ -29,7 +29,7 @@ use TotalCMS\Infrastructure\Filesystem\FileUtils;
  */
 final readonly class ThemeArchive
 {
-	public const array TEMPLATE_FOLDERS = ['layouts', 'pages', 'partials', 'macros'];
+	public const array TEMPLATE_FOLDERS = ['layouts', 'pages', 'partials', 'macros', 'email'];
 
 	/** What a theme's `assets/` may hold. */
 	public const array ASSET_EXTENSIONS = [

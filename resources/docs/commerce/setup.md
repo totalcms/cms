@@ -115,8 +115,8 @@ A receipt or an invoice names the seller, and the name a business trades under o
 
 | Setting | What to enter |
 |---|---|
-| **Business Name** | The legal name of the business. Left empty, the site's name is printed, as before. |
-| **Business Address** | The address, typed as lines. It is printed line for line, so type it the way it should appear: two lines or five. |
+| **Business Name** | The legal name of the business. Left empty, the **Organization Name** of [the SEO settings](docs/site-builder/seo) is printed, and the site's name when that is empty too. |
+| **Business Address** | The address, typed as lines. It is printed line for line, so type it the way it should appear: two lines or five. Left empty, the address of the SEO settings is printed: the street lines, then the city, region and postal code, then the country. |
 | **Tax ID** | Optional. A VAT number, an EIN, an ABN, written the way you write it. Nothing checks it. |
 
 The store still goes by the site's name (**Site Name** under **Settings → General**): that is what a buyer sees in the subject line and as the sender. The business name is for the seller block.

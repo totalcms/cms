@@ -274,7 +274,7 @@ The manifest has the fields of a [JumpStart package's](#make-a-jumpstart-package
 
 | In the zip | What it is |
 |------------|------------|
-| `layouts/`, `pages/`, `partials/`, `macros/` | Twig templates. A theme has at least one in `layouts/` or `pages/`. |
+| `layouts/`, `pages/`, `partials/`, `macros/`, `email/` | Twig templates. A theme has at least one in `layouts/` or `pages/`. `email/` holds [email layouts](notifications/mailer#your-own-email-layout). |
 | `assets/` | CSS, JavaScript, images, fonts and media. |
 | `jumpstart.json` | Optional. The pages, and any schemas, collections and sample content. See [Starter Data](site-builder/starters#starter-data-jumpstartjson). |
 | `files/` | Optional. The images the sample content uses, with a [`files` list](#images-and-files) in the JumpStart. |

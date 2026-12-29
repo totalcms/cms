@@ -69,10 +69,10 @@ Most transactional providers (Postmark, Mailgun, Amazon SES, SendGrid, Fastmail,
 | Rate Limit Window (seconds) | `rateWindow` | `300` | The window length (60–3600) |
 | Inky Engine | `inkyEngine` | `auto` | What turns Inky layout tags into email tables: `auto`, `pinky` or `inky2`. See [Choosing the Inky engine](#choosing-the-inky-engine) |
 | Unsubscribe Property | `unsubscribeProperty` | `unsubscribed` | The toggle property that records a [Bulk Send unsubscribe](#unsubscribe-links). Empty turns unsubscribe links off |
-| Use the Email Layout | `layout` | `true` | Puts every email in [the email layout](#the-email-layout). Off sends every body exactly as written |
-| Show the Site Name | `layoutShowName` | `true` | The site's name beside the logo. Switch it off for a logo that already spells the name |
-| Accent Color | `layoutAccent` | `#2563eb` | The color of buttons and of the rule beside a code |
-| Footer | `layoutFooter` | *(business details)* | The small text under every email, one line per line. Empty uses the [business name and address](docs/commerce/setup#business-details) of the Commerce settings, or the site's name |
+| Layout | `layout` | `default` | The [email layout](#the-email-layout) of the site: **Default**, or one of [your own email layouts](#your-own-email-layout) (`email/<id>`) |
+| Show the Site Name | `layoutShowName` | `true` | The site's name beside the logo. Switch it off for a logo that already spells the name. Used by the Default layout, and by any layout that reads it |
+| Accent Color | `layoutAccent` | `#2563eb` | The color of buttons and of the rule beside a code. Used by the Default layout, and by any layout that reads it |
+| Footer | `layoutFooter` | *(business details)* | The small text under every email, one line per line. Empty uses the [business name and address](#logo-color-and-footer). Used by the Default layout, and by any layout that reads it |
 
 These can also be set in `tcms.php` under `$settings['mailer']`.
 
@@ -96,10 +96,10 @@ Go to **Mailer** in the admin sidebar and click **+ New Email**. Templates are g
 | From Email / From Name | | Leave empty to use the SMTP defaults |
 | Reply-To Email | | Twig: `{{ data.email }}` |
 | CC Emails / BCC Emails | | One address per line. Each line is rendered with Twig, and empty results are dropped |
+| Layout | | The page around the HTML body. **None** sends the body exactly as written. **Site Settings Default** uses [the layout](#the-email-layout) chosen in Settings → Mailer. The rest are [your own email layouts](#your-own-email-layout). A new template starts on Site Settings Default |
 | Subject | ✓ | Twig: `New message from {{ data.name }}` |
 | Body (HTML) | ✓ | The email body, in Twig |
 | Body (Plain Text) | | Optional plain-text version for mail clients that don't show HTML |
-| Layout | | **Default** puts the HTML body in [the email layout](#the-email-layout). **None** sends it exactly as written |
 
 The template's **ID** is what you reference everywhere else — in form actions, auth settings, automations, and code.
 
@@ -133,7 +133,15 @@ If a field fails to render — a Twig syntax error, for example — the error is
 
 ### The email layout
 
-Every email the site sends is put in one shared layout, so a receipt, a password reset and a form notification look like they come from the same place: the logo and the site's name, a white sheet with the email in it, and a small footer under the sheet. You write only what goes in the sheet.
+An email layout is the page around an email: what is above, below and behind the words. Put every email in the same one and a receipt, a password reset and a form notification look like they come from the same place. You write only the body.
+
+Total CMS ships one layout, **Default**: the logo and the site's name, a white sheet with the email in it, and a small footer under the sheet. It is one layout among others: [write your own](#your-own-email-layout) in Site Builder and choose it instead.
+
+Which layout an email gets:
+
+- **Settings → Mailer → Layout** is the site's layout. It starts on Default.
+- A template's **Layout** field decides for that template: **Site Settings Default** follows the setting above, a named layout uses that one, and **None** sends the body as written.
+- Email with no template (the built-in [password reset and verification emails](#password-reset-and-verification-emails), and [mail from an extension](#from-an-extension-or-your-own-php)) follows the site's layout.
 
 ![An email in the layout: logo and site name, a white sheet with a title, detail rows and a button, and the footer under it](docs/notifications/images/email-layout.png)
 
@@ -166,35 +174,121 @@ Headings, paragraphs, links, lists and `<hr>` are styled for you. Four building 
 
 A table without the `details` class is left as you wrote it.
 
-Mail apps such as Gmail and Outlook ignore most style sheets, so the layout writes its styles onto each tag when the email is sent. A `<style>` block of your own in the body is applied the same way, and a `style` attribute you write on a tag wins over the layout.
+Mail apps such as Gmail and Outlook ignore most style sheets, so the layout's styles are written onto each tag when the email is sent. A `<style>` block of your own in the body is applied the same way, and a `style` attribute you write on a tag wins over the layout.
+
+These classes are the same in every layout, so a body does not change when the site changes its layout.
 
 #### Logo, color and footer
 
 The **logo** is the one your site already has: the **Organization Logo** of [the SEO settings](docs/site-builder/seo), or the site **Icon** when there is no logo. It is shown 36 pixels high. With neither, the site's name stands alone. There is no separate logo to set for email.
 
-**Settings → Mailer → Email Layout** has the rest:
+**Settings → Mailer → Email Layout** has the rest. The Default layout uses all three, and they are handed to every layout, so one of your own can use them too:
 
 - **Show the Site Name**: the name beside the logo. Switch it off when the logo already spells the name.
 - **Accent Color**: the button and the rule beside a code. The button text is dark or white, whichever is easier to read on your color.
-- **Footer**: your own lines, one per line. Left empty, the footer is the Business Name and Business Address of [Settings → Commerce](docs/commerce/setup#business-details) on one line, and the site's name when those are empty. The tax ID is never printed. Most countries require a postal address on marketing email, so fill in one of the two before a bulk send.
+- **Footer**: your own lines, one per line. Left empty, the footer is the business name and address on one line. The name is the Business Name of [Settings → Commerce](docs/commerce/setup#business-details), else the Organization Name of [the SEO settings](docs/site-builder/seo), else the site's name. The address is the Business Address of Settings → Commerce, else the address of the SEO settings. The tax ID is never printed. Most countries require a postal address on marketing email, so fill in one of the two before a bulk send.
 
 A [Bulk Send](#bulk-send) email also gets its unsubscribe link in the footer, unless the body already has it.
+
+#### Your own email layout
+
+An email layout is a Twig template in Site Builder, in its own group, **email**, beside layouts, pages, partials and macros. The file is `builder/email/<id>.twig`, in the same place as the rest of the site's templates: `tcms-data/builder/`, or the `builder/` folder at the project root on a site that keeps its templates in git.
+
+**Start from a copy of Default.** In **Site Builder → New Template**, open the actions menu (the three dots at the top of the page) and choose **Start from the Default email layout**. The form opens with the type set to **Email Layout** and the Default layout's source in the editor. Give it an ID, save it, and change what you like. The copy is yours: an update of Total CMS never touches it. The Default layout itself is not a file of your site and cannot be edited.
+
+**Preview** in the template editor shows your layout around a sample email with every building block in it: a title, a link, a button, detail rows with a total, a code, a list, a rule and a note.
+
+**Choose it** in Settings → Mailer → Layout for the whole site, or in the Layout field of one template. Both list a layout by its id written as a name: `order-receipt` is listed as **Order Receipt**. Total CMS keeps its own mail templates under the same folder name, so an id it already uses (`password-reset`, `verify-email`, `confirm-email-change`, `email-change-notice`) cannot be a layout. In `tcms.php` the value is `email/<id>`:
+
+```php
+$settings['mailer']['layout'] = 'email/brand';
+```
+
+A layout is a whole page: a doctype, `<html>`, a `<head>` with a `<style>` block, and a `<body>` that prints `{{ body }}` where the email goes. This is a complete one:
+
+```twig
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ subject|e }}</title>
+<style>
+body { margin: 0; background: #ffffff; font-family: Helvetica, Arial, sans-serif; color: #1c1917; }
+td.column { max-width: 560px; padding: 32px 24px; font-size: 16px; line-height: 1.6; }
+h1 { font-size: 26px; margin: 0 0 16px; }
+a { color: {{ accent }}; }
+a.button { display: inline-block; padding: 12px 22px; background: {{ accent }}; color: {{ accentText }}; text-decoration: none; border-radius: 6px; }
+table.details { width: 100%; border-collapse: collapse; }
+table.details td { padding: 8px 0; border-bottom: 1px solid #e7e5e4; }
+table.details td:last-child { text-align: right; }
+table.details tr.total td { font-weight: bold; border-top: 2px solid #1c1917; border-bottom: 0; }
+p.code, div.code { font-family: Menlo, Consolas, monospace; padding: 12px 16px; background: {{ accentTint }}; }
+p.note, div.note { font-size: 13px; color: #78716c; }
+p.footer { font-size: 12px; color: #78716c; }
+</style>
+</head>
+<body>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="column">
+	{% if logo %}<img src="{{ logo|e('html_attr') }}" height="36" alt="{{ siteName|e('html_attr') }}">{% endif %}
+	{{ body }}
+	<p class="footer">
+		{% for line in footer %}{{ line|e }}<br>{% endfor %}
+		{% if unsubscribeUrl %}<a href="{{ unsubscribeUrl|e('html_attr') }}">Unsubscribe</a>{% endif %}
+	</p>
+</td></tr></table>
+</td></tr></table>
+</body>
+</html>
+```
+
+A layout is given these variables:
+
+| Variable | What it holds |
+|---|---|
+| `body` | The email's HTML, already rendered. Print it as it is: `{{ body }}` |
+| `subject` | The subject line |
+| `siteName` | The site's name |
+| `showName` | **Show the Site Name**, true or false |
+| `logo` | The address of the site's logo (a PNG, 72 pixels high, to show at 36), or an empty string |
+| `accent` | **Accent Color**, as `#rrggbb` |
+| `accentText` | Dark or white, whichever reads better on the accent: the text color of a button |
+| `accentTint` | The accent, nearly white: a background for a code |
+| `footer` | The footer's lines, a list of plain text |
+| `unsubscribeUrl` | The unsubscribe address of a [Bulk Send](#bulk-send), or an empty string. Empty too when the body already has the link |
+
+Escape everything but `body` with `|e`: nothing is escaped for you. `cms` works in a layout as it does in any template.
+
+What a layout has to style is what a body is written with:
+
+- The plain tags: `h1`, `h2`, `h3`, `p`, `a`, `ul`, `ol`, `hr` and `img`.
+- `a.button`, the button.
+- `table.details`, the detail rows, and `tr.total` inside it.
+- `p.code` and `div.code`, a code or a license key.
+- `p.note` and `div.note`, the fine print.
+
+Leave a plain `table` unstyled: [Inky](#responsive-layouts-with-inky) lays an email out with tables. A body written with Inky tags brings Inky's own style block, which Total CMS adds to your layout's head, so a layout does not have to know about Inky.
+
+Write the styles in `<style>` blocks. Total CMS writes them onto each tag when the email is sent. A media query cannot be written onto a tag, so its rules reach only the mail apps that keep a style block. Email is laid out with tables for a reason: Outlook on Windows ignores `max-width`, flexbox and grid.
+
+A mail always goes out. When a template names a layout that is no longer in Site Builder, it gets the site's layout. When the site's own layout is gone, or a layout fails to render, the email gets the Default layout. Each case is written to the email log.
 
 #### Emails that keep their own design
 
 Three kinds of email are sent exactly as written:
 
-- A body that is a **full page**: it has a doctype, an `<html>` tag or a `<body>` tag. A template you designed before the layout existed, with its own page and styles, keeps its look.
+- A body that is a **full page**: it has a doctype, an `<html>` tag or a `<body>` tag. A template you designed with its own page and styles keeps its look, whatever its Layout says.
 - A template with **Layout** set to **None**.
-- Every email, when **Use the Email Layout** is switched off in Settings → Mailer.
+- Mail from PHP that passes `'layout' => false`.
 
 The plain-text body is never changed.
 
-> **Updating from 3.6 or earlier:** a template whose body is a fragment (it starts with a `<p>` or an `<h1>`, not with `<html>`) was sent bare before and is put in the layout now. To keep one as it was, set its Layout to None.
+> **Updating from 3.6 or earlier:** your templates are sent as they were. A template saved before 3.7 has no layout, which is **None**. To put one in the layout, open it and set **Layout** to **Site Settings Default**. The body should be a fragment (it starts with a `<p>` or an `<h1>`, not with `<html>`). A template made through the API, the CLI or an import with no `layout` value is None too: send `"layout": "default"` for the site's layout.
 
 #### From an extension or your own PHP
 
-Mail sent with `EmailSender::send()` is put in the layout the same way, so an extension writes the same fragment and uses the same classes. Pass `'layout' => false` in the email array to send a body exactly as written, and `'unsubscribeUrl'` to put that link in the footer.
+Mail sent with `EmailSender::send()` is put in the site's layout, so an extension writes the same fragment and uses the same classes. In the email array, `'layout' => false` sends a body exactly as written, `'layout' => 'email/brand'` names one of the site's own layouts, and `'unsubscribeUrl'` puts that link in the footer.
 
 ```php
 $sender->send([

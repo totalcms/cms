@@ -152,12 +152,15 @@
 			"type"    : "string",
 			"label"   : "Layout",
 			"field"   : "select",
-			"help"    : "<strong>Default</strong> puts the HTML body in the site's email layout (Settings → Mailer): the logo and site name above it, the footer under it. Write the body as a fragment that starts with its <code>&lt;h1&gt;</code>. <strong>None</strong> sends the body exactly as written. A body that is a full page (it has a doctype, an <code>&lt;html&gt;</code> or a <code>&lt;body&gt;</code> tag) is never wrapped.",
-			"default" : "default",
+			"help"    : "The page around the HTML body. <strong>None</strong> sends the body exactly as written. <strong>Site Settings Default</strong> uses the layout chosen in Settings → Mailer. The rest are the email layouts of Site Builder. With a layout, write the body as a fragment that starts with its <code>&lt;h1&gt;</code>. A body that is a full page (it has a doctype, an <code>&lt;html&gt;</code> or a <code>&lt;body&gt;</code> tag) is never wrapped.",
 			"options" : [
-				{"value": "default", "label": "Default"},
-				{"value": "none", "label": "None"}
-			]
+				{"value": "none", "label": "None"},
+				{"value": "default", "label": "Site Settings Default"}
+			],
+			"settings" : {
+				"propertyOptions" : "emailLayouts",
+				"sortOptions"     : false
+			}
 		},
 		"bulkCollection": {
 			"type"        : "string",

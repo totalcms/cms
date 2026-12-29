@@ -27,6 +27,7 @@ otherwise under `tcms-data/builder/`:
 - `pages/` — per-page templates (referenced by a page's `template` field)
 - `partials/` — reusable fragments (`{% include %}`)
 - `macros/` — reusable `{% macro %}` definitions
+- `email/` — email layouts (3.7.0+): the page around a mail, chosen in Settings → Mailer or on a mailer template; not routed. See the Mailer row in `features.md`
 
 ## builder-pages fields
 

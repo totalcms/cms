@@ -30,6 +30,7 @@ class TemplateRepository
 		'pages',
 		'partials',
 		'macros',
+		'email',
 		'templates',
 		'whitelabel',
 	];

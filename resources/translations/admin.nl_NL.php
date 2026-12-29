@@ -1756,6 +1756,8 @@ return [
 	'builder.crumb'                       => 'builder',
 	'builder.crumb_new'                   => 'new',
 	'builder.crumb_new_template'          => 'new template',
+	'builder.new.actions'                 => 'Template-acties',
+	'builder.new.start_email'             => 'Beginnen met de standaard e-maillay-out',
 	'builder.crumb_new_page'              => 'new page',
 
 	// Sidebar

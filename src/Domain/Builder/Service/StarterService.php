@@ -275,7 +275,7 @@ readonly class StarterService
 	private function copyTemplateFiles(string $starterDir, bool $force): int
 	{
 		$copied     = 0;
-		$categories = ['layouts', 'pages', 'partials', 'macros'];
+		$categories = ['layouts', 'pages', 'partials', 'macros', 'email'];
 
 		foreach ($categories as $category) {
 			$copied += $this->templateMigration->importDirectory(

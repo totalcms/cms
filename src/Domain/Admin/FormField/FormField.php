@@ -692,6 +692,7 @@ class FormField
 			'collectionsAndViews' => $this->form->collectionAndViewOptions(),
 			'layouts'             => $this->form->layoutListForBuilder(),
 			'pages'               => $this->form->pageListForBuilder(),
+			'emailLayouts'        => $this->form->emailLayoutOptions(),
 			'pageMiddleware'      => $this->form->pageMiddlewareList(),
 			'grantableGroups'     => $this->form->grantableGroupOptions(),
 			'paymentProviders'    => $this->form->paymentProviderOptions(),

@@ -25,8 +25,11 @@ class TemplateForm extends TotalForm
 		FormOptions $options,
 		protected TemplateRepository $templateRepository,
 		public string $path = '',
+		private string $startCategory = '',
+		private string $startContents = '',
 	) {
-		// A new template lands in the builder; nothing pre-fills the form.
+		// A new template lands in the builder; nothing pre-fills the form
+		// but a start the page asked for (the Default email layout).
 		if ($options->newActions === []) {
 			$options = $options->with(newActions: [['action' => 'redirect-object', 'link' => 'builder/']]);
 		}
@@ -53,12 +56,9 @@ class TemplateForm extends TotalForm
 			$this->templateData = $this->templateRepository->fetchTemplate($templateId, $folder);
 		}
 
-		// Duplicate Template
-		if ($this->path === '' && $this->data !== []) {
-			$this->templateData = TemplateFactory::generateTemplate(
-				$this->data['id'] ?? '',
-				$this->data['template'] ?? ''
-			);
+		// A new template that starts as a copy: its code is filled in, its id is the author's to choose.
+		if ($this->path === '' && $this->startContents !== '') {
+			$this->templateData = TemplateFactory::generateTemplate('', $this->startContents);
 		}
 
 		$this->formType   = 'template';
@@ -92,6 +92,8 @@ class TemplateForm extends TotalForm
 			if ($this->path !== '') {
 				$parts            = explode('/', $this->path);
 				$options['value'] = $parts[0];
+			} elseif ($this->startCategory !== '') {
+				$options['value'] = $this->startCategory;
 			}
 
 			return $options;

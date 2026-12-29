@@ -18,6 +18,7 @@
 				{"value": "pages",     "label": "Page"},
 				{"value": "partials",  "label": "Partial"},
 				{"value": "macros",    "label": "Macro"},
+				{"value": "email",    "label": "Email Layout"},
 				{"value": "templates", "label": "Template"},
 				{"value": "whitelabel", "label": "White Label"}
 			]

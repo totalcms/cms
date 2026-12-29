@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Admin\Form;
 
 use TotalCMS\Domain\Admin\TotalFormFactory;
+use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
 
 /**
@@ -92,6 +93,10 @@ final readonly class PresetForms
 
 		$content .= HTMLUtils::inlineElement('hr', ['class' => 'form-grid-section-divider']);
 
+		// A new template starts on the site's layout. The schema has no default
+		// for it: a template saved before the field existed has none stored,
+		// and reads as None, so its mail goes out as it always did.
+		$content .= $form->field('layout', ['default' => MailerData::LAYOUT_SITE]);
 		// Subject, Body HTML, Body Text (full width)
 		$content .= $form->field('subject');
 		$content .= $form->field('bodyHtml');

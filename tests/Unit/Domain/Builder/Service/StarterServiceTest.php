@@ -221,8 +221,8 @@ final class StarterServiceTest extends TestCase
 	{
 		$this->writeManifest('blog', ['name' => 'Blog']);
 
-		// Each category gets imported.
-		$this->templateMigration->expects($this->exactly(4))
+		// Each category gets imported: layouts, pages, partials, macros and emails.
+		$this->templateMigration->expects($this->exactly(5))
 			->method('importDirectory')
 			->willReturn(2);
 
@@ -234,7 +234,7 @@ final class StarterServiceTest extends TestCase
 		$result = $this->service->scaffold('blog');
 
 		$this->assertTrue($result->success);
-		$this->assertSame(8, $result->data['filesCopied'] ?? null);
+		$this->assertSame(10, $result->data['filesCopied'] ?? null);
 		$this->assertArrayHasKey('jumpStart', $result->data);
 		$this->assertNull($result->data['jumpStart']);
 	}

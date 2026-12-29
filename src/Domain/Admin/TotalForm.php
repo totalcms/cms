@@ -1002,6 +1002,18 @@ class TotalForm implements \Stringable
 	}
 
 	/**
+	 * The email templates of Site Builder, as the Layout fields of a mailer
+	 * template and of Settings → Mailer store them.
+	 * Used for propertyOptions: "emailLayouts" in schema settings.
+	 *
+	 * @return array<int,array{value: string, label: string}>
+	 */
+	public function emailLayoutOptions(): array
+	{
+		return $this->optionSources()->emailLayoutOptions();
+	}
+
+	/**
 	 * Get a list of available page templates from the builder/pages/ directory.
 	 * Used for propertyOptions: "pages" in schema settings.
 	 *

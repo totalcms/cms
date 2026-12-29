@@ -236,6 +236,30 @@ final readonly class FormOptionSources
 	}
 
 	/**
+	 * The email templates of Site Builder, each by the value a Layout field
+	 * stores for it: `email/<id>`.
+	 *
+	 * @return array<int,array{value: string, label: string}>
+	 */
+	public function emailLayoutOptions(): array
+	{
+		if (!$this->services->templateLister instanceof TemplateLister) {
+			return [];
+		}
+
+		// A template has an id and no name of its own, so the id is written as
+		// one: "order-receipt" is Order Receipt, and a folder reads as the
+		// Site Builder sidebar writes its groups, "Shop / Receipt".
+		$name = static fn (string $id): string => implode(' / ', array_map(ucwords(...), explode('/', str_replace(['-', '_'], ' ', $id))));
+
+		// The folder is the category's name (EmailLayout::CATEGORY), as 'pages' is below.
+		return array_map(
+			static fn (string $id): array => ['value' => 'email/' . $id, 'label' => $name($id)],
+			$this->services->templateLister->listBuilderTemplates('email', true),
+		);
+	}
+
+	/**
 	 * @return array<string>
 	 */
 	public function pageListForBuilder(): array

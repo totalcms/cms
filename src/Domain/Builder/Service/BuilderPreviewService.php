@@ -7,6 +7,7 @@ namespace TotalCMS\Domain\Builder\Service;
 use TotalCMS\Domain\Builder\Data\PageData;
 use TotalCMS\Domain\Builder\Data\RouteMatch;
 use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 
@@ -28,6 +29,7 @@ readonly class BuilderPreviewService
 		private IndexReader $indexReader,
 		private ObjectFetcher $objectFetcher,
 		private PageRouter $pageRouter,
+		private EmailLayout $emailLayout,
 	) {
 	}
 
@@ -100,6 +102,11 @@ readonly class BuilderPreviewService
 			}
 			// Fall through if URL didn't match — rather than returning empty,
 			// at least give the page-template path-based fallback below a chance.
+		}
+
+		// An email layout has no page: it is shown around a sample mail.
+		if (str_starts_with($path, EmailLayout::CATEGORY . '/')) {
+			return $this->emailLayout->sampleVariables();
 		}
 
 		if (!str_starts_with($path, 'pages/')) {

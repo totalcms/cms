@@ -26,6 +26,7 @@ use TotalCMS\Domain\Extension\Service\ExtensionManager;
 use TotalCMS\Domain\Extension\Service\ExtensionSettingsManager;
 use TotalCMS\Domain\Extension\Service\FormActionRegistry;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
+use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Schema\Service\SchemaFactory;
 use TotalCMS\Domain\Settings\Repository\SettingsRepository;
 use TotalCMS\Domain\Settings\Services\SettingsFetcher;
@@ -179,9 +180,18 @@ readonly class TotalFormFactory
 		]);
 
 		$path = (string)$options['path'];
-		unset($options['path']);
+		// `start: 'email'` opens a new template as a copy of the Default email layout.
+		$fromEmail = $path === '' && ($options['start'] ?? '') === 'email';
+		unset($options['path'], $options['start']);
 
-		$form = new TemplateForm($this->services, FormOptions::fromArray($options), $this->templateRepository, $path);
+		$form = new TemplateForm(
+			$this->services,
+			FormOptions::fromArray($options),
+			$this->templateRepository,
+			$path,
+			$fromEmail ? EmailLayout::CATEGORY : '',
+			$fromEmail ? EmailLayout::builtInSource() : '',
+		);
 
 		return $form->autoBuild();
 	}

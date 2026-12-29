@@ -1756,6 +1756,8 @@ return [
 	'builder.crumb'                       => 'builder',
 	'builder.crumb_new'                   => 'nuovo',
 	'builder.crumb_new_template'          => 'nuovo template',
+	'builder.new.actions'                 => 'Azioni template',
+	'builder.new.start_email'             => 'Inizia dal layout email predefinito',
 	'builder.crumb_new_page'              => 'nuova pagina',
 
 	// Sidebar

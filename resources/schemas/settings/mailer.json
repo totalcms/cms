@@ -3,7 +3,7 @@
 	"title"       : "Mailer Settings",
 	"description" : "Email sending and rate limiting configuration",
 	"type"        : "object",
-	"formgrid"    : "whitelist whitelist\nratePerIp ratePerTemplate\nrateWindow unsubscribeProperty\n---Email Layout---\nlayout layout\nlayoutShowName layoutAccent\nlayoutFooter layoutFooter\n---Layout Engine---\ninkyEngine .",
+	"formgrid"    : "whitelist whitelist\nratePerIp ratePerTemplate\nrateWindow unsubscribeProperty\n---Email Layout---\nlayout layout\nlayoutAccent layoutShowName\nlayoutFooter layoutFooter\n---Layout Engine---\ninkyEngine .",
 	"properties"  : {
 		"whitelist": {
 			"$ref"        : "https://www.totalcms.co/schemas/properties/json.json",
@@ -59,17 +59,24 @@
 			]
 		},
 		"layout": {
-			"type"    : "boolean",
-			"field"   : "toggle",
-			"label"   : "Use the Email Layout",
-			"help"    : "Puts every email the site sends in one shared layout: the logo and site name above a white sheet, the footer under it. An email whose body is already a full page (it has a doctype, an <code>&lt;html&gt;</code> or a <code>&lt;body&gt;</code> tag) is left alone, and a mailer template can opt out with <strong>Layout: None</strong>. Off sends every body exactly as written.",
-			"default" : true
+			"type"     : "string",
+			"field"    : "select",
+			"label"    : "Layout",
+			"help"     : "The page around every email the site sends: <strong>Default</strong>, or an email layout of your own from Site Builder. A mailer template follows it when its Layout is <strong>Site Settings Default</strong>, and so do the emails that have no template (a password reset, an email verification). An email whose body is already a full page is left alone. To make your own, open Site Builder → New Template and start from the Default email layout.",
+			"default"  : "default",
+			"options"  : [
+				{"value": "default", "label": "Default"}
+			],
+			"settings" : {
+				"propertyOptions" : "emailLayouts",
+				"sortOptions"     : false
+			}
 		},
 		"layoutShowName": {
 			"type"    : "boolean",
 			"field"   : "toggle",
 			"label"   : "Show the Site Name",
-			"help"    : "The site's name beside the logo. The logo is the Organization Logo of the SEO settings, or the site Icon when there is none. Switch this off when the logo already spells the name.",
+			"help"    : "The site's name beside the logo. The logo is the Organization Logo of the SEO settings, or the site Icon when there is none. Switch this off when the logo already spells the name. Used by the Default layout, and by any layout that reads it.",
 			"default" : true
 		},
 		"layoutAccent": {
@@ -77,13 +84,13 @@
 			"field"   : "color",
 			"label"   : "Accent Color",
 			"default" : "#2563eb",
-			"help"    : "The color of buttons and of the rule beside a code or key. The button text is dark or white, whichever reads better on it."
+			"help"    : "The color of buttons and of the rule beside a code or key. The button text is dark or white, whichever reads better on it. Used by the Default layout, and by any layout that reads it."
 		},
 		"layoutFooter": {
 			"type"     : "string",
 			"field"    : "textarea",
 			"label"    : "Footer",
-			"help"     : "The small text under every email, one line per line. Leave empty to use the business name and address of Settings → Commerce, or the site's name when those are empty. Most countries require a postal address on marketing email.",
+			"help"     : "The small text under every email, one line per line. Leave empty to use the business name and address of Settings → Commerce, then the Organization Name and address of the Site SEO settings, then the site's name. Most countries require a postal address on marketing email. Used by the Default layout, and by any layout that reads it.",
 			"settings" : {
 				"rows": 3
 			}

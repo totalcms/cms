@@ -94,6 +94,10 @@ Reusable fragments — navigation, footer, cards. Included via `{% include %}`.
 
 Reusable Twig functions for repeated rendering patterns.
 
+### Email layouts (`email/`)
+
+The page around the emails your site sends: one template can give a receipt, a password reset and a form notification the same look. An email layout is not part of a web page and has no route. Choose one in **Settings → Mailer**, or in the **Layout** field of a mailer template. See [Your own email layout](docs/notifications/mailer#your-own-email-layout).
+
 ## Template Data
 
 When a builder page route matches, the template receives:

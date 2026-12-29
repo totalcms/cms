@@ -18,6 +18,7 @@ use TotalCMS\Domain\Commerce\Payment\PaymentProvider;
 use TotalCMS\Domain\Commerce\Payment\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Pricing\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Pricing\PricingService;
+use TotalCMS\Domain\Commerce\Service\BusinessDetails;
 use TotalCMS\Domain\Commerce\Service\CheckoutService;
 use TotalCMS\Domain\Commerce\Service\CommerceDashboardView;
 use TotalCMS\Domain\Commerce\Service\CommerceGate;
@@ -58,6 +59,7 @@ final readonly class CommerceTwigAdapter
 	 * @param \Closure(): TwigEngine      $twig     lazy: the engine's `cms` global holds this adapter
 	 * @param \Closure(): CommerceDashboardView $dashboard lazy: only the admin home page asks
 	 * @param \Closure(): AccountLink     $accounts lazy: only the new account email asks
+	 * @param \Closure(): BusinessDetails $business lazy: only a receipt or an invoice asks
 	 *
 	 * @SuppressWarnings("PHPMD.ExcessiveParameterList") one adapter answers every
 	 *                                                  `cms.commerce.…` call, and each
@@ -81,6 +83,7 @@ final readonly class CommerceTwigAdapter
 		private \Closure $twig,
 		private \Closure $dashboard,
 		private \Closure $accounts,
+		private \Closure $business,
 	) {
 	}
 
@@ -116,16 +119,19 @@ final readonly class CommerceTwigAdapter
 
 	/**
 	 * The seller's legal name, for a receipt or an invoice (Settings →
-	 * Commerce → Business Details). The site's name until one is set.
-	 * An owner typed it: print it with `|e`.
+	 * Commerce → Business Details). Until one is set it is the Organization
+	 * Name of the Site SEO settings, and the site's name when that is empty
+	 * too. An owner typed it: print it with `|e`.
 	 */
 	public function businessName(): string
 	{
-		return $this->settings->businessName();
+		return ($this->business)()->name();
 	}
 
 	/**
-	 * The seller's address, one line to an item, empty when none is set.
+	 * The seller's address, one line to an item: the one of Settings →
+	 * Commerce, else the address of the Site SEO settings, empty when
+	 * neither is set.
 	 * `{% for line in cms.commerce.businessAddress() %}{{ line|e }}<br>{% endfor %}`
 	 * in a page, `|join("\n")` in a text body.
 	 *
@@ -133,7 +139,7 @@ final readonly class CommerceTwigAdapter
 	 */
 	public function businessAddress(): array
 	{
-		return $this->settings->businessAddress();
+		return ($this->business)()->address();
 	}
 
 	/** The seller's tax ID as they write it, or '' when none is set. Print it with `|e`. */

@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Mailer\Data;
 
+use TotalCMS\Domain\Mailer\Service\EmailLayout;
+
 /**
  * MailerData represents an email template object.
  */
 readonly class MailerData
 {
-	/** The HTML body goes in the site's email layout (Settings → Mailer). */
-	public const string LAYOUT_DEFAULT = 'default';
-
 	/** The HTML body is sent exactly as written. */
 	public const string LAYOUT_NONE = 'none';
+
+	/** The HTML body goes in the layout the site has chosen (Settings → Mailer). */
+	public const string LAYOUT_SITE = 'default';
+
+	/**
+	 * A third kind of value names an email template of Site Builder, as
+	 * `email/<id>`: see EmailLayout::isTemplateChoice().
+	 */
 
 	public function __construct(
 		public string $id,
@@ -34,7 +41,7 @@ readonly class MailerData
 		public string $bulkInclude,
 		public string $bulkExclude,
 		public bool $requireBotProtection = false,
-		public string $layout = self::LAYOUT_DEFAULT,
+		public string $layout = self::LAYOUT_NONE,
 	) {
 	}
 
@@ -64,8 +71,23 @@ readonly class MailerData
 			bulkInclude: $data['bulkInclude'] ?? '',
 			bulkExclude: $data['bulkExclude'] ?? '',
 			requireBotProtection: filter_var($data['requireBotProtection'] ?? false, FILTER_VALIDATE_BOOLEAN),
-			layout: ($data['layout'] ?? '') === self::LAYOUT_NONE ? self::LAYOUT_NONE : self::LAYOUT_DEFAULT,
+			layout: self::layoutOf($data['layout'] ?? null),
 		);
+	}
+
+	/**
+	 * A stored Layout as one of the three kinds. A mailer saved before the
+	 * field existed has none stored and is sent as written, so an update
+	 * changes no mail a site already sends; so is a value that is not a
+	 * layout at all.
+	 */
+	private static function layoutOf(mixed $stored): string
+	{
+		if ($stored === self::LAYOUT_SITE || (is_string($stored) && EmailLayout::isTemplateChoice($stored))) {
+			return $stored;
+		}
+
+		return self::LAYOUT_NONE;
 	}
 
 	/**

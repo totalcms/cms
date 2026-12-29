@@ -43,7 +43,8 @@ readonly class EmailSender
 	 * extra headers; see MailHeaders for the ones that are dropped).
 	 *
 	 * The HTML body is put in the site's email layout (see prepare()):
-	 * `layout` false sends it as it is, and `unsubscribeUrl` goes in the
+	 * `layout` false sends it as it is, `layout` `'email/<id>'` names an
+	 * email template of Site Builder, and `unsubscribeUrl` goes in the
 	 * layout's footer.
 	 *
 	 * @param array<string,mixed> $emailData
@@ -64,8 +65,9 @@ readonly class EmailSender
 	 * The mail as it will be sent: its HTML body in the site's email layout.
 	 * Every mail passes here, so a sender has nothing to do for the layout.
 	 * A body that is a page of its own is left alone, and so is any body
-	 * when `layout` is false; `layout` true wraps even a page (EmailService
-	 * says so for a fragment Pinky made a page of). The text body is the
+	 * when `layout` is false or `'none'`; `layout` true wraps even a page
+	 * (for a fragment Pinky made a page of), and a string is a choice as a
+	 * mailer template stores it (see EmailLayout). The text body is the
 	 * sender's own.
 	 *
 	 * @param array<string,mixed> $emailData
@@ -80,7 +82,7 @@ readonly class EmailSender
 		}
 
 		$layout                = $emailData['layout'] ?? null;
-		$emailData['bodyHtml'] = $this->layout->apply($html, is_bool($layout) ? $layout : null, [
+		$emailData['bodyHtml'] = $this->layout->apply($html, is_bool($layout) || is_string($layout) ? $layout : null, [
 			'subject'        => $emailData['subject'] ?? '',
 			'unsubscribeUrl' => $emailData['unsubscribeUrl'] ?? '',
 		]);

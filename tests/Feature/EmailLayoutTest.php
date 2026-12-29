@@ -2,24 +2,30 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Admin\TotalFormFactory;
+use TotalCMS\Domain\Builder\Service\BuilderPreviewService;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
 use TotalCMS\Domain\Mailer\Service\BulkMailerService;
 use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
+use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
 
 /*
- * The shell every mail a site sends is put in: a logo and the site's name
- * above a white sheet, the mail's own body in the sheet, a footer under it.
- * A body is a fragment; a few classes give it a button, detail rows, a code
- * and a note. Styles are written onto the tags, since Gmail and Outlook
- * drop a style block.
+ * The page a mail is put in is a Twig template: the Default layout core
+ * ships (a logo and the site's name above a white sheet, the mail's own
+ * body in the sheet, a footer under it), or an email template of Site
+ * Builder. A mailer template chooses None, the site's layout or a named
+ * template; a mail without one follows the site. A body is a fragment; a
+ * few classes give it a button, detail rows, a code and a note. Styles are
+ * written onto the tags, since Gmail and Outlook drop a style block.
  */
 
 beforeEach(function (): void {
@@ -34,10 +40,11 @@ beforeEach(function (): void {
 		$this->config->mailer   = $mailer + $this->config->mailer;
 		$this->config->commerce = $commerce + $this->config->commerce;
 	};
-	/** Save a mailer template with this body. */
+	/** Save a mailer template with this body, on the site's layout as the admin form starts one. */
 	$this->template = function (string $bodyHtml, array $more = []): void {
 		$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('mailer');
-		$this->c->get(ObjectSaver::class)->saveObject('mailer', $more + [
+		$this->c->get(ObjectSaver::class)->saveObject('mailer', array_filter($more, fn (mixed $value): bool => $value !== null) + [
+			'layout' => 'default',
 			'id' => 'layout-notice', 'name' => 'Notice', 'active' => true,
 			'to' => 'owner@site.test', 'subject' => 'News for {{ data.name }}', 'bodyHtml' => $bodyHtml,
 		]);
@@ -58,6 +65,16 @@ beforeEach(function (): void {
 		expect($result->success)->toBeTrue($result->message);
 
 		return $sent[0];
+	};
+	/**
+	 * Put an email template in Site Builder, as the admin's template form
+	 * would. Give each test its own id: the test environment compiles a
+	 * template once and never looks at the file again.
+	 */
+	$this->emailTemplate = function (string $id, string $source): void {
+		$file = cmsDataDir() . 'builder/email/' . $id . '.twig';
+		is_dir(dirname($file)) || mkdir(dirname($file), 0755, true);
+		file_put_contents($file, $source);
 	};
 	/** The style attribute of the first tag matching the pattern. */
 	$this->style = function (string $html, string $tag): string {
@@ -93,12 +110,20 @@ describe('which mails are wrapped', function (): void {
 		expect(($this->layout)()->apply(SHELL_BODY, false))->toBe(SHELL_BODY);
 	});
 
-	it('leaves every body alone when the layout is switched off', function (): void {
-		($this->set)(['layout' => false]);
-
-		expect(($this->layout)()->apply(SHELL_BODY))->toBe(SHELL_BODY)
-			->and(($this->layout)()->apply(SHELL_BODY, true))->toBe(SHELL_BODY);
+	it('leaves a body alone when the choice is None', function (): void {
+		expect(($this->layout)()->apply(SHELL_BODY, 'none'))->toBe(SHELL_BODY)
+			// A template's body still gets its Inky step, and nothing more.
+			->and(($this->layout)()->compose(SHELL_BODY, 'none'))->toContain(SHELL_BODY)->not->toContain('mail-sheet', 'Larkspur');
 	});
+
+	// The switch of the first 3.7 betas is gone: the site always has a
+	// layout, and a mailer template is what says None.
+	it('gives the Default layout to a site that still has the old switch saved', function (mixed $saved): void {
+		($this->set)(['layout' => $saved]);
+
+		expect(($this->layout)()->template('default'))->toBe(EmailLayout::BUILT_IN_TEMPLATE)
+			->and(($this->layout)()->apply(SHELL_BODY))->toContain('class="mail-sheet"');
+	})->with([true, false, null, '', 0]);
 
 	// Pinky hands a fragment back inside <html><body>. The sender knows it
 	// was a fragment, and says so: the wrapper comes off, any style block stays.
@@ -120,6 +145,166 @@ describe('which mails are wrapped', function (): void {
 			->and(EmailLayout::isFullPage('<table><tbody><tr><td>x</td></tr></tbody></table>'))->toBeFalse()
 			->and(EmailLayout::isFullPage(" <!doctype html>\n<html>"))->toBeTrue()
 			->and(EmailLayout::isFullPage('<BODY class="x">'))->toBeTrue();
+	});
+});
+
+describe('which layout a mail gets', function (): void {
+	it('knows a stored choice of an email template', function (string $choice, bool $is): void {
+		expect(EmailLayout::isTemplateChoice($choice))->toBe($is);
+	})->with([
+		['email/letter', true],
+		['email/shop/receipt-2', true],
+		['email/v1.2', true],
+		['email', false],
+		['email/', false],
+		['email/../layouts/default', false],
+		['email/.hidden', false],
+		['email/a//b', false],
+		['layouts/default', false],
+		['default', false],
+		['none', false],
+		['', false],
+	]);
+
+	it('is none, the site\'s, or the named template', function (): void {
+		($this->emailTemplate)('letter', '{{ body }}');
+		($this->emailTemplate)('shop/receipt', '{{ body }}');
+		$layout = ($this->layout)();
+
+		expect($layout->template('none'))->toBeNull()
+			->and($layout->template('default'))->toBe('email/layouts/default.twig')
+			->and($layout->template('email/letter'))->toBe('email/letter.twig')
+			->and($layout->template('email/shop/receipt'))->toBe('email/shop/receipt.twig');
+	});
+
+	it('is the site\'s when the named template is gone, and the Default when the site\'s is gone', function (): void {
+		($this->emailTemplate)('brand', '{{ body }}');
+		($this->set)(['layout' => 'email/brand']);
+
+		expect(($this->layout)()->template('email/deleted'))->toBe('email/brand.twig')
+			->and(($this->layout)()->template('not a layout'))->toBe('email/brand.twig');
+
+		($this->set)(['layout' => 'email/also-deleted']);
+
+		expect(($this->layout)()->template('default'))->toBe('email/layouts/default.twig')
+			->and(($this->layout)()->template('email/deleted'))->toBe('email/layouts/default.twig');
+	});
+
+	it('is the site\'s for a mail that has no mailer template', function (): void {
+		($this->emailTemplate)('no-template', '<html><body><section class="brand">{{ body }}</section></body></html>');
+		($this->set)(['layout' => 'email/no-template']);
+
+		expect($this->c->get(EmailSender::class)->prepare(['bodyHtml' => SHELL_BODY])['bodyHtml'])->toMatch('~<section class="brand">\s*<h1>Thank you</h1>~')->not->toContain('mail-sheet');
+	});
+
+	it('never reads a template outside the email templates', function (): void {
+		is_dir(cmsDataDir() . 'builder/pages') || mkdir(cmsDataDir() . 'builder/pages', 0755, true);
+		file_put_contents(cmsDataDir() . 'builder/pages/secret.twig', 'A PAGE {{ body }}');
+		($this->set)(['layout' => 'pages/secret']);
+
+		expect(($this->layout)()->template('pages/secret'))->toBe('email/layouts/default.twig')
+			->and(($this->layout)()->apply(SHELL_BODY, 'email/../pages/secret'))->not->toContain('A PAGE');
+	});
+});
+
+describe('an email template of Site Builder', function (): void {
+	it('is given the mail and the settings of the layout', function (): void {
+		($this->emailTemplate)('vars', '<!doctype html><html><body><p id="vars">' . implode('|', [
+			'{{ subject|e }}', '{{ siteName|e }}', '{{ showName ? "name" : "no name" }}', '[{{ logo }}]', '{{ accent }}', '{{ accentText }}', '{{ accentTint }}',
+			'{{ footer|join(" / ")|e }}', '{{ unsubscribeUrl|e }}',
+		]) . '</p><div id="body">{{ body }}</div></body></html>');
+		($this->set)(['layoutAccent' => '#1e3a8a', 'layoutShowName' => false, 'layoutFooter' => "Line <one>\nLine two"]);
+
+		$html = ($this->layout)()->apply('<p>Body</p>', 'email/vars', ['subject' => 'Hi <you>', 'unsubscribeUrl' => 'https://shop.example/u?a=1&b=2']);
+
+		expect($html)->toContain('<p id="vars">Hi &lt;you&gt;|Larkspur &amp; Co|no name|[]|#1e3a8a|#ffffff|', '<div id="body"><p>Body</p></div>')
+			->toMatch('~\|#[0-9a-f]{6}\|Line &lt;one&gt; / Line two\|https://shop\.example/u\?a=1&amp;b=2</p>~');
+	});
+
+	it('has its style block written onto the tags, and keeps a media query in the block', function (): void {
+		($this->emailTemplate)('styled', '<html><head><style>.sheet p { color: #123456; } a.button { background: {{ accent }}; } @media (max-width: 500px) { .sheet { padding: 0 !important; } }</style></head><body><div class="sheet">{{ body }}</div></body></html>');
+		$html = ($this->layout)()->apply('<p>Hi</p><a class="button" href="#">Go</a>', 'email/styled');
+
+		expect(($this->style)($html, 'p'))->toContain('color: #123456')
+			->and(($this->style)($html, 'a class="button"'))->toContain('background: ' . EmailLayout::DEFAULT_ACCENT)
+			->and($html)->toContain('@media (max-width: 500px)');
+	});
+
+	// Pinky hands back a page with its own style block in the head. A layout's
+	// author does not have to carry it over: it lands in the head of their page.
+	it('keeps the styles the Inky step made, without being asked', function (): void {
+		($this->emailTemplate)('plain', '<html><head><title>x</title></head><body>{{ body }}</body></html>');
+		$html = ($this->layout)()->apply('<html><head><style>.mine{color:#654321}</style></head><body><p class="mine">Hi</p></body></html>', true);
+
+		expect($html)->toContain('class="mail-sheet"');
+
+		($this->set)(['layout' => 'email/plain']);
+		$html = ($this->layout)()->apply('<html><head><style>.mine{color:#654321}</style></head><body><p class="mine">Hi</p></body></html>', true);
+
+		expect(($this->style)($html, 'p class="mine"'))->toContain('color: #654321')
+			->and(substr_count($html, '<body'))->toBe(1);
+	});
+
+	it('gives way to the Default layout when it cannot be rendered', function (string $broken): void {
+		($this->emailTemplate)('broken', $broken);
+		$html = ($this->layout)()->apply(SHELL_BODY, 'email/broken');
+
+		expect($html)->toContain('class="mail-sheet"', 'Your order is on its way.')->not->toContain('cms-twig-error', 'Error rendering');
+	})->with([
+		'a syntax error'    => ['<html>{% if %}{{ body }}</html>'],
+		'an unknown filter' => ['<html>{{ body|nosuchfilter }}</html>'],
+		'a missing include' => ['<html>{% include "email/nowhere.twig" %}{{ body }}</html>'],
+	]);
+
+	// libxml gives a page without a doctype the HTML 4 one, which puts some
+	// mail clients in quirks mode.
+	it('is sent as an HTML5 page, whether or not it says so', function (string $source): void {
+		($this->emailTemplate)('bare', $source);
+		$html = ($this->layout)()->apply(SHELL_BODY, 'email/bare');
+
+		expect($html)->toStartWith('<!doctype html>')->toContain('Your order is on its way.')
+			->and(substr_count(strtolower($html), '<!doctype'))->toBe(1);
+	})->with([
+		'a fragment'             => ['<div class="mine">{{ body }}</div>'],
+		'a page with no doctype' => ['<html><body>{{ body }}</body></html>'],
+		'a page with one'        => ["<!DOCTYPE html>\n<html><body>{{ body }}</body></html>"],
+	]);
+
+	it('gives way to the Default layout when it renders nothing', function (): void {
+		($this->emailTemplate)('empty', '{# nothing yet #}  ');
+
+		expect(($this->layout)()->apply(SHELL_BODY, 'email/empty'))->toContain('class="mail-sheet"', 'Your order is on its way.');
+	});
+
+	it('can be a copy of the Default layout, which then renders the same', function (): void {
+		($this->emailTemplate)('copy', EmailLayout::builtInSource());
+
+		expect(EmailLayout::builtInSource())->toContain('<td class="mail-sheet">', '{{ body }}')
+			->and(($this->layout)()->apply(SHELL_BODY, 'email/copy', ['subject' => 'S']))->toBe(($this->layout)()->apply(SHELL_BODY, 'default', ['subject' => 'S']));
+	});
+
+	it('renders the layout the docs print as an example', function (): void {
+		$doc = (string)file_get_contents(dirname(__DIR__, 2) . '/resources/docs/notifications/mailer.md');
+		expect(preg_match('~```twig\n(<!DOCTYPE html>.*?</html>)\n```~s', $doc, $found))->toBe(1);
+		($this->emailTemplate)('docs-example', $found[1]);
+
+		$html = ($this->layout)()->apply('<h1>Hello</h1><p><a class="button" href="https://example.com/x">Go</a></p><p class="note">Small</p>', 'email/docs-example', ['subject' => 'S', 'unsubscribeUrl' => 'https://example.com/u']);
+
+		// Its own page, not the Default it would fall back to, with its styles on the tags.
+		expect($html)->toContain('class="column"', '<h1 style="', 'Unsubscribe')->not->toContain('mail-sheet')
+			->and($html)->toMatch('~<a class="button" href="https://example.com/x" style="[^"]*background: #2563eb~')
+			->and($html)->toMatch('~<p class="note" style="[^"]*font-size: 13px~');
+	});
+
+	it('is previewed around a sample mail that shows every kind of thing a body holds', function (): void {
+		$sample = ($this->layout)()->sampleVariables();
+
+		expect($sample['body'])->toContain('<h1>', '<h2>', '<h3>', 'class="button"', 'class="details"', 'class="total"', 'class="code"', 'class="note"', '<ul>', '<hr>')
+			->and($sample)->toHaveKeys(['subject', 'siteName', 'showName', 'logo', 'accent', 'accentText', 'accentTint', 'footer', 'unsubscribeUrl']);
+
+		$preview = $this->c->get(BuilderPreviewService::class)->render('email/letter.twig', '<main>{{ siteName|e }}: {{ body }}</main>', '', '');
+
+		expect($preview)->toContain('<main>Larkspur &amp; Co: ', 'Thanks for your order')->not->toContain('Preview error');
 	});
 });
 
@@ -276,6 +461,23 @@ describe('the footer', function (): void {
 		expect($html)->toContain('Larkspur Roastery LLC · 12 Mill Lane · Portland, OR 97201')->not->toContain('DE123456789');
 	});
 
+	it('is the Organization Name and address of the Site SEO settings on a site without a store', function (): void {
+		$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('seo-site');
+		$this->c->get(ObjectSaver::class)->saveObject('seo-site', [
+			'id'      => 'seo-site', 'organizationName' => 'Larkspur Roastery',
+			'address' => ['line1' => '12 Mill Lane', 'city' => 'Portland', 'region' => 'OR', 'postalCode' => '97201', 'country' => 'US'],
+		]);
+
+		expect(($this->layout)()->apply(SHELL_BODY))->toContain('Larkspur Roastery · 12 Mill Lane · Portland, OR 97201 · United States');
+
+		// What Settings → Commerce has comes first, each on its own.
+		($this->set)([], ['businessName' => 'Larkspur Roastery LLC']);
+		expect(($this->layout)()->apply(SHELL_BODY))->toContain('Larkspur Roastery LLC · 12 Mill Lane · Portland, OR 97201 · United States');
+
+		($this->set)([], ['businessAddress' => 'PO Box 9']);
+		expect(($this->layout)()->apply(SHELL_BODY))->toContain('Larkspur Roastery LLC · PO Box 9')->not->toContain('Mill Lane');
+	});
+
 	it('is the footer written in the settings, line for line', function (): void {
 		($this->set)(['layoutFooter' => "Larkspur <Roastery>\n\n 12 Mill Lane "], ['businessName' => 'Ignored LLC']);
 		$html = ($this->layout)()->apply(SHELL_BODY);
@@ -304,6 +506,15 @@ describe('the sender', function (): void {
 		expect($email['bodyHtml'])->toStartWith('<!doctype html>')->toContain('<title>Hello</title>')
 			// The text part is the sender's own.
 			->and($email['bodyText'])->toBe('Thank you');
+	});
+
+	it('takes a choice of layout as a mailer template stores it', function (): void {
+		($this->emailTemplate)('sender-letter', '<html><body><div class="mine">{{ body }}</div></body></html>');
+		$sender = $this->c->get(EmailSender::class);
+
+		expect($sender->prepare(['bodyHtml' => SHELL_BODY, 'layout' => 'email/sender-letter'])['bodyHtml'])->toMatch('~<div class="mine">\s*<h1>Thank you</h1>~')
+			->and($sender->prepare(['bodyHtml' => SHELL_BODY, 'layout' => 'none'])['bodyHtml'])->toBe(SHELL_BODY)
+			->and($sender->prepare(['bodyHtml' => SHELL_BODY, 'layout' => 'default'])['bodyHtml'])->toContain('class="mail-sheet"');
 	});
 
 	it('does as the mail says about the layout', function (): void {
@@ -353,11 +564,66 @@ describe('a mail sent from a template', function (): void {
 		expect(($this->sendTemplate)()['bodyHtml'])->toContain('Hello Jane')->not->toContain('mail-sheet', 'Larkspur');
 	});
 
-	it('is sent as written when the site has switched the layout off', function (): void {
-		($this->set)(['layout' => false]);
+	// Every mailer template of a site that updates was saved before the
+	// field existed. None of its mails may change.
+	it('is sent as written when its template was saved before it had a Layout', function (): void {
 		($this->template)('<h1>Hello {{ data.name|e }}</h1>');
+		$file   = cmsDataDir() . 'mailer/layout-notice.json';
+		$stored = json_decode((string)file_get_contents($file), true);
+		expect($stored['layout'])->toBe('default');
+		unset($stored['layout']);
+		file_put_contents($file, json_encode($stored));
+		$this->setUpApp(bootstrap());
+		$this->c                               = $this->app->getContainer();
+		$this->c->get(Config::class)->siteName = 'Larkspur & Co';
 
-		expect(($this->sendTemplate)()['bodyHtml'])->toContain('Hello Jane')->not->toContain('mail-sheet', 'Larkspur');
+		expect($this->c->get(MailerFetcher::class)->fetchMailer('layout-notice')->layout)->toBe('none')
+			->and(($this->sendTemplate)()['bodyHtml'])->toContain('Hello Jane')->not->toContain('mail-sheet', 'Larkspur');
+	});
+
+	it('is sent as written when it was made without a Layout, as a script or an import makes one', function (): void {
+		($this->template)('<h1>Hello {{ data.name|e }}</h1>', ['layout' => '']);
+
+		expect($this->c->get(MailerFetcher::class)->fetchMailer('layout-notice')->layout)->toBe('none')
+			->and(($this->sendTemplate)()['bodyHtml'])->not->toContain('mail-sheet');
+	});
+
+	// The schema has no default for the field (it would be read into every
+	// template saved before the field existed), so the form is what starts a
+	// new template on the site's layout.
+	it('starts on Site Settings Default in the admin form, and shows what an old one has', function (): void {
+		($this->emailTemplate)('form-letter', '{{ body }}');
+		$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('mailer');
+		$forms = $this->c->get(TotalFormFactory::class);
+		$new   = $forms->mailer();
+
+		expect($new)->toMatch('~<option value="default"[^>]*selected[^>]*>\s*Site Settings Default~')
+			->toMatch('~<option value="none"[^>]*>\s*None~')
+			// Listed by name: the id, written as words.
+			->toMatch('~<option value="email/form-letter"[^>]*>\s*Form Letter\s*<~')
+			->not->toMatch('~<option value="none"[^>]*selected~');
+
+		($this->template)('<h1>Hello</h1>', ['layout' => 'email/form-letter']);
+		expect($forms->mailer('layout-notice'))->toMatch('~<option value="email/form-letter"[^>]*selected~');
+
+		$this->c->get(ObjectUpdater::class)->updateObject('mailer', 'layout-notice', ['layout' => 'none'] + $this->c->get(MailerFetcher::class)->fetchMailer('layout-notice')->toArray());
+		expect($forms->mailer('layout-notice'))->toMatch('~<option value="none"[^>]*selected~')->not->toMatch('~<option value="default"[^>]*selected~');
+	});
+
+	it('is put in the email template of Site Builder its Layout names', function (): void {
+		($this->emailTemplate)('named', '<html><body><div class="mine">{{ body }}</div><small>{{ subject|e }}</small></body></html>');
+		($this->template)('<h1>Hello {{ data.name|e }}</h1>', ['layout' => 'email/named']);
+		$html = ($this->sendTemplate)()['bodyHtml'];
+
+		expect($html)->toMatch('~<div class="mine">\s*<h1>Hello Jane</h1>\s*</div>~')->toContain('<small>News for Jane</small>')->not->toContain('mail-sheet');
+	});
+
+	it('follows the site when its Layout is Site Settings Default', function (): void {
+		($this->emailTemplate)('site-brand', '<html><body><section class="brand">{{ body }}</section></body></html>');
+		($this->set)(['layout' => 'email/site-brand']);
+		($this->template)('<h1>Hello</h1>', ['layout' => 'default']);
+
+		expect(($this->sendTemplate)()['bodyHtml'])->toMatch('~<section class="brand">\s*<h1>Hello</h1>\s*</section>~')->not->toContain('mail-sheet');
 	});
 
 	it('has the unsubscribe link of a bulk send in its footer', function (): void {

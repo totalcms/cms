@@ -1,8 +1,16 @@
+{% set fromEmail = 'start=email' in url.query %}
 <header>
 	<h1><a href="builder">{{ t('builder.crumb') }}</a> / <span>{{ t('builder.crumb_new_template') }}</span></h1>
+	<button class="dash-action-dots" title="{{ t('builder.new.actions') }}" popovertarget="template-actions"></button>
+	<nav popover id="template-actions">
+		<ul>
+			<li class="duplicate"><a href="builder/new?start=email">{{ t('builder.new.start_email') }}</a></li>
+		</ul>
+	</nav>
 </header>
 
 {{ cms.form.template({
+	start       : fromEmail ? 'email' : '',
 	save        : cms.auth.canAccessBuilder(),
 	helpStyle   : 'label',
 	helpOnFocus : true,

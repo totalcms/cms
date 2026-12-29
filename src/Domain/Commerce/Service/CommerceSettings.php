@@ -77,10 +77,19 @@ final readonly class CommerceSettings
 	 * The seller's legal name, for a receipt or an invoice: often not what
 	 * the site calls itself. Until one is set it is the site's name, so a
 	 * store that has set nothing prints what it always did.
+	 *
+	 * What a page or a mail prints is BusinessDetails::name(), which reads
+	 * the Organization Name of the Site SEO settings before the site's name.
 	 */
 	public function businessName(): string
 	{
-		return $this->text('businessName') ?: $this->storeName();
+		return $this->ownBusinessName() ?: $this->storeName();
+	}
+
+	/** The Business Name as Settings → Commerce has it, '' when it has none. */
+	public function ownBusinessName(): string
+	{
+		return $this->text('businessName');
 	}
 
 	/**

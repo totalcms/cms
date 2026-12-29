@@ -14,6 +14,7 @@ use TotalCMS\Domain\Builder\Service\BuilderPreviewService;
 use TotalCMS\Domain\Builder\Service\PageRouter;
 use TotalCMS\Domain\Index\Data\IndexData;
 use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
@@ -44,6 +45,7 @@ final class BuilderPreviewServiceTest extends TestCase
 			$this->indexReader,
 			$this->objectFetcher,
 			$this->pageRouter,
+			$this->createStub(EmailLayout::class),
 		);
 	}
 

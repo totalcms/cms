@@ -227,6 +227,12 @@ test('the receipt email is installed, addressed to the buyer', function (): void
 		->and($mailer['to'])->toBe('{{ data.email }}')
 		->and($mailer['bodyHtml'])->toContain('|money(data.currency)', 'cms.commerce.downloads(data)', "data.kind == 'renewal'", 'data.discountCode')
 		->and($mailer['bodyText'])->toContain('|money(data.currency)');
+
+	// Each body is a fragment: it goes in the site's email layout. A mailer
+	// template with no layout stored is sent as written, so the file says it.
+	foreach (['commerce-receipt', 'commerce-payment-failed', 'commerce-account'] as $id) {
+		expect($this->c->get(MailerFetcher::class)->fetchMailer($id)->layout)->toBe('default', $id);
+	}
 });
 
 // The mailer hands a template its record as `data`. A receipt that looked for
@@ -328,10 +334,12 @@ test('a receipt prints the business name and address, and never the tax ID', fun
 		->and($sent[1]['bodyText'])->not->toContain('DE123456789', '{{', '{%');
 });
 
+// The body the failed payment email shipped with before it was written for the email layout.
+const EARLIER_FAILED_PAYMENT_BODY = "<h1>Your payment did not go through</h1>\n<p>We could not take the payment of {{ data.recurringTotal|money(data.currency) }} for {{ (data.lines|first).title|e }}.</p>\n<p>Please update your payment method to keep your subscription.</p>\n<p><a href=\"{{ cms.commerce.subscriptionUrl(data)|e('html_attr') }}\">Update your payment method</a></p>\n";
+
 test('an email nobody edited gets the body this version ships', function (): void {
 	commerceInstall();
-	// The body the failed payment email shipped with before it was written for the email layout.
-	$earlier = "<h1>Your payment did not go through</h1>\n<p>We could not take the payment of {{ data.recurringTotal|money(data.currency) }} for {{ (data.lines|first).title|e }}.</p>\n<p>Please update your payment method to keep your subscription.</p>\n<p><a href=\"{{ cms.commerce.subscriptionUrl(data)|e('html_attr') }}\">Update your payment method</a></p>\n";
+	$earlier = EARLIER_FAILED_PAYMENT_BODY;
 	$updater = $this->c->get(ObjectUpdater::class);
 	$stored  = $this->c->get(ObjectFetcher::class)->fetchObject('mailer', 'commerce-payment-failed')->toArray();
 	// Saved from a Windows browser, with a subject the operator changed: still the shipped body.
@@ -348,6 +356,30 @@ test('an email nobody edited gets the body this version ships', function (): voi
 	// Up to date now: a second run has nothing to say about it.
 	expect(implode(' ', commerceInstall()->notes))->not->toContain('commerce-payment-failed');
 });
+
+// The body this version ships is a fragment written for the email layout. An
+// email seeded before a template had a Layout has none stored, which is None.
+test('an email nobody edited gets the layout with the body, and keeps one its owner chose', function (?string $had, string $has): void {
+	commerceInstall();
+	$file   = cmsDataDir() . 'mailer/commerce-payment-failed.json';
+	$stored = json_decode((string)file_get_contents($file), true);
+	$stored['bodyHtml'] = EARLIER_FAILED_PAYMENT_BODY;
+	if ($had === null) {
+		unset($stored['layout']);
+	} else {
+		$stored['layout'] = $had;
+	}
+	file_put_contents($file, json_encode($stored));
+	$this->c->get(ObjectFetcher::class)->clearCollectionCache('mailer');
+
+	commerceInstall();
+
+	expect($this->c->get(MailerFetcher::class)->fetchMailer('commerce-payment-failed')->layout)->toBe($has);
+})->with([
+	'none stored'        => [null, 'default'],
+	'the owner said None' => ['none', 'none'],
+	'a named template'   => ['email/shop', 'email/shop'],
+]);
 
 test('an email the site rewrote is left alone', function (): void {
 	commerceInstall();

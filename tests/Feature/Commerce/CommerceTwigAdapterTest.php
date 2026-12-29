@@ -5,12 +5,16 @@ declare(strict_types=1);
 use TotalCMS\Domain\Auth\Data\Actor;
 use TotalCMS\Domain\Auth\Data\ActorKind;
 use TotalCMS\Domain\Auth\Service\ActorContext;
+use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Commerce\Data\ProductView;
 use TotalCMS\Domain\Commerce\Data\VariantView;
 use TotalCMS\Domain\Commerce\Pricing\PriceResolver;
 use TotalCMS\Domain\Commerce\Pricing\PriceResolverRegistry;
 use TotalCMS\Domain\Commerce\Pricing\PricingContext;
 use TotalCMS\Domain\Money\Money;
+use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;
 
@@ -23,6 +27,32 @@ beforeEach(function (): void {
 	bootCommerceStore();
 	$this->c    = $this->app->getContainer();
 	$this->twig = fn (string $template): string => $this->c->get(TwigEngine::class)->renderString($template, []);
+});
+
+// A site says who it is once, in its Site SEO settings. A store that has not
+// filled in its own business details uses those, each on its own.
+test('falls back to the Organization Name and address of the Site SEO settings', function (): void {
+	$config           = $this->c->get(Config::class);
+	$config->siteName = 'Larkspur';
+	$seo              = [
+		'id'      => 'seo-site', 'organizationName' => 'Larkspur Roastery',
+		'address' => ['line1' => '12 Mill Lane', 'city' => 'Portland', 'region' => 'OR', 'postalCode' => '97201', 'country' => 'US'],
+	];
+	$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('seo-site');
+	$this->c->get(ObjectFetcher::class)->existsObject('seo-site', 'seo-site')
+		? $this->c->get(ObjectUpdater::class)->updateObject('seo-site', 'seo-site', $seo)
+		: $this->c->get(ObjectSaver::class)->saveObject('seo-site', $seo);
+
+	expect(($this->twig)('{{ cms.commerce.businessName() }}|{{ cms.commerce.businessAddress()|join(" / ") }}|{{ cms.commerce.businessTaxId() }}|'))
+		->toBe('Larkspur Roastery|12 Mill Lane / Portland, OR 97201 / United States||');
+
+	$config->commerce = ['businessName' => 'Larkspur Roastery LLC'] + $config->commerce;
+	expect(($this->twig)('{{ cms.commerce.businessName() }}|{{ cms.commerce.businessAddress()|join(" / ") }}'))->toBe('Larkspur Roastery LLC|12 Mill Lane / Portland, OR 97201 / United States');
+
+	$config->commerce = ['businessAddress' => "PO Box 9\nPortland, OR"] + $config->commerce;
+	expect(($this->twig)('{{ cms.commerce.businessAddress()|join(" / ") }}'))->toBe('PO Box 9 / Portland, OR')
+		// The name the store goes by on a statement and in a subject line is still the site's.
+		->and(($this->twig)('{{ cms.commerce.storeName() }}'))->toBe('Larkspur');
 });
 
 test('says whether the store is on, and its currency', function (): void {

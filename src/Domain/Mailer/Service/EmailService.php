@@ -84,7 +84,7 @@ readonly class EmailService
 				'fromName' => trim($render($message->fromName)),
 				'replyTo'  => trim($render($message->replyTo)),
 				'subject'  => $subject,
-				'bodyHtml' => $this->layout->compose($render($message->bodyHtmlTemplate), true, ['subject' => $subject, 'unsubscribeUrl' => $vars['unsubscribeUrl'] ?? '']),
+				'bodyHtml' => $this->layout->compose($render($message->bodyHtmlTemplate), MailerData::LAYOUT_SITE, ['subject' => $subject, 'unsubscribeUrl' => $vars['unsubscribeUrl'] ?? '']),
 				'layout'   => false,
 				'bodyText' => $render($message->bodyTextTemplate),
 				'cc'       => [],
@@ -190,13 +190,13 @@ readonly class EmailService
 
 	/**
 	 * A template's rendered HTML body as it is sent: the Inky step, then
-	 * the site's email layout unless the template has Layout set to None.
+	 * the layout the template's Layout field chose.
 	 *
 	 * @param array<string,mixed> $twigData
 	 */
 	private function composeBody(MailerData $mailer, string $html, string $subject, array $twigData): string
 	{
-		return $this->layout->compose($html, $mailer->layout !== MailerData::LAYOUT_NONE, [
+		return $this->layout->compose($html, $mailer->layout, [
 			'subject'        => $subject,
 			'unsubscribeUrl' => $twigData['unsubscribeUrl'] ?? '',
 		]);

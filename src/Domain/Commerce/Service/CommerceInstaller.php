@@ -209,6 +209,11 @@ final readonly class CommerceInstaller
 	 * are left as they are stored. An edited email is the site's own and
 	 * stays as it is.
 	 *
+	 * The shipped body is a fragment, written to go in the site's email
+	 * layout. An email saved before a template had a Layout has none stored,
+	 * which means None, so it is given the shipped one with the body. A
+	 * layout the owner chose is kept.
+	 *
 	 * @param array{created: list<string>, existing: list<string>, errors: list<string>, notes: list<string>} $done
 	 */
 	private function refreshMailer(array &$done, string $id): void
@@ -225,7 +230,12 @@ final readonly class CommerceInstaller
 				return;
 			}
 
-			$this->objectUpdater->updateObject(self::MAILER_COLLECTION, $id, ['bodyHtml' => $template['bodyHtml']] + $stored);
+			$update = ['bodyHtml' => $template['bodyHtml']] + $stored;
+			if (($stored['layout'] ?? '') === '' && is_string($template['layout'] ?? null)) {
+				$update['layout'] = $template['layout'];
+			}
+
+			$this->objectUpdater->updateObject(self::MAILER_COLLECTION, $id, $update);
 			$done['notes'][] = sprintf('The email "%s" still had the body an earlier version shipped, so it now has the new one. An email you have edited is never changed.', $id);
 		} catch (\Throwable $e) {
 			$done['errors'][] = sprintf('The email "%s" could not be brought up to date: %s', $id, $e->getMessage());

@@ -10,7 +10,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Activity\Service\MailActivity;
-use TotalCMS\Domain\Commerce\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Service\BusinessDetails;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
@@ -66,16 +66,23 @@ final class EmailServiceTest extends TestCase
 	}
 
 	/**
-	 * The real Inky step, with the email layout switched off: these tests
-	 * are about what EmailService builds from a template. The layout around
+	 * The real Inky step, and no layout: a MailerData made here has Layout
+	 * None, as a template saved before the field existed does. These tests
+	 * are about what EmailService builds from a template; the layout around
 	 * a body has its own tests (tests/Feature/EmailLayoutTest.php).
 	 */
 	private function layoutSwitchedOff(LoggerFactory $loggerFactory): EmailLayout
 	{
-		$config         = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
-		$config->mailer = ['layout' => false];
+		$config = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 
-		return new EmailLayout($config, new InkyRenderer($config, new Inky2(), $loggerFactory), $this->createStub(SeoSettingsLoader::class), new CommerceSettings($config), $loggerFactory);
+		return new EmailLayout(
+			$config,
+			new InkyRenderer($config, new Inky2(), $loggerFactory),
+			$this->createStub(SeoSettingsLoader::class),
+			$this->createStub(BusinessDetails::class),
+			$this->createStub(TwigEngine::class),
+			$loggerFactory,
+		);
 	}
 
 	public function testRecordsTheSendOnceWithItsTemplate(): void
