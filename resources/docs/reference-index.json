@@ -6312,14 +6312,14 @@
             {
                 "name": "settings",
                 "signature": "settings(): array",
-                "description": "",
+                "description": "The extension's settings: what the admin saved, over the defaults its settings schema declares. A setting nobody has saved yet reads as its schema default, which is what the settings form shows for it.",
                 "phase": "both",
                 "permission": "settings:read"
             },
             {
                 "name": "setting",
                 "signature": "setting(string $key, mixed $default = null): mixed",
-                "description": "",
+                "description": "One setting: the saved value, else the default in the settings schema, else $default.",
                 "phase": "both",
                 "permission": null
             },
@@ -6357,6 +6357,13 @@
                 "description": "Install a user-editable schema into tcms-data/.schemas/. Use this for schemas the user should be able to customize. For read-only schemas managed by the extension, place them in the extension's schemas/ directory instead.",
                 "phase": "boot",
                 "permission": "schemas"
+            },
+            {
+                "name": "installCollection",
+                "signature": "installCollection(array $collectionData): bool",
+                "description": "Create a collection the extension keeps its records in, unless it is already there. Call it from boot(), or from a command of your own: it is safe to run on every request.",
+                "phase": "register",
+                "permission": null
             },
             {
                 "name": "addTwigFunction",
@@ -6537,6 +6544,13 @@
                 "name": "addAutomation",
                 "signature": "addAutomation(string $id, string $label, array $triggers, Closure $handler): void",
                 "description": "Contribute an automation (schedule / webhook / event) whose handler is a closure held in memory. Surfaced read-only in the automations admin \u2014 the operator can run/disable it but cannot edit the closure (it lives in the extension's code, not a sidecar file).",
+                "phase": "register",
+                "permission": null
+            },
+            {
+                "name": "queueAutomation",
+                "signature": "queueAutomation(string $id, array $args = [], ?array $event = null): string",
+                "description": "Queue a run of one of this extension's own automations. It runs on the next automations tick (`tcms automations:process`, or the cron URL), not in this request: use it for a retry, or for work a command or a route starts and should not wait for.",
                 "phase": "register",
                 "permission": null
             },
@@ -6950,6 +6964,11 @@
                 "field": "entitlement",
                 "required": false,
                 "description": "Declared in the manifest JSON as `entitlement`: the paid product (`vendor/name` in the store) a site must own to use the extension, on top of `min_edition`. Empty for an extension that is not sold. See ExtensionLicense."
+            },
+            {
+                "field": "autoload",
+                "required": false,
+                "description": "Declared in the manifest JSON as `autoload.psr-4`, the block a composer.json carries: namespace prefix => folder inside the extension. See ExtensionAutoloader."
             }
         ],
         "editions": [
