@@ -478,7 +478,7 @@ readonly class PageRouter
 	{
 		// A template-less page only reaches here from a non-rendering lookup;
 		// an empty template says so rather than pointing at `pages/.twig`.
-		$templatePath = $page->template === '' ? '' : 'pages/' . $page->template . '.twig';
+		$templatePath = PageData::templatePath($page->template);
 		$fullPage     = $this->hydratePage($page);
 
 		return new RouteMatch(

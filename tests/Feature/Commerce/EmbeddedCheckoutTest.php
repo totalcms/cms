@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
+use Monolog\Level;
 use Odan\Session\PhpSession;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Tests\Fakes\FakeSubscriptionProvider;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Builder\Service\BuilderInstaller;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Commerce\Order\Service\OrderAccess;
@@ -14,7 +19,10 @@ use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Factory\LogChannel;
+use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\get;
@@ -138,6 +146,75 @@ describe('the pay page', function (): void {
 	it('requires a valid token on the pay page', function (string $query): void {
 		expect(get("/commerce/pay/{$this->order->id()}{$query}")->getStatusCode())->toBe(404);
 	})->with(['', '?t=forged']);
+
+	describe('with a page of the store\'s own chosen in Settings', function (): void {
+		beforeEach(function (): void {
+			// A page record as the admin's template select saves it: the
+			// template's short name, which the page router makes into
+			// pages/{name}.twig.
+			$this->ownPage = function (string $setting, string $id, string $template, ?string $twig): void {
+				if ($twig !== null) {
+					$file = cmsDataDir() . "/builder/pages/{$template}.twig";
+					is_dir(dirname($file)) || mkdir(dirname($file), 0755, true);
+					file_put_contents($file, $twig);
+				}
+				$this->c->get(BuilderInstaller::class)->ensurePagesCollection();
+				$this->c->get(ObjectSaver::class)->saveObject('builder-pages', ['id' => $id, 'title' => 'Our ' . $id, 'route' => '/' . $id, 'template' => $template]);
+				$config           = $this->c->get(Config::class);
+				$config->commerce = [$setting => $id] + $config->commerce;
+			};
+		});
+
+		it('shows the page chosen as Payment Page', function (): void {
+			($this->ownPage)('payPage', 'pay', 'pay', '<main id="own-pay">{{ page.title }} for order {{ order.number }}: {{ embed.moduleUrl }}</main>');
+
+			$html = (string)get(($this->pay)($this->order))->getBody();
+
+			expect($html)->toContain('<main id="own-pay">Our pay for order 1001: /fake/embed.js</main>')
+				->and($html)->not->toContain('data-commerce-embed');
+		});
+
+		it('shows the page chosen as Order Page, also from a template in a folder', function (): void {
+			($this->ownPage)('returnPage', 'order-status', 'account/order', '<main id="own-order">{{ page.title }}: order {{ order.number }}</main>');
+
+			$token = rawurlencode($this->c->get(OrderAccess::class)->token($this->order));
+			$html  = (string)get("/commerce/return/{$this->order->id()}?t={$token}")->getBody();
+
+			expect($html)->toContain('<main id="own-order">Our order-status: order 1001</main>');
+		});
+
+		it('shows the built-in page, and says why in the Commerce log, when the chosen page has no template file', function (): void {
+			($this->ownPage)('payPage', 'pay', 'gone', null);
+			$logged = new ArrayObject();
+			$logger = new class ($logged) extends AbstractLogger {
+				/** @param ArrayObject<int,string> $logged */
+				public function __construct(private readonly ArrayObject $logged)
+				{
+				}
+
+				public function log($level, string|Stringable $message, array $context = []): void
+				{
+					$this->logged->append($level . ': ' . $message . ' ' . json_encode($context));
+				}
+			};
+			$this->c->set(LoggerFactory::class, new class ($logger) extends LoggerFactory {
+				public function __construct(private readonly LoggerInterface $recording)
+				{
+				}
+
+				public function channelLogger(LogChannel $channel, ?Level $level = null): LoggerInterface
+				{
+					return $channel === LogChannel::Commerce ? $this->recording : new NullLogger();
+				}
+			});
+
+			$html = (string)get(($this->pay)($this->order))->getBody();
+
+			expect($html)->toContain('data-commerce-embed')
+				->and($logged->getArrayCopy())->toHaveCount(1)
+				->and($logged[0])->toStartWith('warning: ')->toContain('"page":"pay"', 'pages\\/gone.twig');
+		});
+	});
 
 	it('leaves the pay page once the order is paid', function (): void {
 		$this->c->get(PaymentEventProcessor::class)->process(new PaymentEvent('embeds', 'evt_1', PaymentEventType::Paid, $this->order->id(), $this->order->grandTotalMoney(), 'ref', 'pi_1'));

@@ -148,6 +148,16 @@ readonly class PageData
 		return !$this->draft;
 	}
 
+	/**
+	 * The Twig name of a page's template. A page stores the short name its
+	 * template select writes (`pay`, `account/order`); the file is
+	 * `pages/{name}.twig`. Empty for a page with no template.
+	 */
+	public static function templatePath(string $template): string
+	{
+		return $template === '' ? '' : 'pages/' . $template . '.twig';
+	}
+
 	/** @return array<string,mixed> */
 	public function toArray(): array
 	{
