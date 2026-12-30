@@ -200,4 +200,21 @@ describe('on a store that takes payment on its own page', function (): void {
 			->and($asset->getHeaderLine('Content-Type'))->toContain('javascript')
 			->and((string)$asset->getBody())->toContain('export async function mount(');
 	});
+
+	it('draws the built-in pay page in the color chosen for Stripe\'s form, whatever the browser\'s dark mode', function (): void {
+		($this->boot)(STRIPE_TEST_SETTINGS + [
+			'testPublishableKey' => 'pk_test_51AbCdEfGhIjKlMnOp',
+			// As the settings form saves a color field.
+			'checkoutBackground' => ['hex' => '#161616', 'oklch' => ['l' => 20, 'c' => 0, 'h' => 0]],
+			'checkoutButton'     => ['hex' => '#E0733A', 'oklch' => ['l' => 68, 'c' => 0.15, 'h' => 50]],
+		]);
+		$orders = $this->c->get(OrderRepository::class);
+		$order  = $orders->create(commerceDraft(), 'stripe');
+		$order  = $orders->withLock($order->id(), static fn (OrderData $fresh): OrderData => $fresh->with(['providerSessionRef' => 'cs_test_e1', 'providerClientSecret' => 'cs_test_e1_secret_xyz']));
+
+		$html = (string)get("/commerce/pay/{$order->id()}?t=" . rawurlencode($this->c->get(OrderAccess::class)->token($order)))->getBody();
+
+		expect($html)->toContain('main { ', 'background: #161616;', 'color: #ececec; background: #0e0e0e;', 'color-scheme: dark;')
+			->and($html)->not->toContain('prefers-color-scheme');
+	});
 });

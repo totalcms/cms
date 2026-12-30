@@ -8,6 +8,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Commerce\Checkout\Service\CheckoutService;
 use TotalCMS\Domain\Commerce\Payment\Data\EmbeddedCheckout;
+use TotalCMS\Domain\Commerce\Store\Data\PaySurface;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Store\Service\StorefrontPage;
 use TotalCMS\Renderer\TwigRenderer;
@@ -45,7 +46,7 @@ final readonly class CheckoutPayAction
 
 		$vars = [
 			'order'     => $order->forBuyer(),
-			'embed'     => ['moduleUrl' => $embed->moduleUrl, 'config' => $embed->config],
+			'embed'     => $embed->forPage(),
 			'token'     => $this->page->token($request),
 			'cancelUrl' => $this->checkout->orderUrl('cancel', $order),
 			'base'      => $this->config->api,
@@ -59,6 +60,7 @@ final readonly class CheckoutPayAction
 			return $response;
 		}
 
-		return $this->twig->template($response, 'commerce/pay.twig', $vars);
+		// The built-in page is the color of the provider's form, which it cannot style.
+		return $this->twig->template($response, 'commerce/pay.twig', $vars + ['surface' => PaySurface::on($embed->background)]);
 	}
 }

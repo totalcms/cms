@@ -70,6 +70,24 @@
 			"help": "Optional. A short name added after your Stripe account's own on the buyer's card statement, such as your store's name. Up to 22 letters, digits and spaces.",
 			"default": "",
 			"maxLength": 22
+		},
+		"checkoutBackground": {
+			"$ref": "https://www.totalcms.co/schemas/properties/color.json",
+			"field": "color",
+			"label": "Checkout Background",
+			"help": "The background color of Stripe's payment form, on your site's page and on Stripe's own. Stripe draws its form in a frame your site's styles cannot reach, and it does not follow a browser's dark mode: a dark site sets a dark color here. Stripe picks light or dark text to suit, and the built-in Payment Page takes the same color. Clear it to use the branding of your Stripe account.",
+			"settings": {
+				"clearable": true
+			}
+		},
+		"checkoutButton": {
+			"$ref": "https://www.totalcms.co/schemas/properties/color.json",
+			"field": "color",
+			"label": "Checkout Button Color",
+			"help": "The color of the Pay button on Stripe's form. Clear it to use the branding of your Stripe account.",
+			"settings": {
+				"clearable": true
+			}
 		}
 	}
 }

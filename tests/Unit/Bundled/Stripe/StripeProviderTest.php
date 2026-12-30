@@ -11,6 +11,7 @@ use Tests\Fakes\RecordingHttpClient;
 use Tests\Fakes\RecordingLogger;
 use TotalCMS\Bundled\Stripe\Command\TaxCommand;
 use TotalCMS\Bundled\Stripe\Extension;
+use TotalCMS\Bundled\Stripe\StripeBranding;
 use TotalCMS\Bundled\Stripe\StripeClient;
 use TotalCMS\Bundled\Stripe\StripeProvider;
 use TotalCMS\Bundled\Stripe\StripeWebhookVerifier;
@@ -75,7 +76,7 @@ function stripeCheckout(?array $lines = null, int $total = 3998, array $with = [
 }
 
 /** A provider for a store that takes payment on its own page. */
-function stripeOnPage(RecordingHttpClient $http, string $publishable = STRIPE_PUBLIC): StripeProvider
+function stripeOnPage(RecordingHttpClient $http, string $publishable = STRIPE_PUBLIC, ?StripeBranding $branding = null): StripeProvider
 {
 	return new StripeProvider(
 		new StripeClient(static fn (): HttpClientInterface => $http, STRIPE_KEY),
@@ -85,6 +86,7 @@ function stripeOnPage(RecordingHttpClient $http, string $publishable = STRIPE_PU
 		new NullLogger(),
 		$publishable,
 		static fn (): string => '/api/ext/totalcms/stripe/assets/embed.js',
+		$branding ?? new StripeBranding(),
 	);
 }
 
@@ -274,6 +276,58 @@ describe('taking payment on the store\'s own page', function (): void {
 		expect(stripeForm($http))->toMatchArray(['ui_mode' => 'hosted_page', 'success_url' => 'https://shop.example/commerce/return/' . ORDER_ID . '?t=abc'])
 			->and(stripeForm($http))->not->toHaveKey('return_url');
 	});
+
+	it('sends Stripe no colors unless the store chose some, so the Stripe account\'s branding is used', function (): void {
+		stripeOnPage($this->http)->createCheckout($this->request);
+
+		expect(stripeForm($this->http))->not->toHaveKey('branding_settings')
+			->and(stripeOnPage($this->http)->embed(new CheckoutSession('cs_test_e1', '', 'cs_test_e1_secret_xyz'))->background)->toBe('');
+	});
+
+	it('sends Stripe the colors the store chose, on the store\'s page and on Stripe\'s own', function (array $with): void {
+		$http     = new RecordingHttpClient(new HttpResponse(200, (string)json_encode(['id' => 'cs_test_e1', 'client_secret' => 'cs_test_e1_secret_xyz', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_e1'])));
+		$provider = stripeOnPage($http, branding: new StripeBranding('#161616', '#e0733a'));
+		$provider->createCheckout(stripeCheckout(with: $with));
+
+		expect(stripeForm($http)['branding_settings'])->toBe(['background_color' => '#161616', 'button_color' => '#e0733a']);
+	})->with([
+		'on the store\'s page' => [['uiMode' => 'embedded', 'returnUrl' => 'https://shop.example/r']],
+		'on Stripe\'s page'    => [[]],
+	]);
+
+	it('sends only the color that was chosen', function (StripeBranding $branding, array $sent): void {
+		stripeOnPage($this->http, branding: $branding)->createCheckout($this->request);
+
+		expect(stripeForm($this->http)['branding_settings'])->toBe($sent);
+	})->with([
+		'a background alone' => [new StripeBranding('#161616'), ['background_color' => '#161616']],
+		'a button alone'     => [new StripeBranding(button: '#e0733a'), ['button_color' => '#e0733a']],
+	]);
+
+	it('tells the pay page the color its form is drawn on', function (): void {
+		$embed = stripeOnPage($this->http, branding: new StripeBranding('#161616', '#e0733a'))->embed(new CheckoutSession('cs_test_e1', '', 'cs_test_e1_secret_xyz'));
+
+		expect($embed->background)->toBe('#161616')
+			->and($embed->forPage())->toMatchArray(['background' => '#161616'])
+			// The colors are the session's, at Stripe: the page's script is not told them.
+			->and($embed->config)->toHaveKeys(['publishableKey', 'clientSecret', 'scriptUrl'])
+			->and($embed->config)->toHaveCount(3);
+	});
+
+	it('reads the colors from its settings as a color field saves them, and takes nothing that is not a color', function (mixed $background, mixed $button, string $expectedBackground, string $expectedButton): void {
+		$branding = StripeBranding::fromSettings($background, $button);
+
+		expect($branding->background)->toBe($expectedBackground)
+			->and($branding->button)->toBe($expectedButton);
+	})->with([
+		'never saved'            => ['', '', '', ''],
+		'a color field'          => [['hex' => '#161616', 'oklch' => ['l' => 20, 'c' => 0, 'h' => 0]], ['hex' => '#E0733A', 'oklch' => ['l' => 68, 'c' => 0.15, 'h' => 50]], '#161616', '#e0733a'],
+		'typed by hand'          => ['#161616', ' #E0733A ', '#161616', '#e0733a'],
+		// Stripe refuses three digits ("must be a 6-digit hex code").
+		'three digits'           => ['#123', '#e73', '#112233', '#ee7733'],
+		'cleared'                => [null, ['hex' => ''], '', ''],
+		'not colors'             => ['black', 'rgb(0 0 0)', '', ''],
+	]);
 
 	it('can show its form on the store\'s page only with a publishable key, and is ready to take payment either way', function (string $publishable, bool $canEmbed): void {
 		$provider = stripeOnPage(new RecordingHttpClient(), $publishable);
@@ -869,6 +923,22 @@ describe('the extension', function (): void {
 		'none'                         => [['mode' => 'test'], ''],
 	]);
 
+	it('hands the provider the colors chosen for Stripe\'s form, and none until the store picks some', function (array $settings, string $background, string $button): void {
+		$context = ($this->context)(['mode' => 'test', 'testSecretKey' => STRIPE_KEY, 'testWebhookSecret' => STRIPE_SECRET, 'testPublishableKey' => STRIPE_PUBLIC] + $settings);
+		(new Extension())->register($context);
+		$provider = $context->getRegisteredPaymentProviders()[0];
+		$branding = (new ReflectionProperty($provider, 'branding'))->getValue($provider);
+
+		expect($branding->background)->toBe($background)
+			->and($branding->button)->toBe($button)
+			->and($provider->embed(new CheckoutSession('cs_test_e1', '', 'cs_test_e1_secret'))->background)->toBe($background);
+	})->with([
+		'never saved'             => [[], '', ''],
+		'as the form saves them'  => [['checkoutBackground' => ['hex' => '#161616', 'oklch' => ['l' => 20, 'c' => 0, 'h' => 0]], 'checkoutButton' => ['hex' => '#E0733A', 'oklch' => ['l' => 68, 'c' => 0.15, 'h' => 50]]], '#161616', '#e0733a'],
+		'cleared again'           => [['checkoutBackground' => '', 'checkoutButton' => null], '', ''],
+		'a button color alone'    => [['checkoutButton' => '#e0733a'], '', '#e0733a'],
+	]);
+
 	it('is ready without the publishable key, and can show its form on the store\'s page only with one of the mode in use', function (array $settings, bool $canEmbed): void {
 		$context = ($this->context)(['mode' => 'test', 'testSecretKey' => STRIPE_KEY, 'testWebhookSecret' => STRIPE_SECRET] + $settings);
 		(new Extension())->register($context);
@@ -913,7 +983,12 @@ describe('the extension', function (): void {
 			->and($manifest['min_edition'])->toBe('pro')
 			->and($manifest['entitlement'])->toBe('totalcms/commerce')
 			->and(is_file($dir . '/' . $manifest['icon']))->toBeTrue()
-			->and(array_keys($settings))->toBe(['mode', 'testPublishableKey', 'testSecretKey', 'testWebhookSecret', 'livePublishableKey', 'liveSecretKey', 'liveWebhookSecret', 'statementDescriptor'])
+			->and(array_keys($settings))->toBe(['mode', 'testPublishableKey', 'testSecretKey', 'testWebhookSecret', 'livePublishableKey', 'liveSecretKey', 'liveWebhookSecret', 'statementDescriptor', 'checkoutBackground', 'checkoutButton'])
+			// Empty until the store picks a color: the Stripe account's own branding is the default.
+			->and($settings['checkoutBackground'])->toMatchArray(['field' => 'color', 'settings' => ['clearable' => true]])
+			->and($settings['checkoutBackground'])->not->toHaveKey('default')
+			->and($settings['checkoutButton'])->toMatchArray(['field' => 'color', 'settings' => ['clearable' => true]])
+			->and($settings['checkoutButton'])->not->toHaveKey('default')
 			->and($settings['testPublishableKey']['field'])->toBe('text')
 			->and($settings['livePublishableKey']['field'])->toBe('text');
 		foreach (['testSecretKey', 'testWebhookSecret', 'liveSecretKey', 'liveWebhookSecret'] as $key) {

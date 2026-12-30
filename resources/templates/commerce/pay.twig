@@ -6,8 +6,12 @@
 
 	Autoescape is off in this app, so every value from the order is escaped.
 
+	The page does not follow the browser's dark mode: the provider's form is a
+	frame this page cannot style, so the page takes the form's color instead.
+
 	order      the order, as its buyer may see it
-	embed      {moduleUrl, config} from the provider
+	embed      {moduleUrl, config, background} from the provider
+	surface    the page's colors, worked out from the form's: {background, behind, text, rule, dark}
 	token      the order's signed link
 	cancelUrl  where a buyer who changes their mind goes: back to the cart, with this order canceled
 	base       the path Total CMS is served under
@@ -20,20 +24,16 @@
 	<meta name="robots" content="noindex">
 	<title>Pay for order {{ order.number|e }}</title>
 	<style>
-		body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #1c1c1c; background: #f6f6f4; }
-		main { box-sizing: border-box; width: min(40rem, 100% - 2rem); margin: clamp(1rem, 6vw, 3rem) auto; padding: clamp(1rem, 5vw, 2rem); background: #fff; border-radius: 0.5rem; }
+		:root { color-scheme: {{ surface.dark ? 'dark' : 'light' }}; }
+		body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: {{ surface.text|e }}; background: {{ surface.behind|e }}; }
+		main { box-sizing: border-box; width: min(40rem, 100% - 2rem); margin: clamp(1rem, 6vw, 3rem) auto; padding: clamp(1rem, 5vw, 2rem); background: {{ surface.background|e }}; border-radius: 0.5rem; }
 		h1 { margin-top: 0; font-size: 1.5rem; }
 		table { width: 100%; border-collapse: collapse; margin-block-end: 1.5rem; }
-		th, td { padding: 0.5rem 0; text-align: left; border-bottom: 1px solid #e5e5e0; }
+		th, td { padding: 0.5rem 0; text-align: left; border-bottom: 1px solid {{ surface.rule|e }}; }
 		td:last-child, th:last-child { text-align: right; }
 		tfoot th, tfoot td { border-bottom: 0; }
 		a { color: inherit; }
 		.commerce-pay-back { margin: 1.5rem 0 0; font-size: 0.9375rem; }
-		@media (prefers-color-scheme: dark) {
-			body { color: #ececec; background: #161616; }
-			main { background: #222; }
-			th, td { border-color: #3a3a3a; }
-		}
 	</style>
 </head>
 <body>

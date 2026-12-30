@@ -82,7 +82,7 @@ final readonly class CheckoutStartAction
 	 */
 	private function onPage(ServerRequestInterface $request, ResponseInterface $response, CheckoutStart $start, EmbeddedCheckout $embed): ResponseInterface
 	{
-		$mount = ['moduleUrl' => $embed->moduleUrl, 'config' => $embed->config];
+		$mount = $embed->forPage();
 
 		if ($this->isHtmx($request)) {
 			return $this->twig->template($response->withHeader('Content-Type', 'text/html; charset=utf-8'), 'commerce/checkout-embedded.twig', ['embed' => $mount])

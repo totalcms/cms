@@ -9,10 +9,26 @@ namespace TotalCMS\Domain\Commerce\Payment\Data;
  */
 final readonly class EmbeddedCheckout
 {
-	/** @param array<string,string> $config passed to the module's mount(); never a secret key */
+	/**
+	 * @param array<string,string> $config     passed to the module's mount(); never a secret key
+	 * @param string               $background the color the provider draws its form on, as `#rrggbb`, when the store
+	 *                                         chose one; '' when the provider decides. The built-in pay page takes it
+	 *                                         as its own, so the page and the form are one surface.
+	 */
 	public function __construct(
 		public string $moduleUrl,
 		public array $config,
+		public string $background = '',
 	) {
+	}
+
+	/**
+	 * What a page is given as `embed`.
+	 *
+	 * @return array{moduleUrl: string, config: array<string,string>, background: string}
+	 */
+	public function forPage(): array
+	{
+		return ['moduleUrl' => $this->moduleUrl, 'config' => $this->config, 'background' => $this->background];
 	}
 }

@@ -92,7 +92,7 @@ The buyer now pays on a page of your site. Total CMS has a built-in one. To use 
 {{ cms.assetsBody() }}
 ```
 
-The page is given `order` and `token`. The form needs `cms.assetsBody()` on the page, which loads the script that mounts it.
+The page is given `order`, `token` and `embed`. The form needs `cms.assetsBody()` on the page, which loads the script that mounts it.
 
 Three things to know:
 
@@ -110,6 +110,27 @@ Total CMS does not limit where scripts come from. If your server or a template a
 | `frame-src` | `https://js.stripe.com` `https://*.js.stripe.com` `https://hooks.stripe.com` `https://checkout.stripe.com` |
 | `connect-src` | `https://api.stripe.com` `https://checkout.stripe.com` |
 | `img-src` | `https://*.stripe.com` |
+
+## Matching the form to your site
+
+Stripe draws its form in a frame of its own, so your site's styles cannot reach it. It also has no dark mode: the form does not follow the buyer's browser, and there is no setting that switches it. What Stripe does take is two colors, sent with each checkout:
+
+| Setting | What it colors |
+|---|---|
+| **Checkout Background** | The background of the form. Stripe picks light or dark text to suit it. |
+| **Checkout Button Color** | The Pay button. |
+
+A dark site sets a dark **Checkout Background**. Both are empty by default, which uses the branding of your Stripe account (Stripe dashboard → Settings → Branding). They apply on your own page and on Stripe's.
+
+The built-in Payment Page takes the same background color, so the page and the form are one surface. It does not follow the browser's dark mode either: with no color set, the form is white and so is the page. A Payment Page of your own is given the color as `embed.background` (empty when none is set), to use or not:
+
+```twig
+<main style="background: {{ embed.background ?: '#fff' }}">
+	{{ cms.commerce.embed(order, token) }}
+</main>
+```
+
+The fields inside the form stay on a light sheet, whatever the background. That part is Stripe's and cannot be changed from here.
 
 ## Testing on a local site
 
@@ -255,6 +276,8 @@ A dispute flags the order so you can respond to it at Stripe. When Stripe closes
 | **Live Secret Key** | Starts with `sk_live_`. A restricted key (`rk_live_`) works if it may write Checkout Sessions and Refunds. For subscriptions it must also write Subscriptions, Coupons and Customer portal sessions, and read Invoices. |
 | **Live Webhook Signing Secret** | Starts with `whsec_`. From the live webhook endpoint. |
 | **Statement Descriptor Suffix** | Optional. Up to 22 characters added after your Stripe account's name on the buyer's card statement. |
+| **Checkout Background** | Optional. The background color of Stripe's form, and of the built-in Payment Page. Empty uses your Stripe account's branding. See [Matching the form to your site](#matching-the-form-to-your-site). |
+| **Checkout Button Color** | Optional. The color of the Pay button on Stripe's form. Empty uses your Stripe account's branding. |
 
 Your secret keys and webhook secrets are stored on your server and sent only to Stripe. They never appear in a page, a log or an error message. A publishable key is made to be seen: it appears in the page that shows Stripe's form, and can do nothing but show it.
 

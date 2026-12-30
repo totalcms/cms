@@ -99,7 +99,7 @@ it('gives a script what it needs to mount the form itself', function (): void {
 	$order = ($this->only)();
 	$json  = json_decode((string)$res->getBody(), true);
 
-	expect($json['embed'])->toBe(['moduleUrl' => '/fake/embed.js', 'config' => ['clientSecret' => 'secret_' . $order->id()]])
+	expect($json['embed'])->toBe(['moduleUrl' => '/fake/embed.js', 'config' => ['clientSecret' => 'secret_' . $order->id()], 'background' => ''])
 		->and($json['payUrl'])->toContain("/commerce/pay/{$order->id()}?t=")
 		->and($json)->not->toHaveKey('redirectUrl');
 });
@@ -127,6 +127,22 @@ describe('the pay page', function (): void {
 			->and($html)->toContain('data-commerce-embed', 'data-module="/fake/embed.js"', 'Order 1001', '$12.50', '/assets/commerce.js', "/commerce/cancel/{$this->order->id()}?t=")
 			->and($html)->not->toContain('htmx')
 			->and(html_entity_decode($html))->toContain('"clientSecret":"secret_' . $this->order->id() . '"');
+	});
+
+	it('is a light page whatever the browser\'s dark mode, for a provider whose form names no color', function (): void {
+		$html = (string)get(($this->pay)($this->order))->getBody();
+
+		// The provider's form is a frame the page cannot style, and it is white.
+		expect($html)->toContain('color-scheme: light;', 'color: #1c1c1c; background: #f5f5f5;', 'background: #ffffff;')
+			->and($html)->not->toContain('prefers-color-scheme');
+	});
+
+	it('takes the color the provider draws its form on, with text that reads on it', function (): void {
+		$this->embeds->background = '#0B1D3A';
+		$html                     = (string)get(($this->pay)($this->order))->getBody();
+
+		expect($html)->toContain('color-scheme: dark;', 'background: #0b1d3a;', 'color: #ececec;')
+			->and($html)->not->toContain('#ffffff', 'prefers-color-scheme');
 	});
 
 	it('says nothing of tax when the store works out its own', function (): void {
@@ -172,6 +188,14 @@ describe('the pay page', function (): void {
 
 			expect($html)->toContain('<main id="own-pay">Our pay for order 1001: /fake/embed.js</main>')
 				->and($html)->not->toContain('data-commerce-embed');
+		});
+
+		it('tells the store\'s own page the color of the provider\'s form, to match it or not', function (): void {
+			$this->embeds->background = '#0b1d3a';
+			// A template name of its own: the compiled copy of another test's page is not re-read.
+			($this->ownPage)('payPage', 'pay', 'pay-colors', '<main style="background: {{ embed.background }}">{{ surface is defined ? "core colors" : "own colors" }}</main>');
+
+			expect((string)get(($this->pay)($this->order))->getBody())->toContain('<main style="background: #0b1d3a">own colors</main>');
 		});
 
 		it('shows the page chosen as Order Page, also from a template in a folder', function (): void {

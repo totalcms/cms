@@ -73,6 +73,7 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 	/**
 	 * @param string                    $publishableKey the key a page may hold; needed only to take payment on the store's own page
 	 * @param (\Closure(): string)|null $moduleUrl      where the page imports this extension's embed.js from; asked when a checkout needs it
+	 * @param StripeBranding            $branding       the colors the store chose for Stripe's form; none unless set
 	 *
 	 * @SuppressWarnings("PHPMD.ExcessiveParameterList") the extension's settings, one argument each
 	 */
@@ -84,6 +85,7 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 		private LoggerInterface $logger,
 		private string $publishableKey = '',
 		private ?\Closure $moduleUrl = null,
+		private StripeBranding $branding = new StripeBranding(),
 	) {
 		$this->subscriptions = new StripeSubscriptions($client, $logger);
 	}
@@ -266,7 +268,7 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 			'client_reference_id' => $request->orderId,
 			'metadata'            => $this->metadata($request),
 			'line_items'          => $this->items($request, $taxed),
-		] + $about + ($coupon !== '' ? ['discounts' => [['coupon' => $coupon]]] : []) + $this->buyer($request, $taxed) + ($taxed ? ['automatic_tax' => ['enabled' => true]] : []) + $where, $idempotencyKey ?? $request->idempotencyKey);
+		] + $about + ($coupon !== '' ? ['discounts' => [['coupon' => $coupon]]] : []) + $this->buyer($request, $taxed) + ($taxed ? ['automatic_tax' => ['enabled' => true]] : []) + $this->branding->forSession() + $where, $idempotencyKey ?? $request->idempotencyKey);
 
 		$id = $this->text($session, 'id');
 		if ($onPage) {
@@ -336,7 +338,9 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 	/**
 	 * What the store's page mounts Stripe's form with. The publishable key
 	 * is public by design and the client secret is this one checkout's;
-	 * the secret key and the webhook secret never leave the server.
+	 * the secret key and the webhook secret never leave the server. The
+	 * page is also told the color the form is drawn on, when the store
+	 * chose one, so the built-in pay page can be the same color.
 	 */
 	#[\Override]
 	public function embed(CheckoutSession $session): EmbeddedCheckout
@@ -345,7 +349,7 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 			'publishableKey' => $this->publishableKey,
 			'clientSecret'   => (string)$session->clientSecret,
 			'scriptUrl'      => self::JS_URL,
-		]);
+		], $this->branding->background);
 	}
 
 	/** Stripe needs nothing done when the buyer comes back: its webhook says how the payment went. */

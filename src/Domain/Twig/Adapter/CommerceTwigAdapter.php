@@ -454,7 +454,7 @@ final readonly class CommerceTwigAdapter
 			return '';
 		}
 
-		return ($this->twig)()->render('commerce/checkout-embedded.twig', ['embed' => ['moduleUrl' => $embed->moduleUrl, 'config' => $embed->config]]);
+		return ($this->twig)()->render('commerce/checkout-embedded.twig', ['embed' => $embed->forPage()]);
 	}
 
 	/**

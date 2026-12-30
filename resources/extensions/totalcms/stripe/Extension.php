@@ -17,6 +17,7 @@ use TotalCMS\Support\HttpClientInterface;
 require_once __DIR__ . '/StripeClient.php';
 require_once __DIR__ . '/StripeWebhookVerifier.php';
 require_once __DIR__ . '/StripeSubscriptions.php';
+require_once __DIR__ . '/StripeBranding.php';
 require_once __DIR__ . '/StripeProvider.php';
 require_once __DIR__ . '/StripeCli.php';
 require_once __DIR__ . '/Command/ListenCommand.php';
@@ -67,6 +68,7 @@ class Extension implements ExtensionInterface
 			// Asked when a checkout needs it: the site's config does not exist
 			// yet while extensions register.
 			static fn (): string => $context->get(Config::class)->api . '/api/ext/totalcms/stripe/assets/embed.js?v=' . (int)@filemtime($module),
+			StripeBranding::fromSettings($context->setting('checkoutBackground', ''), $context->setting('checkoutButton', '')),
 		);
 		$context->addPaymentProvider($provider);
 
