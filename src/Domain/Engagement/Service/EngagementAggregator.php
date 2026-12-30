@@ -12,11 +12,11 @@ use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Engagement\Data\EngagementTarget;
 use TotalCMS\Domain\Engagement\Data\RatingAggregate;
 use TotalCMS\Domain\Engagement\Data\RebuildReport;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\BulkObjectService;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 

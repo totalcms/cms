@@ -8,12 +8,12 @@ use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 
 /**
  * The store's record of money moving: one line for each thing a provider

@@ -10,6 +10,7 @@ use TotalCMS\Domain\Collection\Repository\CollectionRepository;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionFormatGuard;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
@@ -22,7 +23,6 @@ use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\SqliteSupportCheck;
 use TotalCMS\TotalCMS;
 

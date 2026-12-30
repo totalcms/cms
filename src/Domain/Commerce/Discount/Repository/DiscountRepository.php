@@ -9,12 +9,12 @@ use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Discount\Data\DiscountData;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Storage\FileLock;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 

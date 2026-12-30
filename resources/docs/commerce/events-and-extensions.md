@@ -255,6 +255,22 @@ $context->addOrderBuildingListener(function (OrderDraftMetadata $meta, OrderDraf
 
 The listener runs while an order is built. It can write to the order's `metadata` and each line's, up to 4 KB in all. It cannot change a price. What it writes is in every order event's payload.
 
+### Write an amount for a person
+
+In a template the `money` filter does it. In PHP (an email your extension sends, a line in a log) use `MoneyFormatter`:
+
+```php
+use TotalCMS\Domain\Money\Money;
+use TotalCMS\Domain\Money\MoneyFormatter;
+
+$formatter = $context->get(MoneyFormatter::class);
+
+$formatter->format(Money::of(1999, 'USD'));            // $19.99
+$formatter->format(Money::of(123456, 'EUR'), 'de_DE'); // 1.234,56 €
+```
+
+A `Money` holds its amount in the currency's smallest unit, so `1999` is $19.99. The second argument is a locale; without one the amount is written the US way. On a server without PHP's `intl` extension every amount is written the US way, with the symbol for dollars, euros, pounds and yen and the three-letter code for the rest (`CAD 49.00`).
+
 ## What an extension cannot do
 
 - Change a price after the store set it, except through a `PriceResolver`.

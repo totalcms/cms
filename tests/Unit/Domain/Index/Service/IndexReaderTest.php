@@ -6,11 +6,11 @@ namespace Tests\Unit\Domain\Index\Service;
 
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Index\Data\IndexData;
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Data\RowResult;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
-use TotalCMS\Domain\Storage\Sqlite\RowResult;
 
 /**
  * The index is what every listing, query and admin page reads, and this is the

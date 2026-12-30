@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Data\RowResult;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
-use TotalCMS\Domain\Storage\Sqlite\RowResult;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
 /*

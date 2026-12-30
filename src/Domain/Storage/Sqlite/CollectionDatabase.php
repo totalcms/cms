@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Storage\Sqlite;
 
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Data\RowResult;
+
 /**
  * One collection's database: a table with a row per object and a column per
  * schema property.

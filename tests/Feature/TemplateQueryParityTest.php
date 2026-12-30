@@ -5,6 +5,8 @@ declare(strict_types=1);
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\DataView\Service\DataViewFetcher;
 use TotalCMS\Domain\Index\Data\IndexData;
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Data\RowResult;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexBuilder;
 use TotalCMS\Domain\Index\Service\IndexReader;
@@ -13,8 +15,6 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\Domain\Query\Service\CollectionTables;
 use TotalCMS\Domain\Query\Service\TemplateQuery;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
-use TotalCMS\Domain\Storage\Sqlite\RowResult;
 use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
 use TotalCMS\Support\Config;
 

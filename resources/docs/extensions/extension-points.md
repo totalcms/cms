@@ -863,6 +863,22 @@ private function lookUp(string $query): ?array
 
 Two reasons to use it: raw `curl_*` calls in your source are listed on the pre-enable review screen, and in your tests you can bind the interface to a fake so that no test reaches the network.
 
+## Reading Collections
+
+Core's reading services are yours to use from `boot()` onward, through `$context->get()`:
+
+```php
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Service\IndexReader;
+
+$open = $context->get(IndexReader::class)->find('tickets', RowQuery::all()
+    ->where('status', 'open')
+    ->orderBy('created', desc: true)
+    ->limit(20));
+```
+
+`IndexReader::find()` answers from the collection's index without reading all of it, so prefer it to `fetchIndex()` and a loop wherever a collection can grow. The query methods, and what can be filtered, are in [Finding Objects in an Index](docs/apis/php-api#finding-objects-in-an-index).
+
 ## Logging
 
 Extensions can write to the shared `extensions.log` file (`tcms-data/.system/logs/extensions.log`) using the same logger Total CMS uses internally. Get it from the context with `$context->logger()` — it returns a `Psr\Log\LoggerInterface`.

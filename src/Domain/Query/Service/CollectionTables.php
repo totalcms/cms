@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Query\Service;
 
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Data\RowResult;
 use TotalCMS\Domain\Index\Service\IndexReader;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
-use TotalCMS\Domain\Storage\Sqlite\RowResult;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 use TotalCMS\Domain\Storage\Sqlite\TableLayoutFactory;
 use TotalCMS\Support\Config;

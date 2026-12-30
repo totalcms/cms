@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Index\Service;
 
 use TotalCMS\Domain\Index\Data\IndexData;
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Data\RowResult;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
-use TotalCMS\Domain\Storage\Sqlite\RowResult;
 
 /**
  * Service.

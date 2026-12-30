@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace TotalCMS\Domain\Storage\Sqlite;
+namespace TotalCMS\Domain\Index\Data;
 
 /**
  * The answer to a RowQuery.

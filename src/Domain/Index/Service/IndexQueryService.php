@@ -7,13 +7,13 @@ namespace TotalCMS\Domain\Index\Service;
 use TotalCMS\Domain\Auth\Access\Data\ReadScope;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Collection\Data\OwnerScope;
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Data\RowResult;
 use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\Domain\Query\Service\CollectionTables;
 use TotalCMS\Domain\Query\Service\QueryPipeline;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
 use TotalCMS\Domain\Storage\Sqlite\Condition;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
-use TotalCMS\Domain\Storage\Sqlite\RowResult;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
 /**

@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Utilities\CollectionSorter;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
 use TotalCMS\Domain\Storage\Sqlite\Condition;
 use TotalCMS\Domain\Storage\Sqlite\InconsistentOrderException;
 use TotalCMS\Domain\Storage\Sqlite\OrderProbe;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
 /*

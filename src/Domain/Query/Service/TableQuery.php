@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Query\Service;
 
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\Domain\Storage\Sqlite\InconsistentOrderException;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
 /**

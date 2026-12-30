@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Query\Service;
 
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
 /**

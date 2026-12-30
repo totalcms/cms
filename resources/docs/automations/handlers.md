@@ -51,7 +51,7 @@ The handler is stored in its own `.php` file next to the automation object (an *
 
 | Property | What it is |
 |----------|------------|
-| `$ctx->indexReader` | Read a collection index — `fetchIndex($collection)` (returns a filterable collection) |
+| `$ctx->indexReader` | Read a collection index — `fetchIndex($collection)` (returns a filterable collection), or [`find($collection, $query)`](docs/apis/php-api#finding-objects-in-an-index) for the entries that match |
 | `$ctx->indexSearcher` | Full-text-ish search — `search($collection, $query)`, `searchByProperty($collection, $property, $query)` |
 | `$ctx->indexQueryService` | Structured query (filter/sort/paginate) — `query($collection, $params)` |
 | `$ctx->indexBuilder` | Rebuild an index after batch writes — `buildIndex($collection)` |

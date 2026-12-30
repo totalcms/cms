@@ -255,6 +255,44 @@ $index->objects->each(function ($item) {
 });
 ```
 
+#### Finding Objects in an Index
+
+`fetchIndex()` reads every entry of the index into PHP. When you want a few of them (the orders of one customer, the newest twenty), ask for those with `find()`. The lookup runs in the collection's index and returns only the rows that match, so it stays quick as the collection grows.
+
+```php
+use TotalCMS\Domain\Index\Data\RowQuery;
+
+$result = $totalcms->indexReader()->find('orders', RowQuery::all()
+    ->where('status', 'paid')
+    ->where('total', 100, '>=')
+    ->orderBy('created', desc: true)
+    ->limit(20));
+
+$result->total;              // how many orders match, whatever the limit
+foreach ($result->rows as $row) {
+    echo $row['id'];         // each row holds the index's properties
+}
+```
+
+A `RowQuery` is a value: every call returns a new query, so one can be kept and reused.
+
+| Method | What it does |
+|--------|--------------|
+| `RowQuery::all()` | Every object of the collection. The start of every query. |
+| `where($property, $value, $op = '=')` | Keep the objects whose property compares with the value. Operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `in` (the value is a list) and `prefix` (text that starts with the value). Several `where()` calls must all match. |
+| `orderBy($property, $desc = false, $compare = 'native', $emptyLast = false)` | Sort. `$compare` orders text by its bytes (`native`), as PHP compares two strings (`php`) or as a person reads names with numbers in them (`natural`: `img2` before `IMG10`). `$emptyLast` puts objects without a value at the end in both directions. Call it again for a second sort. |
+| `limit($limit, $offset = 0)` | One page of the result. `$result->total` still counts every match. |
+| `RowQuery::holding($property, $value, $exceptId = '')` | The one object, other than `$exceptId`, that holds exactly this value: "is this email already taken?" |
+
+`find()` returns a `RowResult` with two properties: `rows`, a list of arrays, and `total`.
+
+- Filter and sort on properties that are in the collection's [index](docs/schemas/reference#index). A property the collection does not have is an `InvalidArgumentException`.
+- Text is compared exactly, and by case: `Ann@example.com` is not `ann@example.com`.
+- A property that holds JSON (a list, a card, an image) cannot be filtered or sorted, and neither can a password.
+- A row is the index entry, not the whole object. Fetch the object when you need the rest.
+
+The other methods of `RowQuery` are Total CMS's own and may change between releases.
+
 #### Fetching Full Objects
 
 Use `objectFetcher()` to retrieve complete objects with all their data.

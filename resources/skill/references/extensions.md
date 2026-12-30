@@ -152,6 +152,13 @@ Rules that bite:
 - **Services are built on first use**, in production as in dev. A factory
   given to `addContainerDefinition()` must not be relied on to run during
   `register()`: nothing that has to happen at boot belongs in a constructor.
+- **Look up objects with `IndexReader::find()`**, not `fetchIndex()` and a
+  loop: `find('orders', RowQuery::all()->where('status', 'paid')->orderBy('created', desc: true)->limit(20))`
+  returns a `RowResult` (`rows`, `total`). `RowQuery` and `RowResult` are in
+  `TotalCMS\Domain\Index\Data`. Supported: `all()`, `where()` (`=`, `!=`,
+  `<`, `<=`, `>`, `>=`, `in`, `prefix`), `orderBy()`, `limit()`, `holding()`.
+  Index properties only; text is compared by case.
+- **Amounts in PHP** go through `TotalCMS\Domain\Money\MoneyFormatter::format(Money, ?locale)`.
 - **A service that logs** takes `$context->logger()` in its factory; the
   container has no `LoggerInterface`.
 - **HTTP calls** go through `TotalCMS\Support\HttpClientInterface`

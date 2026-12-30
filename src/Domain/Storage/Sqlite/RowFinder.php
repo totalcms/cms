@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Storage\Sqlite;
 
+use TotalCMS\Domain\Index\Data\RowQuery;
+use TotalCMS\Domain\Index\Data\RowResult;
+
 /**
  * Answers a RowQuery on a collection's table: the rows of the page, and how
  * many rows match in all.
@@ -51,7 +54,7 @@ final readonly class RowFinder
 
 		return $this->matchers->during($this->layout, $query->matchers, function (string $tests, array $handles) use ($query, $bytes): RowResult {
 			$select = sprintf('SELECT %s FROM %s', ($this->select)($query->whole), TableSync::TABLE);
-			$sorted = ' ORDER BY ' . $query->orderSql($this->layout, false, $bytes);
+			$sorted = ' ORDER BY ' . RowQuerySql::order($query, $this->layout, false, $bytes);
 
 			if ($query->limit === null) {
 				[$where, $values] = $this->where($query, $tests, $handles);
@@ -73,7 +76,7 @@ final readonly class RowFinder
 			// With the sort left to its index, a test on a boolean must not
 			// tempt SQLite to that column's index instead.
 			[$where, $values] = $this->where($query, $tests, $handles, !$walk);
-			$order            = $walk ? ' ORDER BY ' . $query->orderSql($this->layout, true, $bytes) : $sorted;
+			$order            = $walk ? ' ORDER BY ' . RowQuerySql::order($query, $this->layout, true, $bytes) : $sorted;
 
 			return new RowResult($this->objects($select . $where . $order . ' LIMIT ? OFFSET ?', [...$values, $query->limit, $query->offset]), $total);
 		});
@@ -168,7 +171,7 @@ final readonly class RowFinder
 	 */
 	private function where(RowQuery $query, string $tests, array $handles, bool $indexBooleans = true): array
 	{
-		[$where, $values] = $query->whereSql($this->layout, $indexBooleans);
+		[$where, $values] = RowQuerySql::where($query, $this->layout, $indexBooleans);
 		$where            = implode(' AND ', array_filter([$where, $tests], static fn (string $part): bool => $part !== ''));
 
 		return [$where === '' ? '' : ' WHERE ' . $where, [...$values, ...$handles]];

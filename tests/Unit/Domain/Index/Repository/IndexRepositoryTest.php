@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Storage\Exception\CorruptedStorageFileException;
 use TotalCMS\Domain\Storage\FileLock;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabases;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 
 /*
  * The index is the collection's table. fetchIndex() returns the listed

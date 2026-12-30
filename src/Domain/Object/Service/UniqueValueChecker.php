@@ -7,12 +7,12 @@ namespace TotalCMS\Domain\Object\Service;
 use TotalCMS\Domain\Auth\Access\Data\Operation;
 use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Property\Service\PropertyFactory;
 use TotalCMS\Domain\Property\Service\PropertyMetaResolver;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 
 /**
  * Says whether a value of a `unique: true` property is already held by

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Utilities\CollectionSorter;
 use TotalCMS\Domain\Collection\Utilities\SortRuleParser;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Query\Service\SortPushdown;
 use TotalCMS\Domain\Storage\Sqlite\CollectionDatabase;
 use TotalCMS\Domain\Storage\Sqlite\ColumnKind;
-use TotalCMS\Domain\Storage\Sqlite\RowQuery;
 use TotalCMS\Domain\Storage\Sqlite\TableLayout;
 
 /*
