@@ -295,7 +295,7 @@ describe('Unique Property Validation', function (): void {
 		}
 	});
 
-	test('it validates uniqueness case-sensitively', function (): void {
+	test('it takes an email in another case for the same address', function (): void {
 		// Create member with lowercase email
 		$member1 = [
 			'id'    => 'member-1',
@@ -316,16 +316,17 @@ describe('Unique Property Validation', function (): void {
 			->assertBadRequest()
 			->assertSee('Email must be unique');
 
-		// Try uppercase version (currently allowed - case-sensitive matching)
-		// Note: Ideally emails should be normalized to lowercase before unique check
-		// since email addresses are case-insensitive per RFC standards
+		// An email is stored in lowercase, so the same address typed in
+		// capitals is the same value, and one account.
 		$member3 = [
 			'id'    => 'member-3',
 			'name'  => 'Third User',
 			'email' => 'TEST@example.com',
 		];
 
-		postJson('/api/collections/test-unique', $member3)->assertOk();
+		postJson('/api/collections/test-unique', $member3)
+			->assertBadRequest()
+			->assertSee('Email must be unique');
 	});
 
 	test('it handles unique validation after deleting objects', function (): void {

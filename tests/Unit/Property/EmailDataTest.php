@@ -35,12 +35,16 @@ final class EmailDataTest extends TestCase
 		$this->assertSame('user@xn--nxasmq6b.com', $data->email);
 	}
 
-	public function testPreservesCaseInLocalPart(): void
+	/** One person is one value, however they typed their address. */
+	public function testStoresTheAddressInLowercase(): void
 	{
-		$data = new EmailData('User.Name@EXAMPLE.COM');
-		// PHP's filter functions may normalize, let's test what we get
-		$this->assertStringContainsString('@', $data->email);
-		$this->assertStringContainsString('User.Name', $data->email);
+		$this->assertSame('user.name@example.com', (new EmailData('User.Name@EXAMPLE.COM'))->email);
+		$this->assertSame('user.name@example.com', (new EmailData('User.Name@EXAMPLE.COM', ['lowercase' => true]))->transform());
+	}
+
+	public function testKeepsTheCaseWhenThePropertySaysSo(): void
+	{
+		$this->assertSame('User.Name@EXAMPLE.COM', (new EmailData('User.Name@EXAMPLE.COM', ['lowercase' => false]))->email);
 	}
 
 	public function testSanitizesEmailsWithDangerousCharacters(): void

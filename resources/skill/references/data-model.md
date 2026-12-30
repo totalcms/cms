@@ -99,6 +99,8 @@ Get the type one of three ways, in order of preference:
    json list localizedtext password phone slug svg time url video`. A ref
    gives you the pattern for a URL, the format check for an email, and the
    "empty is allowed" branch, and it resolves to the right type name.
+   An email is stored in lowercase (3.7.0+), so a `unique` email is one
+   object per address; `"settings": {"lowercase": false}` keeps the case.
 3. **Name the type** only when the field's default is wrong for the value:
    `"type": "integer"` on a `number` field is the common case. The recognised
    names are `array boolean card code color date deck depot email file gallery

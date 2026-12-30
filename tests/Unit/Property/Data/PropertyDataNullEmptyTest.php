@@ -69,10 +69,9 @@ describe('PropertyData Empty and Default Value Handling', function (): void {
 			expect($data->transform())->toBe('test@example.com');
 		});
 
-		test('does not normalize case', function (): void {
-			// Email data does NOT normalize to lowercase - it preserves the original case
+		test('stores the address in lowercase', function (): void {
 			$data = new EmailData('TEST@EXAMPLE.COM');
-			expect($data->transform())->toBe('TEST@EXAMPLE.COM');
+			expect($data->transform())->toBe('test@example.com');
 		});
 	});
 

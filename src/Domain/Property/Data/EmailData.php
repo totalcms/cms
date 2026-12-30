@@ -4,6 +4,11 @@ namespace TotalCMS\Domain\Property\Data;
 
 /**
  * Email type property data.
+ *
+ * An address is stored in lowercase, so that one person is one value however
+ * they typed it: a unique email holds one account per address, and a lookup
+ * by email is an exact match. A property that has to keep the case it was
+ * given says so with `"settings": {"lowercase": false}`.
  */
 class EmailData extends PropertyData implements \Stringable
 {
@@ -26,7 +31,13 @@ class EmailData extends PropertyData implements \Stringable
 			throw new \InvalidArgumentException('Invalid email');
 		}
 
-		return $email;
+		return $this->keepsCase() ? $email : strtolower($email);
+	}
+
+	/** Whether the property's settings turn lowercasing off. */
+	private function keepsCase(): bool
+	{
+		return ($this->settings['lowercase'] ?? true) === false;
 	}
 
 	#[\Override]

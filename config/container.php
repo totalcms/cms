@@ -219,6 +219,7 @@ use TotalCMS\Domain\Migration\Migration\EnsureAutomationsCollectionMigration;
 use TotalCMS\Domain\Migration\Migration\EnsureMcpPromptCollectionMigration;
 use TotalCMS\Domain\Migration\Migration\FoldReverseSortIntoSortByMigration;
 use TotalCMS\Domain\Migration\Migration\LegacyTemplatesMigration;
+use TotalCMS\Domain\Migration\Migration\LowercaseStoredEmailsMigration;
 use TotalCMS\Domain\Migration\Migration\ProtectDataDirectoryMigration;
 use TotalCMS\Domain\Migration\Migration\RespellCanceledOrdersMigration;
 use TotalCMS\Domain\Migration\Migration\RetireSidecarLocksMigration;
@@ -242,6 +243,7 @@ use TotalCMS\Domain\Object\Repository\TableObjectStore;
 use TotalCMS\Domain\Object\Service\ObjectFactory;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectFileCodec;
+use TotalCMS\Domain\Object\Service\ObjectPatcher;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Object\Service\UniqueValueChecker;
 use TotalCMS\Domain\Property\Service\ExternalFieldStore;
@@ -1382,6 +1384,15 @@ return [
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
 	),
 
+	LowercaseStoredEmailsMigration::class => fn (ContainerInterface $container): LowercaseStoredEmailsMigration => new LowercaseStoredEmailsMigration(
+		$container->get(CollectionLister::class),
+		$container->get(SchemaFetcher::class),
+		$container->get(IndexRepository::class),
+		$container->get(ObjectPatcher::class),
+		$container->get(ActorContext::class),
+		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),
+	),
+
 	MigrationRunner::class => fn (ContainerInterface $container): MigrationRunner => new MigrationRunner(
 		[
 			// First: protect the data folder before anything else writes to it.
@@ -1396,6 +1407,7 @@ return [
 			$container->get(SqliteIndexMigration::class),
 			$container->get(RetireSidecarLocksMigration::class),
 			$container->get(RespellCanceledOrdersMigration::class),
+			$container->get(LowercaseStoredEmailsMigration::class),
 		],
 		$container->get(MigrationStateRepository::class),
 		$container->get(LoggerFactory::class)->channelLogger(LogChannel::Migrations),

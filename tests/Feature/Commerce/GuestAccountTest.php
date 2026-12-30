@@ -146,7 +146,8 @@ describe('a guest whose email has no account', function (): void {
 		expect($order->paymentStatus())->toBe('paid')
 			->and($order->customerCollection())->toBe('customers')
 			->and($order->customerId())->not->toBe('')
-			->and($account['email'])->toBe('New.Buyer@example.test')
+			// An email is stored in lowercase, however the buyer typed it.
+			->and($account['email'])->toBe('new.buyer@example.test')
 			->and($account['name'])->toBe('Nell Buyer')
 			->and($account['active'])->toBeTrue()
 			// What a public registration to the collection gives, and never the admin group.

@@ -737,6 +737,21 @@ When validation fails, Total CMS will display clear error messages to users:
 }
 ```
 
+An email is stored in lowercase (3.7.0+), so `Ann@Example.com` and `ann@example.com` are one value and a unique email holds one object per address. To keep an address in the case it was typed in, turn that off on the property:
+
+```json
+{
+	"email": {
+		"$ref": "https://www.totalcms.co/schemas/properties/email.json",
+		"settings": {
+			"lowercase": false
+		}
+	}
+}
+```
+
+Addresses saved by an earlier version are rewritten once when the site updates, for every email property in its schema's index. Where two objects hold the same address in different cases and the property is unique, the second is left as it is and named in the migrations log.
+
 ## Reference
 
 For complete JSON Schema documentation, see:
