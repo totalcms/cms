@@ -14,6 +14,7 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
+use TotalCMS\Support\HexColor;
 
 /**
  * Puts the body of a mail in an email layout: a Twig template that is the
@@ -384,48 +385,16 @@ class EmailLayout
 		return preg_match('~^#(?:[0-9a-f]{3}|[0-9a-f]{6})$~', $hex) === 1 ? $hex : self::DEFAULT_ACCENT;
 	}
 
-	/**
-	 * The three channels of a hex color, 0 to 255.
-	 *
-	 * @return array{int, int, int}
-	 */
-	private static function channels(string $hex): array
-	{
-		$hex = ltrim($hex, '#');
-		if (strlen($hex) === 3) {
-			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
-		}
-
-		return [(int)hexdec(substr($hex, 0, 2)), (int)hexdec(substr($hex, 2, 2)), (int)hexdec(substr($hex, 4, 2))];
-	}
-
 	/** Dark or white text, whichever has the higher WCAG contrast on the color. */
 	private static function textOn(string $hex): string
 	{
-		$linear = static function (int $channel): float {
-			$value = $channel / 255;
-
-			return $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
-		};
-		$luminance = static fn (string $color): float => array_sum(array_map(
-			static fn (int $channel, float $weight): float => $linear($channel) * $weight,
-			self::channels($color),
-			[0.2126, 0.7152, 0.0722],
-		));
-		$on = $luminance($hex);
-
-		$withDark  = ($on + 0.05) / ($luminance(self::DARK_TEXT) + 0.05);
-		$withLight = (1.0 + 0.05) / ($on + 0.05);
-
-		return $withDark >= $withLight ? self::DARK_TEXT : self::LIGHT_TEXT;
+		return HexColor::of($hex)->readable(HexColor::of(self::DARK_TEXT), HexColor::of(self::LIGHT_TEXT))->hex();
 	}
 
 	/** The color mixed into white: the quiet background of a code. */
 	private static function tint(string $hex): string
 	{
-		$mixed = array_map(static fn (int $channel): int => (int)round(255 - (255 - $channel) * self::TINT), self::channels($hex));
-
-		return sprintf('#%02x%02x%02x', ...$mixed);
+		return HexColor::of($hex)->mixedInto(HexColor::of('#ffffff'), self::TINT)->hex();
 	}
 
 	private function showName(): bool
