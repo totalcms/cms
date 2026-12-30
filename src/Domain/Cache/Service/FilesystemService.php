@@ -11,6 +11,15 @@ use TotalCMS\Support\QuietCall;
  */
 readonly class FilesystemService implements CacheInterface
 {
+	/**
+	 * Files at the top of the cache folder that a clear leaves: the site
+	 * address a web request remembered for the command line (see
+	 * SiteOrigin). It is not a cache entry, and a clear run from the command
+	 * line cannot put it back: until someone loaded a page, every command ran
+	 * as the site 'unknown', unlicensed and with no address for its links.
+	 */
+	private const array KEPT = ['.siteurl'];
+
 	private bool $enabled;
 	private string $cacheDir;
 
@@ -262,6 +271,7 @@ readonly class FilesystemService implements CacheInterface
 			return false;
 		}
 
+		// Each is emptied but for KEPT; see there.
 		$cleared = $this->deleteDirectory($this->cacheDir, true);
 
 		// In shared mode the entry directory lives in tcms-data, but Twig still
@@ -419,6 +429,9 @@ readonly class FilesystemService implements CacheInterface
 		return substr(hash('sha256', $type), 0, 16);
 	}
 
+	/**
+	 * @param bool $preserveRoot empty the directory and keep it, and keep the files in KEPT at its top
+	 */
 	private function deleteDirectory(string $dir, bool $preserveRoot = false): bool
 	{
 		if (!file_exists($dir)) {
@@ -442,7 +455,7 @@ readonly class FilesystemService implements CacheInterface
 		}
 
 		foreach ($items as $item) {
-			if ($item === '.' || $item === '..') {
+			if ($item === '.' || $item === '..' || ($preserveRoot && in_array($item, self::KEPT, true))) {
 				continue;
 			}
 

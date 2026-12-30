@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Cache\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\Service\FilesystemService;
 use TotalCMS\Support\Config;
@@ -80,6 +81,35 @@ final class FilesystemServiceSharedDirTest extends TestCase
 
 		$this->assertFileDoesNotExist($compiled);
 		$this->assertEmpty(glob($this->root . '/tcms-data/.system/cache/*/*.cache'));
+	}
+
+	/**
+	 * The site address a web request remembered for the command line is
+	 * not a cache entry, and `tcms cache:clear` cannot put it back.
+	 */
+	#[DataProvider('modes')]
+	public function testClearKeepsTheSiteAddressRememberedForTheCommandLine(bool $domainScoped): void
+	{
+		$service = new FilesystemService($this->makeConfig($domainScoped));
+		$service->set('collection:blog', ['a' => 1], 60);
+
+		file_put_contents($this->root . '/site/cache/.siteurl', 'https://totalcms.co');
+		file_put_contents($this->root . '/site/cache/.docroot', '/var/www/public');
+		mkdir($this->root . '/site/cache/twig');
+		file_put_contents($this->root . '/site/cache/twig/.siteurl', 'not the remembered address: a file deeper in');
+
+		$this->assertTrue($service->clear());
+
+		$this->assertSame('https://totalcms.co', file_get_contents($this->root . '/site/cache/.siteurl'));
+		$this->assertFileDoesNotExist($this->root . '/site/cache/.docroot');
+		$this->assertDirectoryDoesNotExist($this->root . '/site/cache/twig');
+		$this->assertNull($service->get('collection:blog'));
+	}
+
+	/** @return array<string,array{bool}> */
+	public static function modes(): array
+	{
+		return ['a cache of its own' => [true], 'a cache shared through the data folder' => [false]];
 	}
 
 	public function testClearWipesTheSingleDirectoryInScopedMode(): void
