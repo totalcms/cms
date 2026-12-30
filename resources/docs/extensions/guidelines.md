@@ -98,6 +98,7 @@ A record is anything a site owner would think of as a list of items: people (sub
 - **MUST** work through [`ExtensionContext`](docs/extensions/extension-points) and the services these docs show. Core classes the docs do not mention can change in any release, without notice.
 - **MUST NOT** edit core files or override a core service. An update replaces the Total CMS folder, and Total CMS refuses the override when the extension loads.
 - **MUST** prefix every name it registers with its vendor name: Twig functions and filters (`acme_title`), CLI commands (`acme:sync`), image filters (`acme-noir`), MCP tools (`acme_search`) and MCP resource schemes (`acme://`). Names without a prefix belong to Total CMS and its own extensions.
+- **MUST** put its PHP classes in its own vendor namespace (`Acme\SeoPro`). **MUST NOT** use `TotalCMS\`, which is core, or `TotalCMSExt\`, which is the namespace of the extensions Total CMS publishes itself. Total CMS refuses to load an extension whose entry class or `autoload` block is in either, and skips a service registered there. If you start from a copy of one of our extensions, rename the namespace first.
 
 ### Routes, input and secrets
 

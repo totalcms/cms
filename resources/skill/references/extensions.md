@@ -138,8 +138,10 @@ Rules that bite:
   in `extension.json`, the block `composer.json` carries; no `require_once`
   list and no `vendor/autoload.php` for the extension's own classes. A folder
   outside the extension, or a namespace under `TotalCMS\`, stops it loading.
-- **Namespaces.** Never `TotalCMS\` (service ids there are skipped);
-  `TotalCMSExt\` is for Total CMS's own extensions. Use the vendor's name.
+- **Namespaces.** Never `TotalCMS\` (core) and never `TotalCMSExt\` (Total
+  CMS's own extensions, vendor `totalcms` only): an entry class or `autoload`
+  namespace in either stops the extension loading, and a service id in either
+  is skipped. Use the vendor's name, and rename it in any copied extension.
 - **Own collection.** `$context->installCollection([...])` in `boot()`, after
   `installSchema()`: creates it once, leaves an existing one as its owner has
   it, throws when the id is taken on another schema. Never drive

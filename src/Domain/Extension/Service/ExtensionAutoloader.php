@@ -25,7 +25,7 @@ final class ExtensionAutoloader
 	private static array $registered = [];
 
 	/**
-	 * @throws EntrypointLoadException When a folder leaves the extension, or a namespace is Total CMS's own
+	 * @throws EntrypointLoadException When a folder leaves the extension, or a namespace is reserved (see ReservedNamespaces)
 	 */
 	public static function register(ExtensionManifest $manifest, string $extPath): void
 	{
@@ -41,6 +41,12 @@ final class ExtensionAutoloader
 			// extension shipped in the package lives under it.
 			if (str_starts_with($prefix, 'TotalCMS\\') && !$manifest->bundled) {
 				throw new EntrypointLoadException("autoload: the namespace '{$namespace}' belongs to Total CMS");
+			}
+
+			// And the namespace of Total CMS's own extensions, for any other vendor.
+			$refusal = ReservedNamespaces::refusal($prefix, $manifest->id);
+			if ($refusal !== null) {
+				throw new EntrypointLoadException("autoload: '{$namespace}' cannot be used: {$refusal}");
 			}
 
 			$folder = trim(str_replace('\\', '/', $folder), '/');

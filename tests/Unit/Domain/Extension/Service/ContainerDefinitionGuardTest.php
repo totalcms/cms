@@ -127,9 +127,18 @@ describe('Container definition override guard', function (): void {
 
 		$reflection = new ReflectionMethod($manager, 'isProtectedServiceId');
 
-		expect($reflection->invoke($manager, 'TotalCMS\\Bundled\\Pushover\\PushoverService', []))->toBeFalse()
-			->and($reflection->invoke($manager, LoginService::class, []))->toBeTrue()
-			->and($reflection->invoke($manager, 'Acme\\Anything\\Service', []))->toBeFalse()
-			->and($reflection->invoke($manager, 'Acme\\Anything\\Service', ['Acme\\Anything\\Service' => 0]))->toBeTrue();
+		expect($reflection->invoke($manager, 'TotalCMS\\Bundled\\Pushover\\PushoverService', [], 'acme/thing'))->toBeFalse()
+			->and($reflection->invoke($manager, LoginService::class, [], 'acme/thing'))->toBeTrue()
+			->and($reflection->invoke($manager, 'Acme\\Anything\\Service', [], 'acme/thing'))->toBeFalse()
+			->and($reflection->invoke($manager, 'Acme\\Anything\\Service', ['Acme\\Anything\\Service' => 0], 'acme/thing'))->toBeTrue();
+	});
+
+	test('a service id under TotalCMSExt is for the totalcms vendor only', function (): void {
+		[$manager] = containerGuardSetup();
+
+		$reflection = new ReflectionMethod($manager, 'isProtectedServiceId');
+
+		expect($reflection->invoke($manager, 'TotalCMSExt\\LicenseManager\\Ledger', [], 'acme/copy'))->toBeTrue()
+			->and($reflection->invoke($manager, 'TotalCMSExt\\LicenseManager\\Ledger', [], 'totalcms/license-manager'))->toBeFalse();
 	});
 });

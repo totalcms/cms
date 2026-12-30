@@ -104,3 +104,34 @@ test('a manifest with no autoload block, or a malformed one, maps nothing', func
 		->and(ExtensionManifest::fromArray(['id' => 'acme/odd', 'autoload' => ['psr-4' => ['Acme\\Odd\\' => ['src/', 'lib/'], 0 => 'src/']]])->autoload)->toBe([])
 		->and(ExtensionManifest::fromArray(['id' => 'acme/odd', 'autoload' => 'src/'])->autoload)->toBe([]);
 });
+
+// Reserved namespaces. TotalCMSExt\ is the namespace of Total CMS's own
+// extensions: a copy of one that kept it declares the same classes.
+
+test('another vendor cannot autoload classes into the namespace of Total CMS\'s own extensions', function (): void {
+	$manifest = ExtensionManifest::fromArray(['id' => 'acme/copy', 'name' => 'Copy', 'autoload' => ['psr-4' => ['TotalCMSExt\\Copy\\' => 'src/']]]);
+
+	expect(fn () => (new ExtensionEntrypointLoader())->load($manifest, $this->dir))
+		->toThrow(EntrypointLoadException::class, "belongs to Total CMS's own extensions");
+});
+
+test('an entry class in a reserved namespace is refused before its file runs', function (string $namespace, string $reason): void {
+	$class = 'Entry' . bin2hex(random_bytes(4));
+	file_put_contents($this->dir . '/Extension.php', "<?php\nnamespace {$namespace};\nfinal class {$class} {}\n");
+
+	expect(fn () => (new ExtensionEntrypointLoader())->load(loaderManifest('Extension.php'), $this->dir))
+		->toThrow(EntrypointLoadException::class, $reason)
+		->and(class_exists($namespace . '\\' . $class, false))->toBeFalse();
+})->with([
+	'Total CMS\'s own extensions' => ['TotalCMSExt\\Copied', "belongs to Total CMS's own extensions. Use your own vendor namespace."],
+	'core'                        => ['TotalCMS\\Domain\\Copied', 'belongs to Total CMS. Use your own vendor namespace.'],
+]);
+
+test('the totalcms vendor loads its entry class from TotalCMSExt', function (): void {
+	$ns = 'TotalCMSExt\\Own' . bin2hex(random_bytes(4));
+	file_put_contents($this->dir . '/Extension.php', "<?php\nnamespace {$ns};\nuse TotalCMS\\Domain\\Extension\\ExtensionContext;\nuse TotalCMS\\Domain\\Extension\\ExtensionInterface;\nfinal class Extension implements ExtensionInterface {\n\tpublic function register(ExtensionContext \$context): void {}\n\tpublic function boot(ExtensionContext \$context): void {}\n}\n");
+
+	$manifest = ExtensionManifest::fromArray(['id' => 'totalcms/own', 'name' => 'Own', 'autoload' => ['psr-4' => [$ns . '\\' => 'src/']]]);
+
+	expect((new ExtensionEntrypointLoader())->load($manifest, $this->dir))->toBe($ns . '\\Extension');
+});

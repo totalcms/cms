@@ -18,7 +18,7 @@ use TotalCMS\Domain\Mcp\Server\Service\LegacySdkNames;
 final class ExtensionEntrypointLoader
 {
 	/**
-	 * @throws EntrypointLoadException When the entrypoint is missing, declares no class, or the class is not an extension
+	 * @throws EntrypointLoadException When the entrypoint is missing, declares no class, the class is not an extension, or its namespace is reserved
 	 *
 	 * @return class-string<ExtensionInterface>
 	 */
@@ -40,9 +40,17 @@ final class ExtensionEntrypointLoader
 			throw new EntrypointLoadException("Entrypoint not found: {$manifest->entrypoint}");
 		}
 
+		// Read the class name before the file runs: a class in a reserved
+		// namespace is refused without being declared, so a copy of one of
+		// Total CMS's own extensions cannot collide with the original.
+		$className = self::classNameIn($entrypointFile);
+		$refusal   = $className === null ? null : ReservedNamespaces::refusal($className, $manifest->id);
+		if ($refusal !== null) {
+			throw new EntrypointLoadException("The extension class {$className} cannot be loaded: {$refusal}. Use your own vendor namespace.");
+		}
+
 		require_once $entrypointFile;
 
-		$className = self::classNameIn($entrypointFile);
 		if ($className === null || !class_exists($className)) {
 			throw new EntrypointLoadException("Extension class not found in {$manifest->entrypoint}");
 		}

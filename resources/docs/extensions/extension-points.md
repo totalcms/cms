@@ -506,7 +506,7 @@ Register services under your own vendor namespace. Core service IDs cannot be ov
 
 A factory runs the first time its service is asked for, and once. A request that never uses the service never builds it, so registering many services costs nothing on the pages that do not need them. Two things follow. Do not rely on a factory running during `register()`: wire listeners, routes and Twig functions through the context, not inside a constructor. And a factory that throws does so where the service is first used, and takes down that use, not the whole extension.
 
-So do not put your classes under `TotalCMS\`: every service you register there is skipped. `TotalCMSExt\` is the namespace of the extensions Total CMS publishes itself (`TotalCMSExt\Screenshots`); use your own vendor name (`Acme\SeoPro`).
+Two namespaces are reserved. `TotalCMS\` is core, and `TotalCMSExt\` is the namespace of the extensions Total CMS publishes itself (`TotalCMSExt\Screenshots`), kept for the `totalcms` vendor. An extension whose entry class or [`autoload`](docs/extensions/manifest#autoload) block is in either does not load, and the reason is on its row in the Extensions page; a service registered in either is skipped. Use your own vendor name (`Acme\SeoPro`). This matters most when you start from a copy of one of our extensions: rename the namespace before you install the copy, or both would declare the same classes.
 
 The container has no `Psr\Log\LoggerInterface` of its own, because core's logs are separate channels and each service is given the one it writes to. A service of yours that logs takes the extensions logger from the context, in its factory:
 

@@ -1490,7 +1490,7 @@ class ExtensionManager
 				// so cross-extension duplicates are denied here too.
 				$knownEntries = array_flip($this->container->getKnownEntryNames());
 				foreach ($context->getRegisteredContainerDefinitions() as $serviceId => $factory) {
-					if ($this->isProtectedServiceId($serviceId, $knownEntries)) {
+					if ($this->isProtectedServiceId($serviceId, $knownEntries, $id)) {
 						$this->logger->warning("Extension '{$id}' attempted to override protected service '{$serviceId}'; definition skipped.", [
 							'extension' => $id,
 							'service'   => $serviceId,
@@ -1542,9 +1542,10 @@ class ExtensionManager
 	 * Whether a container service ID is protected from extension override.
 	 *
 	 * Two checks:
-	 * - Core namespace: anything under TotalCMS\ except TotalCMS\Bundled\
-	 *   (bundled extensions register their own services there). Catches
-	 *   autowired core classes, which never appear in the known-entry list.
+	 * - Reserved namespaces (see ReservedNamespaces): anything under
+	 *   TotalCMS\ except TotalCMS\Bundled\, which catches autowired core
+	 *   classes that never appear in the known-entry list, and anything
+	 *   under TotalCMSExt\ from a vendor other than Total CMS.
 	 * - Known entries: everything config/container.php defines explicitly
 	 *   (PSR-7 factories, Slim\App, third-party bindings) plus definitions
 	 *   already set by previously-registered extensions.
@@ -1553,14 +1554,11 @@ class ExtensionManager
 	 * legitimate usage never trips this.
 	 *
 	 * @param array<string,int> $knownEntries Flipped getKnownEntryNames()
+	 * @param string            $extensionId  The extension registering the service
 	 */
-	private function isProtectedServiceId(string $serviceId, array $knownEntries): bool
+	private function isProtectedServiceId(string $serviceId, array $knownEntries, string $extensionId): bool
 	{
-		if (str_starts_with($serviceId, 'TotalCMS\\') && !str_starts_with($serviceId, 'TotalCMS\\Bundled\\')) {
-			return true;
-		}
-
-		return isset($knownEntries[$serviceId]);
+		return ReservedNamespaces::refusal($serviceId, $extensionId) !== null || isset($knownEntries[$serviceId]);
 	}
 
 	/**
