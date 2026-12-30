@@ -20,6 +20,7 @@ use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CurrentCustomer;
 use TotalCMS\Domain\Commerce\Store\Service\MoneyFilter;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
@@ -75,6 +76,7 @@ final readonly class CartTwigAdapter
 		private \Closure $checkout,
 		private AmountField $amount,
 		private CommerceSettings $settings,
+		private CurrentCustomer $customer,
 	) {
 	}
 
@@ -345,7 +347,8 @@ final readonly class CartTwigAdapter
 			// The store's tax goes by where the buyer is. An order that ships
 			// says so with its address; one that does not has to be asked.
 			'taxed'       => $needs->asksTaxCountry(),
-			'email'       => '',
+			// A signed-in customer does not retype the address of their own account; they can still change it.
+			'email'       => $this->customer->email(),
 			'accountNote' => $makesAccount ? ($this->option($options, 'accountNote') ?: self::ACCOUNT_NOTE) : '',
 			'label'       => $this->option($options, 'label') ?: 'Continue to payment',
 			'class'       => $this->option($options, 'class'),

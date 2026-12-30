@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Commerce\Store\Service;
 
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
+use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Support\Config;
 
 /**
@@ -20,6 +21,7 @@ final readonly class CurrentCustomer
 		private CommerceSettings $settings,
 		private ActorContext $actors,
 		private Config $config,
+		private ObjectFetcher $objects,
 	) {
 	}
 
@@ -36,5 +38,25 @@ final readonly class CurrentCustomer
 		$collection = $actor->authCollection !== '' ? $actor->authCollection : (is_string($default) ? $default : 'auth');
 
 		return $collection === $customers ? ['collection' => $collection, 'id' => $actor->userId] : null;
+	}
+
+	/**
+	 * The email of the customer's account, for a form to start with. ''
+	 * for a guest, and for an account that cannot be read or has none.
+	 */
+	public function email(): string
+	{
+		$customer = $this->get();
+		if ($customer === null) {
+			return '';
+		}
+
+		try {
+			$email = $this->objects->fetchObject($customer['collection'], $customer['id'])->toArray()['email'] ?? null;
+		} catch (\Throwable) {
+			return '';
+		}
+
+		return is_string($email) ? $email : '';
 	}
 }

@@ -168,6 +168,20 @@ describe('the checkout form, with a membership in the cart', function (): void {
 		expect(renderTwig('{{ cms.cart.checkoutForm() }}'))->toContain('name="email"')->not->toContain('commerce-checkout-account');
 	});
 
+	it('starts with the email of the account a customer is signed in to, and with none for a guest', function (): void {
+		postJson('/commerce/cart/add', ['productId' => 'backroom', 'variantId' => '', 'qty' => 1]);
+
+		$this->c->get(ActorContext::class)->set(new Actor(ActorKind::Member, 'pat', 'customers'));
+		expect(renderTwig('{{ cms.cart.checkoutForm() }}'))->toContain('name="email" value="pat@example.test"');
+
+		$this->c->get(ActorContext::class)->set(Actor::anonymous());
+		expect(renderTwig('{{ cms.cart.checkoutForm() }}'))->toContain('name="email" value=""');
+
+		// An admin is a guest to the store: the address of a site user is not a customer's.
+		$this->c->get(ActorContext::class)->set(new Actor(ActorKind::Member, 'pat', 'auth'));
+		expect(renderTwig('{{ cms.cart.checkoutForm() }}'))->toContain('name="email" value=""');
+	});
+
 	it('is the ordinary form for a guest whose cart gives no group', function (string $productId): void {
 		postJson('/commerce/cart/add', ['productId' => $productId, 'variantId' => '', 'qty' => 1]);
 		$this->c->get(ActorContext::class)->set(Actor::anonymous());
