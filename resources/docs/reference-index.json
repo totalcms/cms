@@ -2363,6 +2363,15 @@
             "url": "https://docs.totalcms.co/twig/edition/"
         },
         {
+            "name": "cms.locale.date",
+            "signature": "date(mixed $value, string $style = 'long'): string",
+            "description": "A date written out in the language the page's own text is in, where the `|date` filter always writes English month names.",
+            "examples": [
+                "{{ cms.locale.date(post.date) }}\n{{ cms.locale.date(post.date, 'medium') }}"
+            ],
+            "url": "https://docs.totalcms.co/twig/locale/"
+        },
+        {
             "name": "cms.locale.get",
             "signature": "get(): string",
             "description": "Get the current locale. Requires the PHP intl extension to be installed.",
