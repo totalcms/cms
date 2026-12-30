@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Admin\Form\FormOptionSources;
 use TotalCMS\Domain\Admin\Form\FormServices;
+use TotalCMS\Domain\Builder\Service\BuilderInstaller;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Store\Data\CommerceGateStatus;
@@ -259,6 +260,21 @@ describe('the settings form', function (): void {
 
 		expect($schema['properties']['payPage']['settings']['visibility'] ?? null)->toBe(['watch' => 'checkoutMode', 'value' => 'embedded', 'operator' => '==']);
 	});
+
+	// A page is found by its name, so the two page lists are in name order,
+	// not in the order the pages were made.
+	test('the pages offered as Order Page and Payment Page are sorted by name', function (string $name): void {
+		$this->c->get(BuilderInstaller::class)->ensurePagesCollection();
+		foreach (['a1' => 'Zebra', 'b2' => 'apple', 'c3' => 'Mango'] as $id => $title) {
+			$this->c->get(ObjectSaver::class)->saveObject('builder-pages', ['id' => $id, 'title' => $title, 'route' => '/' . $id, 'template' => '']);
+		}
+
+		$html = (string)get('/admin/settings/commerce')->assertOk()->getBody();
+		preg_match('#<select[^>]*name="' . $name . '"[^>]*>(.*?)</select>#s', $html, $select);
+		preg_match_all('#<option[^>]*value="(a1|b2|c3)"#', $select[1] ?? '', $options);
+
+		expect($options[1])->toBe(['b2', 'c3', 'a1']);
+	})->with(['returnPage', 'payPage']);
 
 	// A store sells in one currency, and its amounts are typed in it.
 	test('the amounts are in the store\'s currency', function (string $name): void {
