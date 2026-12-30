@@ -45,7 +45,7 @@ const COMMERCE_COLLECTIONS = [
 	'discounts'     => 'commerce-discount',
 ];
 
-const COMMERCE_MAILERS = ['mailer/commerce-receipt', 'mailer/commerce-payment-failed', 'mailer/commerce-account'];
+const COMMERCE_MAILERS = ['mailer/commerce-receipt', 'mailer/commerce-payment-failed', 'mailer/commerce-account', 'mailer/commerce-refund'];
 
 beforeEach(function (): void {
 	recursiveDelete(cmsDataDir());
@@ -230,7 +230,7 @@ test('the receipt email is installed, addressed to the buyer', function (): void
 
 	// Each body is a fragment: it goes in the site's email layout. A mailer
 	// template with no layout stored is sent as written, so the file says it.
-	foreach (['commerce-receipt', 'commerce-payment-failed', 'commerce-account'] as $id) {
+	foreach (['commerce-receipt', 'commerce-payment-failed', 'commerce-account', 'commerce-refund'] as $id) {
 		expect($this->c->get(MailerFetcher::class)->fetchMailer($id)->layout)->toBe('default', $id);
 	}
 });
@@ -286,6 +286,40 @@ test('a receipt sent through the mailer is addressed to the buyer and shows the 
 		->and($sent[0]['bodyText'])->toContain('Kiambu <AA> x 2: $44.00', 'Total: $44.60')
 		->not->toContain('{{', '{%');
 });
+
+test('the refund email says how much has gone back, and whether that is all of it', function (int $refunded, string $status, array $says, string $not): void {
+	commerceInstall();
+	$sent   = [];
+	$sender = $this->createStub(EmailSender::class);
+	$sender->method('send')->willReturnCallback(function (array $email) use (&$sent): OperationResult {
+		$sent[] = $email;
+
+		return OperationResult::success('sent');
+	});
+	$this->c->set(EmailSender::class, $sender);
+	$this->c->get(Config::class)->siteName = 'Larkspur & Co';
+
+	$result = $this->c->get(EmailService::class)->sendEmail('commerce-refund', [
+		'id'            => 'order-1',
+		'number'        => 1001,
+		'email'         => 'buyer@example.com',
+		'currency'      => 'USD',
+		'grandTotal'    => 4460,
+		'refundedTotal' => $refunded,
+		'paymentStatus' => $status,
+	]);
+
+	expect($result->success)->toBeTrue()
+		->and($sent[0]['to'])->toBe('buyer@example.com')
+		->and($sent[0]['subject'])->toBe('Your refund for order 1001 from Larkspur & Co')
+		->and($sent[0]['bodyHtml'])->toContain('Your refund</h1>', 'Larkspur &amp; Co has refunded', '$44.60', ...$says)
+		->not->toContain('{{', '{%', $not)
+		->and($sent[0]['bodyText'])->toContain('Larkspur & Co has refunded', 'Order total: $44.60', $says[0])
+		->not->toContain('{{', '{%');
+})->with([
+	'in part' => [1000, 'partially_refunded', ['Refunded so far', '$10.00', 'part of your order'], 'in full'],
+	'in full' => [4460, 'refunded', ['Refunded', 'in full'], 'so far'],
+]);
 
 test('the failed payment email is installed, with the link to fix the payment', function (): void {
 	commerceInstall();
@@ -406,7 +440,7 @@ test('every body an earlier version shipped is known, so its sites are brought u
 	if (is_string($before) && CommerceInstaller::bodyHash($before) !== CommerceInstaller::bodyHash($shipped)) {
 		expect($known)->toContain(CommerceInstaller::bodyHash($before));
 	}
-})->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account']);
+})->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account', 'commerce-refund']);
 
 test('a receipt with no date to show still reads properly', function (): void {
 	commerceInstall();
@@ -444,7 +478,7 @@ test('everything a template prints from an order is escaped', function (string $
 		$safe = str_contains($expression, '|e') || str_contains($expression, '|money(') || str_contains($expression, '|url_encode');
 		expect($safe)->toBeTrue("unescaped in {$id}: {{{$expression}}}");
 	}
-})->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account']);
+})->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account', 'commerce-refund']);
 
 test('an email the operator has edited is never overwritten', function (): void {
 	commerceInstall();

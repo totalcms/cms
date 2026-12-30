@@ -16,6 +16,7 @@ enum SideEffect: string
 	case DispatchPaid      = 'paidDispatched';
 	case Restock           = 'restocked';
 	case DispatchRefunded  = 'refunded';
+	case RefundNotice      = 'refundNotice';
 	case DispatchDisputed  = 'disputed';
 	case DispatchFulfilled = 'fulfilled';
 	case AdminNotice       = 'adminNotice';

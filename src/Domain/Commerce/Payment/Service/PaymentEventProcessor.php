@@ -344,6 +344,7 @@ final readonly class PaymentEventProcessor
 			SideEffect::Restock->value          => $this->restock($orderId, $event),
 			SideEffect::DispatchRefunded->value => $this->tell($orderId, $effect . ':' . $event->eventKey(), CoreEvent::ORDER_REFUNDED, $event->amount->amount(), $this->transactionOf($orderId, $event)),
 			SideEffect::DispatchDisputed->value => $this->tell($orderId, $effect . ':' . $event->eventKey(), CoreEvent::ORDER_DISPUTED, null, $this->transactionOf($orderId, $event)),
+			SideEffect::RefundNotice->value     => $this->mailRefund($orderId, $effect . ':' . $event->eventKey()),
 			SideEffect::AdminNotice->value      => $this->notify($orderId, $effect . ':' . $event->eventKey()),
 			default                             => $this->change($orderId, $event, $effect),
 		};
@@ -399,6 +400,22 @@ final readonly class PaymentEventProcessor
 		}
 
 		$this->events->dispatch($event, $order, $amount ?? $order->grandTotal(), $transactionId);
+		$this->orders->withLock($orderId, static fn (OrderData $fresh): OrderData => $fresh->withFlag($flag));
+	}
+
+	/**
+	 * Queue the buyer's refund mail, then mark it queued: once for each
+	 * refund the provider confirms. After the listeners are told, so the
+	 * order the mail reads is the one they left.
+	 */
+	private function mailRefund(string $orderId, string $flag): void
+	{
+		$order = $this->orders->find($orderId);
+		if (!$order instanceof OrderData || $order->hasFlag($flag)) {
+			return;
+		}
+
+		$this->receipts->refunded($order);
 		$this->orders->withLock($orderId, static fn (OrderData $fresh): OrderData => $fresh->withFlag($flag));
 	}
 

@@ -16,6 +16,7 @@ use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Store\Service\LicenseCommerceGate;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
+use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\postJson;
@@ -120,7 +121,7 @@ it('needs no CSRF token and no origin', function (): void {
 });
 
 it('asks the provider to send the event again when handling it fails, and handles it then', function (): void {
-	$this->c->set(ReceiptQueuer::class, new class($this->c->get(JobQueuer::class), $this->c->get(CommerceSettings::class)) extends ReceiptQueuer {
+	$this->c->set(ReceiptQueuer::class, new class($this->c->get(JobQueuer::class), $this->c->get(CommerceSettings::class), $this->c->get(MailerFetcher::class)) extends ReceiptQueuer {
 		public int $calls = 0;
 
 		public function queue(OrderData $order): void

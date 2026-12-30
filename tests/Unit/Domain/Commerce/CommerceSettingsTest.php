@@ -43,6 +43,7 @@ it('has a working default for everything', function (): void {
 		->and($s->shippingZones())->toBe([])
 		->and($s->receiptMailer())->toBe('commerce-receipt')
 		->and($s->paymentFailedMailer())->toBe('commerce-payment-failed')
+		->and($s->refundMailer())->toBe('commerce-refund')
 		->and($s->storeName())->toBe('shop.example')
 		->and($s->downloadTtlHours())->toBe(72)
 		->and($s->downloadMaxCount())->toBe(5)
@@ -73,6 +74,7 @@ it('reads what the site set', function (): void {
 		'shippingFreeOver'     => '50',
 		'receiptMailer'        => 'my-receipt',
 		'paymentFailedMailer'  => 'my-failed',
+		'refundMailer'         => 'my-refund',
 		'downloadTtlHours'     => 24,
 		'downloadMaxCount'     => 3,
 		'lowStockAt'           => 0,
@@ -102,6 +104,7 @@ it('reads what the site set', function (): void {
 		->and($s->shippingFreeOver())->toBe('50')
 		->and($s->receiptMailer())->toBe('my-receipt')
 		->and($s->paymentFailedMailer())->toBe('my-failed')
+		->and($s->refundMailer())->toBe('my-refund')
 		->and($s->downloadTtlHours())->toBe(24)
 		->and($s->downloadMaxCount())->toBe(3)
 		->and($s->lowStockAt())->toBe(0)

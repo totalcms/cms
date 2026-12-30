@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"title": "Commerce Settings",
 	"description": "Your store: its currency, how buyers pay, tax, shipping, and the emails it sends. Commerce is a paid add-on for the Pro edition.",
-	"formgrid": "enabled enabled\n---Payments---\ncurrency .\nproviders providers\ncheckoutMode .\nreturnPage payPage\n---Orders---\norderNumberStart orderNumberPrefix\npendingOrderTtlHours .\ncheckoutAttributes checkoutAttributes\n---Business Details---\nbusinessName businessTaxId\nbusinessAddress businessAddress\n---Tax---\ntaxMode taxBy\ntaxShipping .\ntaxRates taxRates\n---Shipping---\nshippingMode .\nshippingFlatRate shippingFreeOver\nshippingZones shippingZones\n---Stock---\nlowStockAt .\n---Customer Accounts---\ncustomerCollection .\nguestAccounts guestAccounts\n---Email---\nreceiptMailer paymentFailedMailer\naccountMailer .\n---Digital Products and Memberships---\ndownloadTtlHours downloadMaxCount\ngrantableGroups grantableGroups\n---Limits---\ncartMaxLines cartMaxQty\ncustomPriceMax .\n---Collections---\ncollections collections",
+	"formgrid": "enabled enabled\n---Payments---\ncurrency .\nproviders providers\ncheckoutMode .\nreturnPage payPage\n---Orders---\norderNumberStart orderNumberPrefix\npendingOrderTtlHours .\ncheckoutAttributes checkoutAttributes\n---Business Details---\nbusinessName businessTaxId\nbusinessAddress businessAddress\n---Tax---\ntaxMode taxBy\ntaxShipping .\ntaxRates taxRates\n---Shipping---\nshippingMode .\nshippingFlatRate shippingFreeOver\nshippingZones shippingZones\n---Stock---\nlowStockAt .\n---Customer Accounts---\ncustomerCollection .\nguestAccounts guestAccounts\n---Email---\nreceiptMailer paymentFailedMailer\naccountMailer refundMailer\n---Digital Products and Memberships---\ndownloadTtlHours downloadMaxCount\ngrantableGroups grantableGroups\n---Limits---\ncartMaxLines cartMaxQty\ncustomPriceMax .\n---Collections---\ncollections collections",
 	"type": "object",
 	"properties": {
 		"enabled": {
@@ -291,6 +291,20 @@
 			"label": "New Account Email",
 			"help": "The mailer template sent once to a guest buyer when their order makes them an account. It carries the link where they set a password.",
 			"placeholder": "commerce-account",
+			"settings": {
+				"relationalOptions": {
+					"collection": "mailer",
+					"label": "name",
+					"value": "id"
+				}
+			}
+		},
+		"refundMailer": {
+			"type": "string",
+			"field": "select",
+			"label": "Refund Email",
+			"help": "The mailer template sent to the buyer each time the payment provider confirms a refund of their order, in part or in full.",
+			"placeholder": "commerce-refund",
 			"settings": {
 				"relationalOptions": {
 					"collection": "mailer",

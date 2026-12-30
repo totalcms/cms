@@ -153,6 +153,8 @@ The order does not change at once. It shows **Part refunded** or **Refunded** wh
 
 A refund made in the provider's own dashboard shows on the order the same way.
 
+The buyer gets an email each time the provider confirms a refund, wherever it was made: it gives the order's total and what has gone back so far, and says when that is all of it. An order refunded in two parts sends two. The template is `commerce-refund`, which `tcms commerce:install` adds; edit it under **Mailer**, or choose another in **Settings → Commerce → Refund Email**. In the template the order is `data`: `data.refundedTotal` is what has gone back and `data.paymentStatus` is `refunded` once all of it has. A store installed before this email existed sends none until you run `tcms commerce:install` again. No email is sent for a dispute the buyer won at their bank, or for money returned on an order that was waiting for review.
+
 Refunds are for super admins.
 
 ### Cancel

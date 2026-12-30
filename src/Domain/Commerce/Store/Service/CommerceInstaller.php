@@ -46,7 +46,7 @@ final readonly class CommerceInstaller
 	];
 
 	/** The emails Commerce ships, each a file in resources/commerce/mailers. */
-	private const array MAILERS = ['commerce-receipt', 'commerce-payment-failed', 'commerce-account'];
+	private const array MAILERS = ['commerce-receipt', 'commerce-payment-failed', 'commerce-account', 'commerce-refund'];
 
 	private const string MAILER_COLLECTION = 'mailer';
 
@@ -61,6 +61,7 @@ final readonly class CommerceInstaller
 		'commerce-receipt' => ['55b5f8ad0b6761262a0716c84f6cef291ec68e51', '8339674e6236cb994b3a92357353e356302c6020', '3427d400f66d0d00f1d517566ea88206d5f63d34', '6ee79b313ca45c2bc4d3e5c4818876f8d6d61587', '4e814cf5fe517cfade60aaf5adbebbe9dedef66d', '893dfd67031b449dc770cc577d753df351cf48ad'],
 		'commerce-payment-failed' => ['a233e5c5e7419005b92549933a5277a35d3a7d6e', '34e1060f3ec0171338a46b61a64ad72d34a57d34'],
 		'commerce-account' => ['916a8b6d0e97f2c026b399231157fef64a0caf1b'],
+		'commerce-refund' => [],
 	];
 
 	/**
@@ -155,6 +156,7 @@ final readonly class CommerceInstaller
 			'Receipt Email'        => [$this->settings->receiptMailer(), 'commerce-receipt'],
 			'Failed Payment Email' => [$this->settings->paymentFailedMailer(), 'commerce-payment-failed'],
 			'New Account Email'    => [$this->settings->accountMailer(), 'commerce-account'],
+			'Refund Email'         => [$this->settings->refundMailer(), 'commerce-refund'],
 		];
 
 		foreach ($inUse as $setting => [$chosen, $installed]) {

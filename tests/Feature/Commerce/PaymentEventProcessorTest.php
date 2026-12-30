@@ -23,8 +23,10 @@ use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\JobQueue\Service\JobQueuer;
+use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Object\Service\ObjectRemover;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 
 /*
@@ -159,7 +161,7 @@ describe('a paid event', function (): void {
 	});
 
 	it('resumes unfinished side effects on retry', function (): void {
-		$this->c->set(ReceiptQueuer::class, new class($this->c->get(JobQueuer::class), $this->c->get(CommerceSettings::class)) extends ReceiptQueuer {
+		$this->c->set(ReceiptQueuer::class, new class($this->c->get(JobQueuer::class), $this->c->get(CommerceSettings::class), $this->c->get(MailerFetcher::class)) extends ReceiptQueuer {
 			public int $calls = 0;
 
 			public function queue(OrderData $order): void
@@ -255,6 +257,41 @@ describe('refunds and disputes', function (): void {
 			->and($refunded[0][1]['refundedTotal'])->toBe(1000)
 			->and($refunded[1][1]['amount'])->toBe(2998)
 			->and($refunded[1][1]['paymentStatus'])->toBe('refunded');
+	});
+
+	it('queues the buyer a refund email for each refund the provider confirms, and once for each', function (): void {
+		$mails = fn (): array => array_values(array_filter(
+			array_map(static fn ($job): array => (array)json_decode($job->payload, true), ($this->receipts)()),
+			static fn (array $mail): bool => ($mail['mailerId'] ?? '') === 'commerce-refund',
+		));
+		$first = commercePaymentEvent(T::Refunded, $this->order->id(), 1000, 'evt_r1');
+
+		($this->processor)()->process($first);
+		($this->processor)()->process($first);
+		expect($mails())->toHaveCount(1)
+			->and($mails()[0])->toMatchArray(['collection' => 'orders', 'objectId' => $this->order->id(), 'overrideTo' => ($this->found)()->email()]);
+
+		($this->processor)()->process(commercePaymentEvent(T::Refunded, $this->order->id(), 2998, 'evt_r2'));
+		expect($mails())->toHaveCount(2);
+	});
+
+	it('refunds as before on a store that has no refund email', function (): void {
+		$this->c->get(ActorContext::class)->runAs(Actor::system(), fn () => $this->c->get(ObjectRemover::class)->deleteObject('mailer', 'commerce-refund'));
+
+		($this->processor)()->process(commercePaymentEvent(T::Refunded, $this->order->id(), 1000, 'evt_r1'));
+
+		$refundMails = array_filter(($this->receipts)(), static fn ($job): bool => str_contains($job->payload, 'commerce-refund'));
+		expect(($this->found)()->refundedTotal())->toBe(1000)
+			->and($refundMails)->toBe([])
+			->and(($this->named)(CoreEvent::ORDER_REFUNDED))->toHaveCount(1);
+	});
+
+	it('sends no refund email for a dispute the buyer won at their bank', function (): void {
+		($this->processor)()->process(commercePaymentEvent(T::Disputed, $this->order->id(), 3998, 'evt_d1'));
+		($this->processor)()->process(commercePaymentEvent(T::DisputeLost, $this->order->id(), 3998, 'evt_d2'));
+
+		$refundMails = array_filter(($this->receipts)(), static fn ($job): bool => str_contains($job->payload, 'commerce-refund'));
+		expect(($this->found)()->paymentStatus())->toBe('refunded')->and($refundMails)->toBe([]);
 	});
 
 	it('counts a refund once however often the provider reports it', function (): void {

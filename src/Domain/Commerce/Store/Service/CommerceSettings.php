@@ -262,6 +262,12 @@ final readonly class CommerceSettings
 		return $this->text('accountMailer') ?: 'commerce-account';
 	}
 
+	/** The mailer sent to the buyer each time the provider confirms a refund of their order. */
+	public function refundMailer(): string
+	{
+		return $this->text('refundMailer') ?: 'commerce-refund';
+	}
+
 	public function downloadTtlHours(): int
 	{
 		return $this->atLeastOne('downloadTtlHours', 72);

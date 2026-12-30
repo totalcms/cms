@@ -26,13 +26,13 @@ Commerce needs its collections before it can do anything. Create them from the c
 tcms commerce:install
 ```
 
-This adds the `products`, `orders`, `transactions`, `carts`, `discounts` and `subscriptions` collections, and three email templates: `commerce-receipt`, `commerce-payment-failed` and `commerce-account`. It is safe to run again: it adds what is missing and leaves the rest alone.
+This adds the `products`, `orders`, `transactions`, `carts`, `discounts` and `subscriptions` collections, and four email templates: `commerce-receipt`, `commerce-payment-failed`, `commerce-account` and `commerce-refund`. It is safe to run again: it adds what is missing and leaves the rest alone.
 
 The four collections the store writes (`orders`, `transactions`, `carts`, `subscriptions`) are created as [SQLite collections](docs/collections/storage-format#the-sqlite-format). Creating one first checks that the data folder can hold a database; if it cannot, the command reports the reason for that collection. A collection of that name that already exists as JSON files is left as it is, and the command prints how to convert it.
 
 The command refuses on a site without the Commerce add-on, and while Commerce is switched off. If it says the site's domain is not known, the license could not be checked: load any page of the site in a browser and run it again, or set `domain` in `config/tcms.php`. See [`tcms info`](docs/extensions/cli#info).
 
-It also prints a note when **Receipt Email**, **Failed Payment Email** or **New Account Email** in **Settings → Commerce** names a template other than the one it installs. If you did not choose that template, change the setting: the store sends whatever is named there.
+It also prints a note when **Receipt Email**, **Failed Payment Email**, **New Account Email** or **Refund Email** in **Settings → Commerce** names a template other than the one it installs. If you did not choose that template, change the setting: the store sends whatever is named there.
 
 ## 3. Choose your currency
 
@@ -87,6 +87,7 @@ These are under **Settings → Commerce**.
 | **Business Name**, **Business Address**, **Tax ID** | The seller's legal details, for receipts and invoices. All three are optional. See [Business details](#business-details). |
 | **Receipt Email** | The mailer template sent when an order is paid. Empty uses `commerce-receipt`. |
 | **New Account Email** | The mailer template sent once to a guest buyer whose order made them an account. Empty uses `commerce-account`. |
+| **Refund Email** | The mailer template sent to the buyer each time the payment provider confirms a refund. Empty uses `commerce-refund`. See [Refund](docs/commerce/orders#refund). |
 | **Collections** | The collection each kind of store record is kept in: products, orders, transactions, carts, subscriptions and discount codes. Each list offers the collections on that record's schema. Most stores change only **Products**, to use a collection on [a product schema of their own](docs/commerce/products#make-a-product-schema-of-your-own). |
 | **Order Page** | A Site Builder page that shows an order after payment. Empty uses the built-in page. |
 | **Payment Page** | A Site Builder page that holds the payment form when checkout is on this site. Empty uses the built-in page. |

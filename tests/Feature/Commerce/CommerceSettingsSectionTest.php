@@ -39,7 +39,7 @@ test('the shipped defaults name every setting, and the reader agrees with them',
 		'enabled', 'currency', 'collections', 'customerCollection', 'guestAccounts', 'providers', 'orderNumberStart', 'orderNumberPrefix',
 		'taxMode', 'taxBy', 'taxShipping', 'taxRates', 'shippingMode', 'shippingFlatRate', 'shippingFreeOver', 'shippingZones', 'receiptMailer',
 		'downloadTtlHours', 'downloadMaxCount', 'lowStockAt', 'pendingOrderTtlHours', 'cartMaxLines', 'cartMaxQty', 'customPriceMax', 'checkoutAttributes', 'returnPage',
-		'checkoutMode', 'payPage', 'grantableGroups', 'paymentFailedMailer', 'accountMailer', 'businessName', 'businessAddress', 'businessTaxId',
+		'checkoutMode', 'payPage', 'grantableGroups', 'paymentFailedMailer', 'accountMailer', 'refundMailer', 'businessName', 'businessAddress', 'businessTaxId',
 	])
 		->and($defaults['collections'])->toBe(['products' => 'products', 'orders' => 'orders', 'transactions' => 'transactions', 'carts' => 'carts', 'subscriptions' => 'subscriptions', 'discounts' => 'discounts']);
 
@@ -472,6 +472,7 @@ describe('the emails a store sends', function (): void {
 		['receiptMailer', 'commerce-receipt'],
 		['paymentFailedMailer', 'commerce-payment-failed'],
 		['accountMailer', 'commerce-account'],
+		['refundMailer', 'commerce-refund'],
 	]);
 
 	test('after the install each email is its Commerce template', function (string $name, string $template): void {
@@ -485,6 +486,7 @@ describe('the emails a store sends', function (): void {
 		['receiptMailer', 'commerce-receipt'],
 		['paymentFailedMailer', 'commerce-payment-failed'],
 		['accountMailer', 'commerce-account'],
+		['refundMailer', 'commerce-refund'],
 	]);
 
 	test('a template the site chose is still the choice', function (): void {
