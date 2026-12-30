@@ -40,7 +40,7 @@ describe('ResetPasswordAction', function (): void {
 
 		$request = (new ServerRequestFactory())->createServerRequest('GET', 'https://example.test/admin/reset-password/tok?redirect=' . rawurlencode($query));
 
-		(new ResetPasswordAction($this->resets, $twig, new PhpSession(), $this->createStub(AuthPages::class)))($request, (new ResponseFactory())->createResponse(), ['token' => 'tok']);
+		(new ResetPasswordAction($this->resets, $twig, new PhpSession(), $this->createStub(AuthPages::class), $this->createStub(TranslationService::class)))($request, (new ResponseFactory())->createResponse(), ['token' => 'tok']);
 	})->with([
 		'same-origin kept'  => ['/members', '/members'],
 		'off-site dropped'  => ['https://evil.example/phish', ''],

@@ -259,7 +259,8 @@ describe('an expired reset link', function (): void {
 		post('/admin/reset-password/gone', ['password' => 'brand-new-1', 'password_confirm' => 'brand-new-1', 'collection' => 'clients']);
 		get('/admin/reset-password/gone?collection=clients');
 
-		expect($this->app->getContainer()->get(PhpSession::class)->getFlash()->get('error'))->toHaveCount(1);
+		expect($this->app->getContainer()->get(PhpSession::class)->getFlash()->get('error'))
+			->toBe(['This link has expired or was already used. Enter your email address and we will send you a new one.']);
 	});
 });
 

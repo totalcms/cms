@@ -11,6 +11,7 @@ use Slim\Routing\RouteContext;
 use TotalCMS\Domain\Auth\Account\Service\PasswordResetService;
 use TotalCMS\Domain\Auth\Login\Service\AuthPages;
 use TotalCMS\Domain\Session\SessionKeys;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**
@@ -23,6 +24,7 @@ readonly class ResetPasswordAction
 		private TwigRenderer $twigRenderer,
 		private PhpSession $session,
 		private AuthPages $pages,
+		private TranslationService $translator,
 	) {
 	}
 
@@ -37,14 +39,10 @@ readonly class ResetPasswordAction
 		$token   = $args['token'] ?? '';
 		$carried = AuthPages::carried($request->getQueryParams(), $request->getUri()->getHost());
 
-		if ($token === '') {
-			return $this->askAgain($request, $response, 'Invalid reset link.', $carried);
-		}
+		$validation = $token === '' ? null : $this->passwordResetService->validateToken($token);
 
-		$validation = $this->passwordResetService->validateToken($token);
-
-		if (!$validation->success) {
-			return $this->askAgain($request, $response, $validation->message, $carried);
+		if ($validation === null || !$validation->success) {
+			return $this->askAgain($request, $response, $carried);
 		}
 
 		// Token is valid, show reset form
@@ -71,13 +69,15 @@ readonly class ResetPasswordAction
 	/**
 	 * The link is spent or expired: back to the forgot password form of the
 	 * collection it was made for, which the dead token can no longer tell.
+	 * It says so in the visitor's words and language, and what to do next;
+	 * the token service's own message is written for a log.
 	 *
 	 * @param array{collection: string, redirect: string} $carried
 	 */
-	private function askAgain(ServerRequestInterface $request, ResponseInterface $response, string $message, array $carried): ResponseInterface
+	private function askAgain(ServerRequestInterface $request, ResponseInterface $response, array $carried): ResponseInterface
 	{
 		$this->session->delete(SessionKeys::PASSWORD_RESET);
-		$this->session->getFlash()->add('error', $message);
+		$this->session->getFlash()->add('error', $this->translator->trans('flash.account_link_ended'));
 
 		$url = RouteContext::fromRequest($request)->getRouteParser()->urlFor(
 			'forgot-password',
