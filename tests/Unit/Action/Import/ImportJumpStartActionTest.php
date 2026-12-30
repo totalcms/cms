@@ -3,6 +3,7 @@
 namespace Tests\Unit\Action\Import;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -12,6 +13,7 @@ use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Action\Import\ImportJumpStartAction;
+use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
@@ -165,6 +167,64 @@ final class ImportJumpStartActionTest extends TestCase
 		$this->renderer->method('json')->willReturn($this->response);
 
 		($action)($this->request, $this->response);
+	}
+
+	/**
+	 * An API key with every endpoint and every method is the operator's
+	 * admin key: its import has a super admin's trust. A key limited in
+	 * either does not.
+	 *
+	 * @param list<string> $methods
+	 * @param list<string> $paths
+	 */
+	#[DataProvider('apiKeys')]
+	public function testApiKeyTrust(array $methods, array $paths, ImportTrust $expected): void
+	{
+		$key     = new ApiKeyData(['id' => 'k1', 'name' => 'Import', 'key' => 'x', 'created' => '', 'scopes' => ['methods' => $methods, 'paths' => $paths]]);
+		$request = $this->createStub(ServerRequestInterface::class);
+		$request->method('getQueryParams')->willReturn(['demo' => 'true']);
+		$request->method('getAttribute')->willReturnMap([
+			['authMethod', null, 'apikey'],
+			['apiKey', null, $key],
+		]);
+
+		$this->jumpStartImporter->expects($this->once())
+			->method('importDemoDefinition')
+			->with($expected)
+			->willReturn(OperationResult::success());
+		$this->renderer->method('json')->willReturn($this->response);
+
+		($this->action)($request, $this->response);
+	}
+
+	/** @return array<string, array{list<string>, list<string>, ImportTrust}> */
+	public static function apiKeys(): array
+	{
+		$every = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+
+		return [
+			'every endpoint, every method'      => [$every, ['*'], ImportTrust::Code],
+			'every endpoint, not every method'  => [['GET', 'POST'], ['*'], ImportTrust::None],
+			'every method, some endpoints'      => [$every, ['/import', '/collections'], ImportTrust::None],
+			'the Sync Manager permission alone' => [['GET', 'POST'], ['/sync'], ImportTrust::None],
+		];
+	}
+
+	public function testAKeyLeftOnTheRequestOfASessionIsNotTrusted(): void
+	{
+		// The key counts only when the request was authenticated by it.
+		$key     = new ApiKeyData(['id' => 'k1', 'name' => 'Import', 'key' => 'x', 'created' => '', 'scopes' => ['methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], 'paths' => ['*']]]);
+		$request = $this->createStub(ServerRequestInterface::class);
+		$request->method('getQueryParams')->willReturn(['demo' => 'true']);
+		$request->method('getAttribute')->willReturnMap([
+			['authMethod', null, 'session'],
+			['apiKey', null, $key],
+		]);
+
+		$this->jumpStartImporter->expects($this->once())->method('importDemoDefinition')->with(ImportTrust::None)->willReturn(OperationResult::success());
+		$this->renderer->method('json')->willReturn($this->response);
+
+		($this->action)($request, $this->response);
 	}
 
 	public function testThrowsExceptionWhenFileNotUploaded(): void

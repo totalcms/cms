@@ -129,7 +129,7 @@ This is how a starter kit installs on top of an existing site without undoing it
 
 Import is **additive**. A group the site does not have is created. A group the site already has is never changed, and the import report lists it as `Access group dealers: exists, kept`. Check those lines: the same id can grant something different on this site. The `admin` group is never written.
 
-Creating a group grants permissions, so only a super admin, or `tcms jumpstart:import` on the command line, can import access groups. Any other import reports `Access groups: refused` and imports the rest.
+Creating a group grants permissions, so only a super admin, their admin API key (every endpoint and every method), or `tcms jumpstart:import` on the command line can import access groups. Any other import reports `Access groups: refused` and imports the rest.
 
 Access groups are imported first, so collections, pages and users that name a group find it. Auth collections are created before the other custom collections, so a collection whose [`ownerCollection`](docs/collections/settings#ownercollection) or [`accessCollection`](docs/collections/settings#accesscollection) names one finds it too.
 
@@ -316,6 +316,16 @@ Content-Type: application/json
 ```
 
 They replace schemas and templates the site already has, give a built-in collection the file's settings, and create every new object in the file, user accounts included. Objects, access groups and custom collections that are already on the site are kept. Use them for your own files.
+
+What the API brings depends on who is asking:
+
+| Who sends the file | Automations, access groups and admin accounts |
+|---|---|
+| A super admin's session | Imported |
+| An API key with every endpoint and every method (your admin key) | Imported |
+| An API key limited to some endpoints or some methods | Refused |
+
+A refused part is reported as an error, such as `Object auth/sam: refused`, and the rest of the file is imported. An admin account is an account in the `admin` group of the collection admins sign in to. A limited key does not create one, does not change one that is there, and does not generate accounts in that collection from factory rules. Accounts in any other group, and in any other collection, are imported as before.
 
 The two differ in small ways. The API reports a custom collection the site already has as an error, and cannot save a user account that has no password in the file. The command line keeps the collection without an error, and gives such an account a random password, so its owner sets their own with Forgot Password.
 

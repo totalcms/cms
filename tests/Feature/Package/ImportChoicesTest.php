@@ -6,6 +6,7 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackagePreview;
 use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Domain\Package\Plan\Data\ImportChoices;
@@ -202,4 +203,19 @@ it('reads the review form: what was offered, less what stayed ticked', function 
 	expect(ImportChoices::fromForm([])->skip)->toBe([]);
 	// A form with no rows offered leaves nothing out, whatever it says was kept.
 	expect(ImportChoices::fromForm(['keep' => ['schema:x'], 'users' => 'yes'])->users)->toBeFalse();
+});
+
+it('asks for the yes before generating user accounts, as it does for the accounts a file spells out', function (): void {
+	$this->collections->fetchOrCreateReserved('auth');
+	$zip = jumpStartPackage(['factory' => [['collection' => 'auth', 'count' => 2, 'data' => ['groups' => ['admin']]]]]);
+
+	// Without the choice the accounts are left out, and nothing needs a yes.
+	expect($this->installer->preview($zip, new ImportChoices())->needsTrust())->toBeFalse();
+
+	$preview = $this->installer->preview($zip, new ImportChoices(users: true));
+	expect($preview->needsTrust())->toBeTrue()
+		->and(implode("\n", $preview->trust))->toContain('2 user accounts are generated in "auth"');
+
+	// And without that yes nothing is generated.
+	expect(fn () => $this->installer->install($zip, '', ImportTrust::None, new ImportChoices(users: true)))->toThrow(PackageException::class);
 });

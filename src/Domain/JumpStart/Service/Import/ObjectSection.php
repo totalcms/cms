@@ -36,6 +36,7 @@ readonly class ObjectSection
 		private FactoryDataBuilder $factoryData,
 		private EventDispatcher $eventDispatcher,
 		private BackupStore $syncBackup,
+		private AdminAccountRule $adminAccounts,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::JumpStartImporter);
@@ -98,12 +99,17 @@ readonly class ObjectSection
 		$exists     = $this->objectFetcher->existsObject($collectionId, $objectId);
 		$objectData = $this->factoryData->forImport($collectionId, $objectId, $objectData);
 
-		if ($exists) {
-			if (!$run->upsert) {
-				$run->report->result(ImportReport::OBJECTS, sprintf('Object %s/%s: already exists, skipping', $collectionId, $objectId));
+		// An object that is kept as it is needs nobody's authority.
+		if ($exists && !$run->upsert) {
+			$run->report->result(ImportReport::OBJECTS, sprintf('Object %s/%s: already exists, skipping', $collectionId, $objectId));
 
-				return 'skipped';
-			}
+			return 'skipped';
+		}
+		if ($this->adminAccounts->refuses($run, $collectionId, $objectId, $objectData, 'Object')) {
+			return 'skipped';
+		}
+
+		if ($exists) {
 			$this->syncBackup->backupObject($collectionId, $objectId);
 			$objectData = $this->preserveUntravelledMedia($collectionId, $objectId, $collection->schema, $objectData);
 			$this->writer->update($collectionId, $objectId, $objectData);

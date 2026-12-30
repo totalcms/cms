@@ -7,6 +7,7 @@ All notable changes to Total CMS will be documented in this file.
 ### Security
 
 - **Two security fixes in how passwords are handled.** Update as soon as you can. **Behavior change:** a password shorter than the `minLength` of its property is refused on every save, and the password reset form asks for that length where it asked for 4 characters
+- **A security fix in importing with an API key.** Update as soon as you can. **Behavior change:** a JumpStart import by a key limited to some endpoints or methods refuses an account in the `admin` group, and reports it as refused. A key with every endpoint and every method now imports automations and access groups too, as a super admin's session does. See [From the API or the command line](https://docs.totalcms.co/operations/jumpstart#from-the-api-or-the-command-line)
 - **A security fix in the API's template rendering.** Update as soon as you can. **Behavior change:** a `template` parameter that is a path, not a template id, is refused with a 400
 
 ### Added

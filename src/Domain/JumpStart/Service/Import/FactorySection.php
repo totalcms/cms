@@ -22,6 +22,7 @@ readonly class FactorySection
 		private FactoryImporter $factoryImporter,
 		private FactoryDataBuilder $factoryData,
 		private ImportedObjectWriter $writer,
+		private AdminAccountRule $adminAccounts,
 	) {
 	}
 
@@ -60,7 +61,12 @@ readonly class FactorySection
 			return;
 		}
 
-		$this->writer->create($collectionId, $this->factoryData->forFactory($collectionId, $objectId, $factoryData));
+		$objectData = $this->factoryData->forFactory($collectionId, $objectId, $factoryData);
+		if ($this->adminAccounts->refuses($run, $collectionId, $objectId, $objectData, 'Factory')) {
+			return;
+		}
+
+		$this->writer->create($collectionId, $objectData);
 		$run->report->result(ImportReport::FACTORY, sprintf('Factory %s/%s: generated', $collectionId, $objectId));
 	}
 
@@ -68,6 +74,9 @@ readonly class FactorySection
 	private function generateBatch(string $collectionId, int $count, array $factoryData, ImportRun $run): void
 	{
 		$this->assertCollection($collectionId);
+		if ($this->adminAccounts->refusesBatch($run, $collectionId, 'Factory')) {
+			return;
+		}
 
 		$definitions = $this->factoryImporter->mergeFactoryDefinitions($collectionId, $factoryData);
 		$imported    = $this->factoryImporter->import($collectionId, $count, $definitions);

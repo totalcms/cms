@@ -20,15 +20,19 @@ enum ImportTrust
 {
 	/**
 	 * Nobody with a super admin's authority stands behind the file: an API
-	 * key, a user who is not a super admin, a package nobody said yes to.
-	 * Nothing that runs code, no access groups, an upload's sizes.
+	 * key limited to some endpoints, a user who is not a super admin, a
+	 * package nobody said yes to. Nothing that runs code, no access groups,
+	 * no admin account made or changed (AdminAccountRule), an
+	 * upload's sizes.
 	 */
 	case None;
 
 	/**
-	 * A super admin stands behind what the file holds: their session, a key
-	 * only they can make, their yes to a package's review, or a command run
-	 * at the site's shell. It may bring what runs code and access groups.
+	 * A super admin stands behind what the file holds: their session, their
+	 * admin API key (every endpoint and method) or one they gave the Sync
+	 * Manager permission, their yes to a package's review, or a command run
+	 * at the site's shell. It may bring what runs code, access groups and
+	 * admin accounts.
 	 * It is still held to an upload's sizes: it came from somewhere else.
 	 */
 	case Code;
@@ -40,7 +44,7 @@ enum ImportTrust
 	 */
 	case WholeSite;
 
-	/** Whether the import may write what runs code or decides who gets in. */
+	/** Whether the import may write what runs code or decides who gets in: automations, access groups, admin accounts. */
 	public function allowsCode(): bool
 	{
 		return $this !== self::None;

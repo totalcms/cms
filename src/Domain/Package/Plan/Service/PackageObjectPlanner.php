@@ -217,6 +217,19 @@ readonly class PackageObjectPlanner
 			$needs = isset($draft->newCollections[$collection]) ? ["collection:{$collection}"] : [];
 			if (!$draft->offer('sample data', $collection, PackagePreview::STATE_NEW, sprintf('%d generated', $count), "sample:{$collection}", $needs)) {
 				$left[$collection] = true;
+
+				continue;
+			}
+
+			// Generated accounts are accounts all the same, and nobody can
+			// read their groups ahead of time: the yes is asked as it is for
+			// the accounts a file spells out.
+			if ($this->signsPeopleIn($collection, $draft->authIds)) {
+				$draft->trust(sprintf(
+					'%s generated in "%s". Their groups and passwords come from rules in the file and in the collection.',
+					$count === 1 ? '1 user account is' : "{$count} user accounts are",
+					$collection,
+				));
 			}
 		}
 
