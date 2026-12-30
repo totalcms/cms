@@ -79,6 +79,33 @@ final class SiteOrigin
 	}
 
 	/**
+	 * The origin a command line run uses in place of what its environment
+	 * gave it, or null to keep that.
+	 *
+	 * With no host at all it is the remembered site. With the remembered
+	 * site's own host, named for one run (`HTTP_HOST=example.com tcms …`),
+	 * it is the remembered scheme too: a host says nothing about http or
+	 * https, and a link built without it went out as http:// on a site that
+	 * answers on https. Any other host is somebody's choice and is left
+	 * alone, as is one already marked https.
+	 *
+	 * @return array{domain: string, https: bool}|null
+	 */
+	public static function forCommandLine(string $file, string $domain, bool $https): ?array
+	{
+		$known = self::recall($file);
+		if ($known === null) {
+			return null;
+		}
+
+		if ($domain === 'unknown') {
+			return $known;
+		}
+
+		return !$https && $known['https'] && strcasecmp($domain, $known['domain']) === 0 ? $known : null;
+	}
+
+	/**
 	 * @return array{domain: string, https: bool}|null
 	 */
 	public static function recall(string $file): ?array

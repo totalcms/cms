@@ -86,6 +86,37 @@ it('follows the site to a new domain', function (): void {
 	expect(SiteOrigin::recall($this->file)['domain'])->toBe('example.com');
 });
 
+// What the command line runs as. `HTTP_HOST=example.com tcms …` names a host
+// and no scheme, so links went out as http:// on a site that answers on https.
+it('gives the command line the remembered site when it has no host', function (): void {
+	SiteOrigin::remember($this->file, 'totalcms.co', true);
+
+	expect(SiteOrigin::forCommandLine($this->file, 'unknown', false))->toBe(['domain' => 'totalcms.co', 'https' => true]);
+});
+
+it('gives the command line the remembered scheme when it names the site\'s own host', function (): void {
+	SiteOrigin::remember($this->file, 'totalcms.co', true);
+
+	expect(SiteOrigin::forCommandLine($this->file, 'totalcms.co', false))->toBe(['domain' => 'totalcms.co', 'https' => true])
+		->and(SiteOrigin::forCommandLine($this->file, 'TotalCMS.co', false))->toBe(['domain' => 'totalcms.co', 'https' => true]);
+});
+
+it('leaves the command line alone for another host, an https one, or a site remembered on http', function (): void {
+	SiteOrigin::remember($this->file, 'totalcms.co', true);
+
+	expect(SiteOrigin::forCommandLine($this->file, 'staging.totalcms.co', false))->toBeNull()
+		->and(SiteOrigin::forCommandLine($this->file, 'totalcms.co', true))->toBeNull();
+
+	SiteOrigin::remember($this->file, 'plain.example', false);
+
+	expect(SiteOrigin::forCommandLine($this->file, 'plain.example', false))->toBeNull();
+});
+
+it('leaves the command line alone when no site is remembered', function (): void {
+	expect(SiteOrigin::forCommandLine($this->file, 'unknown', false))->toBeNull()
+		->and(SiteOrigin::forCommandLine($this->file, 'totalcms.co', false))->toBeNull();
+});
+
 it('ignores a file it cannot parse', function (): void {
 	file_put_contents($this->file, 'not a url');
 

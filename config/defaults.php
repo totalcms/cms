@@ -155,8 +155,9 @@ if ($settings['docroot'] !== '' && PHP_SAPI !== 'cli' && !file_exists($docrootFi
 $siteOriginFile = $settings['cachedir'] . '/.siteurl';
 if (PHP_SAPI !== 'cli') {
 	SiteOrigin::remember($siteOriginFile, $settings['domain'], $settings['is_https']);
-} elseif ($settings['domain'] === 'unknown') {
-	$storedOrigin = SiteOrigin::recall($siteOriginFile);
+} else {
+	// With no host, or with the site's own host and no scheme: see forCommandLine().
+	$storedOrigin = SiteOrigin::forCommandLine($siteOriginFile, $settings['domain'], $settings['is_https']);
 	if ($storedOrigin !== null) {
 		$settings['domain']   = $storedOrigin['domain'];
 		$settings['is_https'] = $storedOrigin['https'];
