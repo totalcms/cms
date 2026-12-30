@@ -5809,6 +5809,36 @@
             "since": "3.5.0"
         },
         {
+            "name": "jobs:retry",
+            "description": "Put failed jobs back in the queue. `jobs:process` and the [cron URL](docs/operations/cron-urls) retry a failed job by themselves until it has had three attempts, then leave it failed. Run this once the cause is fixed (the mail server is back, the SMTP password is right): each job it puts back gets three attempts more, starting with the next `jobs:process`.",
+            "arguments": [
+                {
+                    "name": "id",
+                    "required": false,
+                    "description": "Id of one failed job. Omit it for every failed job"
+                }
+            ],
+            "options": [
+                {
+                    "name": "--type, -t",
+                    "description": "Only jobs of this type: `import`, `export`, `rebuild`, `update`, `factory`, `view_update`, `email`, `search.reindex`, `indexnow.submit`, `webhook.deliver`"
+                },
+                {
+                    "name": "--dry-run",
+                    "description": "List the failed jobs it would put back, and change nothing"
+                },
+                {
+                    "name": "--json",
+                    "description": "Output JSON"
+                }
+            ],
+            "examples": [
+                "tcms jobs:retry --dry-run       # list the failed jobs and their errors\ntcms jobs:retry                 # every failed job\ntcms jobs:retry --type=email    # only the emails\ntcms jobs:retry 4812            # one job, by its id"
+            ],
+            "url": "https://docs.totalcms.co/extensions/cli/",
+            "since": "3.5.0"
+        },
+        {
             "name": "automations:process",
             "description": "Fire due **scheduled** automations. Runs on its **own** cron line, parallel to `jobs:process`, so a large import backlog in the job queue never delays a time-sensitive scheduled automation. Single-flight locked, so overlapping cron ticks can't double-fire the same run.",
             "arguments": [],
@@ -6360,7 +6390,7 @@
             },
             {
                 "name": "installCollection",
-                "signature": "installCollection(array $collectionData): bool",
+                "signature": "installCollection(array $collectionData): CollectionInstall",
                 "description": "Create a collection the extension keeps its records in, unless it is already there. Call it from boot(), or from a command of your own: it is safe to run on every request.",
                 "phase": "register",
                 "permission": null
@@ -6968,7 +6998,7 @@
             {
                 "field": "autoload",
                 "required": false,
-                "description": "Declared in the manifest JSON as `autoload.psr-4`, the block a composer.json carries: namespace prefix => folder inside the extension. See ExtensionAutoloader."
+                "description": "Declared in the manifest JSON as `autoload.psr-4`, the block a composer.json carries: namespace prefix => folder inside the extension, or a list of folders searched in order. See ExtensionAutoloader."
             }
         ],
         "editions": [
