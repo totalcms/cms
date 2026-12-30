@@ -1032,6 +1032,31 @@ A run that finds nothing ready to run does the daily cleanup and stops, without 
 
 ---
 
+### `jobs:retry`
+
+Put failed jobs back in the queue. `jobs:process` and the [cron URL](docs/operations/cron-urls) retry a failed job by themselves until it has had three attempts, then leave it failed. Run this once the cause is fixed (the mail server is back, the SMTP password is right): each job it puts back gets three attempts more, starting with the next `jobs:process`.
+
+```bash
+tcms jobs:retry --dry-run       # list the failed jobs and their errors
+tcms jobs:retry                 # every failed job
+tcms jobs:retry --type=email    # only the emails
+tcms jobs:retry 4812            # one job, by its id
+```
+
+| Argument | Required | Description |
+|----------|----------|-------------|
+| `id` | No | Id of one failed job. Omit it for every failed job |
+
+| Option | Description |
+|--------|-------------|
+| `--type, -t` | Only jobs of this type: `import`, `export`, `rebuild`, `update`, `factory`, `view_update`, `email`, `search.reindex`, `indexnow.submit`, `webhook.deliver` |
+| `--dry-run` | List the failed jobs it would put back, and change nothing |
+| `--json` | Output JSON |
+
+A failed job is deleted 15 days after it failed, so there is nothing to put back after that.
+
+---
+
 ### `automations:process`
 
 Fire due **scheduled** automations. Runs on its **own** cron line, parallel to `jobs:process`, so a large import backlog in the job queue never delays a time-sensitive scheduled automation. Single-flight locked, so overlapping cron ticks can't double-fire the same run.

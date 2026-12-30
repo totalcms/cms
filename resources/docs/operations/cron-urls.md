@@ -67,6 +67,7 @@ Both endpoints return JSON and always answer `200` for normal outcomes, so a mon
 ```
 
 - `deadline_hit` — the run stopped on its time budget with work left over. Normal on a busy queue.
+- `retried` — failed jobs put back in the queue for another attempt, as `tcms jobs:process` does. A job gets three attempts, then stays failed until you run [`tcms jobs:retry`](docs/extensions/cli#jobsretry) or clear it.
 - `remaining` — whether anything is still queued.
 - `{"skipped": "already-running"}` — a previous run is still working. Also normal; the endpoints take the same lock as the command-line versions, so runs cannot overlap or stack.
 

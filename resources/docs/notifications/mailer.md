@@ -495,7 +495,7 @@ Each email job:
 2. Checks the once-per-object rule below.
 3. Skips the object if it has [unsubscribed](#unsubscribe-links) since the send was queued.
 4. Waits **Send Delay** milliseconds, if set, to spread emails out.
-5. Sends the email. A failed send gets three attempts in all. Failed jobs are retried only by `tcms jobs:process`; the `/cron/jobs` URL doesn't retry them.
+5. Sends the email. A failed send gets three attempts in all, one per run of `tcms jobs:process` or of the `/cron/jobs` URL. After the third the job stays failed. Once the cause is fixed, [`tcms jobs:retry`](docs/extensions/cli#jobsretry) puts failed jobs back in the queue with three attempts more.
 
 The limits count every bulk email sent, test sends included. Check your email provider's sending limits and set yours below them. Most providers throttle or suspend accounts that exceed their limits.
 

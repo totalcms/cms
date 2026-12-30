@@ -138,6 +138,7 @@ them back. Files over `backups.maxFileSizeMB` (100) are never kept.
 - `engagement:rebuild [collection]` (aliases `ratings:rebuild`, `comments:rebuild`) — count the reviews or comments of a `reviews` / `comments` collection again and store the totals on the objects they are about (`--all` for every such collection); reports updated, unchanged and orphans (a review or comment whose object is gone); `--prune` deletes the orphans, without asking. Run it after a restored backup or files changed by hand; a second run reports 0 updated
 - `search:reindex [collection]` — re-index against the active search provider (`--all` site-wide)
 - `jobs:process` / `automations:process` — process queued jobs / fire due automations
+- `jobs:retry [id]` — put failed jobs back in the queue with their attempts at zero (`--type=email` for one type, `--dry-run` to list them with their errors). A failed job is retried by itself until its third attempt, by `jobs:process` and by the `/cron/jobs` URL; this is for the ones left failed after that
 - `update:check` / `update:apply` / `update:rollback`
 - `pull` / `push` — sync schemas + templates with the production server
 - `skill:install` — (re)install this agent skill into `.claude/skills/totalcms` from

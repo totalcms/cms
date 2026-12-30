@@ -119,6 +119,7 @@ class CliApplication
 		$app->addCommand(new Command\BackupRestoreCommand($totalcms));
 		$app->addCommand(new Command\DeployCommand($totalcms));
 		$app->addCommand(new Command\JobsProcessCommand($totalcms));
+		$app->addCommand(new Command\JobsRetryCommand($totalcms));
 		$app->addCommand(new Command\AutomationsProcessCommand($totalcms));
 
 		// MCP server status + local tool dispatch helper

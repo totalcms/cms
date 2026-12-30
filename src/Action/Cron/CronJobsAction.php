@@ -58,12 +58,18 @@ final readonly class CronJobsAction
 		try {
 			$stuck       = $this->jobRunner->resetStuckJobs();
 			$maintenance = $this->jobRunner->maintenance(self::FAILED_JOB_RETENTION_DAYS);
-			$drain       = $this->drainer->drain($this->budget());
+			// As `tcms jobs:process` does: a failed job goes back in the
+			// queue until it has had JobRunner::MAX_RETRY_ATTEMPTS tries.
+			// Without this a site on cron URLs lost a mail to one refused
+			// connection.
+			$retry = $this->jobRunner->retryFailedJobsWithStats();
+			$drain = $this->drainer->drain($this->budget());
 
 			return $this->renderer->json($response, [
 				'processed'       => $drain->processed,
 				'succeeded'       => $drain->succeeded,
 				'failed'          => $drain->failed,
+				'retried'         => $retry['retried'],
 				'stuck_recovered' => $stuck,
 				'pruned'          => $maintenance['pruned'],
 				'deadline_hit'    => $drain->deadlineHit,
