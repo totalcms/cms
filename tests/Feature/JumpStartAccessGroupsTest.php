@@ -3,6 +3,7 @@
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupManager;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 
 // A JumpStart carries the access groups its collections and pages use, and
@@ -50,7 +51,7 @@ describe('JumpStart access group import', function (): void {
 		$result = $this->importer->importFromDefinition(
 			jumpstartWithGroups(readOnlyGroup('jsag-dealers', 'Dealers'), readOnlyGroup('jsag-installers', 'Installers')),
 			false,
-			true,
+			ImportTrust::Code,
 		);
 
 		expect($result->success)->toBeTrue();
@@ -66,7 +67,7 @@ describe('JumpStart access group import', function (): void {
 		$result = $this->importer->importFromDefinition(
 			jumpstartWithGroups(readOnlyGroup('jsag-dealers', 'Theirs')),
 			false,
-			true,
+			ImportTrust::Code,
 		);
 
 		expect($result->success)->toBeTrue();
@@ -80,7 +81,7 @@ describe('JumpStart access group import', function (): void {
 		$this->importer->importFromDefinition(
 			jumpstartWithGroups(readOnlyGroup('admin', 'Hijacked')),
 			false,
-			true,
+			ImportTrust::Code,
 		);
 
 		expect($this->groups->findById('admin')?->toArray())->toBe($before);
@@ -90,7 +91,7 @@ describe('JumpStart access group import', function (): void {
 		$result = $this->importer->importFromDefinition(
 			jumpstartWithGroups(readOnlyGroup('jsag-dealers', 'Dealers')),
 			false,
-			false,
+			ImportTrust::None,
 		);
 
 		expect($result->success)->toBeFalse();
@@ -109,7 +110,7 @@ describe('JumpStart auth collection order', function (): void {
 				['id' => 'jsag-a-sheets', 'name' => 'Sheets', 'schema' => 'blog', 'accessCollection' => 'jsag-z-dealers'],
 				['id' => 'jsag-z-dealers', 'name' => 'Dealers', 'schema' => 'auth'],
 			]],
-		], false, true);
+		], false, ImportTrust::Code);
 
 		expect($result->data['errors'] ?? [])->toBe([]);
 		expect($result->success)->toBeTrue();

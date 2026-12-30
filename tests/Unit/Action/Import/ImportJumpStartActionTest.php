@@ -13,6 +13,7 @@ use Psr\Http\Message\UploadedFileInterface;
 use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Action\Import\ImportJumpStartAction;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\OperationResult;
@@ -56,7 +57,7 @@ final class ImportJumpStartActionTest extends TestCase
 
 		$this->jumpStartImporter->expects($this->once())
 			->method('importDemoDefinition')
-			->with(false)
+			->with(ImportTrust::None)
 			->willReturn($demoResult);
 
 		$this->renderer->expects($this->once())
@@ -88,7 +89,7 @@ final class ImportJumpStartActionTest extends TestCase
 
 		$this->jumpStartImporter->expects($this->once())
 			->method('importFromDefinition')
-			->with($definition, false, false)
+			->with($definition, false, ImportTrust::None)
 			->willReturn($result);
 
 		$this->renderer->expects($this->once())
@@ -124,7 +125,7 @@ final class ImportJumpStartActionTest extends TestCase
 
 		$this->jumpStartImporter->expects($this->once())
 			->method('importFromDefinition')
-			->with($definition, false, true)
+			->with($definition, false, ImportTrust::Code)
 			->willReturn($result);
 
 		$this->renderer->method('json')->willReturn($this->response);
@@ -145,7 +146,7 @@ final class ImportJumpStartActionTest extends TestCase
 		$file->method('getStream')->willReturn($stream);
 
 		// A real, logged-in user who is NOT a super-admin — the likeliest
-		// real-world bypass attempt. Must resolve to allowSystemCollections=false.
+		// real-world bypass attempt. Must resolve to ImportTrust::None.
 		$access = $this->createStub(AccessManager::class);
 		$access->method('sessionIsSuperAdmin')->willReturn(false);
 
@@ -158,7 +159,7 @@ final class ImportJumpStartActionTest extends TestCase
 
 		$this->jumpStartImporter->expects($this->once())
 			->method('importFromDefinition')
-			->with($definition, false, false)
+			->with($definition, false, ImportTrust::None)
 			->willReturn($result);
 
 		$this->renderer->method('json')->willReturn($this->response);

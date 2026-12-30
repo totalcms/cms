@@ -9,6 +9,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Service\JumpStartExporter;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
@@ -314,7 +315,7 @@ final class SyncServiceTest extends TestCase
 		// behaviour of importFromDefinition).
 		$this->importer->expects($this->once())
 			->method('importFromDefinition')
-			->with($this->anything(), true)
+			->with($this->anything(), true, ImportTrust::Code)
 			->willReturn(OperationResult::success('Import complete.', [
 				'results' => [],
 				'errors'  => [],

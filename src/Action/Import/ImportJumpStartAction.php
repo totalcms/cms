@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Infrastructure\Filesystem\UntrustedZip;
@@ -28,9 +29,9 @@ readonly class ImportJumpStartAction
 	 * is RCE-grade and requires a real super-admin session — never an API key,
 	 * OAuth token, or public submission. Mirrors SystemCollectionGuardMiddleware.
 	 */
-	private function callerIsSuperAdmin(): bool
+	private function trust(): ImportTrust
 	{
-		return $this->accessManager->sessionIsSuperAdmin();
+		return $this->accessManager->sessionIsSuperAdmin() ? ImportTrust::Code : ImportTrust::None;
 	}
 
 	/**
@@ -76,14 +77,14 @@ readonly class ImportJumpStartAction
 			throw new HttpBadRequestException($request, 'JSON root must be an object');
 		}
 
-		$result = $this->jumpStartImporter->importFromDefinition($definition, false, $this->callerIsSuperAdmin());
+		$result = $this->jumpStartImporter->importFromDefinition($definition, false, $this->trust());
 
 		return $this->renderer->json($response, $result->toArray());
 	}
 
 	private function importDemoDefinition(ResponseInterface $response): ResponseInterface
 	{
-		$result = $this->jumpStartImporter->importDemoDefinition($this->callerIsSuperAdmin());
+		$result = $this->jumpStartImporter->importDemoDefinition($this->trust());
 
 		return $this->renderer->json($response, $result->toArray());
 	}
@@ -114,7 +115,7 @@ readonly class ImportJumpStartAction
 		}
 
 		// Import using JumpstartImporter
-		$result = $this->jumpStartImporter->importFromDefinition($definition, false, $this->callerIsSuperAdmin());
+		$result = $this->jumpStartImporter->importFromDefinition($definition, false, $this->trust());
 
 		return $this->renderer->json($response, $result->toArray());
 	}
@@ -148,7 +149,7 @@ readonly class ImportJumpStartAction
 				throw new HttpBadRequestException($request, $e->getMessage());
 			}
 
-			$result = $this->jumpStartImporter->importFromDefinition($read['definition'], false, $this->callerIsSuperAdmin(), $read['files']);
+			$result = $this->jumpStartImporter->importFromDefinition($read['definition'], false, $this->trust(), $read['files']);
 			// Let go of the zip before it is deleted.
 			unset($read);
 		} finally {

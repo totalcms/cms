@@ -16,8 +16,8 @@ use TotalCMS\Domain\JumpStart\Data\ImportReport;
  * same id can mean something else on this site (a `members` group that
  * grants more, or less, than the JumpStart's).
  *
- * A group is a permission grant, so only an import trusted with system
- * collections (a super admin or the shell, see ImportRun) may create one.
+ * A group is a permission grant, so only an import trusted with what runs
+ * code (a super admin or the shell, see ImportTrust) may create one.
  */
 readonly class AccessGroupSection
 {
@@ -34,7 +34,7 @@ readonly class AccessGroupSection
 			return;
 		}
 
-		if (!$run->allowSystemCollections) {
+		if (!$run->trust->allowsCode()) {
 			$run->report->error('Access groups: refused — creating access groups grants permissions, so only a super-admin can import them');
 
 			return;

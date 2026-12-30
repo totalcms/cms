@@ -10,6 +10,7 @@ use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyGrants;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Renderer\JsonRenderer;
 
@@ -51,17 +52,19 @@ readonly class SyncImportAction
 	 * A signed-in user who is not a super-admin is still refused, as
 	 * SystemCollectionGuardMiddleware refuses them on the generic write path.
 	 */
-	private function mayWriteSystemCollections(ServerRequestInterface $request): bool
+	private function trust(ServerRequestInterface $request): ImportTrust
 	{
 		if ($this->accessManager->sessionIsSuperAdmin()) {
-			return true;
+			return ImportTrust::Code;
 		}
 
 		$apiKey = $request->getAttribute('apiKey');
 
 		return $request->getAttribute('authMethod') === 'apikey'
 			&& $apiKey instanceof ApiKeyData
-			&& ApiKeyGrants::grantsSync($apiKey);
+			&& ApiKeyGrants::grantsSync($apiKey)
+			? ImportTrust::Code
+			: ImportTrust::None;
 	}
 
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -81,7 +84,7 @@ readonly class SyncImportAction
 			throw new HttpBadRequestException($request, 'JSON root must be an object');
 		}
 
-		$result = $this->jumpStartImporter->importFromDefinition($definition, true, $this->mayWriteSystemCollections($request));
+		$result = $this->jumpStartImporter->importFromDefinition($definition, true, $this->trust($request));
 
 		return $this->renderer->json($response, $result->toArray());
 	}

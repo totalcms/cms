@@ -10,6 +10,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageInstallResult;
 use TotalCMS\Domain\Package\Install\Data\PackageKind;
@@ -97,7 +98,7 @@ abstract class PackageCommand extends BaseCommand
 
 			// confirm() let this through, so whatever the package needed a
 			// yes for has had one: --trust, or the answer at the prompt.
-			$result = $installer->install($path, PackageDownloader::isUrl($source) ? $source : '', true);
+			$result = $installer->install($path, PackageDownloader::isUrl($source) ? $source : '', ImportTrust::Code);
 		} catch (PackageException $e) {
 			return $this->outputError($input, $output, $e->getMessage());
 		} finally {

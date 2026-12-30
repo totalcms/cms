@@ -31,7 +31,7 @@ use TotalCMS\Support\Config;
  * import/sync write paths (`/api/import/jumpstart`, `/api/sync/import`) reach
  * the object store through JumpStartImporter rather than this route, so they
  * enforce the super-admin requirement themselves — see
- * JumpStartImporter::$allowSystemCollections and the two import/sync actions.
+ * ImportTrust and the two import/sync actions.
  * The sync import also accepts an API key with the Sync Manager permission:
  * only a super-admin can create one, and it exists to push what sync moves.
  *

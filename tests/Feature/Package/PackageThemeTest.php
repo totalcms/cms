@@ -6,6 +6,7 @@ use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Builder\Service\StarterService;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageKind;
@@ -130,7 +131,7 @@ describe('installing a theme', function (): void {
 			'jumpstart.json'      => json_encode(['collections' => ['custom' => [packageCollection('theme-stored', 'blog')]]]),
 		]);
 
-		$result = $this->installer->install($zip, '', true);
+		$result = $this->installer->install($zip, '', ImportTrust::Code);
 		$dir    = rtrim(cmsDataDir(), '/') . '/themes/acme/aurora';
 
 		expect($result->succeeded())->toBeTrue();
@@ -152,7 +153,7 @@ describe('installing a theme', function (): void {
 	});
 
 	it('reads a theme zipped as a folder', function (): void {
-		$this->installer->install(themePackage([], ['assets/site.css' => 'a{}'], 'aurora-main/'), '', true);
+		$this->installer->install(themePackage([], ['assets/site.css' => 'a{}'], 'aurora-main/'), '', ImportTrust::Code);
 
 		expect(is_file(rtrim(cmsDataDir(), '/') . '/themes/acme/aurora/pages/home.twig'))->toBeTrue();
 		expect(is_file(rtrim(cmsDataDir(), '/') . '/themes/acme/aurora/assets/site.css'))->toBeTrue();
@@ -160,11 +161,11 @@ describe('installing a theme', function (): void {
 	});
 
 	it('replaces the stored copy with a newer one, and leaves nothing of the old', function (): void {
-		$this->installer->install(themePackage([], ['pages/old.twig' => 'old']), '', true);
+		$this->installer->install(themePackage([], ['pages/old.twig' => 'old']), '', ImportTrust::Code);
 
 		$newer = themePackage(['version' => '2.0.0'], ['pages/new.twig' => 'new']);
 		$rows  = themeRows($newer, $this->installer);
-		$this->installer->install($newer, '', true);
+		$this->installer->install($newer, '', ImportTrust::Code);
 		$dir = rtrim(cmsDataDir(), '/') . '/themes/acme/aurora';
 
 		expect($rows['theme'])->toMatchArray(['state' => 'update']);
@@ -189,7 +190,7 @@ describe('installing a theme', function (): void {
 	it('refuses a theme with a path that leaves its folder', function (): void {
 		$zip = themePackage([], ['assets/../../../escape.css' => 'x']);
 
-		expect(fn () => $this->installer->install($zip, '', true))->toThrow(PackageException::class, 'unsafe path');
+		expect(fn () => $this->installer->install($zip, '', ImportTrust::Code))->toThrow(PackageException::class, 'unsafe path');
 		expect($this->library->all())->toBe([]);
 	});
 });
@@ -209,7 +210,7 @@ describe('building a site from an installed theme', function (): void {
 				],
 				'files' => [['collection' => 'theme-posts', 'id' => 'hello', 'property' => 'image', 'file' => 'files/hero.jpg', 'meta' => ['alt' => 'A hero']]],
 			]),
-		]), '', true);
+		]), '', ImportTrust::Code);
 	});
 
 	it('is offered beside the starters that ship with Total CMS', function (): void {
@@ -239,7 +240,7 @@ describe('building a site from an installed theme', function (): void {
 	})->with(['ACME/Aurora', 'aurora']);
 
 	it('cannot take the place of a starter that ships with Total CMS', function (): void {
-		$this->installer->install(themePackage(['id' => 'acme/fake', 'name' => 'Blog'], ['pages/fake.twig' => 'fake']), '', true);
+		$this->installer->install(themePackage(['id' => 'acme/fake', 'name' => 'Blog'], ['pages/fake.twig' => 'fake']), '', ImportTrust::Code);
 
 		expect(($this->build)('blog')->success)->toBeTrue();
 		expect(is_file(rtrim(cmsDataDir(), '/') . '/builder/pages/fake.twig'))->toBeFalse();

@@ -7,12 +7,12 @@ namespace TotalCMS\Domain\Builder\Service;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Builder\Data\StarterManifest;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceStarterSetup;
-use TotalCMS\Domain\JumpStart\Service\Import\DirectoryFileSource;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Package\Install\Data\PackageKind;
 use TotalCMS\Domain\Package\Install\Data\PackageManifest;
-use TotalCMS\Domain\Package\Plan\Service\JumpStartPackagePlanner;
 use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
+use TotalCMS\Domain\Package\Theme\Service\ThemeContentImporter;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Template\Service\TemplateMigrationService;
 use TotalCMS\Factory\LogChannel;
@@ -34,7 +34,7 @@ readonly class StarterService
 		private BuilderOrderService $pageOrder,
 		private CommerceStarterSetup $commerce,
 		private ThemeLibrary $themes,
-		private JumpStartPackagePlanner $packagePlanner,
+		private ThemeContentImporter $themeContent,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Builder);
@@ -352,11 +352,11 @@ readonly class StarterService
 		}
 
 		try {
-			// Builder scaffolding runs from the CLI (`tcms builder:init`), which
-			// has shell trust, so starters may seed system collections.
+			// Builder scaffolding runs from the CLI (`tcms builder:init`), so
+			// starters may seed system collections.
 			$result = $manifest->isInstalledTheme()
-				? $this->importThemeContent($manifest, $path)
-				: $this->jumpStartImporter->importFromFile($path, allowSystemCollections: true);
+				? $this->importThemeContent($manifest)
+				: $this->jumpStartImporter->importFromFile($path, ImportTrust::Code);
 		} catch (\Throwable $e) {
 			$this->logger->warning('Starter jumpstart import threw', [
 				'starter' => $manifest->name,
@@ -378,26 +378,13 @@ readonly class StarterService
 			: ['ok' => false, 'error' => $result->message];
 	}
 
-	/**
-	 * A theme came from outside Total CMS, so its sample content is held to
-	 * the rules of a package: it only adds, and it creates no users. What
-	 * runs code (an automation, say) was named when the theme was installed,
-	 * and the operator said yes to it there; building from it is the second
-	 * yes. The images under the theme's `files/` go on the objects it adds.
-	 */
-	private function importThemeContent(StarterManifest $manifest, string $path): OperationResult
+	/** A theme's sample content is a package's: {@see ThemeContentImporter} holds it to those rules. */
+	private function importThemeContent(StarterManifest $manifest): OperationResult
 	{
-		$definition = json_decode((string)file_get_contents($path), true);
-		if (!is_array($definition) || array_is_list($definition)) {
-			return OperationResult::failure('The theme\'s jumpstart.json is not valid JSON.');
-		}
-
-		/** @var array<string,mixed> $definition */
-		$files   = new DirectoryFileSource($manifest->directory);
-		$package = new PackageManifest(PackageKind::Theme, $manifest->name, $manifest->version, $manifest->description, $manifest->id, $manifest->requires);
-		$planned = $this->packagePlanner->plan($package, $definition, $files);
-
-		return $this->jumpStartImporter->importFromDefinition($planned['definition'], false, true, $files);
+		return $this->themeContent->import(
+			new PackageManifest(PackageKind::Theme, $manifest->name, $manifest->version, $manifest->description, $manifest->id, $manifest->requires),
+			$manifest->directory,
+		);
 	}
 
 	/**

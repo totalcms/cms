@@ -11,6 +11,7 @@ use TotalCMS\Action\Import\ImportJumpStartAction;
 use TotalCMS\CLI\Command\JumpStartExportCommand;
 use TotalCMS\CLI\Command\JumpStartImportCommand;
 use TotalCMS\Domain\Collection\Service\CollectionRemover;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Data\JumpStartExportOptions;
 use TotalCMS\Domain\JumpStart\Service\Export\JumpStartArchive;
 use TotalCMS\Domain\JumpStart\Service\Import\FileSource;
@@ -244,10 +245,10 @@ it('holds an uploaded zip to the file limit, and the command line to none', func
 		}
 	};
 
-	$limited = $this->importer->importFromDefinition(['files' => $files], false, false, $source);
+	$limited = $this->importer->importFromDefinition(['files' => $files], false, ImportTrust::None, $source);
 	expect(implode("\n", $limited->data['errors']))->toContain('the limit is 2000');
 
-	$trusted = $this->importer->importFromDefinition(['files' => $files], false, false, $source, false);
+	$trusted = $this->importer->importFromDefinition(['files' => $files], false, ImportTrust::WholeSite, $source);
 	expect(implode("\n", $trusted->data['errors']))->not->toContain('the limit is 2000');
 });
 

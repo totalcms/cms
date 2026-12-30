@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\Import\FileSource;
 use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 
@@ -94,7 +95,7 @@ it('reads a definition of any size for the command line', function (): void {
 	$big = '{"name":"Big","pad":"' . str_repeat('x', JumpStartFile::MAX_JSON_BYTES) . '"}';
 	$zip = ($this->zip)(['jumpstart.json' => $big]);
 
-	expect(JumpStartFile::read($zip, limited: false)['definition']['name'])->toBe('Big');
+	expect(JumpStartFile::read($zip, ImportTrust::WholeSite)['definition']['name'])->toBe('Big');
 });
 
 it('refuses a zip that holds a path leaving the folder it would be unpacked into', function (): void {

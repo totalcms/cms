@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\Package\Plan\Service;
 
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\Import\FileSource;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageManifest;
@@ -62,16 +63,17 @@ readonly class JumpStartPackagePlanner
 	 * @param FileSource|null     $files      the files the package carries, when it is a zip
 	 * @param ImportChoices|null  $choices    what the operator chose on the review step; null for a
 	 *                                        package from a link, which is never offered the choices
-	 * @param bool                $limited    hold the file's images and files to the count and size a
-	 *                                        package may bring; false only for a shell-trusted caller
+	 * @param ImportTrust         $trust      the trust the import will run with. It only sizes the
+	 *                                        plan: the file's images and files are held to the count
+	 *                                        and size a package may bring unless the import is trusted
+	 *                                        with a whole site. What needs trust is listed in the
+	 *                                        preview whoever asks
 	 *
 	 * @throws PackageException when the package's files are more, or larger, than a package may bring
 	 *
 	 * @return array{preview: PackagePreview, definition: array<string,mixed>}
-	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The limit is ImportRun's `limitFiles`, asked here so the plan and the run agree.
 	 */
-	public function plan(PackageManifest $manifest, array $definition, ?FileSource $files = null, ?ImportChoices $choices = null, bool $limited = true): array
+	public function plan(PackageManifest $manifest, array $definition, ?FileSource $files = null, ?ImportChoices $choices = null, ImportTrust $trust = ImportTrust::None): array
 	{
 		$draft = new PlanDraft($choices ?? new ImportChoices(), $choices instanceof ImportChoices);
 
@@ -79,7 +81,7 @@ readonly class JumpStartPackagePlanner
 		$definition     = $this->schemaPlanner->plan($definition, $packageSchemas, $draft);
 		$definition     = $this->planCollections($definition, $packageSchemas, $draft);
 		$definition     = $this->objectPlanner->objects($definition, $draft);
-		$definition     = $this->files->plan($definition, $files, $draft->items, $draft->warnings, $limited);
+		$definition     = $this->files->plan($definition, $files, $draft->items, $draft->warnings, $trust);
 		$definition     = $this->objectPlanner->samples($definition, $draft);
 		$definition     = $this->planAccessGroups($definition, $draft);
 		$definition     = $this->planTemplates($definition, $draft);

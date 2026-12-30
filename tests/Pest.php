@@ -110,6 +110,7 @@ use TotalCMS\Domain\Index\Service\IndexQueryService;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
 use TotalCMS\Domain\JobQueue\Service\JobQueueHealth;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\License\Data\Edition;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
@@ -2940,7 +2941,7 @@ function buildShareMenu(PackageInstaller $installer, string $photo, string $id):
 	]);
 
 	// The collection arrives open to public writing, which is the installer's to allow.
-	$result = $installer->install($zip, '', true);
+	$result = $installer->install($zip, '', ImportTrust::Code);
 	if (!$result->succeeded()) {
 		throw new RuntimeException('The fixture did not install: ' . json_encode($result->import->data['errors'] ?? []));
 	}

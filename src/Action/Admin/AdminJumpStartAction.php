@@ -10,6 +10,7 @@ use Psr\Http\Message\UploadedFileInterface;
 use Slim\Interfaces\RouteParserInterface;
 use TotalCMS\Action\Admin\Utils\JumpStartPageData;
 use TotalCMS\Domain\Extension\Service\Install\UploadLimit;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageInstallResult;
 use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
@@ -171,7 +172,7 @@ readonly class AdminJumpStartAction
 		$url = $this->staging->origin($token);
 
 		try {
-			$result = $this->installer->install($this->staging->path($token), $url, $this->text($body, 'trust') === '1', $asked->forOrigin($url));
+			$result = $this->installer->install($this->staging->path($token), $url, $this->text($body, 'trust') === '1' ? ImportTrust::Code : ImportTrust::None, $asked->forOrigin($url));
 		} catch (PackageException $e) {
 			if ($e->codeName !== PackageException::CONTAINS_CODE) {
 				throw $e;

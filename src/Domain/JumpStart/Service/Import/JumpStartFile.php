@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\JumpStart\Service\Import;
 
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Infrastructure\Filesystem\UnsafeZipException;
 use TotalCMS\Infrastructure\Filesystem\UntrustedZip;
 
@@ -31,24 +32,21 @@ final class JumpStartFile
 	public const int MAX_ENTRIES = 20_000;
 
 	/**
-	 * @param bool $limited hold the file to MAX_JSON_BYTES and MAX_ENTRIES. Pass false
-	 *                      only for a shell-trusted caller (the command line), which
-	 *                      may bring a whole site
+	 * @param ImportTrust $trust the file is held to MAX_JSON_BYTES and MAX_ENTRIES unless
+	 *                           its import is trusted with a whole site
 	 *
 	 * @throws \RuntimeException naming what is wrong with the file
 	 *
 	 * @return array{definition: array<string,mixed>, files: ?FileSource}
-	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The limit is the caller's one choice here.
 	 */
-	public static function read(string $path, bool $limited = true): array
+	public static function read(string $path, ImportTrust $trust = ImportTrust::None): array
 	{
 		if (!is_file($path)) {
 			throw new \RuntimeException("Jumpstart file not found: {$path}");
 		}
 
 		if (!self::isZip($path)) {
-			return ['definition' => self::definitionFile($path, $limited), 'files' => null];
+			return ['definition' => self::definitionFile($path, $trust), 'files' => null];
 		}
 
 		try {
@@ -58,12 +56,12 @@ final class JumpStartFile
 		}
 
 		try {
-			$prefix = UntrustedZip::folderOf($zip->names($limited ? self::MAX_ENTRIES : PHP_INT_MAX), self::DEFINITION);
+			$prefix = UntrustedZip::folderOf($zip->names($trust->capsSize() ? self::MAX_ENTRIES : PHP_INT_MAX), self::DEFINITION);
 			if ($prefix === null) {
 				throw new \RuntimeException('This zip is not a JumpStart: it has no jumpstart.json at its root or inside a single folder.');
 			}
 
-			$definition = self::definitionIn($zip, $prefix, $limited);
+			$definition = self::definitionIn($zip, $prefix, $trust);
 		} catch (UnsafeZipException $e) {
 			throw new \RuntimeException($e->getMessage(), 0, $e);
 		} finally {
@@ -86,15 +84,13 @@ final class JumpStartFile
 	 * @param string $prefix where `jumpstart.json` sits: `''`, or `folder/`
 	 *
 	 * @throws \RuntimeException    when the definition is not a JSON object
-	 * @throws UnsafeZipException when it is missing, unreadable or, with `$limited`, too large
+	 * @throws UnsafeZipException when it is missing, unreadable or, held to an upload's sizes, too large
 	 *
 	 * @return array<string,mixed>
-	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The limit is the caller's one choice here.
 	 */
-	public static function definitionIn(UntrustedZip $zip, string $prefix, bool $limited = true): array
+	public static function definitionIn(UntrustedZip $zip, string $prefix, ImportTrust $trust = ImportTrust::None): array
 	{
-		return self::decode($zip->read($prefix . self::DEFINITION, $limited ? self::MAX_JSON_BYTES : PHP_INT_MAX));
+		return self::decode($zip->read($prefix . self::DEFINITION, $trust->capsSize() ? self::MAX_JSON_BYTES : PHP_INT_MAX));
 	}
 
 	/**
@@ -102,10 +98,10 @@ final class JumpStartFile
 	 *
 	 * @return array<string,mixed>
 	 */
-	private static function definitionFile(string $path, bool $limited): array
+	private static function definitionFile(string $path, ImportTrust $trust): array
 	{
 		$size = filesize($path);
-		if ($limited && ($size === false || $size > self::MAX_JSON_BYTES)) {
+		if ($trust->capsSize() && ($size === false || $size > self::MAX_JSON_BYTES)) {
 			throw new \RuntimeException('The jumpstart file is too large to read.');
 		}
 

@@ -14,6 +14,7 @@ use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Action\Sync\SyncImportAction;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\OperationResult;
@@ -55,10 +56,10 @@ final class SyncImportActionTest extends TestCase
 		$access = $this->createStub(AccessManager::class);
 		$access->method('sessionIsSuperAdmin')->willReturn(false);
 
-		// upsert = true (sync semantics), allowSystemCollections = false.
+		// upsert = true (sync semantics), and no trust with what runs code.
 		$this->jumpStartImporter->expects($this->once())
 			->method('importFromDefinition')
-			->with($definition, true, false)
+			->with($definition, true, ImportTrust::None)
 			->willReturn(OperationResult::success());
 
 		$this->renderer->method('json')->willReturn($this->response);
@@ -78,7 +79,7 @@ final class SyncImportActionTest extends TestCase
 
 		$this->jumpStartImporter->expects($this->once())
 			->method('importFromDefinition')
-			->with($definition, true, false)
+			->with($definition, true, ImportTrust::None)
 			->willReturn(OperationResult::success());
 
 		$this->renderer->method('json')->willReturn($this->response);
@@ -96,7 +97,7 @@ final class SyncImportActionTest extends TestCase
 
 		$this->jumpStartImporter->expects($this->once())
 			->method('importFromDefinition')
-			->with($definition, true, true)
+			->with($definition, true, ImportTrust::Code)
 			->willReturn(OperationResult::success());
 
 		$this->renderer->method('json')->willReturn($this->response);
@@ -141,7 +142,7 @@ final class SyncImportActionTest extends TestCase
 
 		$this->jumpStartImporter->expects($this->once())
 			->method('importFromDefinition')
-			->with($definition, true, $allowed)
+			->with($definition, true, $allowed ? ImportTrust::Code : ImportTrust::None)
 			->willReturn(OperationResult::success());
 
 		$this->renderer->method('json')->willReturn($this->response);

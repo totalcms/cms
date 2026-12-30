@@ -26,8 +26,8 @@ use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
-use TotalCMS\Domain\Package\Plan\Service\JumpStartPackagePlanner;
 use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
+use TotalCMS\Domain\Package\Theme\Service\ThemeContentImporter;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Settings\Services\SettingsSaver;
@@ -279,7 +279,7 @@ it('says why, and scaffolds nothing, on a site without Commerce', function (): v
 		$this->c->get(BuilderOrderService::class),
 		$this->c->get(CommerceStarterSetup::class),
 		$this->c->get(ThemeLibrary::class),
-		$this->c->get(JumpStartPackagePlanner::class),
+		$this->c->get(ThemeContentImporter::class),
 		$this->c->get(LoggerFactory::class),
 	);
 

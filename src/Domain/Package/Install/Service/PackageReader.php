@@ -7,6 +7,7 @@ namespace TotalCMS\Domain\Package\Install\Service;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionArchive;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
 use TotalCMS\Domain\Extension\Service\Install\InstallException;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\Import\JumpStartFile;
 use TotalCMS\Domain\JumpStart\Service\Import\ZipFileSource;
 use TotalCMS\Domain\Package\Exception\PackageException;
@@ -52,22 +53,20 @@ readonly class PackageReader
 	}
 
 	/**
-	 * @param bool $limited hold a JumpStart to the sizes a file somebody uploaded or linked to may
-	 *                      have ({@see JumpStartFile::read()}). Pass false only for a shell-trusted
-	 *                      caller (`tcms jumpstart:import`), which may bring a whole site
+	 * @param ImportTrust $trust a JumpStart is held to the sizes a file somebody uploaded or linked
+	 *                           to may have ({@see JumpStartFile::read()}) unless its import is
+	 *                           trusted with a whole site (`tcms jumpstart:import`)
 	 *
 	 * @throws PackageException
-	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The limit is the caller's one choice here, as it is in JumpStartFile.
 	 */
-	public function read(string $path, bool $limited = true): PackageContents
+	public function read(string $path, ImportTrust $trust = ImportTrust::None): PackageContents
 	{
 		if (!is_file($path)) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, "File not found: {$path}");
 		}
 
 		if (!UntrustedZip::isZip($path)) {
-			return $this->readDefinitionFile($path, $limited);
+			return $this->readDefinitionFile($path, $trust);
 		}
 
 		try {
@@ -77,7 +76,7 @@ readonly class PackageReader
 		}
 
 		try {
-			$names = $zip->names($limited ? ExtensionArchive::MAX_ENTRIES : PHP_INT_MAX);
+			$names = $zip->names($trust->capsSize() ? ExtensionArchive::MAX_ENTRIES : PHP_INT_MAX);
 
 			if (UntrustedZip::folderOf($names, ExtensionArchive::MANIFEST) !== null) {
 				return $this->readExtension($path);
@@ -93,7 +92,7 @@ readonly class PackageReader
 				throw PackageException::of(PackageException::INVALID_PACKAGE, 'This is not a Total CMS package: the zip has no extension.json and no jumpstart.json at its root or inside a single folder.');
 			}
 
-			$definition = $this->definition($zip, $prefix, $limited);
+			$definition = $this->definition($zip, $prefix, $trust);
 			$manifest   = in_array($prefix . PackageManifest::FILE, $names, true) ? $this->manifest($zip, $prefix) : [];
 
 			return new PackageContents(
@@ -156,10 +155,10 @@ readonly class PackageReader
 	}
 
 	/** A file that is not a zip: a JumpStart definition, or nothing this can install. */
-	private function readDefinitionFile(string $path, bool $limited): PackageContents
+	private function readDefinitionFile(string $path, ImportTrust $trust): PackageContents
 	{
 		try {
-			$definition = JumpStartFile::read($path, $limited)['definition'];
+			$definition = JumpStartFile::read($path, $trust)['definition'];
 		} catch (\RuntimeException) {
 			$definition = [];
 		}
@@ -178,10 +177,10 @@ readonly class PackageReader
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function definition(UntrustedZip $zip, string $prefix, bool $limited = true): array
+	private function definition(UntrustedZip $zip, string $prefix, ImportTrust $trust = ImportTrust::None): array
 	{
 		try {
-			return JumpStartFile::definitionIn($zip, $prefix, $limited);
+			return JumpStartFile::definitionIn($zip, $prefix, $trust);
 		} catch (UnsafeZipException $e) {
 			// A RuntimeException too, but its words are the reader's: too large, unsafe.
 			throw $e;

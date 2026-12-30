@@ -5,6 +5,7 @@ declare(strict_types=1);
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Extension\Service\ExtensionDiscovery;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Package\Exception\PackageException;
@@ -137,7 +138,7 @@ describe('a JumpStart package', function (): void {
 		]);
 
 		$preview = $this->installer->preview($zip);
-		$result  = $this->installer->install($zip, '', true);
+		$result  = $this->installer->install($zip, '', ImportTrust::Code);
 
 		expect(previewItems($preview, 'objects')[0])->toMatchArray(['id' => 'auth', 'state' => 'refused']);
 		expect(previewItems($preview, 'sample data')[0])->toMatchArray(['id' => 'auth', 'state' => 'refused']);
@@ -157,7 +158,7 @@ describe('a JumpStart package', function (): void {
 		expect(implode(' ', $preview->trust))->toContain('pkg-members');
 		expect(previewItems($preview, 'objects')[0])->toMatchArray(['id' => 'pkg-members', 'state' => 'refused']);
 
-		$this->installer->install($zip, '', true);
+		$this->installer->install($zip, '', ImportTrust::Code);
 
 		expect($this->app->getContainer()->get(CollectionFetcher::class)->collectionExists('pkg-members'))->toBeTrue();
 		expect($this->objects->existsObject('pkg-members', 'mole'))->toBeFalse();
@@ -208,7 +209,7 @@ describe('a JumpStart package', function (): void {
 		expect($code)->toBe(PackageException::CONTAINS_CODE);
 		expect($this->schemas->schemaExists('pkg-inbox'))->toBeFalse();
 
-		expect($this->installer->install($zip, '', true)->succeeded())->toBeTrue();
+		expect($this->installer->install($zip, '', ImportTrust::Code)->succeeded())->toBeTrue();
 	});
 
 	it('asks for the same yes before it adds an access group, then adds it', function (): void {
@@ -230,7 +231,7 @@ describe('a JumpStart package', function (): void {
 		expect($code)->toBe(PackageException::CONTAINS_CODE);
 		expect($groups->exists('pkg-dealers'))->toBeFalse();
 
-		expect($this->installer->install($zip, '', true)->succeeded())->toBeTrue();
+		expect($this->installer->install($zip, '', ImportTrust::Code)->succeeded())->toBeTrue();
 		expect($groups->exists('pkg-dealers'))->toBeTrue();
 
 		// Installed once, the group is the site's own: a second install needs no yes.

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Package\Install\Data\PackagePreview;
@@ -93,7 +94,7 @@ it('replaces schemas, templates and a built-in collection\'s settings when asked
 	// A custom collection and an object that are already there are kept, and have no tick box.
 	expect($rows)->not->toHaveKey('collection:choice-swap')->not->toHaveKey('objects:choice-swap');
 
-	$result    = $this->installer->install($zip, '', true, $replace);
+	$result    = $this->installer->install($zip, '', ImportTrust::Code, $replace);
 	$container = $this->app->getContainer();
 
 	expect($result->import->data['errors'])->toBe([]);
@@ -111,7 +112,7 @@ it('keeps a replaced row out when its tick is taken off', function (): void {
 
 	expect(choiceRows($this->installer->preview($zip, $choices))['schema:choice-keep'])->toMatchArray(['state' => 'update', 'selected' => false]);
 
-	$this->installer->install($zip, '', false, $choices);
+	$this->installer->install($zip, '', ImportTrust::None, $choices);
 
 	expect($this->schemas->fetchSchema('choice-keep')->description)->toBe('Mine');
 	expect($this->schemas->fetchSchema('choice-take')->description)->toBe('Theirs');
@@ -149,7 +150,7 @@ it('leaves out what needs a schema that is left out, whatever order the file lis
 	// The row that was unticked is not blocked by anything: the operator left it out.
 	expect($rows['schema:choice-parent'])->not->toHaveKey('blocked');
 
-	$result = $this->installer->install($zip, '', false, $choices);
+	$result = $this->installer->install($zip, '', ImportTrust::None, $choices);
 
 	expect($result->import->data['errors'])->toBe([]);
 	expect($this->schemas->schemaExists('choice-menu'))->toBeFalse();
@@ -187,7 +188,7 @@ it('needs no yes for code that is left out', function (): void {
 	$choices = new ImportChoices(skip: ['group:choice-dealers', 'template:choice-code']);
 	expect($this->installer->preview($zip, $choices)->needsTrust())->toBeFalse();
 
-	$result = $this->installer->install($zip, '', false, $choices);
+	$result = $this->installer->install($zip, '', ImportTrust::None, $choices);
 
 	expect($result->succeeded())->toBeTrue();
 	expect($this->schemas->schemaExists('choice-safe'))->toBeTrue();

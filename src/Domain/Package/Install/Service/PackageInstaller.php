@@ -8,6 +8,7 @@ use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
 use TotalCMS\Domain\Extension\Service\Install\InstallException;
 use TotalCMS\Domain\Extension\Service\Install\InstallPlan;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageContents;
@@ -59,19 +60,18 @@ readonly class PackageInstaller
 	}
 
 	/**
-	 * @param string $url     the address the file was downloaded from, '' for a file the operator supplied
-	 * @param bool               $trusted the operator has seen the preview's trust list and said yes to it;
-	 *                                    only a super admin or the command line may pass true
+	 * @param string             $url     the address the file was downloaded from, '' for a file the operator supplied
+	 * @param ImportTrust        $trust   Code when the operator has seen the preview's trust list and said
+	 *                                    yes to it, which only a super admin or the command line may say;
+	 *                                    None until then
 	 * @param ImportChoices|null $choices the choices the preview was shown with (JumpStart only)
 	 *
 	 * @throws PackageException
-	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
 	 */
-	public function install(string $path, string $url = '', bool $trusted = false, ?ImportChoices $choices = null): PackageInstallResult
+	public function install(string $path, string $url = '', ImportTrust $trust = ImportTrust::None, ?ImportChoices $choices = null): PackageInstallResult
 	{
-		$contents = $this->reader->read($path);
-		$planned  = $this->plan($contents, $choices);
+		$contents = $this->reader->read($path, $trust);
+		$planned  = $this->plan($contents, $choices, $trust);
 		$preview  = $planned['preview'];
 		$sha256   = (string)hash_file('sha256', $path);
 
@@ -88,7 +88,7 @@ readonly class PackageInstaller
 		}
 
 		$this->assertRequirements($contents);
-		if ($preview->needsTrust() && !$trusted) {
+		if ($preview->needsTrust() && !$trust->allowsCode()) {
 			throw PackageException::of(PackageException::CONTAINS_CODE, 'This package adds things that run code or decide who gets in. Read what it adds, then confirm that you trust it.');
 		}
 
@@ -99,7 +99,9 @@ readonly class PackageInstaller
 			return $result;
 		}
 
-		$import = $this->jumpStarts->importFromDefinition($planned['definition'], false, $trusted && $preview->needsTrust(), $contents->files);
+		// The yes is spent only on a file that asked for one: the command
+		// line says yes to every package it installs.
+		$import = $this->jumpStarts->importFromDefinition($planned['definition'], false, $preview->needsTrust() ? $trust : ImportTrust::None, $contents->files);
 		$result = new PackageInstallResult($contents->manifest, import: $import);
 		// A package is recorded; a plain JumpStart file the operator chose (no
 		// package id, no link) is an import like any other, and is not.
@@ -139,7 +141,7 @@ readonly class PackageInstaller
 
 		return new PackageInstallResult(
 			$planned['contents']->manifest,
-			import: $this->jumpStarts->importFromDefinition($planned['definition'], false, true, $planned['contents']->files, false),
+			import: $this->jumpStarts->importFromDefinition($planned['definition'], false, ImportTrust::WholeSite, $planned['contents']->files),
 		);
 	}
 
@@ -150,12 +152,12 @@ readonly class PackageInstaller
 	 */
 	private function trustedPlan(string $path): array
 	{
-		$contents = $this->reader->read($path, limited: false);
+		$contents = $this->reader->read($path, ImportTrust::WholeSite);
 		if ($contents->kind() !== PackageKind::JumpStart) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This file is not a JumpStart. Use tcms theme:install for a theme, or tcms extension:install for an extension.');
 		}
 
-		return ['contents' => $contents] + $this->plan($contents, new ImportChoices(replace: true, users: true), limited: false);
+		return ['contents' => $contents] + $this->plan($contents, new ImportChoices(replace: true, users: true), ImportTrust::WholeSite);
 	}
 
 	/**
@@ -163,16 +165,14 @@ readonly class PackageInstaller
 	 * planned as a package's: it is added later, by `tcms builder:init`.
 	 *
 	 * @return array{preview: PackagePreview, definition: array<string,mixed>}
-	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") See JumpStartPackagePlanner::plan().
 	 */
-	private function plan(PackageContents $contents, ?ImportChoices $choices = null, bool $limited = true): array
+	private function plan(PackageContents $contents, ?ImportChoices $choices = null, ImportTrust $trust = ImportTrust::None): array
 	{
 		if ($contents->plan instanceof InstallPlan) {
 			return ['preview' => $this->extensionPreview($contents, $contents->plan), 'definition' => []];
 		}
 
-		$planned  = $this->planner->plan($contents->manifest, $contents->definition ?? [], $contents->files, $contents->theme instanceof ThemePlan ? null : $choices, $limited);
+		$planned  = $this->planner->plan($contents->manifest, $contents->definition ?? [], $contents->files, $contents->theme instanceof ThemePlan ? null : $choices, $trust);
 		$preview  = $planned['preview'];
 		$warnings = $preview->warnings;
 		if (in_array('commerce', $contents->manifest->requires, true) && !$this->commerce->allowed()) {

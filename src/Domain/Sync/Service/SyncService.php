@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Sync\Service;
 
 use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Data\JumpStartData;
 use TotalCMS\Domain\JumpStart\Service\JumpStartExporter;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
@@ -355,9 +356,9 @@ readonly class SyncService
 		// existing local rows are overwritten rather than skipped — the same
 		// authoritative-source rule as push, in the other direction. Pull is
 		// initiated by the operator from their local shell (`tcms pull`), so
-		// it carries shell trust and may apply code-executing system
-		// collections mirrored down from production.
-		$result                  = $this->jumpStartImporter->importFromDefinition($payload, true, allowSystemCollections: true);
+		// it may apply code-executing system collections mirrored down from
+		// production.
+		$result                  = $this->jumpStartImporter->importFromDefinition($payload, true, ImportTrust::Code);
 		$counts['import_result'] = $result->toArray();
 
 		// Same contract as push(): the importer reports per-item failures in its

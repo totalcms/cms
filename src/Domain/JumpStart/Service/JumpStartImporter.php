@@ -6,6 +6,7 @@ namespace TotalCMS\Domain\JumpStart\Service;
 
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\JumpStart\Data\ImportReport;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\Import\AccessGroupSection;
 use TotalCMS\Domain\JumpStart\Service\Import\CollectionSection;
 use TotalCMS\Domain\JumpStart\Service\Import\FactorySection;
@@ -51,23 +52,20 @@ readonly class JumpStartImporter
 	}
 
 	/**
-	 * @param string $filePath               A JumpStart JSON file, or a JumpStart zip with its images and files
-	 * @param bool   $allowSystemCollections See ImportRun — pass true only for shell-trusted callers (CLI)
-	 * @param bool   $limitFiles             See ImportRun — pass false only for shell-trusted callers (CLI)
-	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
+	 * @param string      $filePath A JumpStart JSON file, or a JumpStart zip with its images and files
+	 * @param ImportTrust $trust    how far the caller trusts the file: what it may write, and whether
+	 *                              it is read at an upload's sizes
 	 */
-	public function importFromFile(string $filePath, bool $allowSystemCollections = false, bool $limitFiles = true): OperationResult
+	public function importFromFile(string $filePath, ImportTrust $trust = ImportTrust::None): OperationResult
 	{
-		$read = JumpStartFile::read($filePath, $limitFiles);
+		$read = JumpStartFile::read($filePath, $trust);
 
-		return $this->importFromDefinition($read['definition'], false, $allowSystemCollections, $read['files'], $limitFiles);
+		return $this->importFromDefinition($read['definition'], false, $trust, $read['files']);
 	}
 
-	/** @SuppressWarnings("PHPMD.BooleanArgumentFlag") */
-	public function importDemoDefinition(bool $allowSystemCollections = false): OperationResult
+	public function importDemoDefinition(ImportTrust $trust = ImportTrust::None): OperationResult
 	{
-		return $this->importFromFile($this->demoJumpstartFile(), $allowSystemCollections);
+		return $this->importFromFile($this->demoJumpstartFile(), $trust);
 	}
 
 	/**
@@ -88,18 +86,18 @@ readonly class JumpStartImporter
 	 * and skipped, since a definition on its own carries no binaries.
 	 *
 	 * @param array<string,mixed> $definition
-	 * @param bool                $allowSystemCollections See ImportRun — true only for super-admin/shell-trusted callers
-	 * @param bool                $limitFiles             See ImportRun — false only for shell-trusted callers
+	 * @param ImportTrust         $trust      how far the caller trusts the definition; the caller
+	 *                                        decides it, from who is asking
 	 *
-	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag")
+	 * @SuppressWarnings("PHPMD.BooleanArgumentFlag") `$upsert` is the import's mode, not its trust.
 	 */
-	public function importFromDefinition(array $definition, bool $upsert = false, bool $allowSystemCollections = false, ?FileSource $files = null, bool $limitFiles = true): OperationResult
+	public function importFromDefinition(array $definition, bool $upsert = false, ImportTrust $trust = ImportTrust::None, ?FileSource $files = null): OperationResult
 	{
-		$run = new ImportRun(new ImportReport($this->logger), $upsert, $allowSystemCollections, $files, $limitFiles);
+		$run = new ImportRun(new ImportReport($this->logger), $upsert, $trust, $files);
 
 		// Room for image generation: five minutes. A command-line import that
 		// brings a whole site's files is not held to it.
-		set_time_limit($limitFiles ? 300 : 0);
+		set_time_limit($trust->capsSize() ? 300 : 0);
 
 		$this->logger->info('Starting jumpstart import', [
 			'name'    => $definition['name'] ?? 'Unknown',

@@ -15,9 +15,10 @@ use TotalCMS\Domain\Builder\Service\BuilderInstaller;
 use TotalCMS\Domain\Builder\Service\BuilderOrderService;
 use TotalCMS\Domain\Builder\Service\StarterService;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceStarterSetup;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
-use TotalCMS\Domain\Package\Plan\Service\JumpStartPackagePlanner;
 use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
+use TotalCMS\Domain\Package\Theme\Service\ThemeContentImporter;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Template\Service\TemplateMigrationService;
 use TotalCMS\Factory\LoggerFactory;
@@ -77,7 +78,7 @@ final class StarterServiceTest extends TestCase
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
 			$this->themeLibrary(),
-			$this->createStub(JumpStartPackagePlanner::class),
+			$this->createStub(ThemeContentImporter::class),
 			$loggerFactory,
 		);
 	}
@@ -205,7 +206,7 @@ final class StarterServiceTest extends TestCase
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
 			$this->themeLibrary(),
-			$this->createStub(JumpStartPackagePlanner::class),
+			$this->createStub(ThemeContentImporter::class),
 			$loggerFactory,
 		);
 
@@ -248,7 +249,7 @@ final class StarterServiceTest extends TestCase
 
 		$this->jumpStart->expects($this->once())
 			->method('importFromFile')
-			->with($this->stringContains('starters/blog/jumpstart.json'))
+			->with($this->stringContains('starters/blog/jumpstart.json'), ImportTrust::Code)
 			->willReturn(OperationResult::success('Imported'));
 
 		$this->templateMigration->method('importDirectory')->willReturn(0);
@@ -462,7 +463,7 @@ final class StarterServiceTest extends TestCase
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
 			$this->themeLibrary(),
-			$this->createStub(JumpStartPackagePlanner::class),
+			$this->createStub(ThemeContentImporter::class),
 			$loggerFactory,
 		);
 

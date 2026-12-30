@@ -4,6 +4,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use Odan\Session\PhpSession;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyCreator;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Session\SessionKeys;
@@ -33,7 +34,7 @@ describe('JumpStart system-collection guard', function (): void {
 	];
 
 	it('refuses to import an automations object without authorization', function () use ($automationDefinition): void {
-		$result = $this->importer->importFromDefinition($automationDefinition(), false, false);
+		$result = $this->importer->importFromDefinition($automationDefinition(), false, ImportTrust::None);
 
 		expect($result->success)->toBeFalse();
 		$errors = $result->data['errors'] ?? [];
@@ -43,7 +44,7 @@ describe('JumpStart system-collection guard', function (): void {
 	});
 
 	it('does not refuse the import when explicitly authorized (shell/super-admin)', function () use ($automationDefinition): void {
-		$result = $this->importer->importFromDefinition($automationDefinition(), false, true);
+		$result = $this->importer->importFromDefinition($automationDefinition(), false, ImportTrust::Code);
 
 		// It may still fail for unrelated reasons (e.g. the automations
 		// collection not existing in this fixture), but it must NOT be a
@@ -60,7 +61,7 @@ describe('JumpStart system-collection guard', function (): void {
 				'id'         => 'hello',
 				'data'       => ['title' => 'Hello', 'content' => 'World'],
 			]],
-		], false, false);
+		], false, ImportTrust::None);
 
 		$errors = $result->data['errors'] ?? [];
 		expect(implode("\n", $errors))->not->toContain('refused');
@@ -81,7 +82,7 @@ describe('JumpStart system-collection guard', function (): void {
 				'type'       => 'object',
 				'properties' => [],
 			]],
-		], false, false);
+		], false, ImportTrust::None);
 
 		expect($result->success)->toBeFalse();
 		expect(implode("\n", $result->data['errors'] ?? []))->toContain('refused');
@@ -91,7 +92,7 @@ describe('JumpStart system-collection guard', function (): void {
 		$result = $this->importer->importFromDefinition([
 			'name'        => 'Malicious kit',
 			'collections' => ['reserved' => ['automations']],
-		], false, false);
+		], false, ImportTrust::None);
 
 		expect($result->success)->toBeFalse();
 		expect(implode("\n", $result->data['errors'] ?? []))->toContain('refused');
@@ -105,7 +106,7 @@ describe('JumpStart system-collection guard', function (): void {
 				'name'   => 'Automations',
 				'schema' => 'automations',
 			]]],
-		], false, false);
+		], false, ImportTrust::None);
 
 		expect($result->success)->toBeFalse();
 		expect(implode("\n", $result->data['errors'] ?? []))->toContain('refused');
@@ -119,7 +120,7 @@ describe('JumpStart system-collection guard', function (): void {
 				'count'      => 1,
 				'data'       => ['title' => 'word'],
 			]],
-		], false, false);
+		], false, ImportTrust::None);
 
 		expect($result->success)->toBeFalse();
 		expect(implode("\n", $result->data['errors'] ?? []))->toContain('refused');
