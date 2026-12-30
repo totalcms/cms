@@ -19,6 +19,7 @@ use TotalCMS\Domain\Commerce\Contract\DownloadSource;
 use TotalCMS\Domain\Commerce\Contract\PaymentProvider;
 use TotalCMS\Domain\Commerce\Contract\PriceResolver;
 use TotalCMS\Domain\Extension\Data\AdminNavItem;
+use TotalCMS\Domain\Extension\Data\CollectionInstall;
 use TotalCMS\Domain\Extension\Data\DashboardWidget;
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
 use TotalCMS\Domain\Extension\Service\ExtensionCollectionInstaller;
@@ -326,11 +327,11 @@ final class ExtensionContext
 	 * @param array<string,mixed> $collectionData Collection settings with at least 'id' and 'schema'
 	 *
 	 * @throws \InvalidArgumentException when 'id' or 'schema' is missing
-	 * @throws \DomainException          when a collection of that id exists on another schema, or the settings are refused
+	 * @throws \DomainException          when a collection of that id exists on another schema, or in another format than a 'format' you name, or the settings are refused
 	 *
-	 * @return bool true when the collection was created
+	 * @return CollectionInstall Created, Existing (it was there, and is left as it is) or Skipped (this site cannot have it)
 	 */
-	public function installCollection(array $collectionData): bool
+	public function installCollection(array $collectionData): CollectionInstall
 	{
 		return $this->container->get(ExtensionCollectionInstaller::class)->install($this->manifest->id, $collectionData, $this->logger);
 	}

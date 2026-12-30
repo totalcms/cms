@@ -139,14 +139,15 @@ public function boot(ExtensionContext $context): void
 }
 ```
 
-It takes the settings a collection has in the admin, and needs `id` and `schema`. It returns `true` when it created the collection.
+It takes the settings a collection has in the admin, and needs `id` and `schema`. It returns a `CollectionInstall` (`TotalCMS\Domain\Extension\Data\CollectionInstall`) that says which of three things happened: `Created`, `Existing` or `Skipped`.
 
-- It only creates. A collection of that id on the same schema is left exactly as it is, so a name or a setting the site owner changed stays changed. It is safe to call on every request.
+- It only creates. A collection of that id on the same schema is left exactly as it is, so a name or a setting the site owner changed stays changed, and the call returns `Existing`. It is safe to call on every request.
 - A collection of that id on **another** schema is the site's own. The call throws a `DomainException` and your extension shows the error on the Extensions page, because it would otherwise write its records into somebody else's collection. Pick ids with your vendor name in them (`acme-reviews`) to stay clear of that.
-- On a site that cannot have the schema (its edition is below Pro, so `installSchema()` skipped it) nothing is created, the call returns `false`, and `extensions.log` says why.
+- When your code depends on how the collection is stored, name the `format` (`json`, `markdown` or `sqlite`). A collection of that id stored another way is refused with a `DomainException`, as one on another schema is. Without a `format` any is taken.
+- On a site that cannot have the schema (its edition is below Pro, so `installSchema()` skipped it) nothing is created, the call returns `Skipped`, and `extensions.log` says why. `->available()` is false for that outcome only, which is the test for "can I use this collection".
 - The collection is created as the system, whoever's request `boot()` runs in, and it stays after the extension is removed: the records are the site's.
 
-To add starting records, save them [as the system](docs/extensions/extension-points#writing-as-the-system) once the collection is there, and only when `installCollection()` returned `true` or the record is missing: a record the owner edited or deleted should not come back.
+To add starting records, save them [as the system](docs/extensions/extension-points#writing-as-the-system) once the collection is there, and only when `installCollection()` returned `Created` (`->created()`) or the record is missing: a record the owner edited or deleted should not come back.
 
 ## When to Use Which
 

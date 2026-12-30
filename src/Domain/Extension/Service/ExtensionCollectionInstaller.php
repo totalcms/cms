@@ -10,6 +10,7 @@ use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
+use TotalCMS\Domain\Extension\Data\CollectionInstall;
 use TotalCMS\Domain\License\Exception\EditionFeatureException;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
@@ -20,7 +21,9 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
  * It only ever creates. A collection that is there is the site's: one on the
  * schema asked for is taken as installed and left exactly as its owner has
  * it, and one on another schema is refused, because the extension would
- * otherwise write its records into somebody else's collection.
+ * otherwise write its records into somebody else's collection. One stored in
+ * another format than the extension names is refused the same way: an
+ * extension names a format when its own code depends on it.
  */
 final readonly class ExtensionCollectionInstaller
 {
@@ -36,11 +39,9 @@ final readonly class ExtensionCollectionInstaller
 	 * @param array<string,mixed> $collection Collection settings, with at least `id` and `schema`
 	 *
 	 * @throws \InvalidArgumentException when `id` or `schema` is missing
-	 * @throws \DomainException          when a collection of that id is on another schema, or the settings are refused
-	 *
-	 * @return bool true when the collection was created, false when it was already there or this site cannot have it
+	 * @throws \DomainException          when a collection of that id is on another schema or in another format than the one named, or the settings are refused
 	 */
-	public function install(string $extensionId, array $collection, LoggerInterface $logger): bool
+	public function install(string $extensionId, array $collection, LoggerInterface $logger): CollectionInstall
 	{
 		$id     = (string)($collection['id'] ?? '');
 		$schema = (string)($collection['schema'] ?? '');
@@ -54,7 +55,12 @@ final readonly class ExtensionCollectionInstaller
 				throw new \DomainException("A collection '{$id}' exists on the schema '{$existing->schema}'. Extension '{$extensionId}' needs that id on '{$schema}'.");
 			}
 
-			return false;
+			$format = $collection['format'] ?? null;
+			if (is_string($format) && $format !== '' && $existing->format !== $format) {
+				throw new \DomainException("The collection '{$id}' is stored as '{$existing->format}'. Extension '{$extensionId}' needs it stored as '{$format}'.");
+			}
+
+			return CollectionInstall::Existing;
 		}
 
 		// installSchema() skips a site whose edition cannot have the schema;
@@ -62,7 +68,7 @@ final readonly class ExtensionCollectionInstaller
 		if (!$this->schemas->schemaExists($schema)) {
 			$logger->notice("[{$extensionId}] installCollection skipped '{$id}': the schema '{$schema}' is not on this site.");
 
-			return false;
+			return CollectionInstall::Skipped;
 		}
 
 		try {
@@ -71,9 +77,9 @@ final readonly class ExtensionCollectionInstaller
 		} catch (EditionFeatureException $e) {
 			$logger->notice("[{$extensionId}] installCollection skipped '{$id}': " . $e->getMessage());
 
-			return false;
+			return CollectionInstall::Skipped;
 		}
 
-		return true;
+		return CollectionInstall::Created;
 	}
 }

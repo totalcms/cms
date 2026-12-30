@@ -144,7 +144,9 @@ Rules that bite:
   is skipped. Use the vendor's name, and rename it in any copied extension.
 - **Own collection.** `$context->installCollection([...])` in `boot()`, after
   `installSchema()`: creates it once, leaves an existing one as its owner has
-  it, throws when the id is taken on another schema. Never drive
+  it, throws when the id is taken on another schema or stored in another
+  `format` than the one named. Returns a `CollectionInstall` (`Created`,
+  `Existing`, `Skipped`; `->created()`, `->available()`), not a bool. Never drive
   `CollectionSaver` from an extension.
 - **Run later.** `$context->queueAutomation('id', args: [...])` queues a run of
   the extension's own automation for the next tick. Do not write to the
