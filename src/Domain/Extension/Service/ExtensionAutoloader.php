@@ -12,6 +12,9 @@ use TotalCMS\Domain\Extension\Exception\EntrypointLoadException;
  *
  *     "autoload": { "psr-4": { "Acme\\SeoPro\\": "src/" } }
  *
+ * A namespace also takes a list of folders (`["src/", "lib/"]`), searched in
+ * the order given.
+ *
  * The same block a `composer.json` carries, so an extension that is also a
  * Composer package writes it once in each file. It is for the copies Composer
  * does not install (a zip in `tcms-data/extensions/`, the site's own
@@ -34,7 +37,7 @@ final class ExtensionAutoloader
 		}
 
 		$folders = [];
-		foreach ($manifest->autoload as $namespace => $folder) {
+		foreach ($manifest->autoload as $namespace => $paths) {
 			$prefix = trim($namespace, '\\') . '\\';
 
 			// Core's own namespace, as for container definitions: only an
@@ -49,27 +52,31 @@ final class ExtensionAutoloader
 				throw new EntrypointLoadException("autoload: '{$namespace}' cannot be used: {$refusal}");
 			}
 
-			$folder = trim(str_replace('\\', '/', $folder), '/');
-			if (in_array('..', explode('/', $folder), true)) {
-				throw new EntrypointLoadException("autoload: '{$folder}' is outside the extension");
-			}
+			foreach ($paths as $folder) {
+				$folder = trim(str_replace('\\', '/', $folder), '/');
+				if (in_array('..', explode('/', $folder), true)) {
+					throw new EntrypointLoadException("autoload: '{$folder}' is outside the extension");
+				}
 
-			$folders[$prefix] = rtrim($extPath . '/' . $folder, '/');
+				$folders[$prefix][] = rtrim($extPath . '/' . $folder, '/');
+			}
 		}
 
 		self::$registered[$extPath] = true;
 
 		spl_autoload_register(static function (string $class) use ($folders): void {
-			foreach ($folders as $prefix => $folder) {
+			foreach ($folders as $prefix => $paths) {
 				if (!str_starts_with($class, $prefix)) {
 					continue;
 				}
 
-				$file = $folder . '/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
-				if (is_file($file)) {
-					require_once $file;
+				$relative = str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+				foreach ($paths as $folder) {
+					if (is_file($folder . '/' . $relative)) {
+						require_once $folder . '/' . $relative;
 
-					return;
+						return;
+					}
 				}
 			}
 		});

@@ -49,9 +49,10 @@ final readonly class ExtensionManifest
 	 *                                                                product (`vendor/name` in the store) a site must own to use
 	 *                                                                the extension, on top of `min_edition`. Empty for an
 	 *                                                                extension that is not sold. See ExtensionLicense.
-	 * @param array<string,string>                    $autoload       Declared in the manifest JSON as `autoload.psr-4`, the
+	 * @param array<string,list<string>>              $autoload       Declared in the manifest JSON as `autoload.psr-4`, the
 	 *                                                                block a composer.json carries: namespace prefix => folder
-	 *                                                                inside the extension. See ExtensionAutoloader.
+	 *                                                                inside the extension, or a list of folders searched in
+	 *                                                                order. See ExtensionAutoloader.
 	 * @param bool                                    $defaultEnabled Declared in the manifest JSON as `default_enabled`.
 	 *                                                                Only honoured for bundled extensions with no saved
 	 *                                                                state — see ExtensionStateRepository::isEnabled().
@@ -129,10 +130,11 @@ final readonly class ExtensionManifest
 	}
 
 	/**
-	 * The `psr-4` map of the manifest's `autoload` block: one folder per
-	 * namespace. Anything else in the block is dropped.
+	 * The `psr-4` map of the manifest's `autoload` block: the folders of each
+	 * namespace, in the order given. A namespace takes one folder or a list
+	 * of them, as in a composer.json. Anything else in the block is dropped.
 	 *
-	 * @return array<string,string>
+	 * @return array<string,list<string>>
 	 */
 	private static function parseAutoload(mixed $raw): array
 	{
@@ -142,9 +144,10 @@ final readonly class ExtensionManifest
 		}
 
 		$map = [];
-		foreach ($psr4 as $namespace => $folder) {
-			if (is_string($namespace) && $namespace !== '' && is_string($folder)) {
-				$map[$namespace] = $folder;
+		foreach ($psr4 as $namespace => $folders) {
+			$folders = array_values(array_filter(is_array($folders) ? $folders : [$folders], is_string(...)));
+			if (is_string($namespace) && $namespace !== '' && $folders !== []) {
+				$map[$namespace] = $folders;
 			}
 		}
 

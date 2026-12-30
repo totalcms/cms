@@ -135,7 +135,7 @@ Rules that bite:
   the saved value, else the `default` in the settings schema, else the second
   argument. Do not repeat a schema default in code.
 - **Own classes load from the manifest.** `"autoload": {"psr-4": {"Acme\\SeoPro\\": "src/"}}`
-  in `extension.json`, the block `composer.json` carries; no `require_once`
+  (one folder, or a list of folders) in `extension.json`, the block `composer.json` carries; no `require_once`
   list and no `vendor/autoload.php` for the extension's own classes. A folder
   outside the extension, or a namespace under `TotalCMS\`, stops it loading.
 - **Namespaces.** Never `TotalCMS\` (core) and never `TotalCMSExt\` (Total

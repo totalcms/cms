@@ -183,7 +183,7 @@ Where the extension's own classes are, in the form a `composer.json` uses: a nam
 
 With it, `Acme\SeoPro\Report\Builder` loads from `src/Report/Builder.php`, and the entry file needs no `require_once` lines. It is for a copy Composer did not install: a zip in `tcms-data/extensions/`, or the site's own `extensions/` folder. An extension installed with `composer require` already gets this from its `composer.json`, so write the same block in both files and either install works.
 
-Each namespace takes one folder. The folder must be inside the extension, and the namespace must be your own: an extension that maps a folder outside itself, or a namespace under `TotalCMS\`, does not load, and the Extensions page shows why. An extension that ships Composer packages of its own still carries its `vendor/` folder; this block covers only your classes.
+Each namespace takes one folder, or a list of folders that are searched in order (`"Acme\\SeoPro\\": ["src/", "lib/"]`). A folder must be inside the extension, and the namespace must be your own: an extension that maps a folder outside itself, or a namespace under `TotalCMS\`, does not load, and the Extensions page shows why. An extension that ships Composer packages of its own still carries its `vendor/` folder; this block covers only your classes.
 
 ### `settings_schema`
 

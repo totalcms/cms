@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
 use TotalCMS\Domain\Extension\Exception\EntrypointLoadException;
+use TotalCMS\Domain\Extension\Service\ExtensionAutoloader;
 use TotalCMS\Domain\Extension\Service\ExtensionEntrypointLoader;
 
 beforeEach(function (): void {
@@ -85,6 +86,29 @@ test('classes under a namespace the manifest maps are found in that folder', fun
 		->and(class_exists($ns . '\\Service\\Missing'))->toBeFalse();
 });
 
+test('a namespace takes a list of folders, searched in the order given', function (): void {
+	$ns = 'Acme\\Folders' . bin2hex(random_bytes(4));
+	mkdir($this->dir . '/src', 0755, true);
+	mkdir($this->dir . '/lib', 0755, true);
+	file_put_contents($this->dir . '/src/First.php', "<?php\nnamespace {$ns};\nfinal class First { public const FROM = 'src'; }\n");
+	file_put_contents($this->dir . '/lib/First.php', "<?php\nnamespace {$ns};\nfinal class First { public const FROM = 'lib'; }\n");
+	file_put_contents($this->dir . '/lib/Second.php', "<?php\nnamespace {$ns};\nfinal class Second {}\n");
+
+	$manifest = ExtensionManifest::fromArray(['id' => 'acme/folders', 'name' => 'Folders', 'autoload' => ['psr-4' => [$ns . '\\' => ['src/', 'lib/']]]]);
+	ExtensionAutoloader::register($manifest, $this->dir);
+
+	expect($manifest->autoload)->toBe([$ns . '\\' => ['src/', 'lib/']])
+		->and(constant($ns . '\\First::FROM'))->toBe('src')
+		->and(class_exists($ns . '\\Second'))->toBeTrue();
+});
+
+test('a folder outside the extension is refused wherever it is in the list', function (): void {
+	$manifest = ExtensionManifest::fromArray(['id' => 'acme/escape', 'name' => 'Escape', 'autoload' => ['psr-4' => ['Acme\\Escape\\' => ['src/', '../other']]]]);
+
+	expect(fn () => (new ExtensionEntrypointLoader())->load($manifest, $this->dir))
+		->toThrow(EntrypointLoadException::class, 'is outside the extension');
+});
+
 test('an autoload folder outside the extension is refused', function (): void {
 	$manifest = ExtensionManifest::fromArray(['id' => 'acme/escape', 'name' => 'Escape', 'autoload' => ['psr-4' => ['Acme\\Escape\\' => '../other']]]);
 
@@ -101,7 +125,7 @@ test('an extension cannot autoload classes into the Total CMS namespace', functi
 
 test('a manifest with no autoload block, or a malformed one, maps nothing', function (): void {
 	expect(ExtensionManifest::fromArray(['id' => 'acme/none'])->autoload)->toBe([])
-		->and(ExtensionManifest::fromArray(['id' => 'acme/odd', 'autoload' => ['psr-4' => ['Acme\\Odd\\' => ['src/', 'lib/'], 0 => 'src/']]])->autoload)->toBe([])
+		->and(ExtensionManifest::fromArray(['id' => 'acme/odd', 'autoload' => ['psr-4' => ['Acme\\Odd\\' => [7, null], 'Acme\\Other\\' => true, 0 => 'src/']]])->autoload)->toBe([])
 		->and(ExtensionManifest::fromArray(['id' => 'acme/odd', 'autoload' => 'src/'])->autoload)->toBe([]);
 });
 
