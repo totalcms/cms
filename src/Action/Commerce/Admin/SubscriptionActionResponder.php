@@ -7,6 +7,7 @@ namespace TotalCMS\Action\Commerce\Admin;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
 use TotalCMS\Domain\Commerce\Subscription\Repository\SubscriptionRepository;
 use TotalCMS\Renderer\JsonRenderer;
@@ -24,10 +25,11 @@ final readonly class SubscriptionActionResponder
 		private SubscriptionPageView $view,
 		private TwigRenderer $twig,
 		private JsonRenderer $json,
+		private CommerceText $text,
 	) {
 	}
 
-	/** @param \Closure(string): string $action given the subscription's id; returns what to tell staff was done */
+	/** @param \Closure(string): string $action given the subscription's id; returns the catalog key (under `commerce.`) of what to tell staff was done */
 	public function run(ServerRequestInterface $request, ResponseInterface $response, string $subscriptionId, \Closure $action): ResponseInterface
 	{
 		$htmx = $request->getHeaderLine('HX-Request') === 'true';
@@ -37,13 +39,13 @@ final readonly class SubscriptionActionResponder
 			if (preg_match('/^[a-f0-9]{32}\z/', $subscriptionId) !== 1) {
 				throw CommerceException::subscriptionNotFound();
 			}
-			$done = $action($subscriptionId);
+			$done = $this->text->say($action($subscriptionId));
 		} catch (CommerceException $e) {
 			$subscription = $htmx && $e->errorCode !== 'subscription_not_found' ? $this->subscriptions->find($subscriptionId) : null;
 
 			return $subscription instanceof SubscriptionData
-				? $this->page($response->withStatus($e->status), $subscription, ['error' => $e->getMessage()])
-				: $this->json->json($response->withStatus($e->status), ['error' => ['code' => $e->errorCode, 'message' => $e->getMessage()]]);
+				? $this->page($response->withStatus($e->status), $subscription, ['error' => $this->text->refusal($e)])
+				: $this->json->json($response->withStatus($e->status), ['error' => ['code' => $e->errorCode, 'message' => $this->text->refusal($e)]]);
 		}
 
 		$subscription = $this->subscriptions->find($subscriptionId);

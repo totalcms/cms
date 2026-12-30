@@ -1,4 +1,4 @@
-import { initCartDrawer, mountEmbeddedCheckout } from '../../javascript/commerce.js';
+import { addPageLanguage, initCartDrawer, mountEmbeddedCheckout } from '../../javascript/commerce.js';
 
 //-----------------------------------------------
 // The cart drawer: a native <dialog> that a toggle opens, that a click on
@@ -221,6 +221,15 @@ describe('on-page checkout', () => {
 		expect(failed).toHaveBeenCalledTimes(1);
 	});
 
+	test('says it in the words the page wrote beside the form', async () => {
+		const el = mountPoint();
+		el.dataset.error = 'Das Zahlungsformular konnte nicht geladen werden.';
+
+		await mountEmbeddedCheckout(document, async () => { throw new Error('offline'); });
+
+		expect(el.querySelector('[role="alert"]').textContent).toBe('Das Zahlungsformular konnte nicht geladen werden.');
+	});
+
 	test('mounts a form that HTMX swapped into the page', async () => {
 		document.body.innerHTML = '';
 		const mount = vi.fn();
@@ -232,5 +241,54 @@ describe('on-page checkout', () => {
 		await mountEmbeddedCheckout(document, load);
 
 		expect(mount).toHaveBeenCalledWith(el, { clientSecret: 'secret_1' });
+	});
+});
+
+
+//-----------------------------------------------
+// The cart reloads its pieces through HTMX, and the server writes each in
+// the language the request names. The page's language has to go with them.
+//-----------------------------------------------
+describe('page language on the cart\'s requests', () => {
+	afterEach(() => {
+		document.documentElement.removeAttribute('lang');
+		delete window.TCMS_CONFIG;
+	});
+
+	test('names the language of the page on a request to this site', () => {
+		document.documentElement.setAttribute('lang', 'de');
+		const request = { action: '/commerce/cart?part=drawer', headers: {} };
+
+		addPageLanguage(request);
+
+		expect(request.headers['X-Locale']).toBe('de');
+	});
+
+	test('HTMX\'s own event carries it', () => {
+		document.documentElement.setAttribute('lang', 'es-ES');
+		const request = { action: `${window.location.origin}/commerce/cart/add`, headers: { 'HX-Request': 'true' } };
+
+		document.dispatchEvent(new CustomEvent('htmx:config:request', { detail: { ctx: { request } } }));
+
+		expect(request.headers).toEqual({ 'HX-Request': 'true', 'X-Locale': 'es-ES' });
+	});
+
+	test('leaves a request to another site alone', () => {
+		document.documentElement.setAttribute('lang', 'de');
+		const request = { action: 'https://payments.example/session', headers: {} };
+
+		addPageLanguage(request);
+
+		expect(request.headers).toEqual({});
+	});
+
+	test('adds nothing when the page names no language, or the event has no request', () => {
+		const request = { action: '/commerce/cart', headers: {} };
+
+		addPageLanguage(request);
+		addPageLanguage(undefined);
+		document.dispatchEvent(new CustomEvent('htmx:config:request', { detail: {} }));
+
+		expect(request.headers).toEqual({});
 	});
 });

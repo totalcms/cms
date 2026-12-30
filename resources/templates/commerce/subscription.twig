@@ -18,11 +18,10 @@
 #}
 {% extends 'commerce/page.twig' %}
 
-{% set every = subscription.intervalCount > 1 ? subscription.intervalCount ~ ' ' ~ subscription.interval ~ 's' : subscription.interval %}
-{% set words = {pending: 'Starting', trialing: 'Free trial', active: 'Active', past_due: 'Payment due', paused: 'Paused', canceled: 'Canceled'} %}
+{% import 'commerce/words.twig' as wording %}
 
 
-{% block title %}Your subscription{% endblock %}
+{% block title %}{{ t('commerce.subscription.title')|e }}{% endblock %}
 
 {% block styles %}
 		.commerce-subscription-status { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin: 0.5rem 0 1.5rem; }
@@ -33,35 +32,35 @@
 
 {% block content %}
 <main class="commerce-page-card commerce-subscription">
-	<h1>Your subscription</h1>
+	<h1>{{ t('commerce.subscription.title')|e }}</h1>
 	<p class="commerce-subscription-status">
-		<strong>{{ (words[subscription.status] ?? subscription.status)|e }}</strong>
-		{{ subscription.recurringTotal|money(subscription.currency) }} every {{ every|e }}
+		<strong>{{ t('commerce.subscription_status.' ~ subscription.status)|e }}</strong>
+		{{ subscription.recurringTotal|money(subscription.currency) }} {{ wording.every(subscription.interval, subscription.intervalCount) }}
 	</p>
 
 	{% if problem %}
-		<p class="commerce-subscription-message commerce-subscription-problem commerce-page-message commerce-page-bad" role="alert">{% include 'commerce/status-icon.twig' with {kind: 'bad'} only %}<span>We could not cancel your subscription just now. Nothing has changed. Please try again in a moment.</span></p>
+		<p class="commerce-subscription-message commerce-subscription-problem commerce-page-message commerce-page-bad" role="alert">{% include 'commerce/status-icon.twig' with {kind: 'bad'} only %}<span>{{ t('commerce.subscription.cancel_problem')|e }}</span></p>
 	{% elseif requested and subscription.status != 'canceled' and not subscription.cancelAtPeriodEnd %}
-		<p class="commerce-subscription-message commerce-subscription-requested commerce-page-message" role="status">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>We have asked for your subscription to be canceled. This page will say so as soon as it is confirmed, usually within a minute.</span></p>
+		<p class="commerce-subscription-message commerce-subscription-requested commerce-page-message" role="status">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>{{ t('commerce.subscription.cancel_requested')|e }}</span></p>
 	{% endif %}
 
 	{% if subscription.status == 'canceled' %}
-		<p class="commerce-subscription-message commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>This subscription has ended{% if subscription.canceledAt %} on {{ subscription.canceledAt|date('F j, Y')|e }}{% endif %}. You will not be charged for it again.</span></p>
+		<p class="commerce-subscription-message commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>{{ (subscription.canceledAt ? t('commerce.subscription.ended_on', {date: cms.locale.date(subscription.canceledAt)}) : t('commerce.subscription.ended'))|e }}</span></p>
 	{% elseif subscription.cancelAtPeriodEnd %}
-		<p class="commerce-subscription-message commerce-subscription-ending commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>Your subscription is canceled{% if subscription.currentPeriodEnd %} and ends on {{ subscription.currentPeriodEnd|date('F j, Y')|e }}{% endif %}. You keep what it gives you until then, and you will not be charged again.</span></p>
+		<p class="commerce-subscription-message commerce-subscription-ending commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>{{ (subscription.currentPeriodEnd ? t('commerce.subscription.ending_on', {date: cms.locale.date(subscription.currentPeriodEnd)}) : t('commerce.subscription.ending'))|e }}</span></p>
 	{% elseif subscription.status == 'past_due' %}
-		<p class="commerce-subscription-message commerce-subscription-due commerce-page-message commerce-page-bad" role="alert">{% include 'commerce/status-icon.twig' with {kind: 'bad'} only %}<span>Your last payment did not go through. Please update your card to keep your subscription.</span></p>
+		<p class="commerce-subscription-message commerce-subscription-due commerce-page-message commerce-page-bad" role="alert">{% include 'commerce/status-icon.twig' with {kind: 'bad'} only %}<span>{{ t('commerce.subscription.past_due')|e }}</span></p>
 	{% elseif subscription.status == 'trialing' and subscription.trialEndsAt %}
-		<p class="commerce-subscription-message commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>Your free trial ends on {{ subscription.trialEndsAt|date('F j, Y')|e }}. Your first payment is taken then.</span></p>
+		<p class="commerce-subscription-message commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>{{ t('commerce.subscription.trial_ends', {date: cms.locale.date(subscription.trialEndsAt)})|e }}</span></p>
 	{% elseif subscription.status == 'pending' %}
-		<p class="commerce-subscription-message commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>We are waiting for your first payment to be confirmed.</span></p>
+		<p class="commerce-subscription-message commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>{{ t('commerce.subscription.pending')|e }}</span></p>
 	{% elseif subscription.currentPeriodEnd %}
-		<p class="commerce-subscription-message commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>Your next payment of {{ subscription.recurringTotal|money(subscription.currency) }} is on {{ subscription.currentPeriodEnd|date('F j, Y')|e }}.</span></p>
+		<p class="commerce-subscription-message commerce-page-message">{% include 'commerce/status-icon.twig' with {kind: 'wait'} only %}<span>{{ t('commerce.subscription.next_payment', {amount: subscription.recurringTotal|money(subscription.currency), date: cms.locale.date(subscription.currentPeriodEnd)|e}) }}</span></p>
 	{% endif %}
 
 	<table class="commerce-subscription-lines">
 		<thead>
-			<tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Every {{ every|e }}</th></tr>
+			<tr><th scope="col">{{ t('commerce.label.item')|e }}</th><th scope="col">{{ t('commerce.label.qty')|e }}</th><th scope="col">{{ wording.every(subscription.interval, subscription.intervalCount, true) }}</th></tr>
 		</thead>
 		<tbody>
 			{% for line in subscription.lines %}
@@ -74,26 +73,26 @@
 		</tbody>
 		<tfoot>
 			{% if subscription.recurringDiscount > 0 %}
-				<tr><th scope="row" colspan="2">Discount</th><td>{{ (0 - subscription.recurringDiscount)|money(subscription.currency) }}</td></tr>
+				<tr><th scope="row" colspan="2">{{ t('commerce.label.discount')|e }}</th><td>{{ (0 - subscription.recurringDiscount)|money(subscription.currency) }}</td></tr>
 			{% endif %}
 			{% if subscription.recurringTax > 0 %}
-				<tr><th scope="row" colspan="2">Tax{% if subscription.taxMode == 'inclusive' %} (included){% endif %}</th><td>{{ subscription.recurringTax|money(subscription.currency) }}</td></tr>
+				<tr><th scope="row" colspan="2">{{ (subscription.taxMode == 'inclusive' ? t('commerce.label.tax_included', {label: t('commerce.label.tax')}) : t('commerce.label.tax'))|e }}</th><td>{{ subscription.recurringTax|money(subscription.currency) }}</td></tr>
 			{% endif %}
-			<tr><th scope="row" colspan="2">Total{% if subscription.taxMode == 'provider' %} before tax{% endif %}</th><td>{{ subscription.recurringTotal|money(subscription.currency) }}</td></tr>
+			<tr><th scope="row" colspan="2">{{ t(subscription.taxMode == 'provider' ? 'commerce.checkout.total_before_tax' : 'commerce.label.total')|e }}</th><td>{{ subscription.recurringTotal|money(subscription.currency) }}</td></tr>
 		</tfoot>
 	</table>
 
 	{% if subscription.orders %}
-		<h2>Payments</h2>
+		<h2>{{ t('commerce.label.payments')|e }}</h2>
 		<table class="commerce-subscription-orders">
 			<thead>
-				<tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Total</th></tr>
+				<tr><th scope="col">{{ t('commerce.label.order')|e }}</th><th scope="col">{{ t('commerce.label.date')|e }}</th><th scope="col">{{ t('commerce.label.total')|e }}</th></tr>
 			</thead>
 			<tbody>
 				{% for order in subscription.orders %}
 					<tr class="commerce-subscription-order">
-						<td><a href="{{ order.url|e('html_attr') }}">{{ order.number|e }}</a>{% if order.paymentStatus != 'paid' %} <small>({{ order.paymentStatus|replace({'_': ' '})|e }})</small>{% endif %}</td>
-						<td>{{ order.created|date('F j, Y')|e }}</td>
+						<td><a href="{{ order.url|e('html_attr') }}">{{ order.number|e }}</a>{% if order.paymentStatus != 'paid' %} <small>({{ t('commerce.payment_status.' ~ order.paymentStatus)|lower|e }})</small>{% endif %}</td>
+						<td>{{ cms.locale.date(order.created)|e }}</td>
 						<td>{{ order.grandTotal|money(order.currency) }}</td>
 					</tr>
 				{% endfor %}
@@ -104,14 +103,14 @@
 	{% if billingUrl or cancelUrl %}
 		<div class="commerce-page-actions commerce-subscription-actions">
 			{% if billingUrl %}
-				<a class="commerce-page-button" href="{{ billingUrl|e('html_attr') }}">Update your card</a>
+				<a class="commerce-page-button" href="{{ billingUrl|e('html_attr') }}">{{ t('commerce.subscription.update_card')|e }}</a>
 			{% endif %}
 			{% if cancelUrl %}
 				<form method="post" action="{{ cancelUrl|e('html_attr') }}">
 					{{ csrf|raw }}
-					<button class="commerce-page-button commerce-page-button-quiet" type="submit">Cancel subscription</button>
+					<button class="commerce-page-button commerce-page-button-quiet" type="submit">{{ t('commerce.subscription.cancel')|e }}</button>
 				</form>
-				<small>Canceling stops the next payment. You keep what you have paid for until the end of the period.</small>
+				<small>{{ t('commerce.subscription.cancel_note')|e }}</small>
 			{% endif %}
 		</div>
 	{% endif %}

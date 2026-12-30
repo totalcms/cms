@@ -113,6 +113,7 @@ use TotalCMS\Domain\Commerce\Store\Service\BusinessDetails;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceDashboardView;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Store\Service\CurrentCustomer;
 use TotalCMS\Domain\Commerce\Store\Service\LicenseCommerceGate;
 use TotalCMS\Domain\Commerce\Store\Service\MoneyFilter;
@@ -867,6 +868,7 @@ return [
 		$container->get(AmountField::class),
 		$container->get(CommerceSettings::class),
 		$container->get(CurrentCustomer::class),
+		$container->get(CommerceText::class),
 	),
 
 	// Spelled out for the same reason, and so checkout is built only when a pay page asks.

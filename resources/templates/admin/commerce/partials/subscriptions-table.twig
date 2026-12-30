@@ -8,24 +8,25 @@
 	filters  the filters in force
 	query    the filters as a query string
 #}
+{% import 'commerce/words.twig' as wording %}
 <div id="commerce-subscriptions-table" class="commerce-orders-table">
-	<p class="commerce-count">{{ total|number_format }} {{ total == 1 ? 'subscription' : 'subscriptions' }}{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
+	<p class="commerce-count">{{ t(total == 1 ? 'commerce.admin.subscriptions_count_one' : 'commerce.admin.subscriptions_count', {count: total|number_format})|e }}{% if pages > 1 %} · {{ t('commerce.admin.page_of', {page: page, pages: pages})|e }}{% endif %}</p>
 
 	{% if rows is empty %}
 		<div class="dash-empty-state">
-			<em>{{ filters is empty ? 'No subscriptions yet. They appear here when a buyer checks out with a recurring product.' : 'No subscriptions match these filters.' }}</em>
+			<em>{{ t(filters is empty ? 'commerce.admin.no_subscriptions' : 'commerce.admin.no_subscriptions_match')|e }}</em>
 		</div>
 	{% else %}
 		<div class="commerce-table-wrap">
 			<table class="admin-table">
 				<thead>
 					<tr>
-						<th>Subscriber</th>
-						<th>Plan</th>
-						<th class="commerce-num">Amount</th>
-						<th>Status</th>
-						<th>Next payment</th>
-						<th>Started</th>
+						<th>{{ t('commerce.admin.subscriber')|e }}</th>
+						<th>{{ t('commerce.admin.plan')|e }}</th>
+						<th class="commerce-num">{{ t('commerce.admin.amount')|e }}</th>
+						<th>{{ t('commerce.admin.status')|e }}</th>
+						<th>{{ t('commerce.admin.next_payment')|e }}</th>
+						<th>{{ t('commerce.admin.started')|e }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -39,14 +40,14 @@
 							<td>{{ row.plan|e }}</td>
 							<td class="commerce-num">
 								{{ s.recurringTotal|money(s.currency) }}
-								<span class="commerce-sub">every {{ s.intervalCount > 1 ? s.intervalCount ~ ' ' ~ s.interval ~ 's' : s.interval }}</span>
+								<span class="commerce-sub">{{ wording.every(s.interval, s.intervalCount) }}</span>
 							</td>
 							<td><span class="dash-badge sm {{ row.status.tone }}">{{ row.status.label|e }}</span></td>
 							<td class="commerce-when">
-								{% if s.isLive and not s.cancelAtPeriodEnd and s.currentPeriodEnd %}<time datetime="{{ s.currentPeriodEnd|e }}">{{ s.currentPeriodEnd|date('M j, Y') }}</time>{% endif %}
+								{% if s.isLive and not s.cancelAtPeriodEnd and s.currentPeriodEnd %}<time datetime="{{ s.currentPeriodEnd|e }}">{{ cms.locale.date(s.currentPeriodEnd, 'medium') }}</time>{% endif %}
 							</td>
 							<td class="commerce-when">
-								{% if s.created %}<time datetime="{{ s.created|e }}">{{ s.created|date('M j, Y') }}</time>{% endif %}
+								{% if s.created %}<time datetime="{{ s.created|e }}">{{ cms.locale.date(s.created, 'medium') }}</time>{% endif %}
 							</td>
 						</tr>
 					{% endfor %}
@@ -55,14 +56,14 @@
 		</div>
 
 		{% if pages > 1 %}
-			<nav class="commerce-pager" aria-label="Pages of subscriptions">
+			<nav class="commerce-pager" aria-label="{{ t('commerce.admin.pages_of_subscriptions')|e }}">
 				{% if page > 1 %}
-					<a class="dash-button transparent" href="commerce/subscriptions?{{ (query ? query ~ '&' : '')|e }}page={{ page - 1 }}">Newer</a>
+					<a class="dash-button transparent" href="commerce/subscriptions?{{ (query ? query ~ '&' : '')|e }}page={{ page - 1 }}">{{ t('commerce.admin.newer')|e }}</a>
 				{% else %}
 					<span></span>
 				{% endif %}
 				{% if page < pages %}
-					<a class="dash-button transparent" href="commerce/subscriptions?{{ (query ? query ~ '&' : '')|e }}page={{ page + 1 }}">Older</a>
+					<a class="dash-button transparent" href="commerce/subscriptions?{{ (query ? query ~ '&' : '')|e }}page={{ page + 1 }}">{{ t('commerce.admin.older')|e }}</a>
 				{% endif %}
 			</nav>
 		{% endif %}

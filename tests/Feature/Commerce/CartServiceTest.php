@@ -52,7 +52,7 @@ beforeEach(function (): void {
 
 	$this->session = new MemorySession();
 	$this->store   = new CartStore($this->session);
-	$this->cart    = new CartService($this->store, $this->c->get(ProductCatalog::class), $this->c->get(CommerceSettings::class), $this->c->get(CartRepository::class), $this->c->get(CurrentCustomer::class), $this->c->get(DiscountService::class), $this->c->get(CartPricer::class), $this->c->get(PaymentProviderRegistry::class), $this->c->get(LoggerFactory::class));
+	$this->cart    = new CartService($this->store, $this->c->get(ProductCatalog::class), $this->c->get(CommerceSettings::class), $this->c->get(CartRepository::class), $this->c->get(CurrentCustomer::class), $this->c->get(DiscountService::class), $this->c->get(CartPricer::class), $this->c->get(PaymentProviderRegistry::class), commerceText(), $this->c->get(LoggerFactory::class));
 	$this->usd     = new PricingContext('USD', null, null, []);
 
 	$this->setting = function (array $settings): void {

@@ -11,7 +11,7 @@
 	<header class="commerce-admin-header">
 		<h1>{{ t('commerce.orders') }}</h1>
 		{# Where else the store is looked at: small, so the title and the orders lead. #}
-		<nav class="commerce-admin-links" aria-label="Store">
+		<nav class="commerce-admin-links" aria-label="{{ t('commerce.admin.store_links')|e }}">
 			<a class="dash-button transparent small" href="commerce/subscriptions">{{ t('commerce.subscriptions') }}</a>
 		</nav>
 	</header>
@@ -21,41 +21,41 @@
 		   TotalForm from taking over this plain GET filter form. #}
 		<form class="commerce-filters totalform no-save no-unsaved-warning" method="get" data-method="GET" data-ajax="false" action="commerce/orders"
 			hx-get="commerce/orders" hx-target="#commerce-orders-table" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, change">
-			<label class="commerce-filter-search">Search
-				<input type="search" name="q" value="{{ filters.q|default('')|e }}" placeholder="Order number or email">
+			<label class="commerce-filter-search">{{ t('commerce.admin.search')|e }}
+				<input type="search" name="q" value="{{ filters.q|default('')|e }}" placeholder="{{ t('commerce.admin.search_orders')|e }}">
 			</label>
-			<label>Payment
+			<label>{{ t('commerce.admin.payment')|e }}
 				<select name="paymentStatus">
-					<option value="">Any payment</option>
+					<option value="">{{ t('commerce.admin.any_payment')|e }}</option>
 					{% for value, label in choices.payment %}
-						<option value="{{ value }}"{{ filters.paymentStatus|default('') == value ? ' selected' }}>{{ label }}</option>
+						<option value="{{ value }}"{{ filters.paymentStatus|default('') == value ? ' selected' }}>{{ label|e }}</option>
 					{% endfor %}
 				</select>
 			</label>
-			<label>Fulfillment
+			<label>{{ t('commerce.admin.fulfillment')|e }}
 				<select name="fulfillmentStatus">
-					<option value="">Any fulfillment</option>
+					<option value="">{{ t('commerce.admin.any_fulfillment')|e }}</option>
 					{% for value, label in choices.fulfillment %}
-						<option value="{{ value }}"{{ filters.fulfillmentStatus|default('') == value ? ' selected' }}>{{ label }}</option>
+						<option value="{{ value }}"{{ filters.fulfillmentStatus|default('') == value ? ' selected' }}>{{ label|e }}</option>
 					{% endfor %}
 				</select>
 			</label>
 			{# The two ends of a range stay side by side when the row wraps. #}
 			<div class="commerce-filter-range">
-				<label>From
+				<label>{{ t('commerce.admin.from')|e }}
 					<input type="date" name="from" value="{{ filters.from|default('')|e }}">
 				</label>
-				<label>To
+				<label>{{ t('commerce.admin.to')|e }}
 					<input type="date" name="to" value="{{ filters.to|default('')|e }}">
 				</label>
 			</div>
 			<label class="commerce-filter-check">
 				<input type="checkbox" name="needsAttention" value="1"{{ filters.needsAttention|default('') ? ' checked' }}>
-				Needs attention
+				{{ t('commerce.admin.needs_attention')|e }}
 			</label>
 			<div class="commerce-filter-actions">
-				<button class="dash-button" type="submit">Filter</button>
-				<a class="commerce-filter-clear" href="commerce/orders">Clear</a>
+				<button class="dash-button" type="submit">{{ t('commerce.admin.filter')|e }}</button>
+				<a class="commerce-filter-clear" href="commerce/orders">{{ t('commerce.admin.clear')|e }}</a>
 			</div>
 		</form>
 

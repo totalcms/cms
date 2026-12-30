@@ -37,6 +37,7 @@ use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
 use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionDraft;
 use TotalCMS\Domain\Commerce\Subscription\Repository\SubscriptionRepository;
@@ -80,6 +81,7 @@ final readonly class CheckoutService
 		private SubscriptionRepository $subscriptions,
 		private CommerceSettings $settings,
 		private Config $config,
+		private CommerceText $text,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Commerce);
@@ -157,7 +159,7 @@ final readonly class CheckoutService
 		$country    = $where instanceof Address ? $where->country : '';
 		$storeTaxes = $needs->storeTaxes($provider);
 		// No rate for an address the buyer did give: the store does not ship there.
-		$problem    = !$draft->totals->shippingKnown && $country !== '' ? CommerceException::noShipping()->getMessage() : '';
+		$problem    = !$draft->totals->shippingKnown && $country !== '' ? $this->text->refusal(CommerceException::noShipping()) : '';
 
 		return CheckoutQuote::of($draft, $storeTaxes, $country !== '', $problem);
 	}

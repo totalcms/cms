@@ -10,57 +10,58 @@
 	        tax, taxLabel, taxIncluded, taxAtPayment, taxPending, total, problem, recurringTotal, interval,
 	        intervalCount}; amounts in minor units
 #}
+{% import 'commerce/words.twig' as wording %}
 {% if quote %}
 	<dl class="commerce-checkout-totals-list">
 		<div>
-			<dt>Subtotal</dt>
+			<dt>{{ t('commerce.label.subtotal')|e }}</dt>
 			<dd>{{ quote.subtotal|money(quote.currency) }}</dd>
 		</div>
 		{% if quote.discount > 0 %}
 			<div>
-				<dt>Discount{% if quote.discountCode %} ({{ quote.discountCode|e }}){% endif %}</dt>
+				<dt>{{ t('commerce.label.discount')|e }}{% if quote.discountCode %} ({{ quote.discountCode|e }}){% endif %}</dt>
 				<dd>{{ (0 - quote.discount)|money(quote.currency) }}</dd>
 			</div>
 		{% endif %}
 		{% if quote.ships %}
 			<div>
-				<dt>{{ quote.shippingKnown and quote.shippingLabel ? quote.shippingLabel|e : 'Shipping' }}</dt>
+				<dt>{{ quote.shippingKnown and quote.shippingLabel ? quote.shippingLabel|e : t('commerce.label.shipping')|e }}</dt>
 				<dd>
 					{% if not quote.shippingKnown %}
-						<span class="commerce-checkout-pending">{{ quote.problem ? 'Not available' : 'Worked out from your address' }}</span>
+						<span class="commerce-checkout-pending">{{ t(quote.problem ? 'commerce.checkout.not_available' : 'commerce.checkout.from_address')|e }}</span>
 					{% elseif quote.shipping > 0 %}
 						{{ quote.shipping|money(quote.currency) }}
 					{% else %}
-						Free
+						{{ t('commerce.checkout.free')|e }}
 					{% endif %}
 				</dd>
 			</div>
 		{% endif %}
 		{% if quote.taxAtPayment %}
 			<div>
-				<dt>Tax</dt>
-				<dd><span class="commerce-checkout-pending">Worked out when you pay</span></dd>
+				<dt>{{ t('commerce.label.tax')|e }}</dt>
+				<dd><span class="commerce-checkout-pending">{{ t('commerce.checkout.tax_at_payment')|e }}</span></dd>
 			</div>
 		{% elseif quote.tax > 0 %}
 			<div>
-				<dt>{{ quote.taxLabel|e }}{% if quote.taxIncluded %} (included){% endif %}</dt>
+				<dt>{{ (quote.taxIncluded ? t('commerce.label.tax_included', {label: quote.taxLabel}) : quote.taxLabel)|e }}</dt>
 				<dd>{{ quote.tax|money(quote.currency) }}</dd>
 			</div>
 		{% elseif quote.taxPending %}
 			<div>
-				<dt>Tax</dt>
-				<dd><span class="commerce-checkout-pending">Worked out from your address</span></dd>
+				<dt>{{ t('commerce.label.tax')|e }}</dt>
+				<dd><span class="commerce-checkout-pending">{{ t('commerce.checkout.from_address')|e }}</span></dd>
 			</div>
 		{% endif %}
 		<div class="commerce-checkout-total">
-			<dt>{{ quote.interval ? 'Due today' : 'Total' }}{% if quote.taxAtPayment %} before tax{% endif %}</dt>
+			<dt>{{ t('commerce.checkout.' ~ (quote.interval ? 'due_today' : 'total') ~ (quote.taxAtPayment ? '_before_tax' : ''))|e }}</dt>
 			<dd><strong>{{ quote.total|money(quote.currency) }}</strong></dd>
 		</div>
 		{# A plan is paid for again every period, until it is canceled. #}
 		{% if quote.interval %}
 			<div class="commerce-checkout-recurring">
-				<dt>Then every {{ quote.intervalCount > 1 ? quote.intervalCount ~ ' ' ~ quote.interval ~ 's' : quote.interval }}</dt>
-				<dd>{{ quote.recurringTotal|money(quote.currency) }}{% if quote.taxAtPayment %} <span class="commerce-checkout-pending">plus tax</span>{% endif %}</dd>
+				<dt>{{ t('commerce.checkout.then', {every: wording.every(quote.interval, quote.intervalCount)|trim}) }}</dt>
+				<dd>{{ quote.recurringTotal|money(quote.currency) }}{% if quote.taxAtPayment %} <span class="commerce-checkout-pending">{{ t('commerce.checkout.plus_tax')|e }}</span>{% endif %}</dd>
 			</div>
 		{% endif %}
 	</dl>

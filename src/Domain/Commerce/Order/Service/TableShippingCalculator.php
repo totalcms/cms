@@ -8,6 +8,7 @@ use TotalCMS\Domain\Commerce\Contract\ShippingCalculator;
 use TotalCMS\Domain\Commerce\Order\Data\Address;
 use TotalCMS\Domain\Commerce\Order\Data\ShippingRate;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Money\MoneyConverter;
 
@@ -28,12 +29,11 @@ final readonly class TableShippingCalculator implements ShippingCalculator
 	private const string FLAT  = 'flat';
 	private const string ZONES = 'zones';
 
-	private const string LABEL = 'Shipping';
-	private const string FREE  = 'Free shipping';
 
 	public function __construct(
 		private CommerceSettings $settings,
 		private MoneyConverter $money,
+		private CommerceText $text,
 	) {
 	}
 
@@ -43,9 +43,9 @@ final readonly class TableShippingCalculator implements ShippingCalculator
 		$currency = $subtotal->currency();
 
 		return match ($this->settings->shippingMode()) {
-			self::FLAT  => [$this->rate(self::FLAT, self::LABEL, $this->settings->shippingFlatRate(), $this->settings->shippingFreeOver(), $subtotal)],
+			self::FLAT  => [$this->rate(self::FLAT, $this->text->say('label.shipping'), $this->settings->shippingFlatRate(), $this->settings->shippingFreeOver(), $subtotal)],
 			self::ZONES => $this->zone($address, $subtotal),
-			default     => [new ShippingRate(NoShippingCalculator::RATE, self::LABEL, Money::zero($currency))],
+			default     => [new ShippingRate(NoShippingCalculator::RATE, $this->text->say('label.shipping'), Money::zero($currency))],
 		};
 	}
 
@@ -67,7 +67,7 @@ final readonly class TableShippingCalculator implements ShippingCalculator
 			}
 
 			$id    = is_string($zone['id'] ?? null) && $zone['id'] !== '' ? $zone['id'] : 'zone_' . $index;
-			$label = is_string($zone['label'] ?? null) && trim($zone['label']) !== '' ? trim($zone['label']) : self::LABEL;
+			$label = is_string($zone['label'] ?? null) && trim($zone['label']) !== '' ? trim($zone['label']) : $this->text->say('label.shipping');
 
 			return [$this->rate($id, $label, $this->decimal($zone['rate'] ?? ''), $this->decimal($zone['freeOver'] ?? ''), $subtotal)];
 		}
@@ -102,7 +102,7 @@ final readonly class TableShippingCalculator implements ShippingCalculator
 		$currency = $subtotal->currency();
 		$over     = $freeOver !== '' ? $this->parse($freeOver, $currency) : null;
 		if ($over instanceof Money && !$over->isZero() && $subtotal->amount() >= $over->amount()) {
-			return new ShippingRate($id, self::FREE, Money::zero($currency));
+			return new ShippingRate($id, $this->text->say('label.free_shipping'), Money::zero($currency));
 		}
 
 		return new ShippingRate($id, $label, $this->parse($amount, $currency) ?? Money::zero($currency));

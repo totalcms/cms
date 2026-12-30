@@ -10,7 +10,7 @@
 #}
 {% if order.downloads is not empty %}
 	<section class="commerce-order-downloads">
-		<h2>Your downloads</h2>
+		<h2>{{ t('commerce.order.downloads')|e }}</h2>
 		<ul>
 			{% for download in order.downloads %}
 				<li>
@@ -23,9 +23,9 @@
 						{# A file kept somewhere else has no size the store knows. #}
 						{% if download.size %}{{ download.size|filesize }},{% endif %}
 						{% if download.remaining > 0 %}
-							{{ download.remaining }} {{ download.remaining == 1 ? 'download' : 'downloads' }} left
+							{{ t(download.remaining == 1 ? 'commerce.order.downloads_left_one' : 'commerce.order.downloads_left', {count: download.remaining})|e }}
 						{% else %}
-							no downloads left
+							{{ t('commerce.order.downloads_none')|e }}
 						{% endif %}
 					</small>
 				</li>

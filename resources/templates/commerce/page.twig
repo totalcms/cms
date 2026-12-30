@@ -16,7 +16,7 @@
 	Blocks: title, styles, wide (a class that widens the card), aside (beside the store's name), content, scripts.
 #}
 <!doctype html>
-<html lang="en">
+<html lang="{{ cms.locale.translatorLocale()|replace({'_': '-'})|e }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">

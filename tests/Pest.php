@@ -88,6 +88,7 @@ use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceInstaller;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceNav;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Store\Service\LicenseCommerceGate;
 use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionQuery;
 use TotalCMS\Domain\Cron\Service\CronTokenProvider;
@@ -2265,6 +2266,18 @@ function seedCommerceStaff(App $app): void
 	$save('writer', ['editor']);
 
 	$actors->set(Actor::anonymous());
+}
+
+/**
+ * The store's words in $locale, read from the shipped catalogs: for a test
+ * that builds a Commerce service by hand.
+ */
+function commerceText(string $locale = 'en_US'): CommerceText
+{
+	$config = new ReflectionClass(Config::class)->newInstanceWithoutConstructor();
+	new ReflectionProperty(Config::class, 'locale')->setValue($config, $locale);
+
+	return new CommerceText(new TranslationService($config, dirname(__DIR__) . '/resources/translations'));
 }
 
 /**

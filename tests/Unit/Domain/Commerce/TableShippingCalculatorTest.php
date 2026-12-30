@@ -22,7 +22,7 @@ function shippingTable(array $settings): TableShippingCalculator
 	$config           = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 	$config->commerce = $settings;
 
-	return new TableShippingCalculator(new CommerceSettings($config), new MoneyConverter());
+	return new TableShippingCalculator(new CommerceSettings($config), new MoneyConverter(), commerceText());
 }
 
 /** The rates for an order of $subtotal cents going to $country (and $region). */

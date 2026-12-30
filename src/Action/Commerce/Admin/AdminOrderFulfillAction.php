@@ -34,9 +34,9 @@ final readonly class AdminOrderFulfillAction
 
 			// Something that ships was sent; a license or a file was delivered.
 			$shipped = array_filter($lines, static fn (string $line): bool => filter_var($order->line($line)['requiresShipping'] ?? false, FILTER_VALIDATE_BOOLEAN)) !== [];
-			$done    = $shipped ? 'Marked as sent.' : 'Marked as delivered.';
+			$done    = $shipped ? 'notice.sent' : 'notice.delivered';
 
-			return $order->fulfillmentStatus() === 'fulfilled' ? $done . ' This order is fulfilled.' : $done;
+			return $order->fulfillmentStatus() === 'fulfilled' ? $done . '_fulfilled' : $done;
 		});
 	}
 }

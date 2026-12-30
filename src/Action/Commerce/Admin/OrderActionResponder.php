@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Renderer\TwigRenderer;
 
@@ -26,13 +27,14 @@ final readonly class OrderActionResponder
 		private OrderPageView $view,
 		private TwigRenderer $twig,
 		private JsonRenderer $json,
+		private CommerceText $text,
 	) {
 	}
 
 	/**
 	 * Do $action to the order and answer.
 	 *
-	 * @param \Closure(string): string $action given the order's id; returns what to tell staff was done
+	 * @param \Closure(string): string $action given the order's id; returns the catalog key (under `commerce.`) of what to tell staff was done
 	 */
 	public function run(ServerRequestInterface $request, ResponseInterface $response, string $orderId, \Closure $action): ResponseInterface
 	{
@@ -43,13 +45,13 @@ final readonly class OrderActionResponder
 			if (preg_match('/^[a-f0-9]{32}\z/', $orderId) !== 1) {
 				throw CommerceException::orderNotFound();
 			}
-			$done = $action($orderId);
+			$done = $this->text->say($action($orderId));
 		} catch (CommerceException $e) {
 			$order = $htmx && $e->errorCode !== 'order_not_found' ? $this->orders->find($orderId) : null;
 
 			return $order instanceof OrderData
-				? $this->page($response->withStatus($e->status), $order, ['error' => $e->getMessage()])
-				: $this->json->json($response->withStatus($e->status), ['error' => ['code' => $e->errorCode, 'message' => $e->getMessage()]]);
+				? $this->page($response->withStatus($e->status), $order, ['error' => $this->text->refusal($e)])
+				: $this->json->json($response->withStatus($e->status), ['error' => ['code' => $e->errorCode, 'message' => $this->text->refusal($e)]]);
 		}
 
 		$order = $this->orders->find($orderId);

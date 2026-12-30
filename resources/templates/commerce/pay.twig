@@ -16,7 +16,7 @@
 #}
 {% extends 'commerce/page.twig' %}
 
-{% block title %}Pay for order {{ order.number|e }}{% endblock %}
+{% block title %}{{ t('commerce.pay.title', {number: order.number})|e }}{% endblock %}
 
 {# A form that lists the order puts the list beside the fields when it has the room. #}
 {% block wide %}{% if embed.listsOrder %} commerce-page-wide{% endif %}{% endblock %}
@@ -32,11 +32,11 @@
 		.commerce-checkout-error { margin: 0; padding: 0.875rem 1rem; background: var(--commerce-tint); border-radius: 0.5rem; }
 {% endblock %}
 
-{% block aside %}<a class="commerce-page-aside commerce-pay-back" href="{{ cancelUrl|e }}">Back to your cart</a>{% endblock %}
+{% block aside %}<a class="commerce-page-aside commerce-pay-back" href="{{ cancelUrl|e }}">{{ t('commerce.pay.back')|e }}</a>{% endblock %}
 
 {% block content %}
 <main class="commerce-page-card commerce-pay{% if embed.listsOrder %} commerce-pay-lists-order{% endif %}">
-	<h1>Order {{ order.number|e }}</h1>
+	<h1>{{ t('commerce.label.order_number', {number: order.number})|e }}</h1>
 	{% if not embed.listsOrder %}
 		<table class="commerce-order-lines">
 			<tbody>
@@ -49,21 +49,21 @@
 			</tbody>
 			<tfoot>
 				{% if order.shippingTotal > 0 %}
-					<tr><th scope="row">Shipping</th><td>{{ order.shippingTotal|money(order.currency) }}</td></tr>
+					<tr><th scope="row">{{ t('commerce.label.shipping')|e }}</th><td>{{ order.shippingTotal|money(order.currency) }}</td></tr>
 				{% endif %}
 				{% if order.taxTotal > 0 and order.taxMode == 'exclusive' %}
-					<tr><th scope="row">Tax</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
+					<tr><th scope="row">{{ t('commerce.label.tax')|e }}</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
 				{% endif %}
-				<tr><th scope="row">Total</th><td>{{ order.grandTotal|money(order.currency) }}</td></tr>
+				<tr><th scope="row">{{ t('commerce.label.total')|e }}</th><td>{{ order.grandTotal|money(order.currency) }}</td></tr>
 			</tfoot>
 		</table>
 		{% if order.taxMode == 'provider' %}
-			<p class="commerce-pay-tax">Tax is worked out when you pay, from your address, and added to this total if any is due.</p>
+			<p class="commerce-pay-tax">{{ t('commerce.pay.tax_note')|e }}</p>
 		{% endif %}
 	{% endif %}
-	<p class="commerce-pay-loading" role="status">Loading the payment form…</p>
+	<p class="commerce-pay-loading" role="status">{{ t('commerce.pay.loading')|e }}</p>
 	{% include 'commerce/checkout-embedded.twig' %}
-	<noscript><p>Paying on this page needs JavaScript. Turn it on and reload, or <a href="{{ cancelUrl|e }}">go back to your cart</a>.</p></noscript>
+	<noscript><p>{{ t('commerce.pay.noscript', {a: '<a href="' ~ cancelUrl|e ~ '">', '/a': '</a>'}) }}</p></noscript>
 </main>
 {% endblock %}
 

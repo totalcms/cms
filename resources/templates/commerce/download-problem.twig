@@ -8,7 +8,7 @@
 #}
 {% extends 'commerce/page.twig' %}
 
-{% block title %}Download{% endblock %}
+{% block title %}{{ t('commerce.download.title')|e }}{% endblock %}
 
 {% block styles %}
 		.commerce-download-problem h1 { margin-bottom: 0.75rem; }
@@ -18,18 +18,18 @@
 {% block content %}
 <main class="commerce-page-card commerce-download-problem">
 	{% if reason == 'used_up' %}
-		<h1>No downloads left</h1>
-		<p>This file has been downloaded as many times as the store allows for one purchase.</p>
-		<p>If you need it again, reply to your receipt for Order {{ number|e }} and the store can help.</p>
+		<h1>{{ t('commerce.download.used_up_title')|e }}</h1>
+		<p>{{ t('commerce.download.used_up')|e }}</p>
+		<p>{{ t('commerce.download.used_up_help', {number: number})|e }}</p>
 	{% elseif reason == 'not_paid' %}
-		<h1>This download is not available</h1>
-		<p>Order {{ number|e }} is not paid, or its payment was returned, so its files can no longer be downloaded.</p>
+		<h1>{{ t('commerce.download.not_paid_title')|e }}</h1>
+		<p>{{ t('commerce.download.not_paid', {number: number})|e }}</p>
 	{% elseif reason == 'no_file' %}
-		<h1>This file is not available</h1>
-		<p>The store has taken this file down or is replacing it. Reply to your receipt for Order {{ number|e }} and the store can help.</p>
+		<h1>{{ t('commerce.download.no_file_title')|e }}</h1>
+		<p>{{ t('commerce.download.no_file', {number: number})|e }}</p>
 	{% else %}
-		<h1>This link is no longer valid</h1>
-		<p>Download links run out after a while. Open your order from the link in your receipt to get a new one.</p>
+		<h1>{{ t('commerce.download.invalid_title')|e }}</h1>
+		<p>{{ t('commerce.download.invalid')|e }}</p>
 	{% endif %}
 </main>
 {% endblock %}

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Commerce\Order\Service;
 
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 
 /**
- * The words the admin uses for an order's states, and how each is colored.
+ * The words the admin uses for an order's states, in the reader's language,
+ * and how each is colored.
  *
  * One place, so the list, the order page and the dashboard say the same
  * thing about the same order. A value this does not know is shown as it is
@@ -15,51 +17,34 @@ use TotalCMS\Domain\Commerce\Order\Data\OrderData;
  */
 final readonly class OrderLabels
 {
-	/** Payment status → [label, badge tone]. */
+	/** Payment status → badge tone. The words are the catalog's, under `commerce.payment_status.`. */
 	private const array PAYMENT = [
-		'pending'            => ['Pending', 'muted'],
-		'paid'               => ['Paid', 'success'],
-		'failed'             => ['Failed', 'danger'],
-		'expired'            => ['Expired', 'muted'],
-		'review'             => ['In review', 'warning'],
-		'partially_refunded' => ['Part refunded', 'accent'],
-		'refunded'           => ['Refunded', 'accent'],
-		'disputed'           => ['Disputed', 'danger'],
+		'pending'            => 'muted',
+		'paid'               => 'success',
+		'failed'             => 'danger',
+		'expired'            => 'muted',
+		'review'             => 'warning',
+		'partially_refunded' => 'accent',
+		'refunded'           => 'accent',
+		'disputed'           => 'danger',
 	];
 
-	/** Fulfillment status → [label, badge tone]. */
+	/** Fulfillment status → badge tone. The words are under `commerce.fulfillment_status.`. */
 	private const array FULFILLMENT = [
-		'unfulfilled'  => ['Unfulfilled', 'warning'],
-		'partial'      => ['Part fulfilled', 'warning'],
-		'fulfilled'    => ['Fulfilled', 'success'],
-		'not_required' => ['Nothing to send', 'muted'],
+		'unfulfilled'  => 'warning',
+		'partial'      => 'warning',
+		'fulfilled'    => 'success',
+		'not_required' => 'muted',
 	];
 
-	/** Why an order needs someone → [a few words for the list, a sentence for the order's page]. */
-	private const array ATTENTION = [
-		'amount_mismatch'             => ['Payment mismatch', 'The payment did not match the order. Nothing has been sent. Check the amount at the payment provider. Then a super admin can accept the payment here, or refund it at the provider.'],
-		'paid_after_expiry'           => ['Paid after expiry', 'The buyer paid after this checkout had expired. Nothing has been sent. A super admin can accept the payment here, or refund it at the payment provider.'],
-		'provider_mismatch'           => ['Wrong provider', 'This order was paid through a payment provider other than the one it was started with. Nothing has been sent. A super admin can accept the payment here, or refund it at that provider.'],
-		'oversold'                    => ['Oversold', 'More was sold than was in stock. The buyer has paid: restock and send it, or refund it.'],
-		'refund_failed'               => ['Refund failed', 'The payment provider refused a refund. No money has moved. Try again, or refund it at the provider.'],
-		'disputed'                    => ['Disputed', 'The buyer has disputed this payment with their bank. Answer the dispute at the payment provider.'],
-		'grant_failed'                => ['Access not granted', 'The buyer paid for access that could not be granted. Run fulfillment again once the account exists.'],
-		OrderQuery::INCOMPLETE        => ['Not delivered', 'This order was paid more than 15 minutes ago and something in it has still not been delivered.'],
-	];
-
-	/** Ledger line type → label. */
-	private const array LEDGER = [
-		'checkout_created' => 'Checkout started',
-		'payment'          => 'Payment',
-		'payment_accepted' => 'Payment accepted',
-		'refund'           => 'Refund',
-		'dispute'          => 'Dispute',
-	];
+	public function __construct(private CommerceText $text)
+	{
+	}
 
 	/** @return array{label: string, tone: string} */
 	public function payment(string $status): array
 	{
-		return $this->badge(self::PAYMENT, $status);
+		return $this->badge('payment_status', self::PAYMENT, $status);
 	}
 
 	/**
@@ -84,7 +69,7 @@ final readonly class OrderLabels
 	 */
 	public function lineFulfillment(OrderData $order, string $status): array
 	{
-		$badge = $this->badge(self::FULFILLMENT, $status);
+		$badge = $this->badge('fulfillment_status', self::FULFILLMENT, $status);
 
 		return $order->holdsPayment() ? $badge : ['label' => $badge['label'], 'tone' => 'muted'];
 	}
@@ -92,18 +77,38 @@ final readonly class OrderLabels
 	/** A few words on why an order needs someone, or '' when it does not. */
 	public function attention(string $reason): string
 	{
-		return $reason === '' ? '' : (self::ATTENTION[$reason][0] ?? $this->words($reason));
+		return $reason === '' ? '' : ($this->text->find('attention.' . $reason) ?? $this->words($reason));
 	}
 
 	/** What to do about it, as a sentence, or '' when there is nothing to do. */
 	public function attentionHelp(string $reason): string
 	{
-		return $reason === '' ? '' : (self::ATTENTION[$reason][1] ?? 'This order needs a look: ' . $this->words($reason) . '.');
+		return $reason === '' ? '' : ($this->text->find('attention_help.' . $reason) ?? $this->text->say('attention_help.unknown', ['reason' => $this->words($reason)]));
 	}
 
 	public function ledger(string $type): string
 	{
-		return self::LEDGER[$type] ?? ucfirst($this->words($type));
+		return $this->text->find('ledger.' . $type) ?? ucfirst($this->words($type));
+	}
+
+	/**
+	 * A ledger row for a refund the provider has only been asked for: what
+	 * it is called, and what became of the request.
+	 *
+	 * @return array{label: string, statusText: string}
+	 */
+	public function refundRequest(string $status): array
+	{
+		return [
+			'label'      => $this->text->say('ledger.refund_requested'),
+			'statusText' => $this->text->say($status === 'failed' ? 'ledger.refused' : 'ledger.taken'),
+		];
+	}
+
+	/** Where a ledger row stands ("succeeded", "pending"), in lowercase as it follows the row's label. */
+	public function ledgerStatus(string $status): string
+	{
+		return $this->text->find('ledger_status.' . $status) ?? str_replace('_', ' ', $status);
 	}
 
 	/**
@@ -114,21 +119,23 @@ final readonly class OrderLabels
 	public function choices(): array
 	{
 		return [
-			'payment'     => array_map(static fn (array $badge): string => $badge[0], self::PAYMENT),
-			'fulfillment' => array_map(static fn (array $badge): string => $badge[0], self::FULFILLMENT),
+			'payment'     => array_map(fn (string $status): string => $this->payment($status)['label'], array_combine(array_keys(self::PAYMENT), array_keys(self::PAYMENT))),
+			'fulfillment' => array_map(fn (string $status): string => $this->badge('fulfillment_status', self::FULFILLMENT, $status)['label'], array_combine(array_keys(self::FULFILLMENT), array_keys(self::FULFILLMENT))),
 		];
 	}
 
 	/**
-	 * @param array<string,array{0: string, 1: string}> $known
+	 * @param string               $group the catalog group the status's words are in
+	 * @param array<string,string> $tones status → badge tone
 	 *
 	 * @return array{label: string, tone: string}
 	 */
-	private function badge(array $known, string $status): array
+	private function badge(string $group, array $tones, string $status): array
 	{
-		$badge = $known[$status] ?? [ucfirst($this->words($status)), 'muted'];
-
-		return ['label' => $badge[0], 'tone' => $badge[1]];
+		return [
+			'label' => $this->text->find($group . '.' . $status) ?? ucfirst($this->words($status)),
+			'tone'  => $tones[$status] ?? 'muted',
+		];
 	}
 
 	private function words(string $code): string

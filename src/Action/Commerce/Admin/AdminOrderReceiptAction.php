@@ -24,7 +24,7 @@ final readonly class AdminOrderReceiptAction
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
 	{
 		return $this->responder->run($request, $response, $args['id'] ?? '', fn (string $id): string => $this->admin->resendReceipt($id)
-			? 'The receipt is on its way to the buyer.'
-			: 'Nothing was sent: this store has no receipt email set up.');
+			? 'notice.receipt_sent'
+			: 'notice.receipt_none');
 	}
 }

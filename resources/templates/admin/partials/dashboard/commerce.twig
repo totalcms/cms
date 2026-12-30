@@ -12,39 +12,39 @@
 #}
 <div class="dashboard-section commerce-dashboard" id="commerce-dashboard">
 	<div class="commerce-dashboard-header">
-		<h2>Store</h2>
-		<a href="commerce/orders">All orders →</a>
+		<h2>{{ t('commerce.dashboard.title')|e }}</h2>
+		<a href="commerce/orders">{{ t('commerce.dashboard.all_orders')|e }}</a>
 	</div>
 
 	<dl class="commerce-dashboard-figures">
 		<div>
-			<dt>Last {{ store.days }} days</dt>
+			<dt>{{ t('commerce.dashboard.last_days', {days: store.days})|e }}</dt>
 			<dd>{{ store.revenue|e }}</dd>
-			<dd class="commerce-dashboard-note">{{ store.paidOrders }} paid {{ store.paidOrders == 1 ? 'order' : 'orders' }}, less refunds</dd>
+			<dd class="commerce-dashboard-note">{{ t(store.paidOrders == 1 ? 'commerce.dashboard.paid_orders_one' : 'commerce.dashboard.paid_orders', {count: store.paidOrders})|e }}</dd>
 		</div>
 		<div{% if store.attention > 0 %} class="commerce-dashboard-alert"{% endif %}>
-			<dt>Need attention</dt>
+			<dt>{{ t('commerce.dashboard.need_attention')|e }}</dt>
 			<dd>{{ store.attention }}</dd>
 			<dd class="commerce-dashboard-note">
 				{% if store.attention > 0 %}
-					<a href="commerce/orders?needsAttention=1">Show {{ store.attention == 1 ? 'it' : 'them' }} →</a>
+					<a href="commerce/orders?needsAttention=1">{{ t(store.attention == 1 ? 'commerce.dashboard.show_one' : 'commerce.dashboard.show_many')|e }}</a>
 				{% else %}
-					Nothing is waiting on you
+					{{ t('commerce.dashboard.nothing_waiting')|e }}
 				{% endif %}
 			</dd>
 		</div>
 		<div>
-			<dt>Running low</dt>
+			<dt>{{ t('commerce.dashboard.running_low')|e }}</dt>
 			<dd>{{ store.lowStock|length }}</dd>
-			<dd class="commerce-dashboard-note">{{ store.lowStock|length == 1 ? 'item has' : 'items have' }} {{ store.lowStockAt > 0 ? store.lowStockAt ~ ' or fewer' : 'none' }} left</dd>
+			<dd class="commerce-dashboard-note">{{ t('commerce.dashboard.low' ~ (store.lowStockAt > 0 ? '' : '_none') ~ (store.lowStock|length == 1 ? '_one' : ''), {count: store.lowStockAt})|e }}</dd>
 		</div>
 	</dl>
 
 	<div class="commerce-dashboard-lists">
 		<div>
-			<h3>Newest orders</h3>
+			<h3>{{ t('commerce.dashboard.newest')|e }}</h3>
 			{% if store.recent is empty %}
-				<p class="commerce-dashboard-empty">No orders yet. They appear here as buyers check out.</p>
+				<p class="commerce-dashboard-empty">{{ t('commerce.admin.no_orders')|e }}</p>
 			{% else %}
 				<table>
 					<tbody>
@@ -62,18 +62,18 @@
 		</div>
 		{% if store.lowStock is not empty %}
 			<div>
-				<h3>Running low</h3>
+				<h3>{{ t('commerce.dashboard.running_low')|e }}</h3>
 				<table>
 					<tbody>
 						{% for item in store.lowStock|slice(0, 5) %}
 							<tr>
 								<td><a href="collections/{{ store.productsCollection|e }}/{{ item.productId|e }}">{{ item.title|e }}</a></td>
-								<td class="commerce-dashboard-num">{{ item.stock }} left</td>
+								<td class="commerce-dashboard-num">{{ t('commerce.dashboard.left', {count: item.stock})|e }}</td>
 							</tr>
 						{% endfor %}
 					</tbody>
 				</table>
-				{% if store.lowStock|length > 5 %}<p class="commerce-dashboard-empty">And {{ store.lowStock|length - 5 }} more.</p>{% endif %}
+				{% if store.lowStock|length > 5 %}<p class="commerce-dashboard-empty">{{ t('commerce.dashboard.more', {count: store.lowStock|length - 5})|e }}</p>{% endif %}
 			</div>
 		{% endif %}
 	</div>

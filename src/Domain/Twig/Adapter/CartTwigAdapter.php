@@ -20,6 +20,7 @@ use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Store\Service\CurrentCustomer;
 use TotalCMS\Domain\Commerce\Store\Service\MoneyFilter;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
@@ -55,9 +56,6 @@ final readonly class CartTwigAdapter
 	/** The same flash the cart routes use, so a notice is shown once wherever the cart is shown next. */
 	private const string FLASH = 'commerce.cart';
 
-	/** What the checkout form tells a guest on a store that makes them an account, unless the page has its own words. */
-	private const string ACCOUNT_NOTE = 'An account will be created for this email address, so you can find your orders and receipts later.';
-
 	/**
 	 * @param \Closure(): TwigEngine $twig lazy: the engine's `cms` global holds this adapter
 	 */
@@ -77,6 +75,7 @@ final readonly class CartTwigAdapter
 		private AmountField $amount,
 		private CommerceSettings $settings,
 		private CurrentCustomer $customer,
+		private CommerceText $text,
 	) {
 	}
 
@@ -264,7 +263,7 @@ final readonly class CartTwigAdapter
 	{
 		return $this->partial('commerce/cart-drawer.twig', [
 			'side'        => $this->option($options, 'side') === 'left' ? 'left' : 'right',
-			'title'       => $this->option($options, 'title') ?: 'Your cart',
+			'title'       => $this->option($options, 'title') ?: $this->text->say('cart.title'),
 			'checkoutUrl' => $this->option($options, 'checkoutUrl') ?: '/checkout',
 			'openOnAdd'   => ($options['openOnAdd'] ?? true) !== false,
 			'class'       => $this->option($options, 'class'),
@@ -279,7 +278,7 @@ final readonly class CartTwigAdapter
 	public function toggle(array $options = []): string
 	{
 		return $this->partial('commerce/cart-toggle.twig', [
-			'label' => $this->option($options, 'label') ?: 'Cart',
+			'label' => $this->option($options, 'label') ?: $this->text->say('cart.toggle'),
 			'class' => $this->option($options, 'class'),
 		], notices: false);
 	}
@@ -349,8 +348,8 @@ final readonly class CartTwigAdapter
 			'taxed'       => $needs->asksTaxCountry(),
 			// A signed-in customer does not retype the address of their own account; they can still change it.
 			'email'       => $this->customer->email(),
-			'accountNote' => $makesAccount ? ($this->option($options, 'accountNote') ?: self::ACCOUNT_NOTE) : '',
-			'label'       => $this->option($options, 'label') ?: 'Continue to payment',
+			'accountNote' => $makesAccount ? ($this->option($options, 'accountNote') ?: $this->text->say('checkout.account_note')) : '',
+			'label'       => $this->option($options, 'label') ?: $this->text->say('checkout.submit'),
 			'class'       => $this->option($options, 'class'),
 			'base'        => $this->config->api,
 			'csrf'        => $this->csrf->getTokenField(),
@@ -434,7 +433,7 @@ final readonly class CartTwigAdapter
 		return ($this->twig)()->render('commerce/add-form.twig', $this->amount->variables($product) + $with + [
 			'productId' => $product->id,
 			'qty'       => is_int($qty) && $qty > 0 ? $qty : 1,
-			'label'     => $this->option($options, 'label') ?: 'Add to cart',
+			'label'     => $this->option($options, 'label') ?: $this->text->say('cart.add'),
 			// No target: the form swaps nothing, and every cart on the page reloads itself.
 			'target'    => $this->option($options, 'target'),
 			'class'     => $this->option($options, 'class'),

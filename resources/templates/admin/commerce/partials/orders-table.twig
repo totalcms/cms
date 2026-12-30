@@ -10,23 +10,23 @@
 	prefix   what goes in front of an order number
 #}
 <div id="commerce-orders-table" class="commerce-orders-table">
-	<p class="commerce-count">{{ total|number_format }} {{ total == 1 ? 'order' : 'orders' }}{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
+	<p class="commerce-count">{{ t(total == 1 ? 'commerce.admin.orders_count_one' : 'commerce.admin.orders_count', {count: total|number_format})|e }}{% if pages > 1 %} · {{ t('commerce.admin.page_of', {page: page, pages: pages})|e }}{% endif %}</p>
 
 	{% if rows is empty %}
 		<div class="dash-empty-state">
-			<em>{{ filters is empty ? 'No orders yet. They appear here as buyers check out.' : 'No orders match these filters.' }}</em>
+			<em>{{ t(filters is empty ? 'commerce.admin.no_orders' : 'commerce.admin.no_orders_match')|e }}</em>
 		</div>
 	{% else %}
 		<div class="commerce-table-wrap">
 			<table class="admin-table">
 				<thead>
 					<tr>
-						<th>Order</th>
-						<th>Placed</th>
-						<th>Customer</th>
-						<th class="commerce-num">Total</th>
-						<th>Payment</th>
-						<th>Fulfillment</th>
+						<th>{{ t('commerce.label.order')|e }}</th>
+						<th>{{ t('commerce.admin.placed')|e }}</th>
+						<th>{{ t('commerce.admin.customer')|e }}</th>
+						<th class="commerce-num">{{ t('commerce.label.total')|e }}</th>
+						<th>{{ t('commerce.admin.payment')|e }}</th>
+						<th>{{ t('commerce.admin.fulfillment')|e }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -35,16 +35,16 @@
 						<tr{% if row.attention %} class="commerce-attention"{% endif %}>
 							<td class="commerce-order-number">
 								<a href="commerce/orders/{{ order.id|e }}">{{ prefix|e }}{{ order.number }}</a>
-								{% if order.isRenewal %}<span class="dash-badge sm muted">Renewal</span>{% endif %}
+								{% if order.isRenewal %}<span class="dash-badge sm muted">{{ t('commerce.admin.renewal')|e }}</span>{% endif %}
 								{% if row.attention %}<span class="dash-badge sm warning">{{ row.attention|e }}</span>{% endif %}
 							</td>
 							<td class="commerce-when">
-								{% if order.created %}<time datetime="{{ order.created|e }}">{{ order.created|date('M j, Y') }}</time>{% endif %}
+								{% if order.created %}<time datetime="{{ order.created|e }}">{{ cms.locale.date(order.created, 'medium') }}</time>{% endif %}
 							</td>
 							<td class="commerce-customer"><span class="dash-truncate" title="{{ order.email|e }}">{{ order.email|e }}</span></td>
 							<td class="commerce-num">
 								{{ order.grandTotal|money(order.currency) }}
-								{% if order.refundedTotal > 0 %}<span class="commerce-sub">{{ (0 - order.refundedTotal)|money(order.currency) }} refunded</span>{% endif %}
+								{% if order.refundedTotal > 0 %}<span class="commerce-sub">{{ t('commerce.admin.refunded_amount', {amount: (0 - order.refundedTotal)|money(order.currency)}) }}</span>{% endif %}
 							</td>
 							<td><span class="dash-badge sm {{ row.payment.tone }}">{{ row.payment.label|e }}</span></td>
 							<td><span class="dash-badge sm {{ row.fulfillment.tone }}">{{ row.fulfillment.label|e }}</span></td>
@@ -55,14 +55,14 @@
 		</div>
 
 		{% if pages > 1 %}
-			<nav class="commerce-pager" aria-label="Pages of orders">
+			<nav class="commerce-pager" aria-label="{{ t('commerce.admin.pages_of_orders')|e }}">
 				{% if page > 1 %}
-					<a class="dash-button transparent" href="commerce/orders?{{ (query ? query ~ '&' : '')|e }}page={{ page - 1 }}">Newer</a>
+					<a class="dash-button transparent" href="commerce/orders?{{ (query ? query ~ '&' : '')|e }}page={{ page - 1 }}">{{ t('commerce.admin.newer')|e }}</a>
 				{% else %}
 					<span></span>
 				{% endif %}
 				{% if page < pages %}
-					<a class="dash-button transparent" href="commerce/orders?{{ (query ? query ~ '&' : '')|e }}page={{ page + 1 }}">Older</a>
+					<a class="dash-button transparent" href="commerce/orders?{{ (query ? query ~ '&' : '')|e }}page={{ page + 1 }}">{{ t('commerce.admin.older')|e }}</a>
 				{% endif %}
 			</nav>
 		{% endif %}

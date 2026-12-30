@@ -116,8 +116,7 @@ final readonly class OrderPageView
 			$asked    = $type === 'refund' && !str_starts_with((string)($row['actor'] ?? ''), 'webhook:');
 			$summary  = is_array($row['summary'] ?? null) ? $row['summary'] : [];
 			$ledger[] = [
-				'label'      => $asked ? 'Refund requested' : $this->labels->ledger($type),
-				'statusText' => $asked ? ($status === 'failed' ? 'refused by the provider' : 'taken by the provider') : str_replace('_', ' ', $status),
+				...($asked ? $this->labels->refundRequest($status) : ['label' => $this->labels->ledger($type), 'statusText' => $this->labels->ledgerStatus($status)]),
 				// Why staff asked for the refund, as they typed it.
 				'reason'     => $asked && is_string($summary['reason'] ?? null) ? $summary['reason'] : '',
 			] + $row;

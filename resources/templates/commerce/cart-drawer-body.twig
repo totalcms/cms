@@ -5,11 +5,12 @@
 
 	cart, notices, base, csrf  as in cart-page.twig
 #}
+{% import 'commerce/words.twig' as wording %}
 {% for notice in notices %}
 	<p class="commerce-cart-notice" role="status">{{ notice|e }}</p>
 {% endfor %}
 {% if cart.lines is empty %}
-	<p class="commerce-cart-empty">Your cart is empty.</p>
+	<p class="commerce-cart-empty">{{ t('commerce.cart.empty')|e }}</p>
 {% else %}
 	<ul class="cart-drawer-lines">
 		{% for line in cart.lines %}
@@ -17,25 +18,25 @@
 				{% if line.image %}<img class="cart-drawer-image" src="{{ line.image|e }}" alt="" width="56" height="56" loading="lazy">{% endif %}
 				<div class="cart-drawer-item">
 					<span class="commerce-cart-title">{{ line.title|e }}{% if line.variantTitle %} <small>{{ line.variantTitle|e }}</small>{% endif %}</span>
-					<span class="commerce-cart-total">{{ line.lineTotal.amount|money(line.lineTotal.currency) }}{% if line.billing == 'recurring' %} <small class="commerce-cart-interval">every {{ line.intervalCount > 1 ? line.intervalCount ~ ' ' ~ line.interval ~ 's' : line.interval }}</small>{% endif %}</span>
+					<span class="commerce-cart-total">{{ line.lineTotal.amount|money(line.lineTotal.currency) }}{% if line.billing == 'recurring' %} <small class="commerce-cart-interval">{{ wording.every(line.interval, line.intervalCount) }}</small>{% endif %}</span>
 				</div>
 				<div class="cart-drawer-controls">
 					{% if line.priceSource == 'custom' %}
 						{# An amount the buyer named is a line of one: there is no quantity to change. #}
-						<span class="cart-drawer-qty"><span class="visually-hidden">Quantity of {{ line.title|e }}: </span>1</span>
+						<span class="cart-drawer-qty"><span class="visually-hidden">{{ t('commerce.cart.quantity_of', {title: line.title})|e }}: </span>1</span>
 					{% else %}
 						<form method="post" action="{{ base|e }}/commerce/cart/update" hx-post="{{ base|e }}/commerce/cart/update?part=none" hx-swap="none" hx-trigger="change, submit">
 							{{ csrf|raw }}
 							<input type="hidden" name="lineKey" value="{{ line.lineKey|e }}">
-							<label class="visually-hidden" for="drawer-qty-{{ line.lineKey|e }}">Quantity of {{ line.title|e }}</label>
+							<label class="visually-hidden" for="drawer-qty-{{ line.lineKey|e }}">{{ t('commerce.cart.quantity_of', {title: line.title})|e }}</label>
 							<input id="drawer-qty-{{ line.lineKey|e }}" type="number" name="qty" value="{{ line.qty|e }}" min="0" inputmode="numeric">
-							<noscript><button type="submit">Update</button></noscript>
+							<noscript><button type="submit">{{ t('commerce.label.update')|e }}</button></noscript>
 						</form>
 					{% endif %}
 					<form method="post" action="{{ base|e }}/commerce/cart/remove" hx-post="{{ base|e }}/commerce/cart/remove?part=none" hx-swap="none">
 						{{ csrf|raw }}
 						<input type="hidden" name="lineKey" value="{{ line.lineKey|e }}">
-						<button type="submit" class="cart-drawer-remove" aria-label="Remove {{ line.title|e }}">Remove</button>
+						<button type="submit" class="cart-drawer-remove" aria-label="{{ t('commerce.cart.remove_item', {title: line.title})|e }}">{{ t('commerce.label.remove')|e }}</button>
 					</form>
 				</div>
 			</li>
@@ -44,10 +45,10 @@
 	{% include 'commerce/discount-form.twig' with {notices: [], amount: false} %}
 	<dl class="cart-drawer-totals">
 		{% if cart.discount %}
-			<div><dt>Subtotal</dt><dd>{{ cart.subtotal.amount|money(cart.subtotal.currency) }}</dd></div>
-			<div><dt>Discount <small>{{ cart.discount.code|e }}</small></dt><dd>{% if cart.discount.freeShipping %}Free shipping{% else %}{{ (0 - cart.discountTotal.amount)|money(cart.subtotal.currency) }}{% endif %}</dd></div>
+			<div><dt>{{ t('commerce.label.subtotal')|e }}</dt><dd>{{ cart.subtotal.amount|money(cart.subtotal.currency) }}</dd></div>
+			<div><dt>{{ t('commerce.label.discount')|e }} <small>{{ cart.discount.code|e }}</small></dt><dd>{% if cart.discount.freeShipping %}{{ t('commerce.label.free_shipping')|e }}{% else %}{{ (0 - cart.discountTotal.amount)|money(cart.subtotal.currency) }}{% endif %}</dd></div>
 		{% endif %}
-		<div class="cart-drawer-total"><dt>{{ cart.discount ? 'Total' : 'Subtotal' }}</dt><dd>{{ cart.total.amount|money(cart.total.currency) }}</dd></div>
+		<div class="cart-drawer-total"><dt>{{ t(cart.discount ? 'commerce.label.total' : 'commerce.label.subtotal')|e }}</dt><dd>{{ cart.total.amount|money(cart.total.currency) }}</dd></div>
 	</dl>
-	<p class="commerce-cart-note">Shipping and tax are worked out at checkout.</p>
+	<p class="commerce-cart-note">{{ t('commerce.cart.note')|e }}</p>
 {% endif %}

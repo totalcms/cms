@@ -8,14 +8,14 @@
 	class        an extra class
 #}
 <div id="commerce-checkout-form" class="commerce-checkout-form commerce-checkout-account{% if class %} {{ class|e }}{% endif %}" role="status">
-	<p><strong>You need an account to buy this.</strong> What is in your cart is added to your account when you pay, so please sign in first. Your cart is kept.</p>
+	<p><strong>{{ t('commerce.checkout.account_needed')|e }}</strong> {{ t('commerce.checkout.account_needed_help')|e }}</p>
 	{% if collection %}
 		<p class="commerce-checkout-account-links">
 			{# cms.auth.login() brings the buyer back to this page after they sign in. #}
-			<a class="commerce-checkout-signin" href="{{ cms.auth.login(collection)|e('html_attr') }}">Sign in</a>
-			{% if registerUrl %}<a class="commerce-checkout-register" href="{{ registerUrl|e('html_attr') }}">Create an account</a>{% endif %}
+			<a class="commerce-checkout-signin" href="{{ cms.auth.login(collection)|e('html_attr') }}">{{ t('commerce.checkout.sign_in')|e }}</a>
+			{% if registerUrl %}<a class="commerce-checkout-register" href="{{ registerUrl|e('html_attr') }}">{{ t('commerce.checkout.register')|e }}</a>{% endif %}
 		</p>
 	{% else %}
-		<p>This store has no customer accounts yet, so this cannot be bought.</p>
+		<p>{{ t('commerce.checkout.no_accounts')|e }}</p>
 	{% endif %}
 </div>

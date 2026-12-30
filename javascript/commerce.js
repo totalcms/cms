@@ -9,12 +9,28 @@
  * server made for its form.
  */
 
+import { localeHeadersFor } from './request-locale';
+
 const TOGGLE = '[data-cart-toggle]';
 const CLOSE  = '[data-cart-close]';
 const DRAWER = '#cart-drawer';
 
 /** The documents whose drawer is wired, so that asking again adds nothing. */
 const wired = new WeakSet();
+
+/**
+ * Name the page's language on a request HTMX is about to send to this site.
+ * A request to another site is left alone: a header of our own there would
+ * cost it a preflight it may not answer.
+ *
+ * @param {{action?: string, headers?: Record<string,string>}|undefined} request HTMX's `ctx.request`
+ */
+export function addPageLanguage(request) {
+	if (!request?.headers) {
+		return;
+	}
+	Object.assign(request.headers, localeHeadersFor(request.action ?? window.location.href));
+}
 
 /**
  * Wire the cart drawer of `root`. Safe to call again: a document is wired
@@ -132,7 +148,8 @@ export async function mountEmbeddedCheckout(root = document, load = (url) => imp
 			const notice = root.createElement('p');
 			notice.setAttribute('role', 'alert');
 			notice.className   = 'commerce-checkout-error';
-			notice.textContent = 'The payment form could not be loaded. Reload the page to try again.';
+			// The page wrote the words in its own language beside the mount point.
+			notice.textContent = el.dataset.error || 'The payment form could not be loaded. Reload the page to try again.';
 			el.replaceChildren(notice);
 			el.dispatchEvent(new CustomEvent('commerce:embed-failed', { bubbles: true, detail: { error } }));
 		}
@@ -198,6 +215,13 @@ if (document.readyState === 'loading') {
 } else {
 	start();
 }
+
+// Every piece of the cart reloads itself through HTMX, and the server writes
+// each in the language the request names. Without this a cart on a German
+// page of an English site would come back in English after the first change.
+document.addEventListener('htmx:config:request', (e) => {
+	addPageLanguage(e.detail?.ctx?.request);
+});
 
 // A checkout form posted with HTMX is answered with the mount point in its
 // place. HTMX announces a swap on the document when the element that asked

@@ -1,0 +1,20 @@
+{#
+	Words the store's own pages and its admin pages both need, that are more
+	than one catalog key.
+
+	Import it: {% import 'commerce/words.twig' as wording %}
+#}
+
+{#
+	How often a plan is billed, as it reads after a price: "every month",
+	"every 3 months". Escaped.
+
+	interval  day | week | month | year
+	count     how many of them; 1 when left out
+	capital   true to start it with a capital, for a heading
+#}
+{% macro every(interval, count, capital) %}
+	{%- set count = count|default(1) -%}
+	{%- set text = t('commerce.interval.' ~ interval ~ (count > 1 ? '_many' : ''), {count: count}) -%}
+	{{- (capital|default(false) ? text|slice(0, 1)|upper ~ text|slice(1) : text)|e -}}
+{% endmacro %}

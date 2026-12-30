@@ -90,3 +90,5 @@ Each prints HTML. See [Cart and Checkout](docs/commerce/cart-and-checkout) for h
 ```twig
 {{ cms.cart.addButton(product.id, {label: 'Buy now', qty: 2, class: 'button primary'}) }}
 ```
+
+Every piece writes its own words in [the page's language](docs/commerce/cart-and-checkout#languages). A label you pass as an option is printed as you wrote it.

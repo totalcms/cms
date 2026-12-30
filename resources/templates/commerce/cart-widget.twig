@@ -12,7 +12,7 @@
 		<p class="commerce-cart-notice" role="status">{{ notice|e }}</p>
 	{% endfor %}
 	{% if cart.lines is empty %}
-		<p class="commerce-cart-empty">Your cart is empty.</p>
+		<p class="commerce-cart-empty">{{ t('commerce.cart.empty')|e }}</p>
 	{% else %}
 		<ul class="commerce-cart-lines">
 			{% for line in cart.lines %}
@@ -24,10 +24,10 @@
 			{% endfor %}
 		</ul>
 		{% if cart.discount %}
-			<p class="commerce-cart-discount">Code {{ cart.discount.code|e }} <span>{% if cart.discount.freeShipping %}Free shipping{% else %}{{ (0 - cart.discountTotal.amount)|money(cart.subtotal.currency) }}{% endif %}</span></p>
-			<p class="commerce-cart-subtotal">Total <strong>{{ cart.total.amount|money(cart.total.currency) }}</strong></p>
+			<p class="commerce-cart-discount">{{ t('commerce.discount.code', {code: cart.discount.code|e}) }} <span>{% if cart.discount.freeShipping %}{{ t('commerce.label.free_shipping')|e }}{% else %}{{ (0 - cart.discountTotal.amount)|money(cart.subtotal.currency) }}{% endif %}</span></p>
+			<p class="commerce-cart-subtotal">{{ t('commerce.label.total')|e }} <strong>{{ cart.total.amount|money(cart.total.currency) }}</strong></p>
 		{% else %}
-			<p class="commerce-cart-subtotal">Subtotal <strong>{{ cart.subtotal.amount|money(cart.subtotal.currency) }}</strong></p>
+			<p class="commerce-cart-subtotal">{{ t('commerce.label.subtotal')|e }} <strong>{{ cart.subtotal.amount|money(cart.subtotal.currency) }}</strong></p>
 		{% endif %}
 	{% endif %}
 </div>

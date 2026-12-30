@@ -24,7 +24,7 @@
 	{{ csrf|raw }}
 	<div class="commerce-checkout-notice" aria-live="polite"></div>
 	<p class="commerce-checkout-field">
-		<label for="commerce-checkout-email">Email</label>
+		<label for="commerce-checkout-email">{{ t('commerce.label.email')|e }}</label>
 		<input id="commerce-checkout-email" type="email" name="email" value="{{ email|e }}" autocomplete="email" required{% if accountNote %} aria-describedby="commerce-checkout-account-note"{% endif %}>
 	</p>
 	{% if accountNote %}
@@ -32,17 +32,17 @@
 	{% endif %}
 	{% if ships %}
 		<fieldset class="commerce-checkout-address">
-			<legend>Shipping address</legend>
+			<legend>{{ t('commerce.checkout.shipping_address')|e }}</legend>
 			{# What each field is, in the browser's own words. Without it a browser or a password manager does not know which part of an address to put where. #}
 			{% set fills = {name: 'name', line1: 'address-line1', line2: 'address-line2', city: 'address-level2', region: 'address-level1', postalCode: 'postal-code'} %}
-			{% for field, text in {name: 'Full name', line1: 'Address', line2: 'Address line 2', city: 'City', region: 'State or region', postalCode: 'Postal code'} %}
+			{% for field, text in {name: t('commerce.checkout.name'), line1: t('commerce.checkout.line1'), line2: t('commerce.checkout.line2'), city: t('commerce.checkout.city'), region: t('commerce.checkout.region'), postalCode: t('commerce.checkout.postal_code')} %}
 				<p class="commerce-checkout-field">
 					<label for="commerce-checkout-{{ field|e }}">{{ text|e }}</label>
 					<input id="commerce-checkout-{{ field|e }}" type="text" name="shippingAddress[{{ field|e }}]" maxlength="200" autocomplete="shipping {{ fills[field]|e }}"{% if field != 'line2' and field != 'region' %} required{% endif %}>
 				</p>
 			{% endfor %}
 			<p class="commerce-checkout-field">
-				<label for="commerce-checkout-country">Country</label>
+				<label for="commerce-checkout-country">{{ t('commerce.checkout.country')|e }}</label>
 				<input id="commerce-checkout-country" type="text" name="shippingAddress[country]" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" autocomplete="shipping country" placeholder="US" required>
 			</p>
 		</fieldset>
@@ -51,16 +51,16 @@
 		{# Nothing here ships, and the store charges tax: tax goes by where the buyer is.
 		   The page puts these away while a way to pay that works out the tax itself is chosen. #}
 		<fieldset class="commerce-checkout-address commerce-checkout-location" data-commerce-location>
-			<legend>Where you are</legend>
+			<legend>{{ t('commerce.checkout.location')|e }}</legend>
 			<p class="commerce-checkout-field">
-				<label for="commerce-checkout-billing-country">Country</label>
+				<label for="commerce-checkout-billing-country">{{ t('commerce.checkout.country')|e }}</label>
 				<input id="commerce-checkout-billing-country" type="text" name="billingAddress[country]" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" autocomplete="billing country" placeholder="US" required>
 			</p>
 			<p class="commerce-checkout-field">
-				<label for="commerce-checkout-billing-region">State or region</label>
+				<label for="commerce-checkout-billing-region">{{ t('commerce.checkout.region')|e }}</label>
 				<input id="commerce-checkout-billing-region" type="text" name="billingAddress[region]" maxlength="200" autocomplete="billing address-level1">
 			</p>
-			<p class="commerce-checkout-hint">Used to work out the tax on your order.</p>
+			<p class="commerce-checkout-hint">{{ t('commerce.checkout.location_hint')|e }}</p>
 		</fieldset>
 	{% endif %}
 	{# What the order comes to. The form asks for it again whenever something
@@ -70,7 +70,7 @@
 	</div>
 	{% if providers|length > 1 %}
 		<fieldset class="commerce-checkout-providers">
-			<legend>Pay with</legend>
+			<legend>{{ t('commerce.checkout.pay_with')|e }}</legend>
 			{% for provider in providers %}
 				<label><input type="radio" name="provider" value="{{ provider.id|e }}"{% if provider.worksOutTax %} data-works-out-tax{% endif %}{% if loop.first %} checked{% endif %}> {{ provider.label|e }}</label>
 			{% endfor %}
@@ -78,7 +78,7 @@
 	{% else %}
 		{% for provider in providers %}
 			<input type="hidden" name="provider" value="{{ provider.id|e }}"{% if provider.worksOutTax %} data-works-out-tax{% endif %}>
-			<p class="commerce-checkout-provider">Pay with {{ provider.label|e }}</p>
+			<p class="commerce-checkout-provider">{{ t('commerce.checkout.pay_with_provider', {provider: provider.label})|e }}</p>
 		{% endfor %}
 	{% endif %}
 	<button type="submit" class="commerce-checkout-submit">{{ label|e }}</button>

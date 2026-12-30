@@ -7,6 +7,7 @@ namespace TotalCMS\Action\Commerce;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionAdmin;
 use TotalCMS\Renderer\JsonRenderer;
 
@@ -24,6 +25,7 @@ final readonly class SubscriptionCancelAction
 		private SubscriptionPage $page,
 		private SubscriptionAdmin $admin,
 		private JsonRenderer $json,
+		private CommerceText $text,
 	) {
 	}
 
@@ -35,7 +37,7 @@ final readonly class SubscriptionCancelAction
 			$this->admin->cancel($subscription->id(), true);
 		} catch (CommerceException $e) {
 			if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
-				return $this->json->json($response, ['error' => ['code' => $e->errorCode, 'message' => $e->getMessage()]], $e->status);
+				return $this->json->json($response, ['error' => ['code' => $e->errorCode, 'message' => $this->text->refusal($e)]], $e->status);
 			}
 
 			return $response->withStatus(303)->withHeader('Location', $this->page->url($request, $subscription, '', ['problem' => '1']));

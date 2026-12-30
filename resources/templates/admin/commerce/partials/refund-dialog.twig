@@ -13,23 +13,23 @@
 <div popover id="commerce-refund" class="commerce-refund" role="dialog" aria-labelledby="commerce-refund-title">
 	<form class="no-save no-unsaved-warning" method="post" action="commerce/orders/{{ order.id|e }}/refund"
 		hx-post="commerce/orders/{{ order.id|e }}/refund" hx-target="#commerce-order" hx-swap="outerHTML">
-		<h2 id="commerce-refund-title">Refund order {{ prefix|e }}{{ order.number }}</h2>
-		<p>Up to <strong>{{ refund.leftFormatted|e }}</strong> can be refunded. The money goes back the way it was paid, and this order shows the refund once {{ providerLabel|e }} confirms it.</p>
+		<h2 id="commerce-refund-title">{{ t('commerce.admin.refund_title', {number: prefix ~ order.number})|e }}</h2>
+		<p>{{ t('commerce.admin.refund_help', {amount: refund.leftFormatted|e, provider: providerLabel|e}) }}</p>
 
-		<label>Amount ({{ order.currency|e }})
+		<label>{{ t('commerce.admin.refund_amount', {currency: order.currency})|e }}
 			<input type="number" name="amount" value="{{ refund.left|e }}" min="{{ refund.step|e }}" max="{{ refund.left|e }}" step="{{ refund.step|e }}" inputmode="decimal" required>
 		</label>
-		<label>Reason
-			<input type="text" name="reason" maxlength="500" placeholder="Optional. Kept with the order." autocomplete="off">
+		<label>{{ t('commerce.admin.reason')|e }}
+			<input type="text" name="reason" maxlength="500" placeholder="{{ t('commerce.admin.refund_reason_hint')|e }}" autocomplete="off">
 		</label>
 		<label class="commerce-refund-check">
 			<input type="checkbox" name="restock" value="1">
-			Return the items to stock
+			{{ t('commerce.admin.restock')|e }}
 		</label>
 
 		<footer>
-			<button class="dash-button transparent" type="button" popovertarget="commerce-refund" popovertargetaction="hide">Not now</button>
-			<button class="dash-button" type="submit">Refund</button>
+			<button class="dash-button transparent" type="button" popovertarget="commerce-refund" popovertargetaction="hide">{{ t('commerce.admin.not_now')|e }}</button>
+			<button class="dash-button" type="submit">{{ t('commerce.admin.refund')|e }}</button>
 		</footer>
 	</form>
 </div>

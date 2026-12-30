@@ -12,7 +12,7 @@
 #}
 {% extends 'commerce/page.twig' %}
 
-{% block title %}Order {{ order.number|e }}{% endblock %}
+{% block title %}{{ t('commerce.label.order_number', {number: order.number})|e }}{% endblock %}
 
 {% block styles %}
 		.commerce-order-downloads { margin-bottom: 1.5rem; }
@@ -28,12 +28,12 @@
 
 {% block content %}
 <main class="commerce-page-card commerce-order">
-	<h1>Order {{ order.number|e }}</h1>
-	<p class="commerce-page-meta">{% if order.created %}{{ order.created|date('F j, Y')|e }}{% endif %}</p>
+	<h1>{{ t('commerce.label.order_number', {number: order.number})|e }}</h1>
+	<p class="commerce-page-meta">{% if order.created %}{{ cms.locale.date(order.created)|e }}{% endif %}</p>
 	{% include 'commerce/order-status-poll.twig' %}
 	<table class="commerce-order-lines">
 		<thead>
-			<tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Total</th></tr>
+			<tr><th scope="col">{{ t('commerce.label.item')|e }}</th><th scope="col">{{ t('commerce.label.qty')|e }}</th><th scope="col">{{ t('commerce.label.total')|e }}</th></tr>
 		</thead>
 		<tbody>
 			{% for line in order.lines %}
@@ -46,26 +46,26 @@
 		</tbody>
 		<tfoot>
 			{% if order.discountTotal > 0 %}
-				<tr><th scope="row" colspan="2">Discount</th><td>{{ (0 - order.discountTotal)|money(order.currency) }}</td></tr>
+				<tr><th scope="row" colspan="2">{{ t('commerce.label.discount')|e }}</th><td>{{ (0 - order.discountTotal)|money(order.currency) }}</td></tr>
 			{% endif %}
 			{% if order.shippingTotal > 0 %}
-				<tr><th scope="row" colspan="2">Shipping</th><td>{{ order.shippingTotal|money(order.currency) }}</td></tr>
+				<tr><th scope="row" colspan="2">{{ t('commerce.label.shipping')|e }}</th><td>{{ order.shippingTotal|money(order.currency) }}</td></tr>
 			{% endif %}
 			{% if order.taxTotal > 0 %}
-				<tr><th scope="row" colspan="2">Tax{% if order.taxMode == 'inclusive' %} (included){% endif %}</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
+				<tr><th scope="row" colspan="2">{{ (order.taxMode == 'inclusive' ? t('commerce.label.tax_included', {label: t('commerce.label.tax')}) : t('commerce.label.tax'))|e }}</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
 			{% endif %}
-			<tr><th scope="row" colspan="2">Total</th><td>{{ order.grandTotal|money(order.currency) }}</td></tr>
+			<tr><th scope="row" colspan="2">{{ t('commerce.label.total')|e }}</th><td>{{ order.grandTotal|money(order.currency) }}</td></tr>
 		</tfoot>
 	</table>
 	{% set shipTo = order.shippingAddress|default({})|addressLines %}
 	{% set billTo = order.billingAddress|default({})|addressLines %}
 	{% if shipTo or billTo %}
 		<div class="commerce-order-addresses">
-			{% for heading, address in {'Shipping to': order.shippingAddress, 'Billed to': order.billingAddress} %}
+			{% for heading, address in {(t('commerce.order.shipping_to')): order.shippingAddress, (t('commerce.order.billed_to')): order.billingAddress} %}
 				{% set lines = address|default({})|addressLines %}
 				{% if lines %}
 					<section>
-						<h2>{{ heading }}</h2>
+						<h2>{{ heading|e }}</h2>
 						<address>
 							{% for part in [address.name ?? '', address.company ?? '']|merge(lines) %}{% if part %}{{ part|e }}<br>{% endif %}{% endfor %}
 						</address>
@@ -75,15 +75,15 @@
 		</div>
 	{% endif %}
 	{% if order.trackingNumber %}
-		<p class="commerce-order-tracking">Tracking number:
+		<p class="commerce-order-tracking">{{ t('commerce.order.tracking')|e }}
 			{% if order.trackingUrl starts with 'https://' or order.trackingUrl starts with 'http://' %}<a href="{{ order.trackingUrl|e('html_attr') }}" rel="noopener">{{ order.trackingNumber|e }}</a>{% else %}{{ order.trackingNumber|e }}{% endif %}
 		</p>
 	{% endif %}
 	<div class="commerce-page-actions">
 		{% if subscriptionUrl %}
-			<a class="commerce-page-button commerce-order-subscription" href="{{ subscriptionUrl|e('html_attr') }}">Manage your subscription</a>
+			<a class="commerce-page-button commerce-order-subscription" href="{{ subscriptionUrl|e('html_attr') }}">{{ t('commerce.order.manage_subscription')|e }}</a>
 		{% endif %}
-		<a class="commerce-order-home" href="{{ store.url|e }}">Back to {{ store.name|e }}</a>
+		<a class="commerce-order-home" href="{{ store.url|e }}">{{ t('commerce.order.back_to', {store: store.name})|e }}</a>
 	</div>
 </main>
 {% endblock %}

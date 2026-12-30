@@ -224,6 +224,28 @@ With that setting on, the checkout form tells a guest so under the email field: 
 
 The line is not shown to a signed-in customer, or while the setting is off. Style it with `.commerce-checkout-account-note`.
 
+## Languages
+
+The store's own words come in seven languages: English (US and UK), German, Spanish, Italian, Dutch and Polish. That covers the cart, the checkout form, the built-in pages, what a buyer is told when the store refuses something ("Only 2 left in stock."), and the admin's orders and subscriptions pages. In any other language they are in English.
+
+Which language a person reads is decided the way it is for the rest of Total CMS:
+
+- **A buyer** reads the language of **Settings → General → Locale**.
+- **On a site in more than one language**, a page that sets its own with [`cms.locale.set()`](docs/twig/locale#set) gets the cart and the checkout form in that language. The pieces of the cart reload themselves after every change, and each reload asks for the language in the page's `<html lang>`, so set that too:
+
+  ```twig
+  {{ cms.locale.set(page.data.lang) }}
+  <html lang="{{ cms.locale.htmlLang() }}">
+  ```
+
+- **Staff** read the admin's orders and subscriptions in the language of their own account, dates included.
+
+The labels you pass as options (`label`, `title`, `accountNote`) are yours and are printed as written. On a site in more than one language, leave them out to get the store's own words, or pass a different one per language.
+
+Three things stay as you wrote them, in any language: your products' names and descriptions, the names of your shipping rates and taxes, and the emails the store sends, which are [mailers](docs/commerce/setup) of your own.
+
+The built-in pay, order and subscription pages are in the site's language, not in the language of the page the buyer came from. A site in more than one language that wants them to follow the buyer uses [a page of its own](#paying-on-your-own-page) for each.
+
 ## For scripts
 
 Every cart address also answers a script. Send `Accept: application/json` and you get the cart back as JSON.

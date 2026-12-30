@@ -40,6 +40,7 @@ final readonly class CommerceDashboardView
 		private MoneyFilter $money,
 		private DownloadProtection $protection,
 		private CollectionFetcher $collections,
+		private CommerceText $text,
 	) {
 	}
 
@@ -101,11 +102,9 @@ final readonly class CommerceDashboardView
 
 		return [
 			'level'   => 'warning',
-			'message' => $open->anySignedIn
-				? '<strong>Paid downloads are open to anyone who signs in.</strong> The File Access Groups of the ' . $name . ' collection include default, which lets any signed-in user download product files without buying. Remove it, or use a group only staff are in. Buyers\' own links keep working.'
-				: '<strong>Paid downloads are open to the public.</strong> The ' . $name . ' collection has no File Access Groups, so anyone with the address can download product files without buying. Add a group such as admin to close them. Buyers\' own links keep working.',
+			'message' => $this->text->say($open->anySignedIn ? 'dashboard.alert.open_signed_in' : 'dashboard.alert.open_public', ['collection' => $name]),
 			'link'     => 'collections/' . rawurlencode($open->collection) . '/edit',
-			'linkText' => 'Open collection settings',
+			'linkText' => $this->text->say('dashboard.alert.open_settings'),
 			'critical' => false,
 		];
 	}
@@ -122,28 +121,27 @@ final readonly class CommerceDashboardView
 		}
 
 		$collection = 'collections/' . rawurlencode($this->settings->collection('products'));
-		$effect     = 'so a buyer pays and is sent nothing, and the order is complete once it is paid. Add the file if one was meant to be there.';
 
 		if ($count === 1) {
 			return [
 				'level'    => 'info',
-				'message'  => '<strong>A digital product has nothing to deliver.</strong> ' . self::escape($products[0]['title']) . ' has no download, ' . $effect,
+				'message'  => $this->text->say('dashboard.alert.nothing_one', ['title' => self::escape($products[0]['title'])]),
 				'link'     => $collection . '/' . rawurlencode($products[0]['productId']),
-				'linkText' => 'Open the product',
+				'linkText' => $this->text->say('dashboard.alert.open_product'),
 				'critical' => false,
 			];
 		}
 
 		$named = array_map(static fn (array $product): string => self::escape($product['title']), array_slice($products, 0, self::NAMED));
 		$names = $count > self::NAMED
-			? implode(', ', $named) . ' and ' . ($count - self::NAMED) . ' more'
-			: implode(', ', array_slice($named, 0, -1)) . ' and ' . $named[$count - 1];
+			? $this->text->say('dashboard.alert.list_more', ['list' => implode(', ', $named), 'count' => $count - self::NAMED])
+			: $this->text->say('dashboard.alert.list_and', ['list' => implode(', ', array_slice($named, 0, -1)), 'last' => $named[$count - 1]]);
 
 		return [
 			'level'    => 'info',
-			'message'  => '<strong>' . $count . ' digital products have nothing to deliver.</strong> ' . $names . ' have no download, ' . $effect,
+			'message'  => $this->text->say('dashboard.alert.nothing_many', ['count' => $count, 'titles' => $names]),
 			'link'     => $collection,
-			'linkText' => 'Open products',
+			'linkText' => $this->text->say('dashboard.alert.open_products'),
 			'critical' => false,
 		];
 	}

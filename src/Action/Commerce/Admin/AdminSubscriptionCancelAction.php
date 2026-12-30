@@ -35,8 +35,8 @@ final readonly class AdminSubscriptionCancelAction
 			$this->admin->cancel($id, !$now);
 
 			return $now
-				? 'The payment provider was asked to cancel this subscription now. This page shows it once the provider confirms.'
-				: 'The payment provider was asked to cancel this subscription at the end of the period. This page shows it once the provider confirms.';
+				? 'notice.cancel_now_asked'
+				: 'notice.cancel_period_asked';
 		});
 	}
 }

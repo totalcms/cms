@@ -10,6 +10,7 @@ use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Commerce\Order\Service\OrderLabels;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
 use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionQuery;
 
@@ -19,21 +20,14 @@ use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionQuery;
  */
 final readonly class SubscriptionPageView
 {
-	/** Status → [label, badge tone]. */
+	/** Status → badge tone. The words are the catalog's, under `commerce.subscription_status.`. */
 	private const array STATUS = [
-		SubscriptionData::PENDING  => ['Starting', 'muted'],
-		SubscriptionData::TRIALING => ['Free trial', 'accent'],
-		SubscriptionData::ACTIVE   => ['Active', 'success'],
-		SubscriptionData::PAST_DUE => ['Payment due', 'warning'],
-		SubscriptionData::PAUSED   => ['Paused', 'muted'],
-		SubscriptionData::CANCELED => ['Canceled', 'muted'],
-	];
-
-	/** Why a subscription needs someone → [a few words for the list, a sentence for its page]. */
-	private const array ATTENTION = [
-		'amount_mismatch'      => ['Payment mismatch', 'A renewal payment did not match what this subscription is billed at. Nothing was delivered for it. Check the payment at the provider, then accept or refund it on its order.'],
-		'renewal_before_start' => ['Renewal not recorded', 'The provider took a renewal payment before this subscription\'s first order was accepted here, so that payment has no order. Accept or refund the first order, then check the payment at the provider.'],
-		'grant_failed'         => ['Access not granted', 'The subscriber could not be given the access they pay for: their account is missing. Once it exists, check this subscription with the provider.'],
+		SubscriptionData::PENDING  => 'muted',
+		SubscriptionData::TRIALING => 'accent',
+		SubscriptionData::ACTIVE   => 'success',
+		SubscriptionData::PAST_DUE => 'warning',
+		SubscriptionData::PAUSED   => 'muted',
+		SubscriptionData::CANCELED => 'muted',
 	];
 
 	/** How many of a subscription's payments its page lists. */
@@ -45,19 +39,19 @@ final readonly class SubscriptionPageView
 		private SubscriptionQuery $query,
 		private PaymentProviderRegistry $providers,
 		private CommerceSettings $settings,
+		private CommerceText $text,
 	) {
 	}
 
 	/** @return array{label: string, tone: string} */
 	public function status(SubscriptionData $subscription): array
 	{
-		[$label, $tone] = self::STATUS[$subscription->status()] ?? [ucfirst(str_replace('_', ' ', $subscription->status())), 'muted'];
 		// It still runs, and the subscriber keeps what it gives: but it will not be billed again.
 		if ($subscription->isLive() && $subscription->cancelAtPeriodEnd()) {
-			return ['label' => 'Ends with period', 'tone' => 'warning'];
+			return ['label' => $this->text->say('subscription_status.ends_with_period'), 'tone' => 'warning'];
 		}
 
-		return ['label' => $label, 'tone' => $tone];
+		return ['label' => $this->statusLabel($subscription->status()), 'tone' => self::STATUS[$subscription->status()] ?? 'muted'];
 	}
 
 	/** A few words on why it needs someone, or ''. */
@@ -65,7 +59,7 @@ final readonly class SubscriptionPageView
 	{
 		$reason = $subscription->needsAttention();
 
-		return $reason === '' ? '' : (self::ATTENTION[$reason][0] ?? ucfirst(str_replace('_', ' ', $reason)));
+		return $reason === '' ? '' : $this->reason($reason);
 	}
 
 	/**
@@ -75,7 +69,7 @@ final readonly class SubscriptionPageView
 	 */
 	public function choices(): array
 	{
-		return array_map(static fn (array $badge): string => $badge[0], self::STATUS);
+		return array_map($this->statusLabel(...), array_combine(array_keys(self::STATUS), array_keys(self::STATUS)));
 	}
 
 	/** The plan in a few words: what its lines are called. */
@@ -103,7 +97,7 @@ final readonly class SubscriptionPageView
 			'groups'        => $subscription->grantedGroups(),
 			'attention'     => $reason === '' ? ['label' => '', 'help' => ''] : [
 				'label' => $this->attention($subscription),
-				'help'  => self::ATTENTION[$reason][1] ?? 'This subscription needs a look: ' . str_replace('_', ' ', $reason) . '.',
+				'help'  => $this->text->find('subscription_attention_help.' . $reason) ?? $this->text->say('subscription_attention_help.unknown', ['reason' => str_replace('_', ' ', $reason)]),
 			],
 			'handled'       => $reason === '' ? $this->handled($subscription) : null,
 			'payments'      => $this->payments($subscription),
@@ -117,6 +111,17 @@ final readonly class SubscriptionPageView
 		];
 	}
 
+	private function statusLabel(string $status): string
+	{
+		return $this->text->find('subscription_status.' . $status) ?? ucfirst(str_replace('_', ' ', $status));
+	}
+
+	/** A few words for why a subscription needs someone. */
+	private function reason(string $reason): string
+	{
+		return $this->text->find('subscription_attention.' . $reason) ?? ucfirst(str_replace('_', ' ', $reason));
+	}
+
 	/**
 	 * What the subscription had needed someone for, and who marked it as
 	 * handled. Null for one nobody has marked.
@@ -128,7 +133,7 @@ final readonly class SubscriptionPageView
 		$mark = $subscription->attentionDismissed();
 
 		return $mark === [] ? null : [
-			'label' => self::ATTENTION[$mark['reason']][0] ?? ucfirst(str_replace('_', ' ', $mark['reason'])),
+			'label' => $this->reason($mark['reason']),
 			'by'    => $mark['by'],
 			'at'    => $mark['at'],
 		];

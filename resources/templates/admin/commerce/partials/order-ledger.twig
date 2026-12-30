@@ -7,27 +7,27 @@
 	order   the order
 #}
 {% if ledger is empty %}
-	<p class="commerce-quiet">Nothing has happened to this order's money yet.</p>
+	<p class="commerce-quiet">{{ t('commerce.admin.ledger_empty')|e }}</p>
 {% else %}
 	<div class="commerce-table-wrap">
 		<table class="admin-table commerce-ledger">
 			<thead>
 				<tr>
-					<th>When</th>
-					<th>What</th>
-					<th class="commerce-num">Amount</th>
-					<th>By</th>
-					<th>Reference</th>
+					<th>{{ t('commerce.admin.when')|e }}</th>
+					<th>{{ t('commerce.admin.what')|e }}</th>
+					<th class="commerce-num">{{ t('commerce.admin.amount')|e }}</th>
+					<th>{{ t('commerce.admin.by')|e }}</th>
+					<th>{{ t('commerce.admin.reference')|e }}</th>
 				</tr>
 			</thead>
 			<tbody>
 				{% for row in ledger %}
 					<tr class="commerce-ledger-row" data-type="{{ row.type|e }}">
-						<td class="commerce-when">{% if row.created %}<time datetime="{{ row.created|e }}">{{ row.created|date('M j, Y H:i') }}</time>{% endif %}</td>
+						<td class="commerce-when">{% if row.created %}<time datetime="{{ row.created|e }}">{{ cms.locale.date(row.created, 'medium') }} {{ row.created|date('H:i') }}</time>{% endif %}</td>
 						<td>
 							{{ row.label|e }}
 							{% if row.statusText %}<span class="commerce-sub">{{ row.statusText|e }}</span>{% endif %}
-							{% if row.reason %}<span class="commerce-sub">Reason: {{ row.reason|e }}</span>{% endif %}
+							{% if row.reason %}<span class="commerce-sub">{{ t('commerce.admin.reason_given', {reason: row.reason})|e }}</span>{% endif %}
 						</td>
 						<td class="commerce-num">{{ row.amount|money(row.currency ?: order.currency) }}</td>
 						<td>{{ row.actor|e }}</td>

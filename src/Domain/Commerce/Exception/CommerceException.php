@@ -9,7 +9,8 @@ namespace TotalCMS\Domain\Commerce\Exception;
  * HTTP status the route answers with.
  *
  * The message is safe to show a buyer: it never names a file, a setting or
- * another customer.
+ * another customer. It is English; CommerceText::refusal() gives the same
+ * refusal in the reader's language, from `textKey` and `params`.
  *
  * @SuppressWarnings("PHPMD.TooManyPublicMethods") one named constructor per
  *                                                refusal: this list is every
@@ -19,11 +20,22 @@ namespace TotalCMS\Domain\Commerce\Exception;
  */
 final class CommerceException extends \RuntimeException
 {
+	/** The catalog key of the refusal's text, under `commerce.refusal.`; '' for one that carries its own words. */
+	public readonly string $textKey;
+
+	/**
+	 * @param string               $message the refusal in English: what a log holds, and what is shown when no catalog has the text
+	 * @param array<string,string> $params  what fills the `{name}` places of the catalog's text
+	 * @param string|null          $textKey the catalog key, when it is not the error code: two refusals share a code, or one code has two wordings
+	 */
 	private function __construct(
 		public readonly string $errorCode,
 		public readonly int $status,
 		string $message,
+		public readonly array $params = [],
+		?string $textKey = null,
 	) {
+		$this->textKey = $textKey ?? $errorCode;
 		parent::__construct($message);
 	}
 
@@ -64,13 +76,13 @@ final class CommerceException extends \RuntimeException
 	/** The provider would not cancel, or could not be asked. The subscription is as it was. */
 	public static function subscriptionCancelFailed(): self
 	{
-		return new self('provider_error', 502, 'The subscription could not be canceled just now. Nothing has changed; please try again.');
+		return new self('provider_error', 502, 'The subscription could not be canceled just now. Nothing has changed; please try again.', [], 'subscription_cancel_failed');
 	}
 
 	/** The provider could not say where a subscription stands. The store's record is as it was. */
 	public static function subscriptionSyncFailed(): self
 	{
-		return new self('provider_error', 502, 'The payment provider could not be asked about this subscription just now. Nothing has changed.');
+		return new self('provider_error', 502, 'The payment provider could not be asked about this subscription just now. Nothing has changed.', [], 'subscription_sync_failed');
 	}
 
 	/** A plan that ships: a provider bills a period, it does not send a parcel each time. */
@@ -98,7 +110,7 @@ final class CommerceException extends \RuntimeException
 
 	public static function qtyInvalid(int $most): self
 	{
-		return new self('qty_invalid', 422, "Choose a quantity from 1 to {$most}.");
+		return new self('qty_invalid', 422, "Choose a quantity from 1 to {$most}.", ['most' => (string)$most]);
 	}
 
 	public static function amountRequired(): self
@@ -117,22 +129,22 @@ final class CommerceException extends \RuntimeException
 			? "Enter 0, or an amount from {$least} to {$most}."
 			: "Enter an amount from {$least} to {$most}.";
 
-		return new self('amount_invalid', 422, $message);
+		return new self('amount_invalid', 422, $message, ['least' => $least, 'most' => $most], $zeroAllowed ? 'amount_invalid_zero' : 'amount_invalid');
 	}
 
 	public static function cartFull(int $most): self
 	{
-		return new self('cart_full', 422, "A cart holds at most {$most} different items.");
+		return new self('cart_full', 422, "A cart holds at most {$most} different items.", ['most' => (string)$most]);
 	}
 
 	public static function outOfStock(int $left): self
 	{
-		return new self('out_of_stock', 409, $left > 0 ? "Only {$left} left in stock." : 'This item is out of stock.');
+		return new self('out_of_stock', 409, $left > 0 ? "Only {$left} left in stock." : 'This item is out of stock.', ['left' => (string)$left], $left > 0 ? 'out_of_stock_left' : 'out_of_stock');
 	}
 
 	public static function attributeInvalid(int $longest): self
 	{
-		return new self('attribute_invalid', 422, "That detail cannot be added to the order, or is longer than {$longest} characters.");
+		return new self('attribute_invalid', 422, "That detail cannot be added to the order, or is longer than {$longest} characters.", ['longest' => (string)$longest]);
 	}
 
 	public static function cartEmpty(): self
@@ -163,7 +175,7 @@ final class CommerceException extends \RuntimeException
 
 	public static function metadataTooLarge(): self
 	{
-		return new self('metadata_too_large', 500, 'This order could not be prepared. Please try again, or contact the store.');
+		return new self('metadata_too_large', 500, 'This order could not be prepared. Please try again, or contact the store.', [], 'order_build_failed');
 	}
 
 	public static function orderNotFound(): self
@@ -227,7 +239,7 @@ final class CommerceException extends \RuntimeException
 
 	public static function noteTooLong(int $longest): self
 	{
-		return new self('note_too_long', 422, "A note can be up to {$longest} characters.");
+		return new self('note_too_long', 422, "A note can be up to {$longest} characters.", ['longest' => (string)$longest]);
 	}
 
 	public static function emailInvalid(): self
@@ -243,7 +255,7 @@ final class CommerceException extends \RuntimeException
 	/** Nothing ships, and the store charges tax: tax goes by where the buyer is. */
 	public static function taxCountryRequired(): self
 	{
-		return new self('address_required', 422, 'Choose your country, so the tax on your order can be worked out.');
+		return new self('address_required', 422, 'Choose your country, so the tax on your order can be worked out.', [], 'tax_country_required');
 	}
 
 	/** The store's tax in that country depends on the region. */
@@ -267,7 +279,7 @@ final class CommerceException extends \RuntimeException
 	/** A checkout validator refused the order, with the reason it gave. */
 	public static function checkoutInvalid(string $reason): self
 	{
-		return new self('checkout_invalid', 422, $reason);
+		return new self('checkout_invalid', 422, $reason, [], '');
 	}
 
 	/** One answer for every code that cannot be used, so it never says which codes exist. */
@@ -279,7 +291,7 @@ final class CommerceException extends \RuntimeException
 	/** @param string $formatted the least the cart must come to, written for a person */
 	public static function discountMinimum(string $formatted): self
 	{
-		return new self('discount_minimum', 422, "This code needs a subtotal of {$formatted}.");
+		return new self('discount_minimum', 422, "This code needs a subtotal of {$formatted}.", ['amount' => $formatted]);
 	}
 
 	public static function discountNoItems(): self

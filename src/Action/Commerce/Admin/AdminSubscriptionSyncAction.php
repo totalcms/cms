@@ -27,7 +27,7 @@ final readonly class AdminSubscriptionSyncAction
 		return $this->responder->run($request, $response, $args['id'] ?? '', function (string $id): string {
 			$this->admin->sync($id);
 
-			return 'Checked with the payment provider. This is where the subscription stands.';
+			return 'notice.synced';
 		});
 	}
 }

@@ -19,6 +19,7 @@ use TotalCMS\Domain\Commerce\Payment\Data\Recurrence;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Store\Service\CurrentCustomer;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
@@ -54,6 +55,7 @@ final readonly class CartService
 		private DiscountService $discounts,
 		private CartPricer $pricer,
 		private PaymentProviderRegistry $providers,
+		private CommerceText $text,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Commerce);
@@ -344,7 +346,7 @@ final readonly class CartService
 				$lines    = array_map(static fn (CartLineView $line): CartLineView => $line->withDiscount($discount->lineAmounts[$line->lineKey] ?? 0), $lines);
 			} catch (CommerceException $e) {
 				$this->store->setDiscountCode('');
-				$notices[] = $e->getMessage();
+				$notices[] = $this->text->refusal($e);
 				$dropped   = true;
 			}
 		}

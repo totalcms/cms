@@ -16,6 +16,7 @@ use TotalCMS\Domain\Commerce\Discount\Data\AppliedDiscount;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
 use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingContextFactory;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Factory\LogChannel;
@@ -78,6 +79,7 @@ final readonly class CartResponder
 		private SessionInterface $session,
 		private CSRFTokenManager $csrf,
 		private Config $config,
+		private CommerceText $text,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Commerce);
@@ -163,7 +165,7 @@ final readonly class CartResponder
 		// which are told to reload. This announcement is safe on a refusal:
 		// it answers a POST, never the reload it causes.
 		if ($part === self::NONE) {
-			$this->flash($e->getMessage());
+			$this->flash($this->text->refusal($e));
 
 			return $response->withHeader('X-Commerce-Error', $e->errorCode)->withHeader('HX-Trigger', 'cart-updated');
 		}
@@ -171,14 +173,14 @@ final readonly class CartResponder
 		// A page shows the cart with the reason in it. The status stays 200 so
 		// HTMX swaps it in; a script that needs the code reads the header.
 		if ($part !== null && $part !== '') {
-			return $this->html($response, $part, $this->view(), [$e->getMessage()])->withHeader('X-Commerce-Error', $e->errorCode);
+			return $this->html($response, $part, $this->view(), [$this->text->refusal($e)])->withHeader('X-Commerce-Error', $e->errorCode);
 		}
 		if ($this->wantsJson($request)) {
-			return $this->error($response, $e->errorCode, $e->getMessage(), $e->status);
+			return $this->error($response, $e->errorCode, $this->text->refusal($e), $e->status);
 		}
 
 		// A plain form goes back to its page; the next cart shown says why.
-		$this->session->getFlash()->add(self::FLASH, $e->getMessage());
+		$this->session->getFlash()->add(self::FLASH, $this->text->refusal($e));
 
 		return $response->withStatus(303)->withHeader('Location', $this->back($request));
 	}

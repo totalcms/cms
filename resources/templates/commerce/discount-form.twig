@@ -13,15 +13,16 @@
 	{% if cart.discount %}
 		<form class="commerce-discount-applied" method="post" action="{{ base|e }}/commerce/cart/discount/remove" hx-post="{{ base|e }}/commerce/cart/discount/remove?part=discount" hx-target="closest .commerce-discount" hx-swap="outerHTML">
 			{{ csrf|raw }}
-			<span class="commerce-discount-code">Code <strong>{{ cart.discount.code|e }}</strong>{% if amount is not defined or amount %}{% if cart.discount.freeShipping %}: free shipping{% else %}: {{ (0 - cart.discount.amount)|money(cart.subtotal.currency) }}{% endif %}{% endif %}</span>
-			<button type="submit" aria-label="Remove the code {{ cart.discount.code|e }}">Remove</button>
+			{% set code = '<strong>' ~ cart.discount.code|e ~ '</strong>' %}
+			<span class="commerce-discount-code">{% if amount is defined and not amount %}{{ t('commerce.discount.code', {code: code}) }}{% elseif cart.discount.freeShipping %}{{ t('commerce.discount.code_shipping', {code: code}) }}{% else %}{{ t('commerce.discount.code_amount', {code: code, amount: (0 - cart.discount.amount)|money(cart.subtotal.currency)}) }}{% endif %}</span>
+			<button type="submit" aria-label="{{ t('commerce.discount.remove', {code: cart.discount.code})|e }}">{{ t('commerce.label.remove')|e }}</button>
 		</form>
 	{% else %}
 		<form class="commerce-discount-form" method="post" action="{{ base|e }}/commerce/cart/discount" hx-post="{{ base|e }}/commerce/cart/discount?part=discount" hx-target="closest .commerce-discount" hx-swap="outerHTML">
 			{{ csrf|raw }}
-			<label for="commerce-discount-code">Discount code</label>
+			<label for="commerce-discount-code">{{ t('commerce.discount.label')|e }}</label>
 			<input id="commerce-discount-code" type="text" name="code" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
-			<button type="submit">Apply</button>
+			<button type="submit">{{ t('commerce.discount.apply')|e }}</button>
 		</form>
 	{% endif %}
 	{% for notice in notices %}

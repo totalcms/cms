@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Commerce\Contract\CheckoutValidator;
 use TotalCMS\Domain\Commerce\Order\Data\OrderDraft;
 use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 
@@ -20,14 +21,12 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final class CheckoutValidatorRegistry
 {
-	private const string FAILED = 'This order could not be checked. Please try again, or contact the store.';
-
 	/** @var list<CheckoutValidator> */
 	private array $validators = [];
 
 	private readonly LoggerInterface $logger;
 
-	public function __construct(LoggerFactory $loggerFactory)
+	public function __construct(LoggerFactory $loggerFactory, private readonly CommerceText $text)
 	{
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Commerce);
 	}
@@ -46,7 +45,7 @@ final class CheckoutValidatorRegistry
 				$answer = $validator->validate($draft, $context);
 			} catch (\Throwable $e) {
 				$this->logger->error('A checkout validator failed; the checkout was refused', ['validator' => $validator::class, 'exception' => $e]);
-				$answer = self::FAILED;
+				$answer = $this->text->say('checkout.failed');
 			}
 			$refusal ??= $answer !== null && trim($answer) !== '' ? trim($answer) : null;
 		}

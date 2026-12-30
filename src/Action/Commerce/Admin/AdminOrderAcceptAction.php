@@ -30,7 +30,7 @@ final readonly class AdminOrderAcceptAction
 		return $this->responder->run($request, $response, $args['id'] ?? '', function (string $id): string {
 			$this->admin->acceptPayment($id, $this->actors->current());
 
-			return 'The payment is accepted. This order is paid.';
+			return 'notice.payment_accepted';
 		});
 	}
 }

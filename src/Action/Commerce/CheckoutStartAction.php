@@ -15,6 +15,7 @@ use TotalCMS\Domain\Commerce\Order\Data\CheckoutInput;
 use TotalCMS\Domain\Commerce\Payment\Data\EmbeddedCheckout;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Renderer\TwigRenderer;
@@ -40,6 +41,7 @@ final readonly class CheckoutStartAction
 		private SessionInterface $session,
 		private JsonRenderer $json,
 		private TwigRenderer $twig,
+		private CommerceText $text,
 	) {
 	}
 
@@ -101,16 +103,16 @@ final readonly class CheckoutStartAction
 		// HTMX swaps the reason into the form. The status stays 200 so every
 		// version swaps it; a script that needs the code reads the header.
 		if ($this->isHtmx($request)) {
-			$response->getBody()->write('<p class="commerce-cart-notice" role="alert">' . htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>');
+			$response->getBody()->write('<p class="commerce-cart-notice" role="alert">' . htmlspecialchars($this->text->refusal($e), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>');
 
 			return $response->withHeader('Content-Type', 'text/html; charset=utf-8')->withHeader('X-Commerce-Error', $e->errorCode);
 		}
 		if ($this->responder->wantsJson($request)) {
-			return $this->json->json($response, ['error' => ['code' => $e->errorCode, 'message' => $e->getMessage()]], $e->status);
+			return $this->json->json($response, ['error' => ['code' => $e->errorCode, 'message' => $this->text->refusal($e)]], $e->status);
 		}
 
 		// A plain form goes back to its page; the next cart shown says why.
-		$this->responder->flash($e->getMessage());
+		$this->responder->flash($this->text->refusal($e));
 
 		return $response->withStatus(303)->withHeader('Location', $this->responder->back($request));
 	}

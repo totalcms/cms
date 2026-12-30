@@ -26,7 +26,7 @@ final readonly class AdminOrderRefulfillAction
 		return $this->responder->run($request, $response, $args['id'] ?? '', function (string $id): string {
 			$this->admin->refulfill($id);
 
-			return 'Fulfillment was run again.';
+			return 'notice.refulfilled';
 		});
 	}
 }

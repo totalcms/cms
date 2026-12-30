@@ -17,6 +17,7 @@ use TotalCMS\Domain\Commerce\Pricing\Data\PricedUnit;
 use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingService;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Money\Money;
 
 /**
@@ -34,6 +35,7 @@ final readonly class CartPricer
 		private ProductCatalog $catalog,
 		private PricingService $pricing,
 		private CommerceSettings $settings,
+		private CommerceText $text,
 	) {
 	}
 
@@ -102,7 +104,7 @@ final readonly class CartPricer
 	private function goneNotice(?ProductView $product): string
 	{
 		return $product instanceof ProductView && $product->title !== ''
-			? "{$product->title} is no longer available and was removed from your cart."
-			: 'An item is no longer available and was removed from your cart.';
+			? $this->text->say('cart.item_gone_named', ['title' => $product->title])
+			: $this->text->say('cart.item_gone');
 	}
 }

@@ -30,7 +30,7 @@ final readonly class AdminOrderDismissAction
 		return $this->responder->run($request, $response, $args['id'] ?? '', function (string $id): string {
 			$this->admin->dismiss($id, $this->actors->current());
 
-			return 'Marked as handled. This order is no longer counted as needing attention.';
+			return 'notice.order_handled';
 		});
 	}
 }

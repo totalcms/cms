@@ -29,7 +29,7 @@
 	<input type="hidden" name="productId" value="{{ productId|e }}">
 	{% if variants is not empty %}
 		<label>
-			<span class="commerce-add-label">Option</span>
+			<span class="commerce-add-label">{{ t('commerce.cart.option')|e }}</span>
 			<select name="variantId" required>
 				{% for variant in variants %}
 					<option value="{{ variant.id|e }}">{{ variant.title|e }}</option>
@@ -41,7 +41,7 @@
 	{% endif %}
 	{% if customPrice %}
 		<label>
-			<span class="commerce-add-label">Amount</span>
+			<span class="commerce-add-label">{{ t('commerce.cart.amount')|e }}</span>
 			<span class="commerce-add-amount-field">
 				<span class="commerce-add-currency">{{ currency|e }}</span>
 				<input type="number" name="amount" value="{{ amount|e('html_attr') }}" min="{{ minPrice|e('html_attr') }}" max="{{ maxPrice|e('html_attr') }}" step="any" inputmode="decimal" required>
@@ -57,7 +57,7 @@
 		<input type="hidden" name="qty" value="1">
 	{% elseif showQty %}
 		<label>
-			<span class="commerce-add-label">Quantity</span>
+			<span class="commerce-add-label">{{ t('commerce.label.quantity')|e }}</span>
 			<input type="number" name="qty" value="{{ qty|e }}" min="1" inputmode="numeric">
 		</label>
 	{% else %}
