@@ -126,6 +126,14 @@ Use `format_date` for locale-aware date formatting:
 {# de_DE: "Mittwoch, 31. Dezember 2025" #}
 ```
 
+`format_date` needs the PHP `intl` extension. [`cms.locale.date()`](docs/twig/locale#date) writes the same four styles in the language the page set with `cms.locale.set()`, and falls back to English month names on a server without `intl`:
+
+```twig
+{{ cms.locale.date(post.date) }}
+{# en_US: "December 31, 2025" #}
+{# de_DE: "31. Dezember 2025" #}
+```
+
 ### Date and Time
 
 Use `format_datetime` for both date and time:

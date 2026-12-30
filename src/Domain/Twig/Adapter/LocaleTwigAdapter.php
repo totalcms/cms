@@ -13,9 +13,18 @@ use TotalCMS\Support\Config;
  * Twig sub-adapter for locale and internationalization.
  *
  * Accessed in Twig as `cms.locale.*`.
+ *
+ * @SuppressWarnings("PHPMD.TooManyPublicMethods") each public method is a
+ *                                                 `cms.locale.…` call a template makes
  */
 readonly class LocaleTwigAdapter
 {
+	/** Style => how PHP writes it when the intl extension is missing. */
+	private const array PLAIN_DATES = ['full' => 'l, F j, Y', 'long' => 'F j, Y', 'medium' => 'M j, Y', 'short' => 'n/j/y'];
+
+	/** Style => IntlDateFormatter's constant for it (FULL, LONG, MEDIUM, SHORT). */
+	private const array DATE_STYLES = ['full' => 0, 'long' => 1, 'medium' => 2, 'short' => 3];
+
 	public function __construct(
 		private TranslationService $translator,
 		private Config $config,
@@ -106,6 +115,63 @@ readonly class LocaleTwigAdapter
 	public function htmlLang(): string
 	{
 		return str_replace('_', '-', $this->get());
+	}
+
+	/**
+	 * A date written out in the language the page's own text is in, where
+	 * the `|date` filter always writes English month names.
+	 *
+	 * Usage in Twig: {{ cms.locale.date(order.created) }}
+	 *
+	 * @param mixed  $value a date string, a timestamp or a DateTime; anything else gives ''
+	 * @param string $style `long` (December 30, 2026), `medium` (Dec 30, 2026), `short` (12/30/26) or `full` (with the weekday)
+	 */
+	public function date(mixed $value, string $style = 'long'): string
+	{
+		$date = $this->dateOf($value);
+		if (!$date instanceof \DateTimeImmutable) {
+			return '';
+		}
+
+		$zone = $this->config->timezone !== '' ? $this->config->timezone : date_default_timezone_get();
+		try {
+			$date = $date->setTimezone(new \DateTimeZone($zone));
+		} catch (\Exception) {
+			$zone = $date->getTimezone()->getName();
+		}
+
+		// Without the intl extension there are no month names but English ones.
+		if (class_exists(\IntlDateFormatter::class)) {
+			try {
+				$written = new \IntlDateFormatter($this->translator->getLocale(), self::DATE_STYLES[$style] ?? \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, $zone)->format($date);
+			} catch (\Throwable) {
+				$written = false;
+			}
+			if (is_string($written)) {
+				return $written;
+			}
+		}
+
+		return $date->format(self::PLAIN_DATES[$style] ?? self::PLAIN_DATES['long']);
+	}
+
+	private function dateOf(mixed $value): ?\DateTimeImmutable
+	{
+		if ($value instanceof \DateTimeInterface) {
+			return \DateTimeImmutable::createFromInterface($value);
+		}
+		if (is_int($value) || (is_string($value) && preg_match('/^-?\d+\z/', $value) === 1)) {
+			return new \DateTimeImmutable('@' . $value);
+		}
+		if (!is_string($value) || trim($value) === '') {
+			return null;
+		}
+
+		try {
+			return new \DateTimeImmutable($value);
+		} catch (\Exception) {
+			return null;
+		}
 	}
 
 	/**

@@ -391,3 +391,55 @@ describe('LocaleTwigAdapter::set', function (): void {
 		expect($adapter->translatorLocale())->toBe($before);
 	});
 });
+
+/*
+ * `|date` always writes English month names, so a page in another language
+ * had no way to write "30. Dezember 2026". cms.locale.date() writes a date
+ * in the language the page's own text is in.
+ */
+describe('LocaleTwigAdapter::date', function (): void {
+	/** An adapter on $locale, in the timezone a site would set. */
+	function makeDatingAdapter(string $locale, string $timezone = 'UTC'): LocaleTwigAdapter
+	{
+		$configRc = new ReflectionClass(Config::class);
+		$config   = $configRc->newInstanceWithoutConstructor();
+		$configRc->getProperty('locale')->setValue($config, $locale);
+		$config->timezone = $timezone;
+
+		return new LocaleTwigAdapter(new TranslationService($config, dirname(__DIR__, 3) . '/resources/translations'), $config);
+	}
+
+	test('writes a date as the |date filter did, in English', function (): void {
+		$adapter = makeDatingAdapter('en_US');
+
+		expect($adapter->date('2026-12-30T10:00:00+00:00'))->toBe('December 30, 2026')
+			->and($adapter->date('2026-12-30T10:00:00+00:00', 'medium'))->toBe('Dec 30, 2026')
+			->and($adapter->date(new DateTimeImmutable('2026-03-05 12:00:00 UTC')))->toBe('March 5, 2026')
+			->and($adapter->date(1798624800))->toBe('December 30, 2026');
+	});
+
+	test('writes the month in the language of the page', function (): void {
+		expect(makeDatingAdapter('de_DE')->date('2026-12-30T10:00:00+00:00'))->toBe('30. Dezember 2026')
+			->and(makeDatingAdapter('es_ES')->date('2026-12-30T10:00:00+00:00'))->toContain('diciembre')
+			->and(makeDatingAdapter('pl_PL')->date('2026-12-30T10:00:00+00:00'))->toContain('grudnia');
+	})->skip(!extension_loaded('intl'), 'month names in other languages need the intl extension');
+
+	test('writes the day it is in the site\'s timezone', function (): void {
+		expect(makeDatingAdapter('en_US', 'America/Los_Angeles')->date('2026-12-31T03:00:00+00:00'))->toBe('December 30, 2026')
+			->and(makeDatingAdapter('en_US', 'Asia/Tokyo')->date('2026-12-30T20:00:00+00:00'))->toBe('December 31, 2026');
+	});
+
+	test('gives nothing for a value that is not a date, and never throws into a page', function (): void {
+		$adapter = makeDatingAdapter('en_US');
+
+		expect($adapter->date(''))->toBe('')
+			->and($adapter->date(null))->toBe('')
+			->and($adapter->date('the day after the fair'))->toBe('')
+			->and($adapter->date(['2026']))->toBe('')
+			->and($adapter->date('2026-12-30', 'sideways'))->toBe('December 30, 2026');
+	});
+
+	test('falls back to the server timezone when the site names one PHP does not know', function (): void {
+		expect(makeDatingAdapter('en_US', 'Mars/Olympus')->date('2026-12-30T12:00:00+00:00'))->not->toBe('');
+	});
+});

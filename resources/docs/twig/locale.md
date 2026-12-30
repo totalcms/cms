@@ -60,6 +60,22 @@ Get the active locale as a [BCP 47](https://www.rfc-editor.org/info/bcp47) langu
 
 **Returns:** `string` — the active locale as a BCP 47 tag (e.g., `'en-US'`). Falls back to `'en-US'` when the `intl` extension is not available.
 
+### date()
+
+Write a date in the active language: `December 30, 2026` on an English page, `30. Dezember 2026` on a German one. The `|date` filter always writes English month names; this follows `set()`.
+
+```twig
+{{ cms.locale.date(post.date) }}
+{{ cms.locale.date(post.date, 'medium') }}
+```
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `value` | string, int or DateTime | required | A date string, a Unix timestamp or a DateTime |
+| `style` | string | `'long'` | `'full'` (with the weekday), `'long'`, `'medium'` or `'short'` |
+
+**Returns:** `string` — the date in the site's timezone, or `''` for a value that is not a date. Without the `intl` extension the month names are English.
+
 ## Translation
 
 ### t()
