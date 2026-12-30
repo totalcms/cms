@@ -131,6 +131,23 @@ class SeoSettingsLoader
 	}
 
 	/**
+	 * The pixel size one image of the record was saved with, or null when
+	 * the property holds no image or its size is not known (an SVG has
+	 * none). For a use that has to say how big the image is where it
+	 * cannot be measured, as the logo of an email.
+	 *
+	 * @return array{width: int, height: int}|null
+	 */
+	public function imageSize(string $property): ?array
+	{
+		$image  = $this->record()[$property] ?? null;
+		$width  = is_array($image) && is_numeric($image['width'] ?? null) ? (int)$image['width'] : 0;
+		$height = is_array($image) && is_numeric($image['height'] ?? null) ? (int)$image['height'] : 0;
+
+		return $width > 0 && $height > 0 ? ['width' => $width, 'height' => $height] : null;
+	}
+
+	/**
 	 * The singleton record, or an empty array when the collection was never
 	 * provisioned or the operator has never saved the record.
 	 *

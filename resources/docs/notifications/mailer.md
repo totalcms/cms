@@ -231,7 +231,7 @@ p.footer { font-size: 12px; color: #78716c; }
 <body>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="column">
-	{% if logo %}<img src="{{ logo|e('html_attr') }}" height="36" alt="{{ siteName|e('html_attr') }}">{% endif %}
+	{% if logo %}<img src="{{ logo|e('html_attr') }}"{% if logoWidth %} width="{{ logoWidth }}"{% endif %} height="{{ logoHeight }}" alt="{{ siteName|e('html_attr') }}">{% endif %}
 	{{ body }}
 	<p class="footer">
 		{% for line in footer %}{{ line|e }}<br>{% endfor %}
@@ -252,6 +252,8 @@ A layout is given these variables:
 | `siteName` | The site's name |
 | `showName` | **Show the Site Name**, true or false |
 | `logo` | The address of the site's logo (a PNG, 72 pixels high, to show at 36), or an empty string |
+| `logoWidth` | The width to show the logo at, in pixels, worked out from the size it was uploaded at. `0` when that size is not known (an SVG) |
+| `logoHeight` | The height to show the logo at: `36`, or less for a logo so wide that it would pass 220 pixels |
 | `accent` | **Accent Color**, as `#rrggbb` |
 | `accentText` | Dark or white, whichever reads better on the accent: the text color of a button |
 | `accentTint` | The accent, nearly white: a background for a code |

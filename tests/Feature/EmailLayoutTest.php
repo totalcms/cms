@@ -395,8 +395,9 @@ describe('the logo', function (): void {
 	// The SEO settings are the one place a site keeps its logo. A stand-in
 	// for them says what the site uploaded, by property.
 	beforeEach(function (): void {
-		$this->seoImages = function (array $images, ?\Throwable $fails = null): void {
+		$this->seoImages = function (array $images, ?\Throwable $fails = null, array $sizes = []): void {
 			$seo = $this->createStub(SeoSettingsLoader::class);
+			$seo->method('imageSize')->willReturnCallback(static fn (string $property): ?array => $sizes[$property] ?? null);
 			$seo->method('imageUrl')->willReturnCallback(function (string $property, array $transform) use ($images, $fails): string {
 				expect($transform)->toBe(EmailLayout::LOGO_IMAGE);
 
@@ -423,6 +424,36 @@ describe('the logo', function (): void {
 
 		expect(($this->layout)()->apply(SHELL_BODY))->toContain('<img src="https://site.test/imageworks/seo-site/seo-site/icon.png?h=72"');
 	});
+
+	// A mail client given only a height can draw the file at its own width.
+	it('says how wide it is, from the size the image was saved with', function (): void {
+		($this->seoImages)(['organizationLogo' => 'https://site.test/logo.png'], null, ['organizationLogo' => ['width' => 600, 'height' => 200], 'icon' => ['width' => 512, 'height' => 512]]);
+
+		expect(($this->layout)()->apply(SHELL_BODY))->toMatch('~<img src="https://site\.test/logo\.png" width="108" height="36" style="[^"]*width: 108px; height: 36px;~');
+	});
+
+	it('takes the size of the Icon when the Icon is the logo', function (): void {
+		($this->seoImages)(['icon' => 'https://site.test/icon.png'], null, ['organizationLogo' => ['width' => 600, 'height' => 200], 'icon' => ['width' => 512, 'height' => 512]]);
+
+		expect(($this->layout)()->apply(SHELL_BODY))->toContain('<img src="https://site.test/icon.png" width="36" height="36"');
+	});
+
+	it('says only the height when the size is not known', function (): void {
+		($this->seoImages)(['organizationLogo' => 'https://site.test/logo.png']);
+
+		expect(($this->layout)()->apply(SHELL_BODY))->toMatch('~<img src="https://site\.test/logo\.png" height="36"~')->not->toMatch('~<img[^>]* width="~');
+	});
+
+	it('is 36 high, and less high when that would pass 220 wide', function (int $width, int $height, array $shown): void {
+		expect(EmailLayout::logoBox($width, $height))->toBe($shown);
+	})->with([
+		'square'          => [512, 512, ['width' => 36, 'height' => 36]],
+		'three to one'    => [600, 200, ['width' => 108, 'height' => 36]],
+		'just fits'       => [2200, 360, ['width' => 220, 'height' => 36]],
+		'very wide'       => [2000, 200, ['width' => 220, 'height' => 22]],
+		'very tall'       => [10, 2000, ['width' => 1, 'height' => 36]],
+		'no size'         => [0, 0, ['width' => 0, 'height' => 36]],
+	]);
 
 	it('is asked for at twice the height it is shown at, as a PNG', function (): void {
 		expect(EmailLayout::LOGO_IMAGE)->toBe(['h' => 72, 'fit' => 'max', 'fm' => 'png']);

@@ -9,6 +9,8 @@
 	  siteName        the site's name
 	  showName        Settings → Mailer → Show the Site Name
 	  logo            the address of the site's logo, or ''
+	  logoWidth       the width to show the logo at, or 0 when its size is not known
+	  logoHeight      the height to show the logo at: 36, or less for a very wide logo
 	  accent          Settings → Mailer → Accent Color, as #rrggbb
 	  accentText      dark or white, whichever reads on the accent
 	  accentTint      the accent, nearly white
@@ -87,7 +89,7 @@ td.mail-footer a { color: #78716c; text-decoration: underline; }
 <table role="presentation" class="mail-column" width="100%" cellspacing="0" cellpadding="0">
 {% if logo or (showName and siteName) %}
 <tr><td class="mail-brand"><table role="presentation" cellspacing="0" cellpadding="0"><tr>
-{%- if logo %}<td class="mail-logo"><img src="{{ logo|e }}" height="36" alt=""></td>{% endif -%}
+{%- if logo %}<td class="mail-logo"><img src="{{ logo|e }}"{% if logoWidth %} width="{{ logoWidth }}"{% endif %} height="{{ logoHeight }}"{% if logoWidth %} style="width: {{ logoWidth }}px; height: {{ logoHeight }}px;"{% endif %} alt=""></td>{% endif -%}
 {%- if showName and siteName %}<td class="mail-name">{{ siteName|e }}</td>{% endif -%}
 </tr></table></td></tr>
 {% endif %}

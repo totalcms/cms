@@ -284,8 +284,10 @@ final class SeoSettingsLoaderTest extends TestCase
 			true,
 			[
 				'baseUrl'          => 'https://www.bistro.test',
-				'organizationLogo' => ['name' => 'logo.png', 'size' => 10],
+				'organizationLogo' => ['name' => 'logo.png', 'size' => 10, 'width' => 600, 'height' => 200],
 				'icon'             => ['name' => '', 'size' => 0],
+				// An SVG is saved with no size.
+				'defaultImage'     => ['name' => 'mark.svg', 'size' => 10, 'width' => 0, 'height' => 0],
 			],
 			[],
 			true,
@@ -294,6 +296,12 @@ final class SeoSettingsLoaderTest extends TestCase
 		$this->assertSame('https://www.bistro.test/imageworks/seo-site/seo-site/organizationLogo.jpg?unexpected', $loader->imageUrl('organizationLogo', ['h' => 72, 'fit' => 'max', 'fm' => 'png']));
 		$this->assertSame('', $loader->imageUrl('icon', ['h' => 72, 'fit' => 'max', 'fm' => 'png']));
 		$this->assertSame('', $loader->imageUrl('touchIcon', ['h' => 72]));
+
+		// And the size it was saved with, which the email layout prints the logo's width from.
+		$this->assertSame(['width' => 600, 'height' => 200], $loader->imageSize('organizationLogo'));
+		$this->assertNull($loader->imageSize('defaultImage'));
+		$this->assertNull($loader->imageSize('icon'));
+		$this->assertNull($loader->imageSize('touchIcon'));
 	}
 
 	public function testTheLogoTransformKeepsTheAspectRatio(): void

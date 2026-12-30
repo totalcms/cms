@@ -44,6 +44,12 @@ class EmailLayout
 	/** What a logo is asked for: twice the 36px it is shown at, as a PNG every mail client draws. */
 	public const array LOGO_IMAGE = ['h' => 72, 'fit' => 'max', 'fm' => 'png'];
 
+	/** How high a logo is shown, in pixels. */
+	public const int LOGO_HEIGHT = 36;
+
+	/** The widest a logo is shown; a wider one is shown less high. */
+	public const int LOGO_MAX_WIDTH = 220;
+
 	/** Settings → Mailer → Layout, when it names core's own layout. */
 	public const string BUILT_IN = 'default';
 
@@ -225,13 +231,16 @@ class EmailLayout
 	private function variables(string $body, array $context): array
 	{
 		$accent = $this->accent();
+		$logo   = $this->logo();
 
 		return [
 			'body'           => $body,
 			'subject'        => $this->text($context['subject'] ?? ''),
 			'siteName'       => $this->config->displayName(),
 			'showName'       => $this->showName(),
-			'logo'           => $this->logo(),
+			'logo'           => $logo['url'],
+			'logoWidth'      => $logo['width'],
+			'logoHeight'     => $logo['height'],
 			'accent'         => $accent,
 			'accentText'     => self::textOn($accent),
 			'accentTint'     => self::tint($accent),
@@ -367,18 +376,54 @@ class EmailLayout
 	 * the one place a site keeps its logo, so the layout has no logo
 	 * setting of its own. Anything but http(s) is not an image a mail
 	 * client will load.
+	 *
+	 * With it, the size to show it at. A mail client that is given only a
+	 * height can draw the image at the width of the file, so the layout
+	 * says both, worked out from the size the image was saved with. The
+	 * width is 0 when that size is not known.
+	 *
+	 * @return array{url: string, width: int, height: int}
 	 */
-	private function logo(): string
+	private function logo(): array
 	{
+		$none = ['url' => '', 'width' => 0, 'height' => self::LOGO_HEIGHT];
+
 		try {
-			$logo = $this->seo->imageUrl('organizationLogo', self::LOGO_IMAGE) ?: $this->seo->imageUrl('icon', self::LOGO_IMAGE);
+			$url  = $this->seo->imageUrl('organizationLogo', self::LOGO_IMAGE);
+			$from = $url !== '' ? 'organizationLogo' : 'icon';
+			$url  = $url !== '' ? $url : $this->seo->imageUrl('icon', self::LOGO_IMAGE);
+			$size = $url === '' ? null : $this->seo->imageSize($from);
 		} catch (\Throwable $e) {
 			$this->logger->warning('The email layout could not read the site logo', ['error' => $e->getMessage()]);
 
-			return '';
+			return $none;
 		}
 
-		return preg_match('~^https?://[^\s"<>]+$~i', $logo) === 1 ? $logo : '';
+		if (preg_match('~^https?://[^\s"<>]+$~i', $url) !== 1) {
+			return $none;
+		}
+
+		return ['url' => $url] + ($size === null ? $none : self::logoBox($size['width'], $size['height']));
+	}
+
+	/**
+	 * The size a logo of $width by $height pixels is shown at: 36 pixels
+	 * high, or less high when that would make it wider than 220.
+	 *
+	 * @return array{width: int, height: int}
+	 */
+	public static function logoBox(int $width, int $height): array
+	{
+		if ($width <= 0 || $height <= 0) {
+			return ['width' => 0, 'height' => self::LOGO_HEIGHT];
+		}
+
+		$shown = (int)round(self::LOGO_HEIGHT * $width / $height);
+		if ($shown <= self::LOGO_MAX_WIDTH) {
+			return ['width' => max(1, $shown), 'height' => self::LOGO_HEIGHT];
+		}
+
+		return ['width' => self::LOGO_MAX_WIDTH, 'height' => max(1, (int)round(self::LOGO_MAX_WIDTH * $height / $width))];
 	}
 
 	/**
