@@ -159,7 +159,7 @@ When creating custom password reset email templates, the following variables are
 
 1. User clicks the reset link in their email
 2. Token is validated for expiration and authenticity
-3. User enters new password (minimum 4 characters)
+3. User enters new password, at least as long as the `minLength` of the collection's `password` property (4 on the built-in `auth` schema)
 4. Password is updated and user is redirected to login
 5. Token is invalidated (single-use)
 

@@ -105,7 +105,7 @@ return [
 	'flash.invalid_token'              => 'Nieprawidłowy token resetowania.',
 	'flash.password_required'          => 'Wprowadź nowe hasło.',
 	'flash.passwords_no_match'         => 'Hasła nie są zgodne.',
-	'flash.password_too_short'         => 'Hasło musi mieć co najmniej 4 znaki.',
+	'flash.password_too_short'         => 'Hasło musi mieć co najmniej {min} znaki.',
 	'flash.password_reset_success'     => 'Hasło zostało zresetowane! Możesz teraz zalogować się nowym hasłem.',
 	'flash.forgot_password_sent'       => 'Jeśli istnieje konto z tym adresem e-mail, otrzymasz link do resetowania hasła.',
 	'flash.email_verified'             => 'Twój adres e-mail został zweryfikowany. Możesz się teraz zalogować.',

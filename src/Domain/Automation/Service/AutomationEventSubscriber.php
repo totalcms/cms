@@ -50,7 +50,9 @@ final readonly class AutomationEventSubscriber
 	 * Snapshot the payload into plain arrays so it survives serialization onto
 	 * the queue. The handler sees the object's state at event time — which is
 	 * what lets `object.deleted` data and `*.updated` `previous` survive to the
-	 * next tick (they are not re-fetched).
+	 * next tick (they are not re-fetched). Password properties are left out,
+	 * as they are from every API response: the snapshot is written to the
+	 * queue's files, and a handler has no use for a hash.
 	 *
 	 * @param array<string,mixed> $payload
 	 *
@@ -60,7 +62,7 @@ final readonly class AutomationEventSubscriber
 	{
 		$out = [];
 		foreach ($payload as $key => $value) {
-			$out[$key] = $value instanceof ObjectData ? $value->toArray() : $value;
+			$out[$key] = $value instanceof ObjectData ? $value->toArrayWithoutPasswords() : $value;
 		}
 
 		return $out;

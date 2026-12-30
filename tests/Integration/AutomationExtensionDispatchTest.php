@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use TotalCMS\Domain\Auth\Actor\Data\Actor;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Automation\Service\AutomationLoader;
+use TotalCMS\Domain\Automation\Service\AutomationQueue;
 use TotalCMS\Domain\Automation\Service\AutomationRegistry;
 use TotalCMS\Domain\Automation\Service\AutomationResolver;
 use TotalCMS\Domain\Automation\Service\AutomationRunner;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Extension\Data\AutomationDefinition;
+use TotalCMS\Domain\Object\Service\ObjectSaver;
 
 beforeEach(function (): void {
 	recursiveDelete(cmsDataDir());
@@ -77,4 +81,29 @@ it('does not attempt to disable a failing extension automation', function (): vo
 		$record = $runner->run('test-vendor/ext:bad', ['type' => 'event'], [], null, ['event' => 'object.created']);
 		expect($record->status)->toBe('failed');
 	}
+});
+
+it('queues an event without the object\'s password', function (): void {
+	$container = $this->app->getContainer();
+	$container->get(AutomationRegistry::class)->register(
+		'test-vendor/ext:welcome',
+		new AutomationDefinition('welcome', 'Welcome', [['type' => 'event', 'event' => 'object.created']], fn ($ctx): string => 'ok'),
+	);
+
+	$container->get(ActorContext::class)->set(Actor::system());
+	$container->get(ObjectSaver::class)->saveObject('auth', [
+		'id' => 'queued', 'name' => 'Queued', 'email' => 'queued@example.test', 'password' => quickPasswordHash(), 'active' => true, 'groups' => [],
+	]);
+
+	// The queue is files on disk: what a job carries is what is written there.
+	$jobs = [];
+	$container->get(AutomationQueue::class)->drain(function (array $job) use (&$jobs): void {
+		$jobs[] = $job;
+	});
+	$queued = collect($jobs)->firstWhere('id', 'test-vendor/ext:welcome');
+
+	expect($queued)->not->toBeNull()
+		->and($queued['event']['object']['email'])->toBe('queued@example.test')
+		->and($queued['event']['object'])->not->toHaveKey('password')
+		->and(json_encode($jobs))->not->toContain(quickPasswordHash());
 });

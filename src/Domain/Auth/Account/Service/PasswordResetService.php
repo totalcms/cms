@@ -10,6 +10,7 @@ use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
+use TotalCMS\Domain\Property\Exception\PasswordTooShortException;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -110,6 +111,8 @@ readonly class PasswordResetService
 
 	/**
 	 * Reset user password using a valid token.
+	 *
+	 * @throws PasswordTooShortException when the collection's schema asks for a longer one; the token is kept
 	 */
 	public function resetPassword(string $token, string $newPassword): OperationResult
 	{
@@ -141,12 +144,10 @@ readonly class PasswordResetService
 			return OperationResult::failure('User account not found.');
 		}
 
-		// Hash the new password
-		$hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
-
-		// Update user's password
+		// The password goes in as typed: the save hashes it, and holds it to
+		// the length the collection's schema asks for, as any other save does.
 		$userData             = $user->toArray();
-		$userData['password'] = $hashedPassword;
+		$userData['password'] = $newPassword;
 
 		try {
 			// The reset token is the authority here, not the (anonymous) caller.
@@ -162,6 +163,9 @@ readonly class PasswordResetService
 			]);
 
 			return OperationResult::success('Password reset successful! You can now log in with your new password.');
+		} catch (PasswordTooShortException $e) {
+			// The link is still good: the form says how long, and asks again.
+			throw $e;
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to update password', [
 				'email'      => $email,

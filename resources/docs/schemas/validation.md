@@ -752,6 +752,19 @@ An email is stored in lowercase (3.7.0+), so `Ann@Example.com` and `ann@example.
 
 Addresses saved by an earlier version are rewritten once when the site updates, for every email property in its schema's index. Where two objects hold the same address in different cases and the property is unique, the second is left as it is and named in the migrations log.
 
+### Password length
+```json
+{
+	"password": {
+		"$ref": "https://www.totalcms.co/schemas/properties/password.json",
+		"field": "password",
+		"minLength": 12
+	}
+}
+```
+
+`minLength` on a password is measured on the password as it was typed, on every save: the admin form, a registration form, the API, an import and the password reset form. Only the hash is stored. `maxLength` and `pattern` do not suit a password property: they are checked against the stored hash.
+
 ## Reference
 
 For complete JSON Schema documentation, see:

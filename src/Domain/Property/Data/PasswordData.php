@@ -15,7 +15,7 @@ class PasswordData extends PropertyData implements \Stringable
 	{
 		if ($password !== '') {
 			// Only set the hash if a password is defined
-			$this->hash = $this->isPasswordHash($password) ? $password : $this->hashPassword($password);
+			$this->hash = self::isHash($password) ? $password : $this->hashPassword($password);
 		}
 	}
 
@@ -24,12 +24,13 @@ class PasswordData extends PropertyData implements \Stringable
 		return password_hash($password, PASSWORD_DEFAULT);
 	}
 
-	private function isPasswordHash(string $password): bool
+	/**
+	 * Whether a value is already a hash, which is stored as it is: an object
+	 * read back from its file, or an import of accounts from another site.
+	 */
+	public static function isHash(string $password): bool
 	{
-		$info = password_get_info($password);
-
-		// Verify that this is a known hash
-		return !is_null($info['algo']);
+		return password_get_info($password)['algo'] !== null;
 	}
 
 	#[\Override]

@@ -217,13 +217,14 @@ final class PasswordResetServiceTest extends TestCase
 
 		$this->userValidator->method('findUserByEmail')->willReturn($userData);
 
-		// Mock password update — verify the new password was hashed
+		// The password goes to the save as typed: the save hashes it and holds
+		// it to the schema's length, which it cannot do with a hash.
 		$this->objectUpdater->expects($this->once())
 			->method('updateObject')
 			->with(
 				'users',
 				'user-123',
-				$this->callback(fn ($data): bool => isset($data['password']) && password_verify('newSecurePassword123!', $data['password']))
+				$this->callback(fn ($data): bool => ($data['password'] ?? null) === 'newSecurePassword123!')
 			);
 
 		// Mock token invalidation — both the token and the latest pointer get cleared

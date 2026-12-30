@@ -105,7 +105,7 @@ return [
 	'flash.invalid_token'              => 'Ongeldige hersteltoken.',
 	'flash.password_required'          => 'Voer een nieuw wachtwoord in.',
 	'flash.passwords_no_match'         => 'Wachtwoorden komen niet overeen.',
-	'flash.password_too_short'         => 'Het wachtwoord moet minimaal 4 tekens lang zijn.',
+	'flash.password_too_short'         => 'Het wachtwoord moet minimaal {min} tekens lang zijn.',
 	'flash.password_reset_success'     => 'Wachtwoord succesvol hersteld! U kunt nu inloggen met uw nieuwe wachtwoord.',
 	'flash.forgot_password_sent'       => 'Als er een account bestaat met dat e-mailadres, ontvangt u een link om uw wachtwoord te herstellen.',
 	'flash.email_verified'             => 'Uw e-mailadres is geverifieerd. U kunt nu inloggen.',

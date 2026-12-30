@@ -8,6 +8,7 @@ use TotalCMS\Domain\Auth\Account\Service\PasswordResetService;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
+use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Session\SessionKeys;
 
@@ -211,6 +212,31 @@ describe('reset password page', function (): void {
 		$response = post("/admin/reset-password/{$token}", ['password' => 'one-1234', 'password_confirm' => 'two-1234', 'collection' => 'clients', 'redirect' => '/es/private']);
 
 		expect($response->getHeaderLine('Location'))->toEndWith("/admin/reset-password/{$token}?collection=clients&redirect=%2Fes%2Fprivate");
+	});
+
+	it('stores the password that was typed', function (): void {
+		($this->clients)();
+		$token = ($this->token)();
+
+		post("/admin/reset-password/{$token}", ['password' => 'brand-new-1', 'password_confirm' => 'brand-new-1', 'collection' => 'clients']);
+
+		$stored = $this->app->getContainer()->get(ObjectFetcher::class)->fetchObjectFresh('clients', 'ann')->toArray()['password'];
+		expect(password_verify('brand-new-1', $stored))->toBeTrue();
+	});
+
+	it('holds the new password to the length the collection\'s schema asks for', function (): void {
+		($this->clients)();
+		$token  = ($this->token)();
+		$before = $this->app->getContainer()->get(ObjectFetcher::class)->fetchObjectFresh('clients', 'ann')->toArray()['password'];
+
+		$response = post("/admin/reset-password/{$token}", ['password' => 'abc', 'password_confirm' => 'abc', 'collection' => 'clients']);
+
+		$flash = $this->app->getContainer()->get(PhpSession::class)->getFlash()->get('error');
+		expect($response->getHeaderLine('Location'))->toContain("/admin/reset-password/{$token}")
+			->and(implode(' ', $flash))->toContain('at least 4 characters')
+			->and($this->app->getContainer()->get(ObjectFetcher::class)->fetchObjectFresh('clients', 'ann')->toArray()['password'])->toBe($before)
+			// The link is not spent: the visitor types a longer one.
+			->and($this->resets->validateToken($token)->success)->toBeTrue();
 	});
 });
 

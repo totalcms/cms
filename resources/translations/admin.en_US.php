@@ -105,7 +105,7 @@ return [
 	'flash.invalid_token'              => 'Invalid reset token.',
 	'flash.password_required'          => 'Please enter a new password.',
 	'flash.passwords_no_match'         => 'Passwords do not match.',
-	'flash.password_too_short'         => 'Password must be at least 4 characters long.',
+	'flash.password_too_short'         => 'Password must be at least {min} characters long.',
 	'flash.password_reset_success'     => 'Password reset successful! You can now log in with your new password.',
 	'flash.forgot_password_sent'       => 'If an account exists with that email, you will receive a password reset link.',
 	'flash.email_verified'             => 'Your email has been verified. You can now log in.',

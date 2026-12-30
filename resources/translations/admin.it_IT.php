@@ -105,7 +105,7 @@ return [
 	'flash.invalid_token'              => 'Token di ripristino non valido.',
 	'flash.password_required'          => 'Inserisci una nuova password.',
 	'flash.passwords_no_match'         => 'Le password non coincidono.',
-	'flash.password_too_short'         => 'La password deve essere di almeno 4 caratteri.',
+	'flash.password_too_short'         => 'La password deve essere di almeno {min} caratteri.',
 	'flash.password_reset_success'     => 'Ripristino password riuscito! Ora puoi accedere con la nuova password.',
 	'flash.forgot_password_sent'       => 'Se esiste un account con questa email, riceverai un link per il ripristino della password.',
 	'flash.email_verified'             => 'La tua email è stata verificata. Ora puoi accedere.',

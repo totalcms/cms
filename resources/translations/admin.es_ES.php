@@ -105,7 +105,7 @@ return [
 	'flash.invalid_token'              => 'Token de restablecimiento inválido.',
 	'flash.password_required'          => 'Por favor, introduzca una nueva contraseña.',
 	'flash.passwords_no_match'         => 'Las contraseñas no coinciden.',
-	'flash.password_too_short'         => 'La contraseña debe tener al menos 4 caracteres.',
+	'flash.password_too_short'         => 'La contraseña debe tener al menos {min} caracteres.',
 	'flash.password_reset_success'     => 'Contraseña restablecida con éxito. Ahora puede iniciar sesión con su nueva contraseña.',
 	'flash.forgot_password_sent'       => 'Si existe una cuenta con ese correo electrónico, recibirá un enlace para restablecer la contraseña.',
 	'flash.email_verified'             => 'Su correo electrónico ha sido verificado. Ya puede iniciar sesión.',

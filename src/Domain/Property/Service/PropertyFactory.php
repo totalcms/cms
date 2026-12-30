@@ -5,8 +5,10 @@ namespace TotalCMS\Domain\Property\Service;
 use TotalCMS\Domain\Property\Data\CardData;
 use TotalCMS\Domain\Property\Data\DeckData;
 use TotalCMS\Domain\Property\Data\MarkdownData;
+use TotalCMS\Domain\Property\Data\PasswordData;
 use TotalCMS\Domain\Property\Data\PriceData;
 use TotalCMS\Domain\Property\Data\PropertyData;
+use TotalCMS\Domain\Property\Exception\PasswordTooShortException;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\DeckCompatibilityChecker;
@@ -70,6 +72,8 @@ readonly class PropertyFactory
 				$value = null;
 			}
 		}
+
+		$this->refuseShortPassword($definition, $value, $propertyName);
 
 		$property = null === $value ? new $className(settings: $definition->settings) : new $className($value, $definition->settings);
 
@@ -315,6 +319,26 @@ readonly class PropertyFactory
 	 *
 	 * @throws \InvalidArgumentException If schema contains incompatible properties
 	 */
+	/**
+	 * A password is held to its property's `minLength` here, while it is
+	 * still the password: the schema check runs on what is stored, and a hash
+	 * is always long enough. A value that is already a hash is not measured.
+	 *
+	 * @throws PasswordTooShortException
+	 */
+	private function refuseShortPassword(PropertyDefinition $definition, mixed $value, string $propertyName): void
+	{
+		$minimum = $definition->extra['minLength'] ?? null;
+		if (!is_int($minimum) || !is_string($value) || $value === '' || !$definition->isPassword() || PasswordData::isHash($value)) {
+			return;
+		}
+
+		$length = mb_strlen($value);
+		if ($length < $minimum) {
+			throw new PasswordTooShortException($propertyName, $minimum, $length);
+		}
+	}
+
 	/**
 	 * The resolved field type and settings of every child in a card/deck
 	 * sub-schema, so the built value object can say what its plain-array

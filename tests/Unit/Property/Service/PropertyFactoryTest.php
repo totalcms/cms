@@ -12,7 +12,9 @@ use TotalCMS\Domain\Property\Data\ColorData;
 use TotalCMS\Domain\Property\Data\DateData;
 use TotalCMS\Domain\Property\Data\DeckData;
 use TotalCMS\Domain\Property\Data\IntegerData;
+use TotalCMS\Domain\Property\Data\PasswordData;
 use TotalCMS\Domain\Property\Data\StringData;
+use TotalCMS\Domain\Property\Exception\PasswordTooShortException;
 use TotalCMS\Domain\Property\Service\PropertyFactory;
 use TotalCMS\Domain\Schema\Data\PropertyDefinition;
 use TotalCMS\Domain\Schema\Data\SchemaData;
@@ -475,5 +477,39 @@ class PropertyFactoryTest extends TestCase
 
 		$this->assertInstanceOf(DeckData::class, $deck1);
 		$this->assertInstanceOf(DeckData::class, $deck2);
+	}
+
+	/** The schema check sees the hash, which is always long enough: the length is checked here. */
+	public function testAPasswordShorterThanItsMinLengthIsRefused(): void
+	{
+		$definition = PropertyDefinition::fromArray(['$ref' => 'https://www.totalcms.co/schemas/properties/password.json', 'field' => 'password', 'minLength' => 8]);
+
+		try {
+			$this->propertyFactory->generateProperty($definition, 'seven77', 'password');
+			$this->fail('A seven-character password passed a minLength of 8.');
+		} catch (PasswordTooShortException $e) {
+			$this->assertSame(8, $e->minimum);
+			$this->assertSame('Schema Validation Failed. (/password) Minimum string length is 8, found 7', $e->getMessage());
+		}
+	}
+
+	public function testAPasswordIsMeasuredInCharactersAndHashedWhenLongEnough(): void
+	{
+		$definition = PropertyDefinition::fromArray(['$ref' => 'https://www.totalcms.co/schemas/properties/password.json', 'field' => 'password', 'minLength' => 8]);
+
+		// Eight characters, sixteen bytes.
+		$property = $this->propertyFactory->generateProperty($definition, 'éééééééé', 'password');
+
+		$this->assertInstanceOf(PasswordData::class, $property);
+		$this->assertTrue(password_verify('éééééééé', (string)$property));
+	}
+
+	public function testAStoredHashAndAnEmptyPasswordAreNotMeasured(): void
+	{
+		$definition = PropertyDefinition::fromArray(['$ref' => 'https://www.totalcms.co/schemas/properties/password.json', 'field' => 'password', 'minLength' => 80]);
+		$hash       = '$2y$04$HV/ttxWmitQWiZXWNoH9uOqM20DkbF81IjpQfIMdCXJYh00aFqZfa';
+
+		$this->assertSame($hash, (string)$this->propertyFactory->generateProperty($definition, $hash, 'password'));
+		$this->assertSame('', (string)$this->propertyFactory->generateProperty($definition, '', 'password'));
 	}
 }

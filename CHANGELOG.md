@@ -6,6 +6,7 @@ All notable changes to Total CMS will be documented in this file.
 
 ### Security
 
+- **Two security fixes in how passwords are handled.** Update as soon as you can. **Behavior change:** a password shorter than the `minLength` of its property is refused on every save, and the password reset form asks for that length where it asked for 4 characters
 - **A security fix in the API's template rendering.** Update as soon as you can. **Behavior change:** a `template` parameter that is a path, not a template id, is refused with a 400
 
 ### Added

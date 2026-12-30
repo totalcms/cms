@@ -105,7 +105,7 @@ return [
 	'flash.invalid_token'              => 'Ungültiger Zurücksetzungs-Token.',
 	'flash.password_required'          => 'Bitte geben Sie ein neues Passwort ein.',
 	'flash.passwords_no_match'         => 'Passwörter stimmen nicht überein.',
-	'flash.password_too_short'         => 'Das Passwort muss mindestens 4 Zeichen lang sein.',
+	'flash.password_too_short'         => 'Das Passwort muss mindestens {min} Zeichen lang sein.',
 	'flash.password_reset_success'     => 'Passwort erfolgreich zurückgesetzt! Sie können sich jetzt mit Ihrem neuen Passwort anmelden.',
 	'flash.forgot_password_sent'       => 'Falls ein Konto mit dieser E-Mail-Adresse existiert, erhalten Sie einen Link zum Zurücksetzen des Passworts.',
 	'flash.email_verified'             => 'Ihre E-Mail-Adresse wurde bestätigt. Sie können sich jetzt anmelden.',

@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Slim\Routing\RouteContext;
 use TotalCMS\Domain\Auth\Account\Service\PasswordResetService;
 use TotalCMS\Domain\Auth\Login\Service\AuthPages;
+use TotalCMS\Domain\Property\Exception\PasswordTooShortException;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Support\Config;
@@ -69,13 +70,6 @@ readonly class ResetPasswordSubmitAction
 			return $response->withStatus(302)->withHeader('Location', $resetUrl);
 		}
 
-		// Check minimum password length (should match auth schema requirements)
-		if (strlen($newPassword) < 4) {
-			$flash->add('error', $this->translator->trans('flash.password_too_short'));
-
-			return $response->withStatus(302)->withHeader('Location', $resetUrl);
-		}
-
 		// Validate token first to get collection info (before it gets deleted)
 		$validation = $this->passwordResetService->validateToken($token);
 		if (!$validation->success) {
@@ -84,8 +78,15 @@ readonly class ResetPasswordSubmitAction
 		}
 		$collection = $validation->data['collection'] ?? $this->config->auth['collection'] ?? 'auth';
 
-		// Reset password (this will delete the token)
-		$result = $this->passwordResetService->resetPassword($token, $newPassword);
+		// Reset password (this will delete the token). How short is too short
+		// is the collection's own rule, so the save is what says it.
+		try {
+			$result = $this->passwordResetService->resetPassword($token, $newPassword);
+		} catch (PasswordTooShortException $e) {
+			$flash->add('error', $this->translator->trans('flash.password_too_short', ['min' => (string)$e->minimum]));
+
+			return $response->withStatus(302)->withHeader('Location', $resetUrl);
+		}
 
 		if (!$result->success) {
 			$flash->add('error', $result->message);
