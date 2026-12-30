@@ -1,6 +1,7 @@
 <?php
 
 use DI\Container;
+use DI\ContainerBuilder;
 use Firebase\JWT\JWT;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
@@ -184,6 +185,7 @@ use TotalCMS\Support\Config;
 use TotalCMS\Support\ContainerFactory;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
+use TotalCMS\Support\LazyCompiledContainer;
 use TotalCMS\Support\PathResolver;
 use TotalCMS\Support\PublicHttpClient;
 use TotalCMS\Support\RemoteFileDownloader;
@@ -1282,6 +1284,33 @@ function testClientIpResolver(
 	$config->trustProxyHeaders = $trustProxyHeaders;
 
 	return new ClientIpResolver($config);
+}
+
+/**
+ * A container PHP-DI really compiled, on the parent class production uses.
+ * Tests otherwise run on the uncompiled container, which takes a definition
+ * at runtime; a compiled one refuses it, and that difference is what
+ * LazyCompiledContainer is for.
+ *
+ * @param array<string,mixed> $definitions
+ */
+function compiledTestContainer(array $definitions = []): LazyCompiledContainer
+{
+	$dir = tcmsTestTempDir('compiled-container');
+	mkdir($dir, 0o755, true);
+	$class = 'CompiledTestContainer_' . bin2hex(random_bytes(6));
+
+	$builder = new ContainerBuilder();
+	$builder->addDefinitions($definitions);
+	$container = $builder->enableCompilation($dir, $class, LazyCompiledContainer::class)->build();
+
+	// The class is loaded; its file is not needed again.
+	unlink($dir . '/' . $class . '.php');
+	rmdir($dir);
+
+	assert($container instanceof LazyCompiledContainer);
+
+	return $container;
 }
 
 /**

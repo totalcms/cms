@@ -147,6 +147,9 @@ Rules that bite:
 - **Run later.** `$context->queueAutomation('id', args: [...])` queues a run of
   the extension's own automation for the next tick. Do not write to the
   automation queue directly.
+- **Services are built on first use**, in production as in dev. A factory
+  given to `addContainerDefinition()` must not be relied on to run during
+  `register()`: nothing that has to happen at boot belongs in a constructor.
 - **A service that logs** takes `$context->logger()` in its factory; the
   container has no `LoggerInterface`.
 - **HTTP calls** go through `TotalCMS\Support\HttpClientInterface`

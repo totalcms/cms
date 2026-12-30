@@ -41,6 +41,10 @@ use DI\ContainerBuilder;
  * prevent it; the catch below is the backstop for a corrupt file, not for a
  * stale definition.
  *
+ * The compiled class extends {@see LazyCompiledContainer}, which adds the one
+ * thing a compiled container lacks: a service registered at runtime (an
+ * extension's) that is built on first use.
+ *
  * Dev / test environments build an uncompiled container — definitions are
  * live-editable, no cache invalidation to think about.
  */
@@ -82,7 +86,7 @@ final class ContainerFactory
 
 		try {
 			return self::builder()
-				->enableCompilation($cacheDir, self::compiledClassName())
+				->enableCompilation($cacheDir, self::compiledClassName(), LazyCompiledContainer::class)
 				->build();
 		} catch (\Throwable) {
 			// The compiled container is stale or corrupt (see class docblock).
@@ -121,7 +125,9 @@ final class ContainerFactory
 	{
 		$path  = PathResolver::packageRoot() . '/config/container.php';
 		$mtime = (int)@filemtime($path);
-		$key   = Version::get() . '|' . $mtime . '|' . $path;
+		// The parent class is in the key so a container compiled on another
+		// parent (before LazyCompiledContainer) is not reused at the same version.
+		$key = Version::get() . '|' . $mtime . '|' . $path . '|' . LazyCompiledContainer::class;
 
 		return 'CompiledContainer_' . substr(sha1($key), 0, 12);
 	}

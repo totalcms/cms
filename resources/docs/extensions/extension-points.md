@@ -504,6 +504,8 @@ public function register(ExtensionContext $context): void
 
 Register services under your own vendor namespace. Core service IDs cannot be overridden — a definition whose ID belongs to Total CMS (the `TotalCMS\` namespace or any service the core container already defines) is skipped with a warning in `extensions.log`. The rest of your extension still loads.
 
+A factory runs the first time its service is asked for, and once. A request that never uses the service never builds it, so registering many services costs nothing on the pages that do not need them. Two things follow. Do not rely on a factory running during `register()`: wire listeners, routes and Twig functions through the context, not inside a constructor. And a factory that throws does so where the service is first used, and takes down that use, not the whole extension.
+
 So do not put your classes under `TotalCMS\`: every service you register there is skipped. `TotalCMSExt\` is the namespace of the extensions Total CMS publishes itself (`TotalCMSExt\Screenshots`); use your own vendor name (`Acme\SeoPro`).
 
 The container has no `Psr\Log\LoggerInterface` of its own, because core's logs are separate channels and each service is given the one it writes to. A service of yours that logs takes the extensions logger from the context, in its factory:

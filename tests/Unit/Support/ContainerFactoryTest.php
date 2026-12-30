@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Support;
 
 use PHPUnit\Framework\TestCase;
+use TotalCMS\Support\Config;
 use TotalCMS\Support\ContainerFactory;
+use TotalCMS\Support\LazyCompiledContainer;
 
 /**
  * ContainerFactory compiles the PHP-DI container in production. A stale/corrupt
@@ -69,5 +71,46 @@ final class ContainerFactoryTest extends TestCase
 		$this->assertStringStartsWith('CompiledContainer_', $name);
 		// Stable across calls for the same version + container.php.
 		$this->assertSame($name, $this->invokePrivate('compiledClassName'));
+	}
+
+	/**
+	 * The real definitions, compiled as production compiles them: the result
+	 * is core's own compiled container, the one that can build an extension's
+	 * service on first use.
+	 */
+	public function testProductionCompilesOntoTheLazyContainer(): void
+	{
+		// Config::init() builds a new Config from the settings it has read, so
+		// production is switched on there, and put back afterwards. Twice: the
+		// first read of settings.php in a process sets DOCUMENT_ROOT, which is
+		// part of the key the settings are kept under, so the second is the
+		// one whose settings stay.
+		Config::init();
+		Config::init();
+		$settings = new \ReflectionProperty(Config::class, 'settings');
+		$before   = $settings->getValue();
+		$dir      = sys_get_temp_dir() . '/tcms-container-prod-' . bin2hex(random_bytes(4));
+		mkdir($dir, 0755, true);
+
+		$settings->setValue(null, ['env' => 'prod', 'cachedir' => $dir] + $before);
+
+		try {
+			$this->assertSame('prod', Config::init()->env);
+
+			$container = ContainerFactory::build();
+
+			$this->assertInstanceOf(LazyCompiledContainer::class, $container);
+			$this->assertCount(1, glob($dir . '/container/CompiledContainer_*.php') ?: []);
+
+			$container->defer('acme.late', static fn (): \stdClass => new \stdClass());
+			$this->assertInstanceOf(\stdClass::class, $container->get('acme.late'));
+		} finally {
+			$settings->setValue(null, $before);
+			foreach (glob($dir . '/container/*') ?: [] as $f) {
+				@unlink($f);
+			}
+			@rmdir($dir . '/container');
+			@rmdir($dir);
+		}
 	}
 }

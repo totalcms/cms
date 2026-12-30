@@ -26,7 +26,7 @@ use TotalCMS\Support\Config;
  */
 
 /** @return array{0: ExtensionManager, 1: Container, 2: object} */
-function containerGuardSetup(): array
+function containerGuardSetup(?Container $container = null): array
 {
 	$fixturesDir = dirname(__DIR__, 4) . '/fixtures';
 
@@ -59,7 +59,7 @@ function containerGuardSetup(): array
 
 	// Real PHP-DI container so the definition-apply path actually runs.
 	// 'core.protected-entry' stands in for an explicitly defined core entry.
-	$container = new Container();
+	$container ??= new Container();
 	$container->set('core.protected-entry', (object)['source' => 'core']);
 
 	$discovery = new ExtensionDiscovery($config, $manifestValidator, $logger);
@@ -101,6 +101,25 @@ describe('Container definition override guard', function (): void {
 		$warnings = array_column($logger->records, 'message');
 		expect($warnings)->toContain("Extension 'test-vendor/container-defs-ext' attempted to override protected service 'TotalCMS\\Domain\\Auth\\Login\\Service\\LoginService'; definition skipped.");
 		expect($warnings)->toContain("Extension 'test-vendor/container-defs-ext' attempted to override protected service 'core.protected-entry'; definition skipped.");
+	});
+
+	// Production compiles the container. The same rules hold there, and the
+	// extension's service is built when it is first asked for, not while the
+	// extension registers.
+	test('on the compiled production container the service waits for its first use', function (): void {
+		[$manager, $container, $logger] = containerGuardSetup(compiledTestContainer());
+
+		$manager->discoverAndRegister();
+
+		$built = fn (): array => array_keys((new ReflectionProperty(Container::class, 'resolvedEntries'))->getValue($container));
+
+		expect($manager->getLoadedExtensions())->toHaveKey('test-vendor/container-defs-ext')
+			->and($container->has('TestVendor\\ContainerDefsExt\\OwnService'))->toBeTrue()
+			->and($built())->not->toContain('TestVendor\\ContainerDefsExt\\OwnService')
+			->and($container->get('TestVendor\\ContainerDefsExt\\OwnService')->source)->toBe('extension')
+			->and($built())->toContain('TestVendor\\ContainerDefsExt\\OwnService')
+			->and($container->get('core.protected-entry')->source)->toBe('core')
+			->and(array_column($logger->records, 'message'))->toContain("Extension 'test-vendor/container-defs-ext' attempted to override protected service 'core.protected-entry'; definition skipped.");
 	});
 
 	test('bundled namespace is exempt from the core-namespace rule', function (): void {

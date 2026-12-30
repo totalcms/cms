@@ -45,6 +45,7 @@ use TotalCMS\Domain\Mcp\Resource\Data\McpResourceTemplateDefinition;
 use TotalCMS\Domain\Mcp\Tool\Data\McpToolDefinition;
 use TotalCMS\Domain\Search\Service\SearchProvider;
 use TotalCMS\Domain\Twig\Data\FrontendAsset;
+use TotalCMS\Support\LazyCompiledContainer;
 use Twig\AbstractTwigCallable;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -1497,14 +1498,20 @@ class ExtensionManager
 
 						continue;
 					}
-					if ($compiled) {
-						// A compiled PHP-DI container rejects lazy definitions (a bare
-						// closure passed to set() is treated as a FactoryDefinition)
-						// added at runtime. Resolve the factory now and store the built
-						// instance as a raw value, which set() accepts on a compiled
-						// container. Safe here: the compiled core container is fully
-						// built before discovery, so the factory's dependencies exist.
-						// The factory contract is fn(ContainerInterface) => object.
+					if ($this->container instanceof LazyCompiledContainer) {
+						// Production: the compiled container core builds keeps the
+						// factory and runs it on the first get(), as the uncompiled
+						// container below does. A request builds only the services
+						// it uses, and a factory that fails takes down that one
+						// service, where it is used, and not the whole extension.
+						$this->container->defer($serviceId, $factory);
+					} elseif ($compiled) {
+						// A compiled container that is not core's own (compiled
+						// before LazyCompiledContainer existed and not yet
+						// replaced) takes only finished values: a closure passed to
+						// set() is treated as a definition, which it refuses. Build
+						// the service now. The factory contract is
+						// fn(ContainerInterface) => object.
 						$this->container->set($serviceId, $factory($this->container));
 					} else {
 						// Uncompiled container (dev/test): register the factory lazily
