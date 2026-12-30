@@ -24,6 +24,12 @@ class Extension implements ExtensionInterface
 			fn (ContainerInterface $c): object => (object)['source' => 'extension'],
 		);
 
+		// A service whose factory fails when it is first asked for.
+		$context->addContainerDefinition(
+			'TestVendor\\ContainerDefsExt\\BrokenService',
+			fn (ContainerInterface $c): object => throw new \RuntimeException('no API key'),
+		);
+
 		// Hijack attempt: core class under the TotalCMS\ namespace.
 		$context->addContainerDefinition(
 			'TotalCMS\\Domain\\Auth\\Login\\Service\\LoginService',

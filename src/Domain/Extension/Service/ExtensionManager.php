@@ -1504,7 +1504,7 @@ class ExtensionManager
 						// container below does. A request builds only the services
 						// it uses, and a factory that fails takes down that one
 						// service, where it is used, and not the whole extension.
-						$this->container->defer($serviceId, $factory);
+						$this->container->defer($serviceId, NamedServiceFactory::wrap($id, $serviceId, $factory, $this->logger));
 					} elseif ($compiled) {
 						// A compiled container that is not core's own (compiled
 						// before LazyCompiledContainer existed and not yet
@@ -1519,7 +1519,7 @@ class ExtensionManager
 						// time. Eager resolution would force the factory's dependencies
 						// (e.g. TwigEngine) to exist this instant and, on failure, skip
 						// the whole extension instead of just that one service.
-						$this->container->set($serviceId, $factory);
+						$this->container->set($serviceId, NamedServiceFactory::wrap($id, $serviceId, $factory, $this->logger));
 					}
 				}
 			}

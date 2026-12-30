@@ -122,6 +122,23 @@ describe('Container definition override guard', function (): void {
 			->and(array_column($logger->records, 'message'))->toContain("Extension 'test-vendor/container-defs-ext' attempted to override protected service 'core.protected-entry'; definition skipped.");
 	});
 
+	// A factory runs where the service is first used, so its exception names
+	// only the service. The extensions log says whose it is.
+	test('a service that cannot be built is logged with its extension, and still throws', function (?Container $container): void {
+		[$manager, $container, $logger] = containerGuardSetup($container);
+
+		$manager->discoverAndRegister();
+
+		expect(fn () => $container->get('TestVendor\\ContainerDefsExt\\BrokenService'))->toThrow(RuntimeException::class, 'no API key')
+			->and(array_column($logger->records, 'message'))->toContain("Extension 'test-vendor/container-defs-ext': the service 'TestVendor\\ContainerDefsExt\\BrokenService' could not be built: no API key")
+			// One failing service does not take the extension or its other services with it.
+			->and($manager->getLoadedExtensions())->toHaveKey('test-vendor/container-defs-ext')
+			->and($container->get('TestVendor\\ContainerDefsExt\\OwnService')->source)->toBe('extension');
+	})->with([
+		'the uncompiled container'          => [fn (): ?Container => null],
+		'the compiled production container' => [fn (): Container => compiledTestContainer()],
+	]);
+
 	test('bundled namespace is exempt from the core-namespace rule', function (): void {
 		[$manager] = containerGuardSetup();
 
