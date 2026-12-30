@@ -422,6 +422,19 @@ final class PageRouterTest extends TestCase
 		$this->assertSame(['id' => 'widget-x'], $match->params);
 	}
 
+	public function testAConstraintCanUseAQuantifierInBraces(): void
+	{
+		$this->setupPagesCollection([
+			['id' => 'archive', 'title' => 'Archive', 'route' => '/archive/{year:\d{4}}/{month:\d{1,2}}', 'template' => 'archive', 'layout' => 'default'],
+		]);
+
+		$match = $this->router->match('/archive/2026/7');
+
+		$this->assertInstanceOf(RouteMatch::class, $match);
+		$this->assertSame(['year' => '2026', 'month' => '7'], $match->params);
+		$this->assertNull($this->router->match('/archive/26/7'));
+	}
+
 	public function testMatchesDynamicRouteWithMultipleParams(): void
 	{
 		$this->setupPagesCollection([

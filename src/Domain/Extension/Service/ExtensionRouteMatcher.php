@@ -49,7 +49,7 @@ final class ExtensionRouteMatcher
 	/**
 	 * Match a path against a pattern with `{placeholder}` segments, mirroring
 	 * Slim/FastRoute: `{id}` captures one non-slash segment, `{id:\d+}` adds a
-	 * regex constraint, literal portions match verbatim. The captured params
+	 * regex constraint (`{year:\d{4}}` included), literal portions match verbatim. The captured params
 	 * on a match, null otherwise.
 	 *
 	 * @return array<string,string>|null
@@ -59,7 +59,9 @@ final class ExtensionRouteMatcher
 		$regex  = '';
 		$offset = 0;
 
-		preg_match_all('/\{(\w+)(?::([^{}]+))?\}/', $pattern, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
+		// A constraint may hold braces of its own, one level deep: the
+		// quantifier of `{year:\d{4}}`.
+		preg_match_all('/\{(\w+)(?::((?:[^{}]|\{[^{}]*\})+))?\}/', $pattern, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
 
 		foreach ($matches as $match) {
 			$placeholder = $match[0][0];

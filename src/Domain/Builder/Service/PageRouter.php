@@ -422,7 +422,9 @@ readonly class PageRouter
 	private function routeToRegex(string $route): string
 	{
 		$route = $this->normalizePath($route);
-		$parts = preg_split('/(\{\w+(?::[^}]+)?\})/', $route, -1, PREG_SPLIT_DELIM_CAPTURE);
+		// A constraint may hold braces of its own, one level deep: the
+		// quantifier of `{year:\d{4}}`.
+		$parts = preg_split('/(\{\w+(?::(?:[^{}]|\{[^{}]*\})+)?\})/', $route, -1, PREG_SPLIT_DELIM_CAPTURE);
 		if ($parts === false) {
 			$parts = [$route];
 		}
@@ -448,7 +450,7 @@ readonly class PageRouter
 	 */
 	private function extractParamNames(string $route): array
 	{
-		preg_match_all('/\{(\w+)(?::[^}]+)?\}/', $route, $matches);
+		preg_match_all('/\{(\w+)(?::(?:[^{}]|\{[^{}]*\})+)?\}/', $route, $matches);
 
 		return $matches[1];
 	}

@@ -30,6 +30,13 @@ test('placeholders capture one segment, honor regex constraints, and quote liter
 		->and(ExtensionRouteMatcher::matchPath('/a.b/{x}', '/aXb/1'))->toBeNull('the dot is literal, not any-char');
 });
 
+test('a constraint can use a quantifier in braces', function (): void {
+	expect(ExtensionRouteMatcher::matchPath('/archive/{year:\d{4}}', '/archive/2026'))->toBe(['year' => '2026'])
+		->and(ExtensionRouteMatcher::matchPath('/archive/{year:\d{4}}', '/archive/26'))->toBeNull()
+		->and(ExtensionRouteMatcher::matchPath('/archive/{year:\d{4}}/{month:\d{1,2}}/{slug}', '/archive/2026/7/hello'))->toBe(['year' => '2026', 'month' => '7', 'slug' => 'hello'])
+		->and(ExtensionRouteMatcher::matchPath('/code/{code:[A-Z]{2}-\d{3}}', '/code/AB-123'))->toBe(['code' => 'AB-123']);
+});
+
 test('a HEAD request falls back to the matching GET route', function (): void {
 	$routes = [extRoute('GET', '/feed'), extRoute('GET', '/files/{id}')];
 
