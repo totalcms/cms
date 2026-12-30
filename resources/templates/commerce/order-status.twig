@@ -1,50 +1,39 @@
 {#
 	The built-in order page: what a buyer sees after paying, and from the link
 	in their receipt. A store can use a Site Builder page of its own instead
-	(Settings → Commerce → Order page), which is given the same variables.
+	(Settings → Commerce → Order page), which is given the same variables
+	except `store` and `surface`.
 
 	Autoescape is off in this app, so every value from the order is escaped.
 
 	order, token, base, polls, waiting, received  as in order-status-poll.twig
 	subscriptionUrl                     for a payment on a subscription: the signed address of its page; '' otherwise
+	store, surface                      as in page.twig
 #}
-<!doctype html>
-<html lang="en">
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="robots" content="noindex">
-	<title>Order {{ order.number|e }}</title>
-	<style>
-		body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #1c1c1c; background: #f6f6f4; }
-		main { box-sizing: border-box; width: min(40rem, 100% - 2rem); margin: clamp(1rem, 6vw, 3rem) auto; padding: clamp(1rem, 5vw, 2rem); background: #fff; border-radius: 0.5rem; }
-		h1 { margin-top: 0; font-size: 1.5rem; }
-		table { width: 100%; border-collapse: collapse; }
-		th, td { padding: 0.5rem 0; text-align: left; border-bottom: 1px solid #e5e5e0; }
-		td:last-child, th:last-child { text-align: right; }
-		tfoot th, tfoot td { border-bottom: 0; }
-		.commerce-order-message { padding: 0.75rem 1rem; background: #f6f6f4; border-radius: 0.375rem; }
-		.commerce-order-downloads h2 { margin: 1.25rem 0 0.5rem; font-size: 1.125rem; }
-		.commerce-order-downloads ul { margin: 0 0 1.25rem; padding: 0; list-style: none; }
-		.commerce-order-downloads li { padding: 0.5rem 0; border-bottom: 1px solid #e5e5e0; }
-		.commerce-order-downloads a { font-weight: 600; }
-		.commerce-order-downloads small { display: block; opacity: 0.7; }
-		@media (prefers-color-scheme: dark) {
-			body { color: #ececec; background: #161616; }
-			main { background: #222; }
-			th, td { border-color: #3a3a3a; }
-			.commerce-order-message { background: #161616; }
-			.commerce-order-downloads li { border-color: #3a3a3a; }
-		}
-	</style>
-</head>
-<body>
-<main class="commerce-order">
+{% extends 'commerce/page.twig' %}
+
+{% block title %}Order {{ order.number|e }}{% endblock %}
+
+{% block styles %}
+		.commerce-order-downloads { margin-bottom: 1.5rem; }
+		.commerce-order-downloads h2 { margin-top: 0; }
+		.commerce-order-downloads ul { margin: 0; padding: 0; list-style: none; }
+		.commerce-order-downloads li { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: baseline; justify-content: space-between; padding: 0.625rem 0; border-bottom: 1px solid var(--commerce-rule); }
+		.commerce-order-downloads li:first-child { border-top: 1px solid var(--commerce-rule); }
+		.commerce-order-downloads a { font-weight: 600; overflow-wrap: anywhere; }
+		.commerce-order-addresses { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 2rem; }
+		.commerce-order-addresses address { font-style: normal; }
+		.commerce-order-tracking { margin: 1.5rem 0 0; }
+{% endblock %}
+
+{% block content %}
+<main class="commerce-page-card commerce-order">
 	<h1>Order {{ order.number|e }}</h1>
+	<p class="commerce-page-meta">{% if order.created %}{{ order.created|date('F j, Y')|e }}{% endif %}</p>
 	{% include 'commerce/order-status-poll.twig' %}
 	<table class="commerce-order-lines">
 		<thead>
-			<tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Total</th></tr>
+			<tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Total</th></tr>
 		</thead>
 		<tbody>
 			{% for line in order.lines %}
@@ -65,13 +54,38 @@
 			{% if order.taxTotal > 0 %}
 				<tr><th scope="row" colspan="2">Tax{% if order.taxMode == 'inclusive' %} (included){% endif %}</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
 			{% endif %}
-			<tr><th scope="row" colspan="2">Total</th><td><strong>{{ order.grandTotal|money(order.currency) }}</strong></td></tr>
+			<tr><th scope="row" colspan="2">Total</th><td>{{ order.grandTotal|money(order.currency) }}</td></tr>
 		</tfoot>
 	</table>
-	{% if subscriptionUrl %}
-		<p class="commerce-order-subscription"><a href="{{ subscriptionUrl|e('html_attr') }}">Manage your subscription</a></p>
+	{% set shipTo = order.shippingAddress|default({})|addressLines %}
+	{% set billTo = order.billingAddress|default({})|addressLines %}
+	{% if shipTo or billTo %}
+		<div class="commerce-order-addresses">
+			{% for heading, address in {'Shipping to': order.shippingAddress, 'Billed to': order.billingAddress} %}
+				{% set lines = address|default({})|addressLines %}
+				{% if lines %}
+					<section>
+						<h2>{{ heading }}</h2>
+						<address>
+							{% for part in [address.name ?? '', address.company ?? '']|merge(lines) %}{% if part %}{{ part|e }}<br>{% endif %}{% endfor %}
+						</address>
+					</section>
+				{% endif %}
+			{% endfor %}
+		</div>
 	{% endif %}
+	{% if order.trackingNumber %}
+		<p class="commerce-order-tracking">Tracking number:
+			{% if order.trackingUrl starts with 'https://' or order.trackingUrl starts with 'http://' %}<a href="{{ order.trackingUrl|e('html_attr') }}" rel="noopener">{{ order.trackingNumber|e }}</a>{% else %}{{ order.trackingNumber|e }}{% endif %}
+		</p>
+	{% endif %}
+	<div class="commerce-page-actions">
+		{% if subscriptionUrl %}
+			<a class="commerce-page-button commerce-order-subscription" href="{{ subscriptionUrl|e('html_attr') }}">Manage your subscription</a>
+		{% endif %}
+		<a class="commerce-order-home" href="{{ store.url|e }}">Back to {{ store.name|e }}</a>
+	</div>
 </main>
-{{ cms.assetsBody({except: ['forms', 'content', 'gallery']}) }}
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}{{ cms.assetsBody({except: ['forms', 'content', 'gallery']}) }}{% endblock %}

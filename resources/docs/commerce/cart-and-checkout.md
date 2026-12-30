@@ -160,6 +160,8 @@ The buyer comes back to the order's page. It says "Confirming your payment…" u
 
 The address of that page carries a signed link. Without it, nobody can open the order.
 
+The built-in page shows the order, its downloads, where it ships to and its tracking number once it has one. A buyer whose payment failed is given a link back to their cart.
+
 To use your own design, make a Site Builder page and choose it under **Order Page** in **Settings → Commerce**. The page is given `order`:
 
 ```twig
@@ -186,6 +188,19 @@ Total CMS has a built-in page for the form. To use your own, make a Site Builder
 The form is drawn by the provider, in a frame of its own. Your page never holds a card number.
 
 Your page's styles do not reach inside that frame, and the form does not follow the browser's dark mode. The built-in page therefore does not follow it either: it takes the color the provider draws its form on, which is white unless the provider has a setting for it. Stripe has one, [**Checkout Background**](docs/extensions/stripe#matching-the-form-to-your-site). Your own page is given that color as `embed.background`, empty when none is set.
+
+A form that lists the order itself, as Stripe's does, sets `embed.listsOrder`. The built-in page then leaves its own list of the order out, and gives the form the width to put the order beside the payment fields.
+
+### The built-in pages
+
+The pay page, the order page, the subscription page and the page shown when a download cannot be given share one look, so a buyer who moves from one to the next stays in one place:
+
+- **Your name or logo** is at the top, linked to your front page. The logo is the **Logo** of the Site SEO settings, or the site's **Icon** when there is none. With neither, the page prints the business name. A logo is drawn on the page's color: on a dark **Checkout Background**, use a logo that shows on it.
+- **The colors** are worked out from the one color the payment provider draws its form on: readable text, softer text for dates and sizes, and the lines between rows. None of the pages follows the browser's dark mode.
+
+They are meant to work as they come. For a different design, use a page of your own for the order and the payment form.
+
+On a page of your own, the block that says where the payment stands (`commerce/order-status-poll.twig`) carries the payment status as a class: `commerce-order-pending`, `commerce-order-paid`, `commerce-order-failed`, `commerce-order-expired`, `commerce-order-review`, `commerce-order-partially_refunded`, `commerce-order-refunded` or `commerce-order-disputed`. The block replaces itself each time it asks again, so a script that wants to know listens for HTMX's `htmx:afterSwap`.
 
 ## Carts and accounts
 

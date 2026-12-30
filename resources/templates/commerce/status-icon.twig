@@ -1,0 +1,16 @@
+{#
+	The mark beside a message on one of the store's pages. Drawn in the color
+	of the text around it, so a page of the store's own can use it too.
+
+	kind  good | bad | wait
+#}
+<svg class="commerce-status-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+	<circle cx="10" cy="10" r="8.25"/>
+	{%- if kind == 'good' -%}
+		<path d="m6.5 10.25 2.4 2.4 4.6-5"/>
+	{%- elseif kind == 'bad' -%}
+		<path d="M10 6v4.75"/><path d="M10 13.6v.05"/>
+	{%- else -%}
+		<path d="M10 5.75V10l2.75 1.75"/>
+	{%- endif -%}
+</svg>

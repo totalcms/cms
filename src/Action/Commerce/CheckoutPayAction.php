@@ -8,7 +8,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Commerce\Checkout\Service\CheckoutService;
 use TotalCMS\Domain\Commerce\Payment\Data\EmbeddedCheckout;
-use TotalCMS\Domain\Commerce\Store\Data\PaySurface;
+use TotalCMS\Domain\Commerce\Store\Service\BuiltInPage;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Store\Service\StorefrontPage;
 use TotalCMS\Renderer\TwigRenderer;
@@ -32,6 +32,7 @@ final readonly class CheckoutPayAction
 		private CommerceSettings $settings,
 		private TwigRenderer $twig,
 		private Config $config,
+		private BuiltInPage $builtIn,
 	) {
 	}
 
@@ -61,6 +62,6 @@ final readonly class CheckoutPayAction
 		}
 
 		// The built-in page is the color of the provider's form, which it cannot style.
-		return $this->twig->template($response, 'commerce/pay.twig', $vars + ['surface' => PaySurface::on($embed->background)]);
+		return $this->twig->template($response, 'commerce/pay.twig', $vars + $this->builtIn->vars($order->provider()));
 	}
 }

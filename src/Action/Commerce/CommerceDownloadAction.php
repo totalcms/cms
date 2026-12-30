@@ -12,6 +12,7 @@ use TotalCMS\Domain\Commerce\Download\Service\DownloadLinks;
 use TotalCMS\Domain\Commerce\Download\Service\ProductDownload;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Store\Service\BuiltInPage;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Payload\FileDownloadedPayload;
@@ -44,6 +45,7 @@ final readonly class CommerceDownloadAction
 		private FileStreamRenderer $stream,
 		private EventDispatcher $events,
 		private TwigRenderer $twig,
+		private BuiltInPage $builtIn,
 	) {
 	}
 
@@ -134,6 +136,6 @@ final readonly class CommerceDownloadAction
 		return $this->twig->template($response->withStatus($status)->withHeader('Content-Type', 'text/html; charset=utf-8'), 'commerce/download-problem.twig', [
 			'reason' => $reason,
 			'number' => $order?->number(),
-		]);
+		] + $this->builtIn->vars($order?->provider() ?? ''));
 	}
 }

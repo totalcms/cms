@@ -10,6 +10,7 @@ use Slim\Exception\HttpNotFoundException;
 use TotalCMS\Domain\Commerce\Download\Service\DownloadLinks;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Service\OrderAccess;
+use TotalCMS\Domain\Commerce\Store\Service\BuiltInPage;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Store\Service\StorefrontPage;
 use TotalCMS\Domain\Commerce\Subscription\Service\CustomerSubscriptions;
@@ -37,6 +38,7 @@ final readonly class OrderPage
 		private Config $config,
 		private DownloadLinks $downloads,
 		private CustomerSubscriptions $subscriptions,
+		private BuiltInPage $builtIn,
 	) {
 	}
 
@@ -58,7 +60,7 @@ final readonly class OrderPage
 			return $response;
 		}
 
-		return $this->twig->template($response, 'commerce/order-status.twig', $vars);
+		return $this->twig->template($response, 'commerce/order-status.twig', $vars + $this->builtIn->vars($order->provider()));
 	}
 
 	/** The part of the page that says where the payment stands, which reloads itself while that is unknown. */

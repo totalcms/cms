@@ -122,7 +122,7 @@ Stripe draws its form in a frame of its own, so your site's styles cannot reach 
 
 A dark site sets a dark **Checkout Background**. Both are empty by default, which uses the branding of your Stripe account (Stripe dashboard → Settings → Branding). They apply on your own page and on Stripe's.
 
-The built-in Payment Page takes the same background color, so the page and the form are one surface. It does not follow the browser's dark mode either: with no color set, the form is white and so is the page. A Payment Page of your own is given the color as `embed.background` (empty when none is set), to use or not:
+The built-in Payment Page takes the same background color, so the page and the form are one surface, and so do the pages a buyer sees after it: the order page and the subscription page. None of them follows the browser's dark mode: with no color set, the form is white and so are the pages. On a screen wide enough, Stripe puts the order beside the payment fields, and the built-in page gives it that width. A Payment Page of your own is given the color as `embed.background` (empty when none is set), to use or not:
 
 ```twig
 <main style="background: {{ embed.background ?: '#fff' }}">

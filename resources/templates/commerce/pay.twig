@@ -1,71 +1,71 @@
 {#
-	The built-in pay page for on-page checkout: the order, and the payment
-	provider's form mounted under it. A store can use a Site Builder page of
-	its own instead (Settings → Commerce → Pay page), which is given the same
-	variables and prints the form with `cms.commerce.embed(order, token)`.
+	The built-in pay page for on-page checkout: the payment provider's form,
+	with the order above it when the form does not list the order itself. A
+	store can use a Site Builder page of its own instead (Settings → Commerce
+	→ Pay page), which is given the same variables except `store` and
+	`surface`, and prints the form with `cms.commerce.embed(order, token)`.
 
 	Autoescape is off in this app, so every value from the order is escaped.
 
-	The page does not follow the browser's dark mode: the provider's form is a
-	frame this page cannot style, so the page takes the form's color instead.
-
 	order      the order, as its buyer may see it
-	embed      {moduleUrl, config, background} from the provider
-	surface    the page's colors, worked out from the form's: {background, behind, text, rule, dark}
+	embed      {moduleUrl, config, background, listsOrder} from the provider
 	token      the order's signed link
 	cancelUrl  where a buyer who changes their mind goes: back to the cart, with this order canceled
 	base       the path Total CMS is served under
+	store, surface  as in page.twig
 #}
-<!doctype html>
-<html lang="en">
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="robots" content="noindex">
-	<title>Pay for order {{ order.number|e }}</title>
-	<style>
-		:root { color-scheme: {{ surface.dark ? 'dark' : 'light' }}; }
-		body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: {{ surface.text|e }}; background: {{ surface.behind|e }}; }
-		main { box-sizing: border-box; width: min(40rem, 100% - 2rem); margin: clamp(1rem, 6vw, 3rem) auto; padding: clamp(1rem, 5vw, 2rem); background: {{ surface.background|e }}; border-radius: 0.5rem; }
-		h1 { margin-top: 0; font-size: 1.5rem; }
-		table { width: 100%; border-collapse: collapse; margin-block-end: 1.5rem; }
-		th, td { padding: 0.5rem 0; text-align: left; border-bottom: 1px solid {{ surface.rule|e }}; }
-		td:last-child, th:last-child { text-align: right; }
-		tfoot th, tfoot td { border-bottom: 0; }
-		a { color: inherit; }
-		.commerce-pay-back { margin: 1.5rem 0 0; font-size: 0.9375rem; }
-	</style>
-</head>
-<body>
-<main class="commerce-pay">
+{% extends 'commerce/page.twig' %}
+
+{% block title %}Pay for order {{ order.number|e }}{% endblock %}
+
+{# A form that lists the order puts the list beside the fields when it has the room. #}
+{% block wide %}{% if embed.listsOrder %} commerce-page-wide{% endif %}{% endblock %}
+
+{% block styles %}
+		.commerce-pay h1 { margin-bottom: 1.25rem; }
+		.commerce-pay table { margin-bottom: 1.5rem; }
+		.commerce-pay-lists-order { padding-inline: clamp(0.5rem, 3vw, 2.25rem); }
+		.commerce-pay-lists-order h1 { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--commerce-muted); }
+		.commerce-checkout-embed:not([data-embed-state='mounted'], [data-embed-state='failed']) { min-height: 24rem; }
+		.commerce-pay-loading { margin: 0; color: var(--commerce-muted); }
+		.commerce-pay-loading:has(+ [data-embed-state='mounted']), .commerce-pay-loading:has(+ [data-embed-state='failed']) { display: none; }
+		.commerce-checkout-error { margin: 0; padding: 0.875rem 1rem; background: var(--commerce-tint); border-radius: 0.5rem; }
+{% endblock %}
+
+{% block aside %}<a class="commerce-page-aside commerce-pay-back" href="{{ cancelUrl|e }}">Back to your cart</a>{% endblock %}
+
+{% block content %}
+<main class="commerce-page-card commerce-pay{% if embed.listsOrder %} commerce-pay-lists-order{% endif %}">
 	<h1>Order {{ order.number|e }}</h1>
-	<table class="commerce-order-lines">
-		<tbody>
-			{% for line in order.lines %}
-				<tr>
-					<td>{{ line.qty|e }} &times; {{ line.title|e }}</td>
-					<td>{{ (line.lineTotal - (line.discountTotal ?? 0))|money(order.currency) }}</td>
-				</tr>
-			{% endfor %}
-		</tbody>
-		<tfoot>
-			{% if order.shippingTotal > 0 %}
-				<tr><th scope="row">Shipping</th><td>{{ order.shippingTotal|money(order.currency) }}</td></tr>
-			{% endif %}
-			{% if order.taxTotal > 0 and order.taxMode == 'exclusive' %}
-				<tr><th scope="row">Tax</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
-			{% endif %}
-			<tr><th scope="row">Total</th><td><strong>{{ order.grandTotal|money(order.currency) }}</strong></td></tr>
-		</tfoot>
-	</table>
-	{% if order.taxMode == 'provider' %}
-		<p class="commerce-pay-tax">Tax is worked out when you pay, from your address, and added to this total if any is due.</p>
+	{% if not embed.listsOrder %}
+		<table class="commerce-order-lines">
+			<tbody>
+				{% for line in order.lines %}
+					<tr>
+						<td>{{ line.title|e }}{% if line.qty > 1 %} <small>&times; {{ line.qty|e }}</small>{% endif %}</td>
+						<td>{{ (line.lineTotal - (line.discountTotal ?? 0))|money(order.currency) }}</td>
+					</tr>
+				{% endfor %}
+			</tbody>
+			<tfoot>
+				{% if order.shippingTotal > 0 %}
+					<tr><th scope="row">Shipping</th><td>{{ order.shippingTotal|money(order.currency) }}</td></tr>
+				{% endif %}
+				{% if order.taxTotal > 0 and order.taxMode == 'exclusive' %}
+					<tr><th scope="row">Tax</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
+				{% endif %}
+				<tr><th scope="row">Total</th><td>{{ order.grandTotal|money(order.currency) }}</td></tr>
+			</tfoot>
+		</table>
+		{% if order.taxMode == 'provider' %}
+			<p class="commerce-pay-tax">Tax is worked out when you pay, from your address, and added to this total if any is due.</p>
+		{% endif %}
 	{% endif %}
+	<p class="commerce-pay-loading" role="status">Loading the payment form…</p>
 	{% include 'commerce/checkout-embedded.twig' %}
-	<noscript><p>Paying on this page needs JavaScript. Turn it on and reload, or go back to your cart.</p></noscript>
-	<p class="commerce-pay-back"><a href="{{ cancelUrl|e }}">Back to your cart</a></p>
+	<noscript><p>Paying on this page needs JavaScript. Turn it on and reload, or <a href="{{ cancelUrl|e }}">go back to your cart</a>.</p></noscript>
 </main>
+{% endblock %}
+
 {# The cart's script mounts the form; a page that takes payment loads nothing else. #}
-{{ cms.assetsBody({except: ['forms', 'content', 'gallery', 'htmx', 'cms-grid', 'pagination', 'icons']}) }}
-</body>
-</html>
+{% block scripts %}{{ cms.assetsBody({except: ['forms', 'content', 'gallery', 'htmx', 'cms-grid', 'pagination', 'icons']}) }}{% endblock %}

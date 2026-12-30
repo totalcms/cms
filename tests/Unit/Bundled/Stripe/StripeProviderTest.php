@@ -308,7 +308,9 @@ describe('taking payment on the store\'s own page', function (): void {
 		$embed = stripeOnPage($this->http, branding: new StripeBranding('#161616', '#e0733a'))->embed(new CheckoutSession('cs_test_e1', '', 'cs_test_e1_secret_xyz'));
 
 		expect($embed->background)->toBe('#161616')
-			->and($embed->forPage())->toMatchArray(['background' => '#161616'])
+			// Stripe's form lists what is being bought, so the store's page does not list it again.
+			->and($embed->listsOrder)->toBeTrue()
+			->and($embed->forPage())->toMatchArray(['background' => '#161616', 'listsOrder' => true])
 			// The colors are the session's, at Stripe: the page's script is not told them.
 			->and($embed->config)->toHaveKeys(['publishableKey', 'clientSecret', 'scriptUrl'])
 			->and($embed->config)->toHaveCount(3);
@@ -931,7 +933,9 @@ describe('the extension', function (): void {
 
 		expect($branding->background)->toBe($background)
 			->and($branding->button)->toBe($button)
-			->and($provider->embed(new CheckoutSession('cs_test_e1', '', 'cs_test_e1_secret'))->background)->toBe($background);
+			->and($provider->embed(new CheckoutSession('cs_test_e1', '', 'cs_test_e1_secret'))->background)->toBe($background)
+			// The store's other built-in pages ask for the color without a checkout.
+			->and($provider->background())->toBe($background);
 	})->with([
 		'never saved'             => [[], '', ''],
 		'as the form saves them'  => [['checkoutBackground' => ['hex' => '#161616', 'oklch' => ['l' => 20, 'c' => 0, 'h' => 0]], 'checkoutButton' => ['hex' => '#E0733A', 'oklch' => ['l' => 68, 'c' => 0.15, 'h' => 50]]], '#161616', '#e0733a'],

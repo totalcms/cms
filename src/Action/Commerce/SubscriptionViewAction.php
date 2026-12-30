@@ -8,6 +8,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Commerce\Contract\SubscriptionProvider;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
+use TotalCMS\Domain\Commerce\Store\Service\BuiltInPage;
 use TotalCMS\Domain\Commerce\Subscription\Service\CustomerSubscriptions;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Renderer\TwigRenderer;
@@ -28,6 +29,7 @@ final readonly class SubscriptionViewAction
 		private PaymentProviderRegistry $providers,
 		private CSRFTokenManager $csrf,
 		private TwigRenderer $twig,
+		private BuiltInPage $builtIn,
 	) {
 	}
 
@@ -46,6 +48,6 @@ final readonly class SubscriptionViewAction
 			'billingUrl'   => $running && $subscription->providerCustomerRef() !== '' && $provider->capabilities()->billingPortal ? $this->page->url($request, $subscription, '/billing') : '',
 			'requested'    => isset($query['requested']),
 			'problem'      => isset($query['problem']),
-		]);
+		] + $this->builtIn->vars($subscription->provider()));
 	}
 }

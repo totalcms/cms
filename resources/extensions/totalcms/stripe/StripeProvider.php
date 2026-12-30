@@ -340,7 +340,8 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 	 * is public by design and the client secret is this one checkout's;
 	 * the secret key and the webhook secret never leave the server. The
 	 * page is also told the color the form is drawn on, when the store
-	 * chose one, so the built-in pay page can be the same color.
+	 * chose one, so the built-in pay page can be the same color, and that
+	 * Stripe's form lists the order itself, so the page does not list it twice.
 	 */
 	#[\Override]
 	public function embed(CheckoutSession $session): EmbeddedCheckout
@@ -349,7 +350,14 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 			'publishableKey' => $this->publishableKey,
 			'clientSecret'   => (string)$session->clientSecret,
 			'scriptUrl'      => self::JS_URL,
-		], $this->branding->background);
+		], $this->background(), listsOrder: true);
+	}
+
+	/** The Checkout Background of the extension's settings, '' when the Stripe account's branding decides. */
+	#[\Override]
+	public function background(): string
+	{
+		return $this->branding->background;
 	}
 
 	/** Stripe needs nothing done when the buyer comes back: its webhook says how the payment went. */

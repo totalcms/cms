@@ -18,6 +18,9 @@ use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
  */
 readonly class BusinessDetails
 {
+	/** A logo is shown 32 pixels high: asked for at three times that, for a dense screen. */
+	private const array LOGO = ['h' => 96, 'fit' => 'max'];
+
 	public function __construct(
 		private CommerceSettings $commerce,
 		private SeoSettingsLoader $seo,
@@ -40,6 +43,21 @@ readonly class BusinessDetails
 	public function address(): array
 	{
 		return $this->commerce->businessAddress() ?: $this->organization('address');
+	}
+
+	/**
+	 * The store's logo as an absolute URL: the Logo of the Site SEO
+	 * settings, else the site's Icon. The SEO settings are the one place a
+	 * site keeps its logo. '' when it has neither, or the record cannot be
+	 * read: a page then prints the store's name.
+	 */
+	public function logo(): string
+	{
+		try {
+			return $this->seo->imageUrl('organizationLogo', self::LOGO) ?: $this->seo->imageUrl('icon', self::LOGO);
+		} catch (\Throwable) {
+			return '';
+		}
 	}
 
 	/**

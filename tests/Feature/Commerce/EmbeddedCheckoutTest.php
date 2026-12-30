@@ -18,9 +18,14 @@ use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
 use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
+use TotalCMS\Domain\Commerce\Store\Service\BuiltInPage;
+use TotalCMS\Domain\Commerce\Store\Data\PageSurface;
+use TotalCMS\Domain\Commerce\Store\Service\BusinessDetails;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -99,7 +104,7 @@ it('gives a script what it needs to mount the form itself', function (): void {
 	$order = ($this->only)();
 	$json  = json_decode((string)$res->getBody(), true);
 
-	expect($json['embed'])->toBe(['moduleUrl' => '/fake/embed.js', 'config' => ['clientSecret' => 'secret_' . $order->id()], 'background' => ''])
+	expect($json['embed'])->toBe(['moduleUrl' => '/fake/embed.js', 'config' => ['clientSecret' => 'secret_' . $order->id()], 'background' => '', 'listsOrder' => false])
 		->and($json['payUrl'])->toContain("/commerce/pay/{$order->id()}?t=")
 		->and($json)->not->toHaveKey('redirectUrl');
 });
@@ -133,7 +138,7 @@ describe('the pay page', function (): void {
 		$html = (string)get(($this->pay)($this->order))->getBody();
 
 		// The provider's form is a frame the page cannot style, and it is white.
-		expect($html)->toContain('color-scheme: light;', 'color: #1c1c1c; background: #f5f5f5;', 'background: #ffffff;')
+		expect($html)->toContain('color-scheme: light;', '--commerce-card: #ffffff;', '--commerce-behind: #f5f5f5;', '--commerce-text: #1c1c1c;')
 			->and($html)->not->toContain('prefers-color-scheme');
 	});
 
@@ -141,8 +146,50 @@ describe('the pay page', function (): void {
 		$this->embeds->background = '#0B1D3A';
 		$html                     = (string)get(($this->pay)($this->order))->getBody();
 
-		expect($html)->toContain('color-scheme: dark;', 'background: #0b1d3a;', 'color: #ececec;')
+		expect($html)->toContain('color-scheme: dark;', '--commerce-card: #0b1d3a;', '--commerce-text: #ececec;')
 			->and($html)->not->toContain('#ffffff', 'prefers-color-scheme');
+	});
+
+	it('lists the order above a form that does not list it', function (): void {
+		$html = (string)get(($this->pay)($this->order))->getBody();
+
+		expect($html)->toContain('class="commerce-order-lines"', 'Mug', '<div class="commerce-page">')
+			// One of a thing is not counted out.
+			->and($html)->not->toContain('&times;', 'commerce-page-wide');
+	});
+
+	it('leaves its own list out, and gives the form room, when the form lists the order itself', function (): void {
+		$this->embeds->listsOrder = true;
+		$html                     = (string)get(($this->pay)($this->order))->getBody();
+
+		expect($html)->toContain('<div class="commerce-page commerce-page-wide">', 'commerce-pay-lists-order', 'Order 1001', 'data-commerce-embed')
+			->and($html)->not->toContain('class="commerce-order-lines"');
+	});
+
+	it('says whose store it is, and leads back to the cart from the top of the page', function (): void {
+		$html = (string)get(($this->pay)($this->order))->getBody();
+		$name = $this->c->get(BusinessDetails::class)->name();
+
+		expect($name)->not->toBe('')
+			->and($html)->toContain('class="commerce-page-store"', htmlspecialchars($name), 'class="commerce-page-aside commerce-pay-back"', 'Loading the payment form');
+	});
+
+	it('draws the order page a buyer comes back to in the same color', function (): void {
+		$this->embeds->background = '#0B1D3A';
+		$return                   = "/commerce/return/{$this->order->id()}?t=" . rawurlencode($this->c->get(OrderAccess::class)->token($this->order));
+		$html                     = (string)get($return)->getBody();
+
+		expect($html)->toContain('color-scheme: dark;', '--commerce-card: #0b1d3a;', 'Order 1001')
+			->and($html)->not->toContain('prefers-color-scheme');
+	});
+
+	it('leads a buyer whose payment failed back to their cart', function (): void {
+		$this->c->get(PaymentEventProcessor::class)->process(new PaymentEvent('embeds', 'evt_1', PaymentEventType::Failed, $this->order->id(), $this->order->grandTotalMoney(), 'ref', 'pi_1'));
+		$return = "/commerce/return/{$this->order->id()}?t=" . rawurlencode($this->c->get(OrderAccess::class)->token($this->order));
+		$html   = (string)get($return)->getBody();
+
+		expect($html)->toContain('commerce-order-failed', 'commerce-page-bad', 'did not go through', "/commerce/cancel/{$this->order->id()}?t=", 'Go back to your cart')
+			->and($html)->not->toContain('hx-get');
 	});
 
 	it('says nothing of tax when the store works out its own', function (): void {
@@ -303,4 +350,62 @@ it('gives the checkout form an id the mount can take the place of', function ():
 	$this->c->get(PhpSession::class)->isStarted() || $this->c->get(PhpSession::class)->start();
 
 	expect(renderTwig('{{ cms.cart.checkoutForm() }}'))->toContain('id="commerce-checkout-form"');
+});
+
+describe('what the built-in pages are drawn with', function (): void {
+	it('are light for a store whose providers name no color', function (): void {
+		$vars = $this->c->get(BuiltInPage::class)->vars('embeds');
+
+		expect($vars['surface']->background)->toBe('#ffffff')
+			->and($vars['surface']->dark)->toBeFalse()
+			->and($vars['store']['name'])->toBe($this->c->get(BusinessDetails::class)->name())
+			->and($vars['store']['url'])->toEndWith('/')
+			->and($vars['store']['logo'])->toBe('');
+	});
+
+	it('are the color the page\'s own provider draws its checkout on', function (): void {
+		$this->embeds->background = '#0b1d3a';
+
+		expect($this->c->get(BuiltInPage::class)->vars('embeds')['surface']->background)->toBe('#0b1d3a');
+	});
+
+	it('are the store\'s color for a page with no provider of its own: a free order, a dead download link', function (string $provider): void {
+		$this->embeds->background = '#0b1d3a';
+
+		expect($this->c->get(BuiltInPage::class)->vars($provider)['surface']->background)->toBe('#0b1d3a');
+	})->with(['free', 'fake', '', 'no-such-provider']);
+
+	it('do not take the color of a provider the store has switched off', function (): void {
+		$this->embeds->background = '#0b1d3a';
+		$config                   = $this->c->get(Config::class);
+		$config->commerce         = ['providers' => ['fake']] + $config->commerce;
+
+		expect($this->c->get(BuiltInPage::class)->vars('fake')['surface']->background)->toBe('#ffffff');
+	});
+
+	it('shows the Logo of the Site SEO settings, and the site\'s Icon when it has none', function (array $images, string $logo): void {
+		$seo = $this->createStub(SeoSettingsLoader::class);
+		$seo->method('imageUrl')->willReturnCallback(static fn (string $property): string => $images[$property] ?? '');
+
+		expect((new BusinessDetails($this->c->get(CommerceSettings::class), $seo))->logo())->toBe($logo);
+	})->with([
+		'a logo and an icon' => [['organizationLogo' => 'https://site.test/logo.png', 'icon' => 'https://site.test/icon.png'], 'https://site.test/logo.png'],
+		'an icon alone'      => [['icon' => 'https://site.test/icon.png'], 'https://site.test/icon.png'],
+		'neither'            => [[], ''],
+	]);
+
+	it('prints the store\'s name when the SEO record cannot be read', function (): void {
+		$seo = $this->createStub(SeoSettingsLoader::class);
+		$seo->method('imageUrl')->willThrowException(new RuntimeException('no record'));
+
+		expect((new BusinessDetails($this->c->get(CommerceSettings::class), $seo))->logo())->toBe('');
+	});
+
+	it('draws the logo in place of the name, with the name as its text', function (): void {
+		$vars = ['store' => ['name' => 'Larkspur & Co', 'logo' => 'https://site.test/logo.png?h=96&fit=max', 'url' => 'https://site.test/'], 'surface' => PageSurface::on('')];
+		$html = renderTwig("{% include 'commerce/download-problem.twig' %}", $vars + ['reason' => 'invalid', 'number' => null]);
+
+		expect($html)->toContain('<a class="commerce-page-store" href="https://site.test/"><img src="https://site.test/logo.png?h=96&amp;fit=max" alt="Larkspur &amp; Co"></a>', '<title>Download · Larkspur &amp; Co</title>')
+			->and($html)->not->toContain('prefers-color-scheme');
+	});
 });
