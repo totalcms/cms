@@ -18,7 +18,7 @@ final class ApiKeyFetcherTest extends TestCase
 		$repository->expects($this->atLeastOnce())->method('findByKey')->with($apiKey->key)->willReturn($apiKey);
 		$repository->expects($this->once())->method('updateLastUsed')->with($apiKey->key);
 
-		return new ApiKeyFetcher($repository, new ApiKeyPermissionChecker());
+		return new ApiKeyFetcher($repository, new ApiKeyPermissionChecker(openApiKeyReach()));
 	}
 
 	public function testValidateKeyForPathSucceedsWithoutAPostScope(): void
@@ -54,7 +54,7 @@ final class ApiKeyFetcherTest extends TestCase
 		$repository->expects($this->atLeastOnce())->method('findByKey')->with($apiKey->key)->willReturn($apiKey);
 		$repository->expects($this->never())->method('updateLastUsed');
 
-		$fetcher = new ApiKeyFetcher($repository, new ApiKeyPermissionChecker());
+		$fetcher = new ApiKeyFetcher($repository, new ApiKeyPermissionChecker(openApiKeyReach()));
 
 		$this->assertNull($fetcher->validateKeyForPath('tcms_wrongscope', '/xmlrpc.php'));
 	}
@@ -65,7 +65,7 @@ final class ApiKeyFetcherTest extends TestCase
 		$repository->method('findByKey')->willReturn(null);
 		$repository->expects($this->never())->method('updateLastUsed');
 
-		$fetcher = new ApiKeyFetcher($repository, new ApiKeyPermissionChecker());
+		$fetcher = new ApiKeyFetcher($repository, new ApiKeyPermissionChecker(openApiKeyReach()));
 
 		$this->assertNull($fetcher->validateKeyForPath('tcms_not_real', '/xmlrpc.php'));
 	}

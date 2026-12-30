@@ -34,7 +34,8 @@ final class ApiKeyAuthenticatorTest extends TestCase
 
 		$this->authenticator = new ApiKeyAuthenticator(
 			$this->apiKeyFetcher,
-			$this->config
+			$this->config,
+			openApiKeyReach(),
 		);
 	}
 

@@ -40,7 +40,7 @@ function makeBlogRegistry(array $collections): BlogRegistry
 {
 	return new BlogRegistry(
 		new BlogRegistryStubCollectionLister($collections),
-		new ApiKeyPermissionChecker(),
+		new ApiKeyPermissionChecker(openApiKeyReach()),
 		new BlogRegistryStubObjectFetcher(),
 	);
 }

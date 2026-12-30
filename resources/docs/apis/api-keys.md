@@ -118,7 +118,7 @@ This key can access blog, news, and events collections, but not products, galler
 | Allowed Path | Matches | Use Case |
 |-------------|---------|----------|
 | `*` | All routes | Full API access |
-| `/collections` | All collections | Access to all collection data |
+| `/collections` | All content collections | Access to all content. A [collection of users](#user-collections) is reached only by naming it |
 | `/api/collections/blog` | Blog collection only | Blog-specific integration |
 | `/api/settings` | Settings API | Configuration management |
 | `/schemas` | Schema reads | Reading schemas (creating, changing and deleting schemas needs an admin login, not a key) |
@@ -141,6 +141,30 @@ Scopes work together - both HTTP methods AND paths must match for a request to b
 - HTTP Methods: `GET`, `POST`, `PUT`
 - Allowed Paths: `/api/collections/blog`, `/api/collections/news`, `/api/collections/events`
 - Result: Can view and edit three collections, cannot delete
+
+### User Collections
+
+**All Collections means the site's content.** A collection of users says who signs in and who runs the site, so a key reaches one only when you select that collection by name. A collection of users is the `auth` collection and any other collection on the `auth` schema or a schema that inherits from it (members, customers).
+
+| The key has | Content collections | A collection of users |
+|---|---|---|
+| All endpoints (`*`) and every method | Yes | Yes. This is the full admin key |
+| All endpoints (`*`) with fewer methods | Yes | No |
+| All Collections (`/collections`) | Yes | No |
+| All Collections plus `/collections/members` | Yes | `members` only |
+| `/collections/members` | No | `members` only |
+
+"No" covers reading as well as writing: a user record holds an email address and the user's groups. The call answers `403`.
+
+A key that names a collection of users reaches it like any other collection, as far as its methods go. It creates, changes and deletes users there, and sets their groups, the `admin` group included. Name the `auth` collection only on a key you would trust with an admin login.
+
+The rule is part of the key's path check, so it covers the REST API, the uploads API and webhooks. Three other permissions reach collections their own way:
+
+- **MCP** (`/mcp`): a limited key reaches a collection over MCP only where that collection's MCP access is `apikey` or wider. The default is `admin`, which keeps user collections out.
+- **Content Import** (`/import`): seeds the objects in the file it is sent, users included. It never creates or changes an admin account.
+- **Sync Manager** (`/sync`): carries a super admin's authority for everything a push holds. Keep such a key as safe as an admin password.
+
+In the form, choose **Specific endpoints**, then tick the user collections under **Choose Specific Collections**. Tick **All Collections** as well when the key also needs the site's content.
 
 ### Keys over MCP
 
@@ -257,6 +281,7 @@ The answer is `403`: the key is right, but it does not grant this call. A new ke
 **Causes:**
 - HTTP method not allowed in key scopes (e.g., trying POST with GET-only key)
 - Path not allowed in key scopes (e.g., accessing `/api/collections/products` when only `/api/collections/blog` is permitted)
+- The collection holds users and the key does not name it. All Collections and `*` with fewer than every method do not reach a collection of users: see [User Collections](#user-collections)
 
 **Solution:** Edit the API key scopes or create a new key with appropriate permissions.
 

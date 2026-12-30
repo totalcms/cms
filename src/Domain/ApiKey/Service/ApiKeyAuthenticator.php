@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\ApiKey\Service;
 
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Interfaces\RouteInterface;
+use Slim\Routing\RouteContext;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Support\Config;
 
@@ -19,6 +21,7 @@ readonly class ApiKeyAuthenticator
 	public function __construct(
 		private ApiKeyFetcher $apiKeyFetcher,
 		private Config $config,
+		private ApiKeyReach $reach,
 	) {
 	}
 
@@ -58,7 +61,22 @@ readonly class ApiKeyAuthenticator
 		// Validate the API key with method and path permissions
 		$method = $request->getMethod();
 
-		return $this->onlyWhereAllowed($this->apiKeyFetcher->validateKey($apiKey, $method, $path), $request);
+		return $this->onlyWhereAllowed($this->reachingRoute($this->apiKeyFetcher->validateKey($apiKey, $method, $path), $request), $request);
+	}
+
+	/**
+	 * The key, when it reaches the collection the route is about. A route's
+	 * collection is always its `collection` argument, wherever it sits in
+	 * the path (`/upload/{collection}/...`), so a key allowed the path is
+	 * still asked whether it reaches a collection of users
+	 * ({@see ApiKeyReach}).
+	 */
+	private function reachingRoute(?ApiKeyData $apiKey, ServerRequestInterface $request): ?ApiKeyData
+	{
+		$route      = $request->getAttribute(RouteContext::ROUTE);
+		$collection = $route instanceof RouteInterface ? (string)$route->getArgument('collection', '') : '';
+
+		return $apiKey instanceof ApiKeyData && $collection !== '' && !$this->reach->reaches($apiKey, $collection) ? null : $apiKey;
 	}
 
 	/**
@@ -84,7 +102,7 @@ readonly class ApiKeyAuthenticator
 	{
 		$apiKey = $this->extractApiKey($request);
 
-		return $apiKey === '' ? null : $this->onlyWhereAllowed($this->apiKeyFetcher->validateKeyForPath($apiKey, $this->stripBasePath($request)), $request);
+		return $apiKey === '' ? null : $this->onlyWhereAllowed($this->reachingRoute($this->apiKeyFetcher->validateKeyForPath($apiKey, $this->stripBasePath($request)), $request), $request);
 	}
 
 	/** Headers a proxy adds when it passes a request on from elsewhere. */

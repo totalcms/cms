@@ -49,6 +49,8 @@ use TotalCMS\Domain\Activity\Repository\ActivityRepository;
 use TotalCMS\Domain\Admin\Form\FormServices;
 use TotalCMS\Domain\Admin\Nav\AdminNavRegistry;
 use TotalCMS\Domain\Admin\TotalForm;
+use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
+use TotalCMS\Domain\ApiKey\Service\ApiKeyReach;
 use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
 use TotalCMS\Domain\Auth\Access\Service\AccessDenials;
 use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
@@ -325,6 +327,26 @@ function systemActors(): ActorContext
 function systemWriteGate(?ActorContext $actors = null): ObjectWriteGate
 {
 	return new ObjectWriteGate($actors ?? systemActors(), new EventDispatcher(new NullLogger()), (new ReflectionClass(AccessGuard::class))->newInstanceWithoutConstructor(), (new ReflectionClass(AccessDenials::class))->newInstanceWithoutConstructor(), idleEmailChangeHold(), noEngagementCollections());
+}
+
+/**
+ * The reach of API keys on a site with no collection of users, for a
+ * hand-built checker or authenticator in a test that is not about them:
+ * every key reaches every collection its paths cover.
+ */
+function openApiKeyReach(): ApiKeyReach
+{
+	return new readonly class () extends ApiKeyReach {
+		public function __construct()
+		{
+		}
+
+		#[Override]
+		public function reaches(ApiKeyData $apiKey, string $collection): bool
+		{
+			return true;
+		}
+	};
 }
 
 /**

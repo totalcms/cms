@@ -14,6 +14,10 @@ use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
  */
 readonly class ApiKeyPermissionChecker
 {
+	public function __construct(private ApiKeyReach $reach)
+	{
+	}
+
 	/**
 	 * Check if the API key allows a specific HTTP method.
 	 */
@@ -34,6 +38,10 @@ readonly class ApiKeyPermissionChecker
 	 * grants "/collections/blog" and "/collections/blog/123", but must NOT
 	 * grant "/collections/blog-archive" or "/collections/blogroll" merely
 	 * because the string happens to start with the granted path.
+	 *
+	 * A path into a collection of users ("/collections/auth/...") is granted
+	 * only to a key that reaches that collection ({@see ApiKeyReach}): "*" and
+	 * "/collections" stop short of it.
 	 */
 	public function allowsPath(ApiKeyData $apiKey, string $path): bool
 	{
@@ -44,11 +52,22 @@ readonly class ApiKeyPermissionChecker
 			$allowedPath = $this->normalize((string)$allowedPath);
 
 			if ($allowedPath === '*' || $path === $allowedPath || str_starts_with($path, $allowedPath . '/')) {
-				return true;
+				return $this->reachesCollectionOf($apiKey, $path);
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether the key reaches the collection a "collections/{id}" path is in;
+	 * true for any other path.
+	 */
+	private function reachesCollectionOf(ApiKeyData $apiKey, string $path): bool
+	{
+		$segments = explode('/', $path);
+
+		return $segments[0] !== 'collections' || ($segments[1] ?? '') === '' || $this->reach->reaches($apiKey, $segments[1]);
 	}
 
 	/**

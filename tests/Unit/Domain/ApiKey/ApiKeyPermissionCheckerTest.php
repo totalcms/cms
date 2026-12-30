@@ -7,6 +7,7 @@ namespace Tests\Unit\Domain\ApiKey;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyPermissionChecker;
+use TotalCMS\Domain\ApiKey\Service\ApiKeyReach;
 
 final class ApiKeyPermissionCheckerTest extends TestCase
 {
@@ -14,7 +15,7 @@ final class ApiKeyPermissionCheckerTest extends TestCase
 
 	protected function setUp(): void
 	{
-		$this->checker = new ApiKeyPermissionChecker();
+		$this->checker = new ApiKeyPermissionChecker(openApiKeyReach());
 	}
 
 	public function testAuthorizesAutomationWebhookViaMethodAndPathScope(): void
@@ -428,5 +429,40 @@ final class ApiKeyPermissionCheckerTest extends TestCase
 		$this->assertTrue($this->checker->allowsPath($apiKey, '/automations/daily'));
 		$this->assertTrue($this->checker->allowsPath($apiKey, '/xmlrpc.php'));
 		$this->assertFalse($this->checker->allowsPath($apiKey, '/collections/blog'));
+	}
+
+	public function testAPathIntoACollectionTheKeyDoesNotReachIsRefused(): void
+	{
+		// A site whose `auth` and `members` collections hold users.
+		$reach = new readonly class () extends ApiKeyReach {
+			public function __construct()
+			{
+			}
+
+			#[\Override]
+			public function reaches(ApiKeyData $apiKey, string $collection): bool
+			{
+				return !in_array(strtolower($collection), ['auth', 'members'], true)
+					|| in_array('/collections/' . strtolower($collection), $apiKey->scopes['paths'], true);
+			}
+		};
+		$checker = new ApiKeyPermissionChecker($reach);
+		$key     = static fn (array $paths): ApiKeyData => new ApiKeyData([
+			'id'     => 'k1', 'name' => 'Test', 'key' => 'tcms_test', 'created' => '2025-01-15T10:30:00Z',
+			'scopes' => ['methods' => ['GET'], 'paths' => $paths],
+		]);
+
+		foreach ([['/collections'], ['*']] as $paths) {
+			$this->assertFalse($checker->allowsPath($key($paths), '/collections/auth'));
+			$this->assertFalse($checker->allowsPath($key($paths), '/api/collections/Members/pat'));
+			$this->assertFalse($checker->allows($key($paths), 'GET', 'collections/members/pat/email'));
+			$this->assertTrue($checker->allowsPath($key($paths), '/collections/blog/post'));
+			// The list of collections is no collection.
+			$this->assertTrue($checker->allowsPath($key($paths), '/collections'));
+		}
+		// Other paths are not about a collection, whatever they are called.
+		$this->assertTrue($checker->allowsPath($key(['*']), '/schemas/auth'));
+		$this->assertTrue($checker->allowsPath($key(['/collections', '/collections/members']), '/collections/members/pat'));
+		$this->assertFalse($checker->allowsPath($key(['/collections', '/collections/members']), '/collections/auth/admin'));
 	}
 }
