@@ -6,6 +6,7 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\ServerRequestFactory;
+use TotalCMS\Domain\ImageWorks\Cache\Service\ImageCacheUsage;
 use TotalCMS\Domain\ImageWorks\Render\Exception\RenderBusyException;
 use TotalCMS\Domain\ImageWorks\Render\Service\GlideFactory;
 use TotalCMS\Domain\ImageWorks\Render\Service\ImageGenerator;
@@ -136,11 +137,16 @@ describe('ImageWorks public route', function (): void {
 			->and(filemtime($render))->toBe($made)
 			->and(is_file($this->root . '/.system/imageworks-cache/since'))->toBeTrue();
 
-		// Served again the same day: nothing to write.
+		// Served again the same day: nothing to write. Asked of the recorder
+		// itself, which only reads the file's times. Serving it reads the
+		// file, and a Linux disk (relatime) then moves the access time on
+		// its own, because touch() has just changed the file.
 		$earlier = time() - 3600;
 		touch($render, $made, $earlier);
 		clearstatcache();
-		publicRouteFetch($generator, ['w' => '350']);
+		$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->datadir = $this->root;
+		(new ImageCacheUsage($config))->served(substr($render, strlen($this->root) + 1));
 		clearstatcache();
 
 		expect(fileatime($render))->toBe($earlier);
