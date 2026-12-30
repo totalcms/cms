@@ -461,6 +461,11 @@ $settings['auth'] = [
 	'persistentLoginDays'     => 30,  // Number of days to keep user signed in when "Keep me signed in" is checked
 	'forgotPasswordMailerId'  => '',  // Optional custom mailer ID for password reset emails (leave empty for default template)
 	'resetTokenExpiry'        => 30,  // Minutes before password reset token expires
+	// An account is told by email when its password is changed, by any
+	// route: the reset link, a profile form, an admin, the API. false turns
+	// the mail off; the mailer ID replaces the built-in template.
+	'passwordChangeNotice'    => true,
+	'passwordChangeMailerId'  => '',
 	'verificationMailerId'    => '',  // Optional custom mailer ID for email verification (leave empty for default template)
 	'verificationTokenExpiry' => 1440,  // Minutes before email verification token expires (default: 24 hours)
 	// On a collection with Require Email Verification, a member's change of

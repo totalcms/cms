@@ -15,10 +15,11 @@ use TotalCMS\Support\OperationResult;
 /**
  * The transactional emails the auth flows send: the password reset link, the
  * email verification link, and the two mails of an email change (the confirm
- * link to the new address, the notice to the current one). Each goes through
- * the operator's custom mailer when one is configured
- * (`auth.forgotPasswordMailerId`, `auth.verificationMailerId`,
- * `auth.emailChangeMailerId`, `auth.emailChangeNoticeMailerId`), else the
+ * link to the new address, the notice to the current one) and the notice that
+ * a password was changed. Each goes through the operator's custom mailer when
+ * one is configured (`auth.forgotPasswordMailerId`,
+ * `auth.verificationMailerId`, `auth.emailChangeMailerId`,
+ * `auth.emailChangeNoticeMailerId`, `auth.passwordChangeMailerId`), else the
  * built-in template. Registration, resend-verification, forgot-password and
  * the email change all send through here, so the link, the expiry and the
  * mailer-or-template choice are made once.
@@ -124,6 +125,19 @@ readonly class AuthMailer
 		];
 
 		return $this->sendMailerOrTemplate('emailChangeNoticeMailerId', 'email/email-change-notice.twig', 'Your Email Address Is Being Changed', $currentEmail, $name, $collection, $vars, 'Failed to send email change notice');
+	}
+
+	/**
+	 * The notice that an account's password was changed, with the way to
+	 * the forgot password form for an owner who did not change it. It
+	 * carries no token: a link that sets a password must be asked for.
+	 */
+	public function sendPasswordChanged(string $email, string $collection, string $name): OperationResult
+	{
+		$own  = $collection === ($this->config->auth['collection'] ?? 'auth');
+		$vars = ['forgotPasswordUrl' => $this->adminUrl('/admin/forgot-password' . ($own ? '' : '/' . rawurlencode($collection)))];
+
+		return $this->sendMailerOrTemplate('passwordChangeMailerId', 'email/password-changed.twig', 'Your Password Was Changed', $email, $name, $collection, $vars, 'Failed to send password change notice');
 	}
 
 	/**

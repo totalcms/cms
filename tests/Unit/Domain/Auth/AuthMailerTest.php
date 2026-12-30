@@ -142,6 +142,36 @@ final class AuthMailerTest extends TestCase
 		$this->mailer()->sendEmailChangeNotice('old@b.c', 'x1', 'members', 'Sam', 'new@b.c');
 	}
 
+	public function testPasswordChangeNoticeLinksToTheForgotPasswordFormOfItsCollection(): void
+	{
+		$links = [];
+		$this->twig->method('render')->willReturnCallback(function (string $template, array $vars) use (&$links): string {
+			$this->assertSame('email/password-changed.twig', $template);
+			$links[] = $vars['forgotPasswordUrl'];
+
+			return '<p>changed</p>';
+		});
+		$this->emailSender->expects($this->exactly(2))->method('send')
+			->with($this->callback(fn (array $m): bool => $m['to'] === 'a@b.c' && $m['subject'] === 'Your Password Was Changed'))
+			->willReturn(OperationResult::success('sent'));
+
+		$this->mailer()->sendPasswordChanged('a@b.c', 'auth', 'Sam');
+		$this->mailer()->sendPasswordChanged('a@b.c', 'members', 'Sam');
+
+		$this->assertSame(['https://example.com/cms/admin/forgot-password', 'https://example.com/cms/admin/forgot-password/members'], $links);
+	}
+
+	public function testPasswordChangeNoticeGoesThroughItsCustomMailerWhenConfigured(): void
+	{
+		$this->config->auth['passwordChangeMailerId'] = 'changed-mail';
+		$this->twig->expects($this->never())->method('render');
+		$this->emailService->expects($this->once())->method('sendEmail')
+			->with('changed-mail', ['email' => 'a@b.c', 'name' => 'Sam', 'collection' => 'members', 'forgotPasswordUrl' => 'https://example.com/cms/admin/forgot-password/members'])
+			->willReturn(OperationResult::success('sent'));
+
+		$this->assertTrue($this->mailer()->sendPasswordChanged('a@b.c', 'members', 'Sam')->success);
+	}
+
 	public function testEachEmailChangeMailGoesThroughItsOwnCustomMailerWhenConfigured(): void
 	{
 		$this->config->auth['emailChangeMailerId']       = 'confirm-mail';

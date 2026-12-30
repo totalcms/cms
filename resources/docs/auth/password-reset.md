@@ -28,6 +28,8 @@ $settings['auth'] = [
     // Password Reset Settings
     'forgotPasswordMailerId' => '',  // Optional: Custom mailer ID for password reset emails
     'resetTokenExpiry' => 30,        // Token expiration time in minutes (default: 30)
+    'passwordChangeNotice' => true,  // Email the account when its password changes (3.7.0+)
+    'passwordChangeMailerId' => '',  // Optional: Custom mailer ID for that email
 
     // Other auth settings...
     'maxAttempts' => 10,
@@ -177,6 +179,19 @@ The system never reveals whether an email address exists in the database. Whethe
 > "If an account exists with that email, you will receive a password reset link."
 
 This prevents attackers from discovering valid email addresses.
+
+### Password Change Notice
+
+*Since 3.7.0.* When the password of an account changes, the account gets an email that says so. It is sent for every way a password changes: the reset link, the member's own profile form, an admin's edit, the API and the CLI. Someone who takes over an account changes its password first, and this mail is how the owner learns of it at once and not at their next failed sign-in.
+
+- It goes to the address the account had **before** the save. A save that changes both the password and the email does not send the notice to the new address.
+- It carries a button to the forgot password form, and no token. A link that sets a password has to be asked for.
+- It is not sent for the first password of an account stored with none, nor for an import. A guest buyer whose order made them an account does get it when they set their password: that account starts with a random one.
+- It applies to every collection on the `auth` schema or on a schema that inherits from it.
+
+**Email When a Password Changes** in **Settings → Authentication** turns it off (`auth.passwordChangeNotice`). **Password Changed Email Template** (`auth.passwordChangeMailerId`) replaces the built-in template, `email/password-changed.twig`, with a mailer of your own. That mailer receives `email`, `name`, `collection` and `forgotPasswordUrl` as `data`.
+
+Turn it off before a script that sets many passwords in one run through the API, or every account gets the mail.
 
 ### Cache Storage
 Password reset tokens are stored in the cache system (APCu, Redis, Memcached, or filesystem) with automatic TTL-based expiration. Tokens are not stored in user files for security.

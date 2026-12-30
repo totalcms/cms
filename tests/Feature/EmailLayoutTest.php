@@ -714,6 +714,7 @@ describe('the account mails', function (): void {
 	})->with([
 		'verify'  => ['verify-email', ['verifyUrl' => 'https://site.test/v?a=1&b=2', 'expiryMinutes' => 1440], 'Verify your email', 'https://site.test/v\?a=1&amp;b=2'],
 		'reset'   => ['password-reset', ['resetUrl' => 'https://site.test/r/tok', 'expiryMinutes' => 30], 'Reset your password', 'https://site.test/r/tok'],
+		'changed' => ['password-changed', ['forgotPasswordUrl' => 'https://site.test/forgot'], 'Your password was changed', 'https://site.test/forgot'],
 		'confirm' => ['confirm-email-change', ['confirmUrl' => 'https://site.test/c/tok', 'expiryMinutes' => 60, 'newEmail' => 'new@site.test', 'currentEmail' => 'old@site.test'], 'Confirm your new email', 'https://site.test/c/tok'],
 		'notice'  => ['email-change-notice', ['cancelUrl' => 'https://site.test/x/tok', 'expiryMinutes' => 60, 'newEmail' => 'new@site.test', 'currentEmail' => 'old@site.test'], 'Your email address is being changed', 'https://site.test/x/tok'],
 	]);

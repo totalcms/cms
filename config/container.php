@@ -54,6 +54,7 @@ use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\Domain\ApiKey\Repository\ApiKeyRepository;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyAuthenticator;
 use TotalCMS\Domain\Auth\Access\Service\AccessGuard;
+use TotalCMS\Domain\Auth\Account\Listener\PasswordChangeListener;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Auth\Login\Service\ImpersonationService;
 use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
@@ -987,6 +988,10 @@ return [
 		// bulk.deleted — one build after a bulk delete batch, which also
 		// puts the collection's object count right.
 		$dispatcher->listen('bulk.deleted', $lazy(IndexBuildListener::class, 'onBulkDeleted'), -100);
+
+		// PasswordChangeListener — an account is told by email that its
+		// password was changed, whatever changed it.
+		$dispatcher->listen(CoreEvent::OBJECT_UPDATED, $lazy(PasswordChangeListener::class, 'onObjectUpdated'), -40);
 
 		// EngagementAggregateListener — a rated or commented object keeps the
 		// count of its approved reviews and comments. Priority -40: after the
