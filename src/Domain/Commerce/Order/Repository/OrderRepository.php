@@ -66,6 +66,7 @@ final readonly class OrderRepository
 			'email'                => $draft->email,
 			'customerCollection'   => $draft->customerCollection,
 			'customerId'           => $draft->customerId,
+			'locale'               => $draft->locale,
 			'subscriptionId'       => $subscriptionId,
 			'lines'                => $lines,
 			'subtotal'             => $totals->subtotal,

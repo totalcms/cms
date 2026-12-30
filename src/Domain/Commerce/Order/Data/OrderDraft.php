@@ -19,6 +19,7 @@ final readonly class OrderDraft
 	 * @param array<string,string>             $attributes the checkout attributes the settings allow
 	 * @param array<string,mixed>              $metadata   written by order-building listeners
 	 * @param SubscriptionDraft|null           $subscription the part of the order that is billed again every period; null when nothing in it is
+	 * @param string                           $locale     the language the buyer checked out in (`de_DE`); '' when it is not known
 	 */
 	public function __construct(
 		public string $currency,
@@ -32,6 +33,7 @@ final readonly class OrderDraft
 		public string $customerCollection = '',
 		public string $customerId = '',
 		public ?SubscriptionDraft $subscription = null,
+		public string $locale = '',
 	) {
 	}
 
@@ -65,7 +67,7 @@ final readonly class OrderDraft
 			$updated[$id] = isset($lines[$id]) ? $line->withMetadata($lines[$id]) : $line;
 		}
 
-		return new self($this->currency, $this->email, $updated, $this->totals, $this->shippingAddress, $this->billingAddress, $this->attributes, $order, $this->customerCollection, $this->customerId, $this->subscription);
+		return new self($this->currency, $this->email, $updated, $this->totals, $this->shippingAddress, $this->billingAddress, $this->attributes, $order, $this->customerCollection, $this->customerId, $this->subscription, $this->locale);
 	}
 
 	/** The same order with its tax left to the payment provider: none of the store's own on it. */
@@ -77,6 +79,6 @@ final readonly class OrderDraft
 			? new SubscriptionDraft($this->subscription->recurrence, array_map($untaxed, $this->subscription->lines), $this->subscription->totals->leftToProvider(), $this->subscription->discountCode)
 			: null;
 
-		return new self($this->currency, $this->email, array_map($untaxed, $this->lines), $this->totals->leftToProvider(), $this->shippingAddress, $this->billingAddress, $this->attributes, $this->metadata, $this->customerCollection, $this->customerId, $again);
+		return new self($this->currency, $this->email, array_map($untaxed, $this->lines), $this->totals->leftToProvider(), $this->shippingAddress, $this->billingAddress, $this->attributes, $this->metadata, $this->customerCollection, $this->customerId, $again, $this->locale);
 	}
 }

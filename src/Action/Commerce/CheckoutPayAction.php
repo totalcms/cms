@@ -54,14 +54,17 @@ final readonly class CheckoutPayAction
 		];
 
 		$response = $response->withHeader('Content-Type', 'text/html; charset=utf-8');
-		$custom   = $this->pages->render($this->settings->payPage(), $vars);
-		if ($custom !== null) {
-			$response->getBody()->write($custom);
 
-			return $response;
-		}
+		return $this->builtIn->inLanguageOf($order, function () use ($response, $vars, $order): ResponseInterface {
+			$custom = $this->pages->render($this->settings->payPage(), $vars);
+			if ($custom !== null) {
+				$response->getBody()->write($custom);
 
-		// The built-in page is the color of the provider's form, which it cannot style.
-		return $this->twig->template($response, 'commerce/pay.twig', $vars + $this->builtIn->vars($order->provider()));
+				return $response;
+			}
+
+			// The built-in page is the color of the provider's form, which it cannot style.
+			return $this->twig->template($response, 'commerce/pay.twig', $vars + $this->builtIn->vars($order->provider()));
+		});
 	}
 }

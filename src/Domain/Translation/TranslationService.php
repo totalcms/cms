@@ -124,13 +124,8 @@ class TranslationService
 	 */
 	public function resolveLocale(string $raw): ?string
 	{
-		$raw = trim($raw);
-		if ($raw === '' || strlen($raw) > self::MAX_LOCALE_LENGTH || preg_match(self::LOCALE_PATTERN, $raw) !== 1) {
-			return null;
-		}
-
-		$locale = LocaleTwigAdapter::canonicalizeLocale($raw);
-		if ($locale === '' || !$this->hasLocale($locale)) {
+		$locale = self::canonical($raw);
+		if ($locale === null || !$this->hasLocale($locale)) {
 			return null;
 		}
 
@@ -140,6 +135,51 @@ class TranslationService
 		}
 
 		return $locale;
+	}
+
+	/**
+	 * An untrusted locale written the way Total CMS writes one (`de-de` is
+	 * `de_DE`), or null when it does not look like a locale. It need not be
+	 * one Total CMS ships text for: a site in French still has a language.
+	 */
+	public static function canonical(string $raw): ?string
+	{
+		$raw = trim($raw);
+		if ($raw === '' || strlen($raw) > self::MAX_LOCALE_LENGTH || preg_match(self::LOCALE_PATTERN, $raw) !== 1) {
+			return null;
+		}
+
+		$locale = LocaleTwigAdapter::canonicalizeLocale($raw);
+
+		return $locale === '' ? null : $locale;
+	}
+
+	/**
+	 * Run $work with Total CMS's text in $locale, and put the language back
+	 * afterwards: an email to one buyer, or a page about one order. A locale
+	 * Total CMS ships no text for, or none, leaves the language as it is.
+	 *
+	 * @template T
+	 *
+	 * @param callable(): T $work
+	 *
+	 * @return T
+	 */
+	public function inLocale(string $locale, callable $work): mixed
+	{
+		$wanted = $this->resolveLocale($locale);
+		$before = $this->getLocale();
+		if ($wanted === null || $wanted === $before) {
+			return $work();
+		}
+
+		$this->setLocale($wanted);
+
+		try {
+			return $work();
+		} finally {
+			$this->setLocale($before);
+		}
 	}
 
 	public function getLocale(): string

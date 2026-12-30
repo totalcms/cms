@@ -40,7 +40,7 @@ final readonly class SubscriptionViewAction
 		$running      = $subscription->isLive() && $subscription->providerSubscriptionRef() !== '' && $provider instanceof SubscriptionProvider;
 		$query        = $request->getQueryParams();
 
-		return $this->twig->template($response->withHeader('Content-Type', 'text/html; charset=utf-8'), 'commerce/subscription.twig', [
+		return $this->builtIn->inLanguageOf($subscription, fn (): ResponseInterface => $this->twig->template($response->withHeader('Content-Type', 'text/html; charset=utf-8'), 'commerce/subscription.twig', [
 			'subscription' => $this->subscriptions->view($subscription),
 			'csrf'         => $this->csrf->getTokenField(),
 			// The buyer can ask to cancel once: after that it ends with the period.
@@ -48,6 +48,6 @@ final readonly class SubscriptionViewAction
 			'billingUrl'   => $running && $subscription->providerCustomerRef() !== '' && $provider->capabilities()->billingPortal ? $this->page->url($request, $subscription, '/billing') : '',
 			'requested'    => isset($query['requested']),
 			'problem'      => isset($query['problem']),
-		] + $this->builtIn->vars($subscription->provider()));
+		] + $this->builtIn->vars($subscription->provider())));
 	}
 }

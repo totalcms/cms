@@ -17,6 +17,7 @@ use TotalCMS\Domain\Commerce\Pricing\Service\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Session\SessionKeys;
+use TotalCMS\Middleware\RequestLocaleMiddleware;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Renderer\TwigRenderer;
 
@@ -54,7 +55,8 @@ final readonly class CheckoutStartAction
 		$body['attributes'] = (is_array($sent) ? $sent : []) + $this->store->attributes();
 
 		try {
-			$input = CheckoutInput::fromRequest($body, $this->settings->checkoutAttributes());
+			// The page says what language it is in with every request its script sends.
+			$input = CheckoutInput::fromRequest($body, $this->settings->checkoutAttributes(), $request->getHeaderLine(RequestLocaleMiddleware::HEADER));
 			$start = $this->checkout->start($input, $this->contexts->current($input->attributes));
 		} catch (CommerceException $e) {
 			return $this->refuse($request, $response, $e);

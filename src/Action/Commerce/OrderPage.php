@@ -53,20 +53,29 @@ final readonly class OrderPage
 	{
 		$response = $response->withHeader('Content-Type', 'text/html; charset=utf-8');
 		$vars     = $this->vars($request, $order);
-		$custom   = $this->pages->render($this->settings->returnPage(), $vars);
-		if ($custom !== null) {
-			$response->getBody()->write($custom);
 
-			return $response;
-		}
+		return $this->builtIn->inLanguageOf($order, function () use ($response, $vars, $order): ResponseInterface {
+			$custom = $this->pages->render($this->settings->returnPage(), $vars);
+			if ($custom !== null) {
+				$response->getBody()->write($custom);
 
-		return $this->twig->template($response, 'commerce/order-status.twig', $vars + $this->builtIn->vars($order->provider()));
+				return $response;
+			}
+
+			return $this->twig->template($response, 'commerce/order-status.twig', $vars + $this->builtIn->vars($order->provider()));
+		});
 	}
 
 	/** The part of the page that says where the payment stands, which reloads itself while that is unknown. */
 	public function poll(ServerRequestInterface $request, ResponseInterface $response, OrderData $order): ResponseInterface
 	{
-		return $this->twig->template($response->withHeader('Content-Type', 'text/html; charset=utf-8'), 'commerce/order-status-poll.twig', $this->vars($request, $order));
+		$vars = $this->vars($request, $order);
+
+		return $this->builtIn->inLanguageOf($order, fn (): ResponseInterface => $this->twig->template(
+			$response->withHeader('Content-Type', 'text/html; charset=utf-8'),
+			'commerce/order-status-poll.twig',
+			$vars,
+		));
 	}
 
 	/** @return array<string,mixed> */

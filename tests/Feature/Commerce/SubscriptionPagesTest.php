@@ -111,6 +111,16 @@ describe('who it opens for', function (): void {
 			->and($page->getHeaderLine('Cache-Control'))->toContain('no-store');
 	});
 
+	it('is written in the language the subscription was bought in, on a site in another', function (): void {
+		$this->subs->withLock($this->id, static fn (SubscriptionData $kept): SubscriptionData => $kept->with(['locale' => 'de_DE']));
+
+		$html = (string)get("/commerce/subscription/{$this->id}")->getBody();
+
+		expect($html)->toContain('<html lang="de-DE">')
+			->toContain(htmlspecialchars(commerceText('de_DE')->say('subscription.title'), ENT_QUOTES))
+			->not->toContain(commerceText()->say('subscription.title'));
+	});
+
 	it('opens for a guest holding its signed link, and carries the link into the page\'s own forms', function (): void {
 		$token = ($this->token)();
 		($this->guest)();

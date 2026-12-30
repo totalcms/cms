@@ -174,7 +174,7 @@ final readonly class GuestAccounts
 		}
 
 		try {
-			$this->jobs->queueEmail(['mailerId' => $mailer, 'collection' => $this->settings->collection('orders'), 'objectId' => $order->id()]);
+			$this->jobs->queueEmail(['mailerId' => $mailer, 'collection' => $this->settings->collection('orders'), 'objectId' => $order->id(), 'locale' => $order->locale()]);
 		} catch (\Throwable $e) {
 			$this->logger->warning('The new account email could not be queued', ['orderId' => $order->id(), 'error' => $e->getMessage()]);
 		}

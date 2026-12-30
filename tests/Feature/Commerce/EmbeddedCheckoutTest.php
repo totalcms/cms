@@ -26,6 +26,7 @@ use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -84,6 +85,18 @@ it('asks the provider for an embedded session', function (): void {
 		->and($order->providerClientSecret())->toBe('secret_' . $order->id())
 		->and($order->providerSessionRef())->toBe('cs_fake_' . $order->id())
 		->and($order->paymentStatus())->toBe('pending');
+});
+
+it('writes the pay page in the language the order was bought in, on a site in another', function (): void {
+	($this->buy)('embeds', ['X-Locale' => 'de-DE']);
+	$order = ($this->only)();
+
+	$html = (string)get(($this->pay)($order))->getBody();
+
+	expect($order->locale())->toBe('de_DE')
+		->and($html)->toContain('<html lang="de-DE">')
+		->toContain(htmlspecialchars(commerceText('de_DE')->say('label.total'), ENT_QUOTES))
+		->and($this->c->get(TranslationService::class)->getLocale())->toBe('en_US');
 });
 
 it('swaps in the mount fragment for HTMX with no redirect header', function (): void {

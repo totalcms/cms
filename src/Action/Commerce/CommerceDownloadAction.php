@@ -133,9 +133,9 @@ final readonly class CommerceDownloadAction
 
 	private function problem(ResponseInterface $response, int $status, string $reason, ?OrderData $order = null): ResponseInterface
 	{
-		return $this->twig->template($response->withStatus($status)->withHeader('Content-Type', 'text/html; charset=utf-8'), 'commerce/download-problem.twig', [
+		return $this->builtIn->inLanguageOf($order, fn (): ResponseInterface => $this->twig->template($response->withStatus($status)->withHeader('Content-Type', 'text/html; charset=utf-8'), 'commerce/download-problem.twig', [
 			'reason' => $reason,
 			'number' => $order?->number(),
-		] + $this->builtIn->vars($order?->provider() ?? ''));
+		] + $this->builtIn->vars($order?->provider() ?? '')));
 	}
 }

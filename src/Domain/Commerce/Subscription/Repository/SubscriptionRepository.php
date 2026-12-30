@@ -50,6 +50,7 @@ final readonly class SubscriptionRepository
 			'email'                   => $origin->email(),
 			'customerCollection'      => $origin->customerCollection(),
 			'customerId'              => $origin->customerId(),
+			'locale'                  => $origin->locale(),
 			'currency'                => $origin->currency(),
 			'provider'                => $origin->provider(),
 			'providerSubscriptionRef' => '',

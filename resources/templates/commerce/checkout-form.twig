@@ -22,6 +22,8 @@
 #}
 <form id="commerce-checkout-form" class="commerce-checkout-form{% if class %} {{ class|e }}{% endif %}" method="post" action="{{ base|e }}/commerce/checkout" hx-post="{{ base|e }}/commerce/checkout" hx-target="find .commerce-checkout-notice" hx-swap="innerHTML">
 	{{ csrf|raw }}
+	{# The language this page is in, kept on the order: its pages and emails are then written in it. #}
+	<input type="hidden" name="locale" value="{{ cms.locale.translatorLocale()|e }}">
 	<div class="commerce-checkout-notice" aria-live="polite"></div>
 	<p class="commerce-checkout-field">
 		<label for="commerce-checkout-email">{{ t('commerce.label.email')|e }}</label>

@@ -12,6 +12,7 @@ use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\RenderedBulkHooks;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
@@ -45,7 +46,9 @@ beforeEach(function (): void {
 
 		$this->job->run($job);
 	};
-	$this->job = new BulkEmailJob($this->email, $this->repo, $this->fetcher, $this->unsubscribe, $this->hooks, $config, $loggers);
+	$config->locale = 'en_US';
+	$this->translator = new TranslationService($config, dirname(__DIR__, 5) . '/resources/translations');
+	$this->job        = new BulkEmailJob($this->email, $this->repo, $this->fetcher, $this->unsubscribe, $this->hooks, $this->translator, $config, $loggers);
 });
 
 it('skips a real send to an object that already received it', function (): void {
@@ -75,6 +78,32 @@ it('always sends an override test copy, even after a real delivery', function ()
 		->with($this->callback(fn (array $row): bool => $row['status'] === 'sent' && $row['sentTo'] === 'me@example.com'));
 
 	($this->run)(['overrideTo' => 'me@example.com']);
+});
+
+it('writes one send in the language its job names, and puts the site\'s back', function (): void {
+	$this->repo->method('hasBeenSent')->willReturn(false);
+	$during = [];
+	$this->email->expects($this->exactly(3))->method('sendEmail')->willReturnCallback(function () use (&$during): OperationResult {
+		$during[] = $this->translator->getLocale();
+
+		return OperationResult::success();
+	});
+
+	($this->run)(['locale' => 'de_DE']);
+	($this->run)([]);
+	// A language Total CMS has no text for, or no language at all, changes nothing.
+	($this->run)(['locale' => 'fr_FR']);
+
+	expect($during)->toBe(['de_DE', 'en_US', 'en_US'])
+		->and($this->translator->getLocale())->toBe('en_US');
+});
+
+it('puts the site\'s language back when the send throws', function (): void {
+	$this->repo->method('hasBeenSent')->willReturn(false);
+	$this->email->method('sendEmail')->willThrowException(new RuntimeException('SMTP is down'));
+
+	expect(fn () => ($this->run)(['locale' => 'de_DE']))->toThrow(RuntimeException::class)
+		->and($this->translator->getLocale())->toBe('en_US');
 });
 
 it('skips a recipient who unsubscribed after the send was queued', function (): void {

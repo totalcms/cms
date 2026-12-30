@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace TotalCMS\Domain\Commerce\Store\Service;
 
 use TotalCMS\Domain\Commerce\Contract\EmbeddedCheckoutProvider;
+use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Store\Data\PageSurface;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
 use TotalCMS\Support\Config;
 
 /**
@@ -24,7 +26,26 @@ readonly class BuiltInPage
 		private BusinessDetails $business,
 		private PaymentProviderRegistry $providers,
 		private Config $config,
+		private CommerceText $text,
 	) {
+	}
+
+	/**
+	 * Write a page about an order or a subscription in the language it was
+	 * bought in, whatever language the site is in: a buyer who checked out
+	 * on the German pages reads their order in German. The store's own Site
+	 * Builder page is written this way too, so the store's words on it
+	 * follow the buyer. A page about nothing bought stays in the site's.
+	 *
+	 * @template T
+	 *
+	 * @param callable(): T $page
+	 *
+	 * @return T
+	 */
+	public function inLanguageOf(OrderData|SubscriptionData|null $bought, callable $page): mixed
+	{
+		return $this->text->in($bought?->locale() ?? '', $page);
 	}
 
 	/**

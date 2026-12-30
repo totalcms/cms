@@ -33,7 +33,7 @@ class ReceiptQueuer
 			return;
 		}
 
-		$this->jobs->queueEmail(['mailerId' => $mailer, 'collection' => $this->settings->collection('orders'), 'objectId' => $order->id()]);
+		$this->jobs->queueEmail(['mailerId' => $mailer, 'collection' => $this->settings->collection('orders'), 'objectId' => $order->id(), 'locale' => $order->locale()]);
 	}
 
 	/**
@@ -50,7 +50,7 @@ class ReceiptQueuer
 			return false;
 		}
 
-		$this->jobs->queueEmail(['mailerId' => $mailer, 'collection' => $this->settings->collection('orders'), 'objectId' => $order->id(), 'overrideTo' => $order->email()]);
+		$this->jobs->queueEmail(['mailerId' => $mailer, 'collection' => $this->settings->collection('orders'), 'objectId' => $order->id(), 'overrideTo' => $order->email(), 'locale' => $order->locale()]);
 
 		return true;
 	}
@@ -72,7 +72,7 @@ class ReceiptQueuer
 			return false;
 		}
 
-		$this->jobs->queueEmail(['mailerId' => $mailer, 'collection' => $this->settings->collection('orders'), 'objectId' => $order->id(), 'overrideTo' => $order->email()]);
+		$this->jobs->queueEmail(['mailerId' => $mailer, 'collection' => $this->settings->collection('orders'), 'objectId' => $order->id(), 'overrideTo' => $order->email(), 'locale' => $order->locale()]);
 
 		return true;
 	}

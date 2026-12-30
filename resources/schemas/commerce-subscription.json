@@ -6,7 +6,7 @@
 	"title": "Subscription",
 	"category": "Commerce",
 	"description": "A recurring agreement billed by the payment provider. It holds the snapshot every renewal order is built from. Only the commerce engine writes it.",
-	"formgrid": "--- Customer\nid email\ncustomerCollection customerId\nbillingAddress billingAddress\n--- Plan\nlines lines\ninterval intervalCount\ndiscountCode taxMode\n--- Billing\nprovider currency\nproviderSubscriptionRef providerCustomerRef\noriginOrderId lastOrderId\nrecurringSubtotal recurringDiscount\nrecurringTax recurringTotal\ntaxLines taxLines\nlastFailedInvoiceRef accessToken\n--- Status\nstatus needsAttention\ncancelAtPeriodEnd renewalCount\nattributes metadata\nflags flags\n--- Dates\ntrialEndsAt currentPeriodEnd\ncanceledAt .\ncreated updated",
+	"formgrid": "--- Customer\nid email\ncustomerCollection customerId\nlocale .\nbillingAddress billingAddress\n--- Plan\nlines lines\ninterval intervalCount\ndiscountCode taxMode\n--- Billing\nprovider currency\nproviderSubscriptionRef providerCustomerRef\noriginOrderId lastOrderId\nrecurringSubtotal recurringDiscount\nrecurringTax recurringTotal\ntaxLines taxLines\nlastFailedInvoiceRef accessToken\n--- Status\nstatus needsAttention\ncancelAtPeriodEnd renewalCount\nattributes metadata\nflags flags\n--- Dates\ntrialEndsAt currentPeriodEnd\ncanceledAt .\ncreated updated",
 	"required": [
 		"id"
 	],
@@ -63,6 +63,13 @@
 			"field": "text",
 			"label": "Customer ID",
 			"help": "The subscriber's account. Empty for a guest.",
+			"serverOnly": true
+		},
+		"locale": {
+			"type": "string",
+			"field": "text",
+			"label": "Language",
+			"help": "The language its first order was bought in, as a locale (de_DE). Renewal receipts and failed-payment notices are written in it.",
 			"serverOnly": true
 		},
 		"currency": {

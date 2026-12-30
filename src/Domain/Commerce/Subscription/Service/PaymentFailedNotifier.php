@@ -34,6 +34,7 @@ class PaymentFailedNotifier
 			'collection' => $this->settings->collection('subscriptions'),
 			'objectId'   => $subscription->id(),
 			'overrideTo' => $subscription->email(),
+			'locale'     => $subscription->locale(),
 		]);
 	}
 }

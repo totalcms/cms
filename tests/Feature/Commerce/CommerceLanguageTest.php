@@ -10,7 +10,16 @@ use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Commerce\Order\Service\OrderAccess;
 use TotalCMS\Domain\Commerce\Order\Service\OrderLabels;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
+use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEventType;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
+use TotalCMS\Domain\Commerce\Payment\Service\ProviderEventRouter;
+use TotalCMS\Domain\Commerce\Subscription\Repository\SubscriptionRepository;
+use TotalCMS\Domain\Commerce\Subscription\Service\RenewalOrderFactory;
+use TotalCMS\Domain\JobQueue\Repository\JobRepository;
+use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Translation\TranslationService;
@@ -151,9 +160,9 @@ describe('a piece of the cart that reloads itself', function (): void {
 });
 
 describe('the built-in order page', function (): void {
-	it('is in the site\'s language, and says so to the browser', function (): void {
-		$order = ($this->order)();
+	it('is in the language of the site the order was bought on, and says so to the browser', function (): void {
 		$this->translator->setLocale('de_DE');
+		$order = ($this->order)();
 
 		$html = (string)get(($this->page)($order))->getBody();
 
@@ -167,8 +176,8 @@ describe('the built-in order page', function (): void {
 	});
 
 	it('writes the date of the order in that language', function (): void {
-		$order = ($this->order)();
 		$this->translator->setLocale('de_DE');
+		$order = ($this->order)();
 
 		$html  = (string)get(($this->page)($order))->getBody();
 		$month = new IntlDateFormatter('de_DE', IntlDateFormatter::LONG, IntlDateFormatter::NONE, null, null, 'MMMM')->format(new DateTimeImmutable($order->created()));
@@ -184,6 +193,132 @@ describe('the built-in order page', function (): void {
 			->toContain('Order ' . $order->number())
 			->toContain('Payment received.')
 			->toContain(date('F j, Y', (int)strtotime($order->created())));
+	});
+});
+
+describe('an order keeps the language it was bought in', function (): void {
+	beforeEach(function (): void {
+		$session = $this->c->get(PhpSession::class);
+		$session->isStarted() || $session->start();
+		$this->orders = $this->c->get(OrderRepository::class);
+
+		/** Buy a mug, the checkout sent as $body with $headers, and give the order it made. */
+		$this->buy = function (array $body = [], array $headers = []): OrderData {
+			post('/commerce/cart/clear');
+			postJson('/commerce/cart/add', ['productId' => 'mug', 'variantId' => '', 'qty' => 1]);
+			$to       = ['name' => 'K. Aeufer', 'line1' => 'Hauptstr. 1', 'city' => 'Berlin', 'postal' => '10115', 'country' => 'DE'];
+			$response = post('/commerce/checkout', $body + ['provider' => 'fake', 'email' => 'kaeufer@example.test', 'shippingAddress' => $to], $headers + ['Accept' => 'application/json']);
+			$said     = (array)json_decode((string)$response->getBody(), true);
+			expect($said)->toHaveKey('orderId');
+			$order    = $this->orders->find((string)$said['orderId']);
+			$this->c->get(PaymentEventProcessor::class)->process(commercePaidEvent($order->id(), $order->grandTotal(), 'evt_' . $order->number()));
+
+			return $this->orders->find($order->id());
+		};
+		$this->emailJobs = fn (string $orderId): array => array_values(array_filter(
+			array_map(static fn ($job): array => ['type' => $job->type] + (array)json_decode($job->payload, true), $this->c->get(JobRepository::class)->fetchPendingJobs()),
+			static fn (array $job): bool => $job['type'] === 'email' && ($job['objectId'] ?? '') === $orderId,
+		));
+	});
+
+	it('records the language the checkout\'s page says it is in', function (): void {
+		expect(($this->buy)([], ['X-Locale' => 'de-DE'])->locale())->toBe('de_DE');
+	});
+
+	it('reads the language from the form when the request names none', function (): void {
+		expect(($this->buy)(['locale' => 'de_DE'])->locale())->toBe('de_DE');
+	});
+
+	it('puts that field in the checkout form, as the page\'s language', function (): void {
+		postJson('/commerce/cart/add', ['productId' => 'mug', 'variantId' => '', 'qty' => 1]);
+		$english = renderTwig('{{ cms.cart.checkoutForm() }}');
+		$german  = renderTwig('{{ cms.locale.set("de_DE") }}{{ cms.cart.checkoutForm() }}');
+
+		expect($english)->toContain('<input type="hidden" name="locale" value="en_US">')
+			->and($german)->toContain('<input type="hidden" name="locale" value="de_DE">');
+	});
+
+	it('records the site\'s language when the page names none', function (): void {
+		expect(($this->buy)()->locale())->toBe('en_US');
+	});
+
+	it('records a language the store has no words for, and falls back to the site\'s for anything else', function (): void {
+		expect(($this->buy)([], ['X-Locale' => 'fr-FR'])->locale())->toBe('fr_FR')
+			->and(($this->buy)(['locale' => '<script>'])->locale())->toBe('en_US');
+	});
+
+	it('writes the buyer\'s page for it in that language, on a site in another', function (): void {
+		$order = ($this->buy)([], ['X-Locale' => 'de-DE']);
+
+		$html = (string)get(($this->page)($order))->getBody();
+
+		expect($html)->toContain('<html lang="de-DE">')
+			->toContain(asPrinted($this->german->say('order.received_lead')))
+			->toContain(asPrinted($this->german->say('label.total')))
+			->not->toContain($this->english->say('order.received_lead'))
+			// The page was one buyer's: the site is still in its own language.
+			->and($this->translator->getLocale())->toBe('en_US');
+	});
+
+	it('writes the part of that page that reloads itself in that language too', function (): void {
+		$order = ($this->buy)([], ['X-Locale' => 'de-DE']);
+		$token = rawurlencode($this->c->get(OrderAccess::class)->token($order));
+
+		$html = (string)get("/commerce/order/{$order->id()}/status?t={$token}", ['HX-Request' => 'true'])->getBody();
+
+		expect($html)->toContain(asPrinted($this->german->say('order.received_lead')))
+			->not->toContain($this->english->say('order.received_lead'));
+	});
+
+	it('keeps an English order in English when the site later speaks German', function (): void {
+		$order = ($this->buy)();
+		$this->translator->setLocale('de_DE');
+
+		$html = (string)get(($this->page)($order))->getBody();
+
+		expect($html)->toContain('<html lang="en-US">')
+			->toContain($this->english->say('order.received_lead'))
+			->and($this->translator->getLocale())->toBe('de_DE');
+	});
+
+	it('writes an order from before orders kept a language in the site\'s', function (): void {
+		$order = $this->orders->save(($this->buy)([], ['X-Locale' => 'de-DE'])->with(['locale' => '']));
+		$fr    = $this->orders->save(($this->buy)([], ['X-Locale' => 'fr-FR']));
+
+		expect((string)get(($this->page)($order))->getBody())->toContain('<html lang="en-US">')
+			->and((string)get(($this->page)($fr))->getBody())->toContain('<html lang="en-US">')
+			->toContain($this->english->say('order.received_lead'));
+	});
+
+	it('names that language in the receipt\'s job, so the email is written in it', function (): void {
+		$german  = ($this->buy)([], ['X-Locale' => 'de-DE']);
+		$english = ($this->buy)();
+
+		expect(($this->emailJobs)($german->id()))->not->toBeEmpty()
+			->and(array_unique(array_column(($this->emailJobs)($german->id()), 'locale')))->toBe(['de_DE'])
+			->and(array_unique(array_column(($this->emailJobs)($english->id()), 'locale')))->toBe(['en_US']);
+	});
+
+	it('hands it on to a subscription, and to every order the subscription renews with', function (): void {
+		enableSubscriptions();
+		seedPlan('club', 1000);
+		$subs = $this->c->get(SubscriptionRepository::class);
+
+		post('/commerce/cart/clear');
+		postJson('/commerce/cart/add', ['productId' => 'club', 'variantId' => '', 'qty' => 1]);
+		post('/commerce/checkout', ['provider' => 'fake-sub', 'email' => 'kaeufer@example.test'], ['Accept' => 'application/json', 'X-Locale' => 'de-DE']);
+		$kept   = $subs->find((string)$subs->index()[0]['id']);
+		$origin = $this->orders->find($kept->originOrderId());
+		$router = $this->c->get(ProviderEventRouter::class);
+		$router->route(new PaymentEvent('fake-sub', 'evt_first', PaymentEventType::Paid, $origin->id(), Money::of(1000, 'USD'), 'pi_first', 'pi_first', [], 'sub_1', 'cus_1'));
+		$router->route(new SubscriptionEvent(provider: 'fake-sub', eventId: 'evt_renewed', type: SubscriptionEventType::Renewed, subscriptionId: $kept->id(), providerSubscriptionRef: 'sub_1', amount: Money::of(1000, 'USD'), providerInvoiceRef: 'in_2', providerPaymentRef: 'pi_2'));
+		$renewal = $this->orders->find(RenewalOrderFactory::orderId('fake-sub', 'in_2'));
+
+		expect($origin->locale())->toBe('de_DE')
+			->and($kept->locale())->toBe('de_DE')
+			->and($renewal)->not->toBeNull()
+			->and($renewal->locale())->toBe('de_DE')
+			->and(array_unique(array_column(($this->emailJobs)($renewal->id()), 'locale')))->toBe(['de_DE']);
 	});
 });
 

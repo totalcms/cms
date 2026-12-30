@@ -19,6 +19,7 @@ use TotalCMS\Domain\Commerce\Payment\Data\Recurrence;
 use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingService;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionDraft;
 use TotalCMS\Domain\Money\Money;
 
@@ -37,6 +38,7 @@ final readonly class OrderBuilder
 		private OrderBuildingRegistry $listeners,
 		private DiscountService $discounts,
 		private CommerceSettings $settings,
+		private CommerceText $text,
 	) {
 	}
 
@@ -82,6 +84,7 @@ final readonly class OrderBuilder
 			customerCollection: (string)$ctx->customerCollection,
 			customerId: (string)$ctx->customerId,
 			subscription: $this->subscription($lines, $input, $ctx->currency, $discount),
+			locale: $this->text->languageOf($input->language),
 		));
 	}
 

@@ -47,6 +47,34 @@ final readonly class CommerceText
 	}
 
 	/**
+	 * The language to record for an order: the one the checkout's page said
+	 * it was in, or the one the store is speaking to this request. The page's
+	 * need not be one the store has words for: a site in French sends its own
+	 * emails in French.
+	 */
+	public function languageOf(string $asked): string
+	{
+		return TranslationService::canonical($asked) ?? $this->translator->getLocale();
+	}
+
+	/**
+	 * Run $work in the language an order or a subscription was bought in,
+	 * so the pages and emails about it are in its buyer's language. One
+	 * bought before orders kept a language, or in a language the store has
+	 * no words for, leaves the language as it is.
+	 *
+	 * @template T
+	 *
+	 * @param callable(): T $work
+	 *
+	 * @return T
+	 */
+	public function in(string $locale, callable $work): mixed
+	{
+		return $this->translator->inLocale($locale, $work);
+	}
+
+	/**
 	 * Why the store refused, for the person it refused. A refusal that
 	 * carries its own words (a checkout validator's) is given as written.
 	 */

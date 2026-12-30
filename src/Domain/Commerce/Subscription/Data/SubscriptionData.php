@@ -70,6 +70,12 @@ final readonly class SubscriptionData
 		return $this->text('email');
 	}
 
+	/** The language its first order was bought in (`de_DE`), or '' when that order kept none. */
+	public function locale(): string
+	{
+		return $this->text('locale');
+	}
+
 	public function customerCollection(): string
 	{
 		return $this->text('customerCollection');

@@ -13,6 +13,7 @@ use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\MailHeaders;
 use TotalCMS\Domain\Mailer\Service\RenderedBulkHooks;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
@@ -35,6 +36,7 @@ class BulkEmailJob
 		private readonly ObjectFetcher $objectFetcher,
 		private readonly BulkUnsubscribe $unsubscribe,
 		private readonly RenderedBulkHooks $hooks,
+		private readonly TranslationService $translator,
 		private readonly Config $config,
 		LoggerFactory $loggerFactory,
 	) {
@@ -75,7 +77,11 @@ class BulkEmailJob
 			return;
 		}
 
-		$result = $this->send($ids, $object, $overrideTo, $message);
+		// A job may name the language its reader is to be written to (`locale`):
+		// Commerce names the one an order was bought in. Total CMS's own text in
+		// the mailer (`t()`, `cms.locale.date()`) is then in it, for this one send.
+		$locale = is_string($data['locale'] ?? null) ? $data['locale'] : '';
+		$result = $this->translator->inLocale($locale, fn (): OperationResult => $this->send($ids, $object, $overrideTo, $message));
 
 		$this->record($ids, ['sentTo' => $overrideTo ?? '', 'status' => $result->success ? 'sent' : 'failed', 'error' => $result->error]);
 

@@ -238,13 +238,35 @@ Which language a person reads is decided the way it is for the rest of Total CMS
   <html lang="{{ cms.locale.htmlLang() }}">
   ```
 
+- **After checkout**, a buyer keeps the language they bought in. See [The language of an order](#the-language-of-an-order).
 - **Staff** read the admin's orders and subscriptions in the language of their own account, dates included.
 
 The labels you pass as options (`label`, `title`, `accountNote`) are yours and are printed as written. On a site in more than one language, leave them out to get the store's own words, or pass a different one per language.
 
-Three things stay as you wrote them, in any language: your products' names and descriptions, the names of your shipping rates and taxes, and the emails the store sends, which are [mailers](docs/commerce/setup) of your own.
+Three things stay as you wrote them, in any language: your products' names and descriptions, the names of your shipping rates and taxes, and the words of the emails the store sends, which are [mailers](docs/commerce/setup) of your own.
 
-The built-in pay, order and subscription pages are in the site's language, not in the language of the page the buyer came from. A site in more than one language that wants them to follow the buyer uses [a page of its own](#paying-on-your-own-page) for each.
+### The language of an order
+
+An order records the language its buyer checked out in, as a locale (`de_DE`) in its `locale` field. That is the language of the page the checkout form was on: the one the page set with `cms.locale.set()`, or the site's when the page set none. The checkout form sends it by itself. A checkout you post from your own script sends it as `locale` in the body, or in an `X-Locale` header.
+
+Everything the store later shows or sends that buyer about the order is written in that language, whatever the site's own is:
+
+- **The built-in pay, order and subscription pages**, and the page for a download that cannot be given. A buyer who checked out on your German pages reads "Zahlung eingegangen." after paying, on a site whose Locale is English.
+- **Your own order or pay page**, when you have set one: the store's words on it (`t()`, `cms.locale.date()`, the widgets) follow the order. Your own text is yours to switch, on `order.locale`.
+- **The emails**: the receipt, the refund notice, the new-account email and the failed-payment notice. Each is rendered in the order's language, so `t()` and `cms.locale.date()` in a mailer follow it, and `data.locale` says which it is:
+
+  ```twig
+  {% if data.locale starts with 'de' %}
+  	<h1>Vielen Dank für Ihre Bestellung</h1>
+  {% else %}
+  	<h1>Thank you for your order</h1>
+  {% endif %}
+  <p>{{ t('commerce.label.total') }}: {{ data.grandTotal|money(data.currency) }} · {{ cms.locale.date(data.created) }}</p>
+  ```
+
+A subscription keeps the language of its first order, and every renewal order and receipt after it is written in that language.
+
+The language is recorded as the page gave it, also when it is one the store has no words for (`fr_FR`): the store's own words are then in the site's language, and `order.locale` is still there for your own text. An order placed before orders kept a language has an empty `locale` and is written in the site's language, as before.
 
 ## For scripts
 
@@ -258,7 +280,7 @@ Every cart address also answers a script. Send `Accept: application/json` and yo
 | `POST /commerce/cart/remove` | Remove a line |
 | `POST /commerce/cart/clear` | Empty the cart |
 | `POST /commerce/cart/discount` | Apply a `code` |
-| `POST /commerce/checkout` | Start a checkout |
+| `POST /commerce/checkout` | Start a checkout. Send `locale` (or an `X-Locale` header) to record [the language of the order](#the-language-of-an-order) |
 
 Every `POST` needs the site's CSRF token. A refusal is always the same shape:
 

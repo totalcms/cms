@@ -14,7 +14,10 @@ final readonly class CheckoutInput
 {
 	private const int LONGEST_ATTRIBUTE = 200;
 
-	/** @param array<string,string> $attributes */
+	/**
+	 * @param array<string,string> $attributes
+	 * @param string               $language   the language the checkout's page says it is in, as it was sent; '' when it said none
+	 */
 	public function __construct(
 		public string $provider,
 		public string $email,
@@ -22,16 +25,19 @@ final readonly class CheckoutInput
 		public ?Address $billing = null,
 		public ?string $shippingRateId = null,
 		public array $attributes = [],
+		public string $language = '',
 	) {
 	}
 
 	/**
 	 * @param array<mixed>  $body
 	 * @param list<string>  $allowedAttributes the names `commerce.checkoutAttributes` allows
+	 * @param string        $language          the language the request itself names (its `X-Locale`); the
+	 *                                         form's own `locale` field is read when it names none
 	 *
 	 * @throws CommerceException for an address whose country is not a two-letter code
 	 */
-	public static function fromRequest(array $body, array $allowedAttributes): self
+	public static function fromRequest(array $body, array $allowedAttributes, string $language = ''): self
 	{
 		$text     = static fn (string $key): string => is_string($body[$key] ?? null) ? trim($body[$key]) : '';
 		$shipping = self::address($body['shippingAddress'] ?? null);
@@ -44,6 +50,7 @@ final readonly class CheckoutInput
 			billing: self::address($body['billingAddress'] ?? null) ?? $shipping,
 			shippingRateId: $rateId === '' ? null : $rateId,
 			attributes: self::attributes($body['attributes'] ?? null, $allowedAttributes),
+			language: trim($language) !== '' ? trim($language) : $text('locale'),
 		);
 	}
 

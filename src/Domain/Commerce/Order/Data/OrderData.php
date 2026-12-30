@@ -161,6 +161,12 @@ final readonly class OrderData
 		return $this->text('email');
 	}
 
+	/** The language the buyer checked out in (`de_DE`), or '' for an order that kept none. */
+	public function locale(): string
+	{
+		return $this->text('locale');
+	}
+
 	public function customerCollection(): string
 	{
 		return $this->text('customerCollection');

@@ -43,6 +43,7 @@ final readonly class RenewalOrderFactory
 			'email'              => $subscription->email(),
 			'customerCollection' => $subscription->customerCollection(),
 			'customerId'         => $subscription->customerId(),
+			'locale'             => $subscription->locale(),
 			'lines'              => array_map(static fn (array $line): array => $line + ['fulfillmentStatus' => 'unfulfilled', 'fulfillmentNote' => '', 'downloads' => [], 'refundedQty' => 0], $subscription->lines()),
 			'subtotal'           => $subscription->recurringSubtotal(),
 			'discountTotal'      => $subscription->recurringDiscount(),
