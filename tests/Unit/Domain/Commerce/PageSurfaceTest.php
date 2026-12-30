@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Commerce\Store\Data\PageSurface;
-use TotalCMS\Support\HexColor;
+use TotalCMS\Utils\Color\Colors\HexRgb;
 
 /*
  * The store's built-in pages are the color of the provider's form, which
@@ -59,8 +59,8 @@ it('writes a short color out, as it is given to the page', function (): void {
 
 it('keeps every color readable on the card, whatever color the store chose', function (string $background): void {
 	$surface  = PageSurface::on($background);
-	$card     = HexColor::of($surface->background);
-	$contrast = static fn (string $color): float => HexColor::of($color)->contrastWith($card);
+	$card     = HexRgb::of($surface->background);
+	$contrast = static fn (string $color): float => HexRgb::of($color)->contrastWith($card);
 
 	expect($contrast($surface->text))->toBeGreaterThanOrEqual(4.5)
 		->and($contrast($surface->muted))->toBeGreaterThanOrEqual(4.5)

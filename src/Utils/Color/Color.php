@@ -248,5 +248,66 @@ abstract class Color implements \Stringable
 		return $result;
 	}
 
+	/**
+	 * The color as `#rrggbb` in lower case, whatever space it is in: what a
+	 * color field saves, an email client reads and a payment provider takes.
+	 * Opacity is left out, and three digits are never used.
+	 */
+	public function hex(): string
+	{
+		return $this->toHexRgb()->stringify(alpha: false, short: false, uppercase: false);
+	}
+
+	/**
+	 * How light the color is to the eye, 0 (black) to 1 (white): WCAG's
+	 * relative luminance.
+	 */
+	public function luminance(): float
+	{
+		$linear = $this->toLinRgb();
+
+		return max(0.0, min(1.0, 0.2126 * $linear->red + 0.7152 * $linear->green + 0.0722 * $linear->blue));
+	}
+
+	/**
+	 * WCAG's contrast ratio between the two colors, 1 (the same) to 21
+	 * (black on white).
+	 */
+	public function contrastWith(ColorInterface $other): float
+	{
+		$mine   = $this->luminance();
+		$theirs = $other->luminance();
+
+		return (max($mine, $theirs) + 0.05) / (min($mine, $theirs) + 0.05);
+	}
+
+	/**
+	 * The one of the two that reads better as text on this color; the dark
+	 * one when they tie.
+	 */
+	public function readable(ColorInterface $dark, ColorInterface $light): ColorInterface
+	{
+		return $this->contrastWith($dark) >= $this->contrastWith($light) ? $dark : $light;
+	}
+
+	/**
+	 * This color mixed into another, channel by channel in sRGB, as a
+	 * translucent layer of it over the other would look.
+	 *
+	 * @param float $share how much of the result is this color, 0 to 1; the rest is the other
+	 */
+	public function mixedInto(ColorInterface $other, float $share): HexRgb
+	{
+		$share    = max(0.0, min(1.0, $share));
+		$channels = static fn (string $hex): array => array_map(hexdec(...), str_split(substr($hex, 1), 2));
+		$mixed    = array_map(
+			static fn (int|float $mine, int|float $theirs): int => (int)round($theirs - ($theirs - $mine) * $share),
+			$channels($this->hex()),
+			$channels($other->hex()),
+		);
+
+		return HexRgb::of(sprintf('#%02x%02x%02x', ...$mixed));
+	}
+
 	/* #endregion */
 }

@@ -25,6 +25,32 @@ class HexRgb extends Color implements ColorInterface
 	/* #region Public Static Methods */
 
 	/**
+	 * The color a setting holds, or null when it holds none. A color field
+	 * saves the hex beside its OKLCH coordinates; a setting typed by hand is
+	 * the hex alone. Only an opaque `#rgb` or `#rrggbb` counts: not a color
+	 * name, a CSS function or anything written after the color.
+	 */
+	public static function fromSetting(mixed $value): ?self
+	{
+		$text = is_array($value) ? ($value['hex'] ?? '') : $value;
+		$hex  = is_string($text) ? trim($text) : '';
+
+		return preg_match('~^#(?:[0-9a-f]{3}|[0-9a-f]{6})$~i', $hex) === 1
+			? ColorFactory::newHexRgb($hex, throw: false)
+			: null;
+	}
+
+	/**
+	 * A color the code itself names, as `#rgb` or `#rrggbb`.
+	 *
+	 * @throws \InvalidArgumentException when it is not a hex color
+	 */
+	public static function of(string $hex): self
+	{
+		return self::fromSetting($hex) ?? throw new \InvalidArgumentException("Not a hex color: {$hex}");
+	}
+
+	/**
 	 * @return array<int, string>
 	 */
 	#[\Override]

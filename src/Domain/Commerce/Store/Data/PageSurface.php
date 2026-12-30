@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Store\Data;
 
-use TotalCMS\Support\HexColor;
+use TotalCMS\Utils\Color\ColorInterface;
+use TotalCMS\Utils\Color\Colors\HexRgb;
 
 /**
  * The colors of the store's built-in pages (pay, order, subscription,
@@ -74,15 +75,15 @@ final readonly class PageSurface
 	/** @param string $background the provider's form color as a hex; anything else is white */
 	public static function on(string $background): self
 	{
-		$card  = HexColor::from($background) ?? HexColor::of(self::WHITE);
-		$light = HexColor::of(self::LIGHT_TEXT);
-		$text  = $card->readable(HexColor::of(self::DARK_TEXT), $light);
+		$card  = HexRgb::fromSetting($background) ?? HexRgb::of(self::WHITE);
+		$light = HexRgb::of(self::LIGHT_TEXT);
+		$text  = $card->readable(HexRgb::of(self::DARK_TEXT), $light);
 		$dark  = $text->hex() === $light->hex();
 		$muted = $text->mixedInto($card, self::MUTED);
 
 		return new self(
 			$card->hex(),
-			$card->mixedInto(HexColor::of('#000000'), $dark ? self::BEHIND_DARK : self::BEHIND_LIGHT)->hex(),
+			$card->mixedInto(HexRgb::of('#000000'), $dark ? self::BEHIND_DARK : self::BEHIND_LIGHT)->hex(),
 			$text->hex(),
 			// On a mid-tone card softened text stops being readable: there it is the body text.
 			($muted->contrastWith($card) >= self::READABLE ? $muted : $text)->hex(),
@@ -101,9 +102,9 @@ final readonly class PageSurface
 	 *
 	 * @param array{string, string} $pair the mark for a light card, and for a dark one
 	 */
-	private static function mark(HexColor $card, array $pair, HexColor $text): string
+	private static function mark(HexRgb $card, array $pair, ColorInterface $text): string
 	{
-		$mark = $card->readable(HexColor::of($pair[0]), HexColor::of($pair[1]));
+		$mark = $card->readable(HexRgb::of($pair[0]), HexRgb::of($pair[1]));
 
 		return ($mark->contrastWith($card) >= self::VISIBLE ? $mark : $text)->hex();
 	}

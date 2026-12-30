@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Bundled\Stripe;
 
-use TotalCMS\Support\HexColor;
+use TotalCMS\Utils\Color\Colors\HexRgb;
 
 /**
  * The colors a store chose for Stripe's checkout. Stripe draws its form in
@@ -32,7 +32,7 @@ final readonly class StripeBranding
 	 */
 	public static function fromSettings(mixed $background, mixed $button): self
 	{
-		return new self(HexColor::from($background)?->hex() ?? '', HexColor::from($button)?->hex() ?? '');
+		return new self(HexRgb::fromSetting($background)?->hex() ?? '', HexRgb::fromSetting($button)?->hex() ?? '');
 	}
 
 	/**

@@ -14,7 +14,7 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
-use TotalCMS\Support\HexColor;
+use TotalCMS\Utils\Color\Colors\HexRgb;
 
 /**
  * Puts the body of a mail in an email layout: a Twig template that is the
@@ -388,13 +388,13 @@ class EmailLayout
 	/** Dark or white text, whichever has the higher WCAG contrast on the color. */
 	private static function textOn(string $hex): string
 	{
-		return HexColor::of($hex)->readable(HexColor::of(self::DARK_TEXT), HexColor::of(self::LIGHT_TEXT))->hex();
+		return HexRgb::of($hex)->readable(HexRgb::of(self::DARK_TEXT), HexRgb::of(self::LIGHT_TEXT))->hex();
 	}
 
 	/** The color mixed into white: the quiet background of a code. */
 	private static function tint(string $hex): string
 	{
-		return HexColor::of($hex)->mixedInto(HexColor::of('#ffffff'), self::TINT)->hex();
+		return HexRgb::of($hex)->mixedInto(HexRgb::of('#ffffff'), self::TINT)->hex();
 	}
 
 	private function showName(): bool

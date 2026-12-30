@@ -60,6 +60,31 @@ interface ColorInterface extends \Stringable
 	public function coordinates(): array;
 
 	/**
+	 * The color as `#rrggbb` in lower case, without opacity.
+	 */
+	public function hex(): string;
+
+	/**
+	 * How light the color is to the eye, 0 (black) to 1 (white): WCAG's relative luminance.
+	 */
+	public function luminance(): float;
+
+	/**
+	 * WCAG's contrast ratio between the two colors, 1 (the same) to 21 (black on white).
+	 */
+	public function contrastWith(self $other): float;
+
+	/**
+	 * The one of the two that reads better as text on this color; the dark one when they tie.
+	 */
+	public function readable(self $dark, self $light): self;
+
+	/**
+	 * This color mixed into another in sRGB; $share (0 to 1) is how much of the result is this color.
+	 */
+	public function mixedInto(self $other, float $share): HexRgb;
+
+	/**
 	 * Returns the color as a CSS string (examples: '#ff0000', 'rgb(100% 0% 0% / 100%)'...)
 	 * Each implementation of this method may add its own parameters, depending on the corresponding color space.
 	 */
