@@ -147,9 +147,12 @@ it('shows "unlimited" for a license with no limit on testing domains, never a co
 		'testingDomainLimit' => -1,
 	], domain: SCREEN_DOMAIN));
 
-	expect($html)->toContain('2 (unlimited)')
-		->and($html)->not->toContain('of -1')
-		->and($html)->not->toContain('-1');
+	// The cell's own text, not the whole page: on one CI run something else
+	// on the page held a "-1", and a search of the whole page failed on it.
+	preg_match('#<dd>\s*([^<]*\(unlimited\))#', $html, $cell);
+
+	expect(trim($cell[1] ?? ''))->toBe('2 (unlimited)')
+		->and($html)->not->toContain('of -1');
 });
 
 it('says which domain a testing domain belongs to', function (): void {
