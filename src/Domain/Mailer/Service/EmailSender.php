@@ -66,9 +66,9 @@ readonly class EmailSender
 	 * Every mail passes here, so a sender has nothing to do for the layout.
 	 * A body that is a page of its own is left alone, and so is any body
 	 * when `layout` is false or `'none'`; `layout` true wraps even a page
-	 * (for a fragment Pinky made a page of), and a string is a choice as a
-	 * mailer template stores it (see EmailLayout). The text body is the
-	 * sender's own.
+	 * (its body is taken out first), and a string is a choice as a mailer
+	 * template stores it (see EmailLayout). The text body is the sender's
+	 * own.
 	 *
 	 * @param array<string,mixed> $emailData
 	 *

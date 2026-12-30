@@ -7,28 +7,26 @@ namespace TotalCMS\Domain\Mailer\Service;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
-use TotalCMS\Support\Config;
-
-use function Pinky\transformString;
 
 /**
  * The Inky step of the mailer: layout tags (container, row, columns,
- * button, ...) become the tables mail clients need. Plain HTML passes through.
+ * button, ...) become the tables mail clients need, with Inky's look.
  *
- * Two engines can do it. Pinky (Inky 1, in PHP) ships with core and always
- * works. Inky 2 (foundation/inky) is used when a site has installed it and
- * it runs in this PHP process. A mail is never lost to the choice: whatever
- * Inky 2 cannot do, Pinky does, and if Pinky fails the HTML is sent as it is.
+ * Inky 2 (foundation/inky) does it, on a site that has installed the
+ * package and whose PHP lets it run. Core does not ship an Inky of its own:
+ * everywhere else an email is HTML, sent as it is written, and an Inky tag
+ * in it stays a tag. That is said once in the email log, and on the Server
+ * Check page (see InkyStatus).
  *
- * `mailer.inkyEngine` is `auto` (Inky 2 when it runs), `pinky` (never ask
- * Inky 2) or `inky2` (the same choice as auto, and a warning when it cannot
- * be honored).
+ * A mail is never lost to it: what Inky 2 cannot do is sent as written.
  */
 final class InkyRenderer
 {
-	public const string AUTO  = 'auto';
-	public const string PINKY = 'pinky';
-	public const string INKY2 = 'inky2';
+	/**
+	 * A tag only Inky reads. `center`, `menu` and `blockquote` are HTML
+	 * too, and a `button` is Inky's when it has an `href`.
+	 */
+	private const string INKY_TAG = '~<(?:(?:container|row|columns?|spacer|callout|wrapper|block-grid|h-line|divider|alert|card|preheader|inky)(?=[\s>/])|button\s[^>]*\bhref\s*=)~i';
 
 	private LoggerInterface $logger;
 
@@ -44,100 +42,105 @@ final class InkyRenderer
 	private array $warned = [];
 
 	public function __construct(
-		private readonly Config $config,
 		private readonly Inky2 $inky2,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Email);
 	}
 
+	/** Whether the HTML has a tag that only Inky makes something of. */
+	public static function hasInkyTags(string $html): bool
+	{
+		return preg_match(self::INKY_TAG, $html) === 1;
+	}
+
+	/**
+	 * Inky's tags made into tables, and nothing more: no style is added or
+	 * written onto a tag. For a body that is a page of its author's own
+	 * design, and for a mail build() could not finish.
+	 *
+	 * Where Inky 2 does not run the HTML comes back as it is.
+	 */
 	public function render(string $html): string
 	{
 		if ($html === '') {
 			return '';
 		}
-		if ($this->engine() === self::INKY2) {
+		if ($this->runs()) {
 			try {
 				return $this->inky2->transform($html);
 			} catch (\Throwable $e) {
-				$this->warnOnce('body', 'Inky 2 failed on an email, so Pinky rendered it', $this->reasonOf($e));
+				$this->warnOnce('body', 'Inky 2 failed on an email, so it is sent as written', $this->reasonOf($e));
 			}
+
+			return $html;
+		}
+		if (self::hasInkyTags($html)) {
+			$this->warnOnce('tags', 'An email uses Inky tags and Inky 2 does not run here, so they are sent as written', (string)$this->unusableReason());
 		}
 
-		return $this->pinky($html);
-	}
-
-	/** The engine that renders mail in this process: `inky2` or `pinky`. */
-	public function engine(): string
-	{
-		return $this->setting() !== self::PINKY && $this->unusableReason() === null ? self::INKY2 : self::PINKY;
-	}
-
-	/** `mailer.inkyEngine`, read when it is needed: `auto`, `pinky` or `inky2`. */
-	public function setting(): string
-	{
-		$setting = $this->config->mailer['inkyEngine'] ?? self::AUTO;
-
-		return in_array($setting, [self::PINKY, self::INKY2], true) ? $setting : self::AUTO;
+		return $html;
 	}
 
 	/**
-	 * What the Server Check page and `tcms check` are told. `badge`, `level`
-	 * and `note` are for the page: the engine's name, the color of its badge
-	 * (`success` for Inky 2 at work, `muted` for Pinky by choice or default,
-	 * `warning` for Pinky standing in for an Inky 2 the site asked for) and
-	 * the sentence beside it.
+	 * A mail as Inky 2 builds it: its tags made into tables, Inky's look on
+	 * the components (a callout's border, an alert's color, a divider's
+	 * line), and every style of the page written onto the tags. Given the
+	 * whole page, layout and all, so a layout can use Inky's tags too and its
+	 * style rules meet Inky's in one cascade.
 	 *
-	 * @return array{engine:string,setting:string,installed:bool,version:string,reason:?string,badge:string,level:string,note:string}
+	 * Null when Inky 2 does not run here, or could not build this mail: the
+	 * caller then takes render(), and writes the styles onto the tags itself.
+	 *
+	 * @param array<string,string> $variables Inky theme variables, such as `primary-color`
+	 * @param bool                 $fragment  the HTML is a part of a mail, with no page around it
 	 */
-	public function status(): array
+	public function build(string $html, array $variables = [], bool $fragment = false): ?string
 	{
-		$setting   = $this->setting();
-		$engine    = $this->engine();
-		$installed = $this->inky2->installed();
-		// Pinned to Pinky, Inky 2 is never asked, so there is no reason to give.
-		$reason    = $setting === self::PINKY || !$installed ? null : $this->unusableReason();
-		$status    = ['engine' => $engine, 'setting' => $setting, 'installed' => $installed, 'version' => '', 'reason' => $reason];
-
-		if ($engine === self::INKY2) {
-			return ['version' => $this->version, 'badge' => 'Inky 2', 'level' => 'success', 'note' => $this->version] + $status;
+		if ($html === '' || !$this->runs()) {
+			return null;
 		}
-		$wanted = $reason !== null || $setting === self::INKY2;
 
-		return $status + ['badge' => 'Pinky', 'level' => $wanted ? 'warning' : 'muted', 'note' => match (true) {
-			$setting === self::PINKY => 'Chosen in Settings → Mailer.',
-			$reason !== null         => "Inky 2 is installed but cannot run here: {$reason}",
-			$setting === self::INKY2 => 'Inky 2 is chosen in Settings → Mailer but is not installed.',
-			default                  => 'Inky 2 is not installed.',
-		}];
+		try {
+			return $this->inky2->build($html, $variables, $fragment);
+		} catch (\Throwable $e) {
+			$this->warnOnce('build', 'Inky 2 could not build an email, so it is sent without Inky\'s styles', $this->reasonOf($e));
+		}
+
+		return null;
 	}
 
-	/** The status in one line. */
-	public function summary(): string
+	/** Whether Inky 2 lays out email in this process. */
+	public function runs(): bool
 	{
-		$status = $this->status();
-		if ($status['engine'] === self::INKY2) {
-			return $status['version'] === '' ? 'Inky 2' : "Inky 2 ({$status['version']})";
-		}
+		return $this->unusableReason() === null;
+	}
 
-		return 'Pinky (Inky 1)' . ($status['setting'] === self::PINKY ? ', ' . lcfirst($status['note']) : '. ' . $status['note']);
+	/**
+	 * Where Inky 2 stands in this process. `reason` is why it does not run
+	 * although it is installed, and null otherwise.
+	 *
+	 * @return array{runs:bool,installed:bool,version:string,reason:?string}
+	 */
+	public function state(): array
+	{
+		$installed = $this->inky2->installed();
+		$runs      = $this->runs();
+
+		return ['runs' => $runs, 'installed' => $installed, 'version' => $runs ? $this->version : '', 'reason' => $installed ? $this->unusableReason() : null];
 	}
 
 	/** Why Inky 2 cannot render here, or null when it can. Asks the package once per process. */
 	private function unusableReason(): ?string
 	{
 		if (!$this->inky2->installed()) {
-			if ($this->setting() === self::INKY2) {
-				$this->warnOnce('missing', 'Inky 2 is chosen for email but is not installed, so Pinky renders it', 'composer require foundation/inky');
-			}
-
 			return 'foundation/inky is not installed.';
 		}
 		if (!$this->probed) {
 			$this->probed   = true;
 			$this->unusable = $this->probe();
 			if ($this->unusable !== null) {
-				$this->warnOnce('probe', 'Inky 2 is installed but cannot run here, so Pinky renders email', $this->unusable);
+				$this->warnOnce('probe', 'Inky 2 is installed but cannot run here, so Inky tags in an email are sent as written', $this->unusable);
 			}
 		}
 
@@ -157,19 +160,6 @@ final class InkyRenderer
 			return null;
 		} catch (\Throwable $e) {
 			return $this->reasonOf($e);
-		}
-	}
-
-	private function pinky(string $html): string
-	{
-		try {
-			return (string)transformString($html)->saveHTML();
-		} catch (\Throwable $e) {
-			$this->logger->warning('Inky processing failed, returning original HTML', [
-				'error' => $e->getMessage(),
-			]);
-
-			return $html;
 		}
 	}
 

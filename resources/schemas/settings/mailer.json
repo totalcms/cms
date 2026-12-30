@@ -3,7 +3,7 @@
 	"title"       : "Mailer Settings",
 	"description" : "Email sending and rate limiting configuration",
 	"type"        : "object",
-	"formgrid"    : "whitelist whitelist\nratePerIp ratePerTemplate\nrateWindow unsubscribeProperty\n---Email Layout---\nlayout layout\nlayoutAccent layoutShowName\nlayoutFooter layoutFooter\n---Layout Engine---\ninkyEngine .",
+	"formgrid"    : "whitelist whitelist\nratePerIp ratePerTemplate\nrateWindow unsubscribeProperty\n---Email Layout---\nlayout layout\nlayoutAccent layoutShowName\nlayoutFooter layoutFooter",
 	"properties"  : {
 		"whitelist": {
 			"$ref"        : "https://www.totalcms.co/schemas/properties/json.json",
@@ -45,18 +45,6 @@
 			"help"        : "A toggle property on recipient objects that records an unsubscribe. When the recipient collection has it, Bulk Send adds one-click unsubscribe headers and an {{ unsubscribeUrl }} variable, and skips recipients who unsubscribed. Leave empty to turn it off.",
 			"placeholder" : "unsubscribed",
 			"default"     : "unsubscribed"
-		},
-		"inkyEngine": {
-			"type"    : "string",
-			"field"   : "select",
-			"label"   : "Inky Engine",
-			"help"    : "What turns Inky layout tags into email tables. <strong>Automatic</strong> uses Inky 2 when the <code>foundation/inky</code> package is installed and can run on this server, and Pinky otherwise. Choose <strong>Pinky</strong> to keep the older output if a template depends on it. Utilities → Server Check shows the engine in use.",
-			"default" : "auto",
-			"options" : [
-				{"value": "auto", "label": "Automatic"},
-				{"value": "pinky", "label": "Pinky (Inky 1)"},
-				{"value": "inky2", "label": "Inky 2"}
-			]
 		},
 		"layout": {
 			"type"     : "string",

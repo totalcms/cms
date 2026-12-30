@@ -6,10 +6,14 @@ namespace Tests\Unit\Infrastructure\Diagnostics;
 
 use TotalCMS\Domain\Bundle\Service\BundleChecker;
 use TotalCMS\Domain\Cache\Service\OPcacheService;
+use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Domain\Mailer\Service\Inky2;
 use TotalCMS\Domain\Mailer\Service\InkyRenderer;
+use TotalCMS\Domain\Mailer\Service\InkyStatus;
 use TotalCMS\Domain\Mcp\Server\Service\McpConnectionChecker;
+use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Security\Request\ClientIpResolver;
 use TotalCMS\Infrastructure\Diagnostics\ServerChecker;
 use TotalCMS\Support\Config;
@@ -34,7 +38,12 @@ beforeEach(function (): void {
 		$this->createStub(OPcacheService::class),
 		$this->createStub(McpConnectionChecker::class),
 		$this->createStub(ClientIpResolver::class),
-		new InkyRenderer($config, new Inky2(), testNullLoggerFactory()),
+		new InkyStatus(
+			new InkyRenderer(new Inky2(), testNullLoggerFactory()),
+			$this->createStub(CollectionFetcher::class),
+			$this->createStub(IndexReader::class),
+			$this->createStub(ObjectFetcher::class),
+		),
 	);
 });
 

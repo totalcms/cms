@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TotalCMS\Action\Admin\Utils;
 
 use Psr\Http\Message\ServerRequestInterface;
-use TotalCMS\Domain\Mailer\Service\InkyRenderer;
+use TotalCMS\Domain\Mailer\Service\InkyStatus;
 use TotalCMS\Domain\RewriteRules\Service\RewriteRulesInstaller;
 use TotalCMS\Domain\Security\Data\SecurityContext;
 use TotalCMS\Domain\Security\Service\SecurityAuditor;
@@ -20,7 +20,7 @@ final readonly class ServerCheckerPageData implements UtilsPageData
 		private SecurityReportStore $reports,
 		private Config $config,
 		private RewriteRulesInstaller $rewriteRules,
-		private InkyRenderer $inky,
+		private InkyStatus $inky,
 	) {
 	}
 
@@ -30,6 +30,6 @@ final readonly class ServerCheckerPageData implements UtilsPageData
 		$report = $this->auditor->audit(SecurityContext::fromRequest($request, $this->config));
 		$this->reports->save($report);
 
-		return ['securityReport' => $report, 'rewriteRules' => ['status' => $this->rewriteRules->status()], 'inkyEngine' => $this->inky->status()];
+		return ['securityReport' => $report, 'rewriteRules' => ['status' => $this->rewriteRules->status()], 'emailLayoutEngine' => $this->inky->status()];
 	}
 }

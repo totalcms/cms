@@ -10,6 +10,8 @@ use TotalCMS\Domain\Mailer\Service\BulkMailerService;
 use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
+use TotalCMS\Domain\Mailer\Service\Inky2;
+use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
@@ -40,6 +42,16 @@ beforeEach(function (): void {
 		$this->config->mailer   = $mailer + $this->config->mailer;
 		$this->config->commerce = $commerce + $this->config->commerce;
 	};
+	// A site without Inky 2, so these tests say the same on a machine that
+	// has foundation/inky installed. With Inky 2, Inky writes the styles
+	// onto the tags, in its own spelling: see 'a mail built by Inky 2'.
+	$this->noInky2 = new class extends Inky2 {
+		public function installed(): bool
+		{
+			return false;
+		}
+	};
+	$this->c->set(Inky2::class, $this->noInky2);
 	/** Save a mailer template with this body, on the site's layout as the admin form starts one. */
 	$this->template = function (string $bodyHtml, array $more = []): void {
 		$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('mailer');
@@ -125,9 +137,9 @@ describe('which mails are wrapped', function (): void {
 			->and(($this->layout)()->apply(SHELL_BODY))->toContain('class="mail-sheet"');
 	})->with([true, false, null, '', 0]);
 
-	// Pinky hands a fragment back inside <html><body>. The sender knows it
-	// was a fragment, and says so: the wrapper comes off, any style block stays.
-	it('takes a body out of the page Pinky put it in when told it was a fragment', function (): void {
+	// A sender that holds a page and wants the layout all the same says so:
+	// the page's own wrapper comes off, any style block stays.
+	it('takes a body out of its page when told to wrap even a page', function (): void {
 		$html = ($this->layout)()->apply('<html><head><style>.mine{color:#123456}</style></head><body><h1>Hello</h1><p class="mine">Styled by me</p></body></html>', true);
 
 		expect(substr_count($html, '<body'))->toBe(1)
@@ -230,9 +242,9 @@ describe('an email template of Site Builder', function (): void {
 			->and($html)->toContain('@media (max-width: 500px)');
 	});
 
-	// Pinky hands back a page with its own style block in the head. A layout's
-	// author does not have to carry it over: it lands in the head of their page.
-	it('keeps the styles the Inky step made, without being asked', function (): void {
+	// A page that is wrapped all the same has its own style block in the head.
+	// A layout's author does not have to carry it over: it lands in the head of their page.
+	it('keeps the styles of a page it wraps, without being asked', function (): void {
 		($this->emailTemplate)('plain', '<html><head><title>x</title></head><body>{{ body }}</body></html>');
 		$html = ($this->layout)()->apply('<html><head><style>.mine{color:#654321}</style></head><body><p class="mine">Hi</p></body></html>', true);
 
@@ -384,10 +396,13 @@ describe('the look', function (): void {
 			->and(($this->style)($html, 'table class="row"'))->toBe('');
 	});
 
+	// Inky's button is a table: the color goes on its cell, where a button
+	// Inky 2 colors another way (secondary, success) says its own.
 	it('gives the button Inky makes the same look', function (): void {
-		$html = ($this->layout)()->apply('<table class="button"><tr><td><table><tr><td><a href="#">Go</a></td></tr></table></td></tr></table>');
+		$html = ($this->layout)()->apply('<table class="button"><tr><td><table><tr><td class="inner"><a href="#">Go</a></td></tr></table></td></tr></table>');
 
-		expect(($this->style)($html, 'a href="#"'))->toContain('background: ' . EmailLayout::DEFAULT_ACCENT);
+		expect(($this->style)($html, 'td class="inner"'))->toContain('background: ' . EmailLayout::DEFAULT_ACCENT, 'border-radius: 8px')
+			->and(($this->style)($html, 'a href="#"'))->toContain('padding: 12px 22px', 'border-radius: 8px', 'text-decoration: none', 'color: #ffffff')->not->toContain('background');
 	});
 });
 
@@ -575,12 +590,42 @@ describe('a mail sent from a template', function (): void {
 			->and(substr_count($email['bodyHtml'], '<h1'))->toBe(1);
 	});
 
-	it('still gets its Inky tags turned into tables, inside the sheet', function (): void {
+	// On a site with Inky 2: the sheet and the body in it go to Inky as one page.
+	it('gets its Inky tags turned into tables by Inky 2, inside the sheet', function (): void {
+		$this->c->set(Inky2::class, new class extends Inky2 {
+			public function installed(): bool
+			{
+				return true;
+			}
+
+			public function whyUnavailable(): ?string
+			{
+				return null;
+			}
+
+			public function version(): string
+			{
+				return '2.0.0-test';
+			}
+
+			public function build(string $html, array $variables = [], bool $fragment = false): string
+			{
+				return str_replace(['<row>', '</row>'], ['<table class="row"><tr>', '</tr></table>'], $html);
+			}
+		});
 		($this->template)('<row><columns><p>Hi {{ data.name|e }}</p></columns></row>');
 		$html = ($this->sendTemplate)()['bodyHtml'];
 
 		expect($html)->toContain('class="mail-sheet"', 'Hi Jane')->toMatch('~<table[^>]*class="row"~')
-			->not->toContain('<row>', '<columns>');
+			->not->toContain('<row>')
+			->and(substr_count($html, 'class="mail-sheet"'))->toBe(1);
+	});
+
+	it('keeps its Inky tags as written on a site without Inky 2', function (): void {
+		($this->template)('<row><columns><p>Hi {{ data.name|e }}</p></columns></row>');
+		$html = ($this->sendTemplate)()['bodyHtml'];
+
+		expect($html)->toContain('class="mail-sheet"', 'Hi Jane', '<row>', '<columns>');
 	});
 
 	it('is sent as written when its template has Layout set to None', function (): void {
@@ -725,5 +770,249 @@ describe('the account mails', function (): void {
 		expect($twig->render('email/verify-email.twig', ['name' => '', 'verifyUrl' => 'https://site.test/v', 'expiryMinutes' => 1440]))->toContain('This link works for 24 hours.', '<p>Hello,</p>')
 			->and($twig->render('email/password-reset.twig', ['name' => '', 'resetUrl' => 'https://site.test/r', 'expiryMinutes' => 60]))->toContain('This link works for 1 hour.')
 			->and($twig->render('email/password-reset.twig', ['name' => '', 'resetUrl' => 'https://site.test/r', 'expiryMinutes' => 45]))->toContain('This link works for 45 minutes.');
+	});
+});
+
+/*
+ * With Inky 2 the whole page goes to Inky: Twig puts the body in the
+ * layout, and Inky makes its tags into tables, gives the components their
+ * look and writes every style onto the tags. Inky 2 here is a stand-in that
+ * marks what it was given: core does not require the package (the engine's
+ * side is in InkyRendererTest).
+ */
+describe('a mail built by Inky 2', function (): void {
+	beforeEach(function (): void {
+		$this->inky2 = new class extends Inky2 {
+			/** @var list<array{html: string, variables: array<string,string>, fragment: bool}> */
+			public array $builds = [];
+
+			public ?\Throwable $fails = null;
+
+			public function __construct()
+			{
+			}
+
+			public function installed(): bool
+			{
+				return true;
+			}
+
+			public function whyUnavailable(): ?string
+			{
+				return null;
+			}
+
+			public function version(): string
+			{
+				return '2.0.0-test';
+			}
+
+			/** @var list<string> */
+			public array $transformed = [];
+
+			public function transform(string $html): string
+			{
+				$this->transformed[] = $html;
+
+				return '<!-- markup only -->' . $html;
+			}
+
+			public function build(string $html, array $variables = [], bool $fragment = false): string
+			{
+				$this->builds[] = ['html' => $html, 'variables' => $variables, 'fragment' => $fragment];
+
+				return $this->fails !== null ? throw $this->fails : '<!-- built -->' . $html;
+			}
+		};
+		$this->c->set(Inky2::class, $this->inky2);
+	});
+
+	it('is the layout and the body as one page, which Inky finishes', function (): void {
+		$html = ($this->layout)()->compose('<p>Before</p><callout>Note</callout>', 'default', ['subject' => 'Hello']);
+
+		expect($this->inky2->builds)->toHaveCount(1)
+			->and($this->inky2->builds[0]['fragment'])->toBeFalse()
+			->and($this->inky2->builds[0]['html'])->toStartWith('<!DOCTYPE html>')->toContain('class="mail-sheet"', '<title>Hello</title>', '<p>Before</p><callout>Note</callout>', '.mail-sheet p {')
+			->and($html)->toBe('<!-- built -->' . $this->inky2->builds[0]['html'])
+			->and($html)->not->toContain('markup only');
+	});
+
+	// Inky writes the styles onto the tags, the layout's with its own: the
+	// page is not gone over a second time here.
+	it('leaves the writing of styles onto the tags to Inky', function (): void {
+		$html = ($this->layout)()->compose(SHELL_BODY, 'default');
+
+		expect($html)->toContain('<h1>Thank you</h1>')->not->toContain('<h1 style=');
+	});
+
+	it('lets a layout use Inky\'s tags, since Inky sees the layout too', function (): void {
+		($this->emailTemplate)('grid', '<html><head></head><body><container><row><columns>{{ body|raw }}</columns></row></container></body></html>');
+		($this->layout)()->compose('<p>Hi</p>', 'email/grid');
+
+		expect($this->inky2->builds[0]['html'])->toContain('<container><row><columns><p>Hi</p></columns></row></container>');
+	});
+
+	// A password reset, and mail an extension sends: no mailer template, the same page.
+	it('builds a mail sent from PHP the same way', function (): void {
+		$html = ($this->layout)()->apply(SHELL_BODY);
+
+		expect($html)->toStartWith('<!-- built --><!DOCTYPE html>')
+			->and($this->inky2->builds[0]['html'])->toContain('class="mail-sheet"', SHELL_BODY);
+	});
+
+	it('gives Inky the accent color, and the text color that reads on it', function (string $accent, string $text): void {
+		($this->set)(['layoutAccent' => $accent]);
+		($this->layout)()->compose('<button href="#">Go</button>', 'default');
+
+		expect($this->inky2->builds[0]['variables'])->toBe(['primary-color' => $accent, 'button-color' => $text, 'dark-mode' => 'false']);
+	})->with([
+		'a dark accent'  => ['#14532d', '#ffffff'],
+		'a light accent' => ['#fde047', '#1c1917'],
+	]);
+
+	// The Default layout stays light for a reader in dark mode. Inky's dark
+	// callout would be a dark box on its white sheet.
+	it('keeps Inky\'s dark mode for a layout with dark rules of its own', function (): void {
+		($this->emailTemplate)('dusk', '<html><head><style>@media (prefers-color-scheme: dark){.page{background:#111}}</style></head><body class="page">{{ body|raw }}</body></html>');
+		($this->layout)()->compose('<callout>Note</callout>', 'email/dusk');
+		($this->layout)()->compose('<callout>Note</callout>', 'default');
+
+		expect($this->inky2->builds[0]['variables'])->not->toHaveKey('dark-mode')
+			->and($this->inky2->builds[1]['variables']['dark-mode'])->toBe('false');
+	});
+
+	// mailer.inkyVariables: any theme variable of Inky's, set in tcms.php.
+	it('adds the site\'s own Inky variables, which win over core\'s', function (): void {
+		($this->set)(['layoutAccent' => '#14532d', 'inkyVariables' => ['button-radius' => '8px', 'button-color' => ' #fefce8 ', 'dark-mode' => 'true', 'global-margin' => 12, 'empty' => ' ', 'list' => ['no'], 7 => 'no name']]);
+		($this->layout)()->compose('<button href="#">Go</button>', 'default');
+
+		expect($this->inky2->builds[0]['variables'])->toBe(['primary-color' => '#14532d', 'button-color' => '#fefce8', 'dark-mode' => 'true', 'button-radius' => '8px', 'global-margin' => '12']);
+	});
+
+	it('builds a fragment sent with no layout as a part of a mail, without dark mode', function (): void {
+		$html = ($this->layout)()->compose('<callout>Note</callout>', 'none');
+
+		expect($html)->toBe('<!-- built --><callout>Note</callout>')
+			->and($this->inky2->builds[0]['fragment'])->toBeTrue()
+			->and($this->inky2->builds[0]['variables']['dark-mode'])->toBe('false');
+	});
+
+	// A page is its author's design: Inky's tags become tables, and the look is theirs.
+	it('leaves a body that is a page to its author: markup only', function (): void {
+		$html = ($this->layout)()->compose('<html><body><callout>Note</callout></body></html>', 'default');
+
+		expect($html)->toBe('<!-- markup only --><html><body><callout>Note</callout></body></html>')
+			->and($this->inky2->builds)->toBe([]);
+	});
+
+	it('goes on to the Default layout when the chosen one cannot be rendered', function (): void {
+		($this->emailTemplate)('broken', '<html><body>{{ body|raw }}{% endif %}</body></html>');
+		$html = ($this->layout)()->compose(SHELL_BODY, 'email/broken');
+
+		expect($html)->toStartWith('<!-- built -->')->toContain('class="mail-sheet"');
+	});
+
+	// Inky makes the tags of the page into tables and adds no styles, and
+	// the styles are written onto the tags here.
+	it('is still sent in its layout when Inky 2 cannot build it', function (): void {
+		$this->inky2->fails = new \RuntimeException("The stylesheet has no variable 'nope'.");
+		$html               = ($this->layout)()->compose('<p>Before</p><callout>Note</callout>', 'default');
+
+		expect($html)->toContain('class="mail-sheet"', '<callout>Note</callout>')->not->toContain('<!-- built -->')
+			->and(($this->style)($html, 'p'))->toContain('margin: 0 0 16px')
+			->and($this->inky2->builds)->toHaveCount(1)
+			->and($this->inky2->transformed)->toHaveCount(1)
+			->and($this->inky2->transformed[0])->toContain('class="mail-sheet"', '<callout>Note</callout>');
+	});
+
+	it('sends a fragment with no layout as tables only when Inky 2 cannot build it', function (): void {
+		$this->inky2->fails = new \RuntimeException('no');
+
+		expect(($this->layout)()->compose('<callout>Note</callout>', 'none'))->toBe('<!-- markup only --><callout>Note</callout>');
+	});
+
+});
+
+/*
+ * Core has no Inky of its own. On a site without Inky 2 a body is HTML:
+ * it goes in its layout as it is written, and the styles are written onto
+ * the tags here. (The file's other tests run on such a site.)
+ */
+describe('a mail on a site without Inky 2', function (): void {
+	it('is sent in its layout, with an Inky tag left as it is written', function (): void {
+		$html = ($this->layout)()->compose('<p>Before</p><callout>Note</callout>', 'default');
+
+		expect($html)->toContain('class="mail-sheet"', '<callout>Note</callout>')
+			->and(($this->style)($html, 'p'))->toContain('margin: 0 0 16px');
+	});
+
+	it('sends a fragment with no layout exactly as written', function (): void {
+		expect(($this->layout)()->compose('<p>Caf&eacute; &amp; bar</p>', 'none'))->toBe('<p>Caf&eacute; &amp; bar</p>');
+	});
+
+	it('sends a body that is a page exactly as written', function (): void {
+		$page = '<!DOCTYPE html><html><head><style>.mine{color:#123456}</style></head><body><p class="mine">Hi</p></body></html>';
+
+		expect(($this->layout)()->compose($page, 'default'))->toBe($page);
+	});
+});
+
+/*
+ * The Default layout and Inky's own styles are the rules of one page, so
+ * each can undo the other. These run only where foundation/inky is
+ * installed and can run: core does not require the package.
+ */
+describe('the Default layout, built by the real Inky 2', function (): void {
+	beforeEach(function (): void {
+		($this->set)(['layoutAccent' => '#14532d']);
+		$this->c->set(Inky2::class, new Inky2());
+		if (!$this->c->get(InkyRenderer::class)->runs()) {
+			$this->markTestSkipped('Inky 2 does not run here.');
+		}
+		/** The style Inky wrote on the first tag matching the pattern, without its spaces. */
+		$this->written = function (string $html, string $pattern): string {
+			preg_match('~<' . $pattern . '[^>]*\sstyle="([^"]*)"~i', $html, $found);
+
+			return str_replace(' ', '', $found[1] ?? '');
+		};
+	});
+
+	it('keeps the look of the layout, and turns Inky\'s tags into tables', function (): void {
+		$html = ($this->layout)()->compose('<h1>Thank you</h1><p>Hi</p><callout>Note</callout><divider></divider>', 'default', ['subject' => 'Hello']);
+
+		expect($html)->toContain('<title>Hello</title>', 'class="mail-sheet"', '<!--[if mso]>')
+			->not->toContain('<callout', '<divider', 'prefers-color-scheme')
+			->and(($this->written)($html, 'h1'))->toContain('font-size:25px')
+			->and(($this->written)($html, 'table[^>]*class="callout"'))->not->toBe('');
+	});
+
+	// Inky's styles for a bare td (no padding, left aligned) would take the
+	// padding and the right-aligned amounts off a receipt.
+	it('leaves a table the author wrote to the layout', function (): void {
+		$html = ($this->layout)()->compose('<callout>Thanks</callout><table class="details"><tr><td>Edition</td><td>Pro</td></tr></table>', 'default');
+
+		expect(($this->written)($html, 'td[^>]*>\s*Edition'))->toBe('')
+			->and($html)->toMatch('~<td style="[^"]*padding:\s?10px 0[^"]*">\s*Edition~')
+			->toMatch('~<td style="[^"]*text-align:\s?right[^"]*">\s*Pro~');
+	});
+
+	it('gives Inky\'s button the accent and the layout\'s shape, and leaves another color alone', function (): void {
+		$html = ($this->layout)()->compose('<button href="https://example.com/a">Go</button><button class="secondary" href="https://example.com/b">Later</button>', 'default');
+		preg_match_all('~<td style="([^"]*)">\s*<a href="https://example\.com/(a|b)" style="([^"]*)"~', $html, $found, PREG_SET_ORDER);
+		$cell = fn (int $i): string => str_replace(' ', '', $found[$i][1] ?? '');
+		$link = fn (int $i): string => str_replace(' ', '', $found[$i][3] ?? '');
+
+		expect($found)->toHaveCount(2)
+			->and($cell(0))->toContain('background:#14532d', 'border-radius:8px')
+			->and($link(0))->toContain('color:#ffffff', 'padding:12px22px')
+			->and($cell(1))->toContain('border-radius:8px')->not->toContain('#14532d')
+			->and($link(1))->toContain('padding:12px22px');
+	});
+
+	it('styles a fragment sent with no layout, as a part of a mail', function (): void {
+		$html = ($this->layout)()->compose('<p>Hi</p><callout>Note</callout>', 'none');
+
+		expect($html)->not->toContain('<html', '<callout', 'prefers-color-scheme')
+			->and(($this->written)($html, 'table[^>]*class="callout"'))->not->toBe('');
 	});
 });

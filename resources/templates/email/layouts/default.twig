@@ -68,7 +68,11 @@ td.mail-footer a { color: #78716c; text-decoration: underline; }
 .mail-sheet hr { border: 0; border-top: 1px solid #e7e5e4; height: 0; margin: 24px 0; }
 .mail-sheet img { max-width: 100%; }
 
-.mail-sheet a.button, .mail-sheet table.button a { display: inline-block; background: {{ accent }}; color: {{ accentText }}; font-weight: 600; text-decoration: none; padding: 12px 22px; border-radius: 8px; }
+{# A button is a link with the class, or Inky's <button>. Inky's is a table with the color on its cell, so one Inky 2 colors another way (secondary, success) keeps its color, and a small one its size. The cell's table keeps its borders apart, or the cell's border would stay square around the round corners. #}
+.mail-sheet a.button { display: inline-block; background: {{ accent }}; color: {{ accentText }}; font-weight: 600; text-decoration: none; padding: 12px 22px; border-radius: 8px; }
+table.button table { border-collapse: separate; }
+table.button table td { background: {{ accent }}; border-radius: 8px; }
+.mail-sheet table.button a { display: inline-block; color: {{ accentText }}; font-weight: 600; text-decoration: none; padding: 12px 22px; border-radius: 8px; }
 
 .mail-sheet table.details { width: 100%; border-collapse: collapse; border-spacing: 0; margin: 6px 0 20px; font-size: 15px; }
 .mail-sheet table.details td, .mail-sheet table.details th { padding: 10px 0; border-top: 1px solid #e7e5e4; color: #57534e; text-align: left; font-weight: 400; vertical-align: top; }

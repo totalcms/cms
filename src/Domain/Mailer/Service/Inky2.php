@@ -76,6 +76,44 @@ class Inky2
 		return $out;
 	}
 
+	/**
+	 * A mail as it is sent: Inky tags made into tables, and every style
+	 * written onto the tags it matches. The package's full build, with the
+	 * styles of the grid and the components only (no page or text styles, so
+	 * text keeps the look the page gives it). The page's own style blocks are
+	 * written onto the tags in the same pass. What cannot be written onto a
+	 * tag, the media queries, stays in a style block, cut down to the rules
+	 * for classes the mail uses.
+	 *
+	 * @param array<string,string> $variables Inky theme variables, such as `primary-color`
+	 * @param bool                 $fragment  the HTML is a part of a mail: no html, head or body is put around it
+	 *
+	 * @throws \Throwable when the package refuses a variable, or fails on this HTML
+	 */
+	public function build(string $html, array $variables = [], bool $fragment = false): string
+	{
+		$callable = [$this->library, 'build'];
+		if (!is_callable($callable)) {
+			throw new \RuntimeException("{$this->library}::build() is not available.");
+		}
+
+		$options = ['framework_css' => 'components', 'inline_css' => true, 'trim_css' => true];
+		if ($fragment) {
+			$options['fragment'] = true;
+		}
+		if ($variables !== []) {
+			$options['variables'] = $variables;
+		}
+
+		$result = $callable($html, null, $options);
+		$out    = is_object($result) ? (get_object_vars($result)['html'] ?? null) : null;
+		if (!is_string($out) || trim($out) === '') {
+			throw new \RuntimeException('Inky 2 returned no HTML.');
+		}
+
+		return $out;
+	}
+
 	private function call(string $class, string $method, string ...$arguments): mixed
 	{
 		$callable = [$class, $method];

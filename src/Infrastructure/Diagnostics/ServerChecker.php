@@ -7,7 +7,7 @@ use Redis;
 use TotalCMS\Domain\Bundle\Service\BundleChecker;
 use TotalCMS\Domain\Cache\Service\OPcacheService;
 use TotalCMS\Domain\License\Service\LicenseValidator;
-use TotalCMS\Domain\Mailer\Service\InkyRenderer;
+use TotalCMS\Domain\Mailer\Service\InkyStatus;
 use TotalCMS\Domain\Mcp\Server\Service\McpConnectionChecker;
 use TotalCMS\Domain\Media\Service\HeicConverter;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
@@ -57,7 +57,7 @@ class ServerChecker
 		private readonly OPcacheService $opcacheService,
 		private readonly McpConnectionChecker $mcpChecker,
 		private readonly ClientIpResolver $clientIpResolver,
-		private readonly InkyRenderer $inky,
+		private readonly InkyStatus $inky,
 	) {
 	}
 
@@ -119,9 +119,10 @@ class ServerChecker
 		// arrive from a range this build does not know.
 		$info['Cloudflare IP Ranges'] = 'last verified ' . CloudflareIpRanges::LAST_VERIFIED;
 
-		// Which engine lays out email, and why it is not Inky 2 when that is
-		// installed. True of this PHP process: a web request and the cron job
-		// that sends queued mail can differ, since FFI is often on for the CLI only.
+		// Whether Inky 2 lays out email, why not when it is installed, and
+		// which mailer templates then carry Inky tags nothing reads. True of
+		// this PHP process: a web request and the cron job that sends queued
+		// mail can differ, since FFI is often on for the CLI only.
 		$info['Email Layout Engine'] = $this->inky->summary();
 
 		// MCP connection check summary (last run of Settings → MCP → Test connection)

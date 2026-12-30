@@ -70,9 +70,9 @@
 		{% if not (key starts with 'License' or key starts with 'Trial' or key starts with 'Updates' or key starts with 'Licensed' or key starts with 'DNS' or key starts with 'Has JWT' or key starts with 'Allowed' or key starts with 'Testing') %}
 		<tr>
 			<td>{{ key }}</td>
-			{% if key == 'Email Layout Engine' and inkyEngine %}
-			{# The note can carry an error message from the package: escape it. #}
-			<td><span class="dash-badge sm {{ inkyEngine.level|e('html_attr') }}">{{ inkyEngine.badge|e }}</span> {{ inkyEngine.note|e }}</td>
+			{% if key == 'Email Layout Engine' and emailLayoutEngine %}
+			{# The note can carry an error message from the package and the ids of mailer templates: escape it. #}
+			<td><span class="dash-badge sm {{ emailLayoutEngine.level|e('html_attr') }}">{{ emailLayoutEngine.badge|e }}</span> {{ emailLayoutEngine.note|e }}</td>
 			{% else %}
 			<td>{{ value }}</td>
 			{% endif %}

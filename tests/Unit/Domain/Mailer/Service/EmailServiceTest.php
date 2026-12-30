@@ -66,10 +66,11 @@ final class EmailServiceTest extends TestCase
 	}
 
 	/**
-	 * The real Inky step, and no layout: a MailerData made here has Layout
-	 * None, as a template saved before the field existed does. These tests
-	 * are about what EmailService builds from a template; the layout around
-	 * a body has its own tests (tests/Feature/EmailLayoutTest.php).
+	 * A site without Inky 2, whatever this machine has installed, and no
+	 * layout: a MailerData made here has Layout None, as a template saved
+	 * before the field existed does. These tests are about what
+	 * EmailService builds from a template; the layout around a body has its
+	 * own tests (tests/Feature/EmailLayoutTest.php).
 	 */
 	private function layoutSwitchedOff(LoggerFactory $loggerFactory): EmailLayout
 	{
@@ -77,7 +78,12 @@ final class EmailServiceTest extends TestCase
 
 		return new EmailLayout(
 			$config,
-			new InkyRenderer($config, new Inky2(), $loggerFactory),
+			new InkyRenderer(new class extends Inky2 {
+				public function installed(): bool
+				{
+					return false;
+				}
+			}, $loggerFactory),
 			$this->createStub(SeoSettingsLoader::class),
 			$this->createStub(BusinessDetails::class),
 			$this->createStub(TwigEngine::class),
@@ -434,11 +440,13 @@ final class EmailServiceTest extends TestCase
 		$this->service->sendEmail('test-mailer', ['orderId' => '12345']);
 	}
 
-	// ── Inky Processing Tests ──
+	// ── The Inky step ──
+	// Core has no Inky of its own: Inky 2 does the step on a site that has
+	// installed it (tests/Feature/MailerInkyEngineTest.php). Here there is none.
 
-	public function testInkyTransformsRowAndColumnsToTable(): void
+	public function testInkyTagsAreSentAsWrittenOnASiteWithoutInky2(): void
 	{
-		$inkyHtml   = '<row><columns small="12"><p>Hello World</p></columns></row>';
+		$inkyHtml   = '<row><columns small="12"><p>Hello World</p></columns></row><button href="https://example.com">Click Me</button>';
 		$mailerData = $this->createMailerData(bodyHtml: $inkyHtml);
 
 		$this->mailerFetcher->method('fetchMailer')->willReturn($mailerData);
@@ -447,15 +455,8 @@ final class EmailServiceTest extends TestCase
 
 		$this->emailSender->expects($this->once())
 			->method('send')
-			->with($this->callback(function (array $email): bool {
-				$html = $email['bodyHtml'];
-				// Inky should convert <row>/<columns> into table-based layout
-				$this->assertStringContainsString('<table', $html);
-				$this->assertStringContainsString('<th', $html);
-				$this->assertStringContainsString('Hello World', $html);
-				// Original Inky tags should be gone
-				$this->assertStringNotContainsString('<row>', $html);
-				$this->assertStringNotContainsString('<columns', $html);
+			->with($this->callback(function (array $email) use ($inkyHtml): bool {
+				$this->assertSame($inkyHtml, $email['bodyHtml']);
 
 				return true;
 			}))
@@ -464,57 +465,7 @@ final class EmailServiceTest extends TestCase
 		$this->service->sendEmail('test-mailer');
 	}
 
-	public function testInkyTransformsButtonToTable(): void
-	{
-		$inkyHtml   = '<button href="https://example.com">Click Me</button>';
-		$mailerData = $this->createMailerData(bodyHtml: $inkyHtml);
-
-		$this->mailerFetcher->method('fetchMailer')->willReturn($mailerData);
-		$this->twigEngine->method('renderString')->willReturnArgument(0);
-		$this->config->mailer = ['whitelist' => []];
-
-		$this->emailSender->expects($this->once())
-			->method('send')
-			->with($this->callback(function (array $email): bool {
-				$html = $email['bodyHtml'];
-				// Inky button should become a table with an anchor
-				$this->assertStringContainsString('<table', $html);
-				$this->assertStringContainsString('https://example.com', $html);
-				$this->assertStringContainsString('Click Me', $html);
-
-				return true;
-			}))
-			->willReturn(OperationResult::success('Sent'));
-
-		$this->service->sendEmail('test-mailer');
-	}
-
-	public function testInkyTransformsCallout(): void
-	{
-		$inkyHtml   = '<callout><p>Important notice</p></callout>';
-		$mailerData = $this->createMailerData(bodyHtml: $inkyHtml);
-
-		$this->mailerFetcher->method('fetchMailer')->willReturn($mailerData);
-		$this->twigEngine->method('renderString')->willReturnArgument(0);
-		$this->config->mailer = ['whitelist' => []];
-
-		$this->emailSender->expects($this->once())
-			->method('send')
-			->with($this->callback(function (array $email): bool {
-				$html = $email['bodyHtml'];
-				$this->assertStringContainsString('callout', $html);
-				$this->assertStringContainsString('Important notice', $html);
-				// Should be converted to table structure
-				$this->assertStringContainsString('<table', $html);
-
-				return true;
-			}))
-			->willReturn(OperationResult::success('Sent'));
-
-		$this->service->sendEmail('test-mailer');
-	}
-
-	public function testPlainHtmlPassesThroughInkyUnchanged(): void
+	public function testPlainHtmlIsSentAsWritten(): void
 	{
 		$plainHtml  = '<p>Simple paragraph</p>';
 		$mailerData = $this->createMailerData(bodyHtml: $plainHtml);
@@ -536,7 +487,7 @@ final class EmailServiceTest extends TestCase
 		$this->service->sendEmail('test-mailer');
 	}
 
-	public function testEmptyBodyHtmlSkipsInkyProcessing(): void
+	public function testEmptyBodyHtmlStaysEmpty(): void
 	{
 		$mailerData = $this->createMailerData(bodyHtml: '');
 
@@ -556,9 +507,8 @@ final class EmailServiceTest extends TestCase
 		$this->service->sendEmail('test-mailer');
 	}
 
-	public function testInkyProcessingAfterTwig(): void
+	public function testTwigRendersTheBodyBeforeTheInkyStep(): void
 	{
-		// Twig renders data into Inky markup, then Inky transforms it
 		$twigInkyHtml = '<row><columns small="12"><p>{{ data.name }}</p></columns></row>';
 		$mailerData   = $this->createMailerData(bodyHtml: $twigInkyHtml);
 
@@ -570,13 +520,7 @@ final class EmailServiceTest extends TestCase
 		$this->emailSender->expects($this->once())
 			->method('send')
 			->with($this->callback(function (array $email): bool {
-				$html = $email['bodyHtml'];
-				// Twig should have rendered the name
-				$this->assertStringContainsString('Alice', $html);
-				// Inky should have transformed the layout
-				$this->assertStringContainsString('<table', $html);
-				$this->assertStringNotContainsString('<row>', $html);
-				$this->assertStringNotContainsString('<columns', $html);
+				$this->assertSame('<row><columns small="12"><p>Alice</p></columns></row>', $email['bodyHtml']);
 
 				return true;
 			}))

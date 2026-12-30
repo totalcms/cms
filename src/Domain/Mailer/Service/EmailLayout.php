@@ -142,19 +142,32 @@ class EmailLayout
 	}
 
 	/**
-	 * A body as its author wrote it, made into the mail that is sent: the
-	 * Inky step, then the layout. Whether the body is a fragment is asked
-	 * before the Inky step, because Pinky hands a fragment back as a page.
+	 * A body as its author wrote it, made into the mail that is sent: put in
+	 * its layout, with the Inky step done on the way (see wrap()).
+	 *
+	 * A body that is a page is its author's design: Inky's tags become
+	 * tables, and the look is theirs. A fragment sent with no layout has no
+	 * page around it, so Inky gives its components their look as a part of
+	 * a mail.
+	 *
+	 * Inky is Inky 2, where a site has it. Everywhere else a body is HTML
+	 * and is sent as it is written.
 	 *
 	 * @param string              $choice  `none`, `default` (the site's layout) or `email/<id>`
 	 * @param array<string,mixed> $context `subject` and `unsubscribeUrl`, both optional
 	 */
 	public function compose(string $html, string $choice = MailerData::LAYOUT_SITE, array $context = []): string
 	{
-		$template = $html === '' || self::isFullPage($html) ? null : $this->template($choice);
-		$html     = $this->inky->render($html);
+		if ($html === '' || self::isFullPage($html)) {
+			return $this->inky->render($html);
+		}
 
-		return $template === null ? $html : $this->wrap($html, $template, $context);
+		$template = $this->template($choice);
+		if ($template === null) {
+			return $this->inky->build($html, $this->inkyVariables(false), true) ?? $this->inky->render($html);
+		}
+
+		return $this->wrap($html, $template, $context);
 	}
 
 	/**
@@ -163,8 +176,8 @@ class EmailLayout
 	 * @param bool|string|null    $layout  null: the site's layout around a fragment, a page left alone.
 	 *                                     A choice (`none`, `default`, `email/<id>`): the same, with
 	 *                                     that layout. false: leave it alone. true: the site's layout,
-	 *                                     and when the body is a page take its body out first (the
-	 *                                     caller knows it was a fragment before Pinky made a page of it).
+	 *                                     and when the body is a page take its body out first, with
+	 *                                     the style blocks of its head.
 	 * @param array<string,mixed> $context `subject` and `unsubscribeUrl`, both optional
 	 */
 	public function apply(string $html, bool|string|null $layout = null, array $context = []): string
@@ -182,43 +195,61 @@ class EmailLayout
 	}
 
 	/**
-	 * The body in the template, with every style block written onto the
-	 * tags it matches. A template that cannot be rendered gives way to the
-	 * Default layout, and a mail the Default cannot hold goes out without
-	 * one: it still says what it has to say.
+	 * The body in the template, as the mail that is sent: every style block
+	 * written onto the tags it matches. A template that cannot be rendered
+	 * gives way to the Default layout, and a mail the Default cannot hold
+	 * goes out without one: it still says what it has to say.
+	 *
+	 * With Inky 2 the whole page goes to Inky, body and layout together:
+	 * Twig makes the page, Inky makes its tags into tables, gives the
+	 * components their look and writes every style onto the tags. So a
+	 * layout can use Inky's tags, and its style rules meet Inky's as rules
+	 * of one page do.
+	 *
+	 * Without Inky 2, and for a mail it cannot build, the styles are
+	 * written onto the tags here.
 	 *
 	 * @param array<string,mixed> $context
 	 */
 	private function wrap(string $html, string $template, array $context): string
 	{
-		try {
-			[$body, $styles] = self::isFullPage($html) ? $this->unwrap($html) : [$html, ''];
-			$variables       = $this->variables($body, $context);
-		} catch (\Throwable $e) {
-			$this->logger->warning('The email layout failed, so the mail goes out without it', ['error' => $e->getMessage()]);
-
-			return $html;
-		}
-
 		foreach (array_unique([$template, self::BUILT_IN_TEMPLATE]) as $name) {
 			try {
-				$page = trim($this->twig->renderOrFail($name, $variables));
-				if ($page === '') {
-					throw new \RuntimeException('The layout rendered nothing.');
-				}
-				// Without a doctype libxml writes the HTML 4 one, and some mail
-				// clients then lay the page out in quirks mode.
-				if (stripos($page, '<!doctype') === false) {
-					$page = "<!doctype html>\n" . $page;
-				}
+				$page = $this->page($name, $html, $context);
 
-				return new CssToInlineStyles()->convert(self::withStyles($page, $styles));
+				return $this->inky->build($page, $this->inkyVariables(stripos($page, 'prefers-color-scheme') !== false))
+					?? new CssToInlineStyles()->convert($this->inky->render($page));
 			} catch (\Throwable $e) {
 				$this->logger->warning('An email layout could not be rendered', ['template' => $name, 'error' => $e->getMessage()]);
 			}
 		}
 
-		return $html;
+		return $this->inky->render($html);
+	}
+
+	/**
+	 * A layout template rendered around a body: the page, before any style
+	 * is written onto a tag.
+	 *
+	 * @param array<string,mixed> $context
+	 *
+	 * @throws \Throwable when the template cannot be rendered, or renders nothing
+	 */
+	private function page(string $template, string $html, array $context): string
+	{
+		[$body, $styles] = self::isFullPage($html) ? $this->unwrap($html) : [$html, ''];
+
+		$page = trim($this->twig->renderOrFail($template, $this->variables($body, $context)));
+		if ($page === '') {
+			throw new \RuntimeException('The layout rendered nothing.');
+		}
+		// Without a doctype libxml writes the HTML 4 one, and some mail
+		// clients then lay the page out in quirks mode.
+		if (stripos($page, '<!doctype') === false) {
+			$page = "<!doctype html>\n" . $page;
+		}
+
+		return self::withStyles($page, $styles);
 	}
 
 	/**
@@ -283,8 +314,8 @@ class EmailLayout
 	}
 
 	/**
-	 * The style blocks the Inky step put in a body's head, in the head of
-	 * the page: a layout author does not have to know about them.
+	 * Style blocks that came with a body that was a page, in the head of
+	 * the layout's page, so a layout author does not have to know about them.
 	 */
 	private static function withStyles(string $page, string $styles): string
 	{
@@ -295,6 +326,38 @@ class EmailLayout
 		$at = stripos($page, '</head>');
 
 		return $at === false ? $styles . "\n" . $page : substr($page, 0, $at) . $styles . "\n" . substr($page, $at);
+	}
+
+	/**
+	 * What Inky 2 is told about the site's look: the accent as Inky's
+	 * primary color (a button, an alert) and the text color that reads on
+	 * it. `mailer.inkyVariables` adds to these, or replaces them: any theme
+	 * variable Inky's styles guide lists.
+	 *
+	 * Inky's components turn dark for a reader in dark mode. On a page that
+	 * stays light they would be dark boxes on a white sheet, so only a page
+	 * with dark rules of its own gets them.
+	 *
+	 * @param bool $dark the mail has a dark mode of its own
+	 *
+	 * @return array<string,string>
+	 */
+	private function inkyVariables(bool $dark): array
+	{
+		$accent    = $this->accent();
+		$variables = ['primary-color' => $accent, 'button-color' => self::textOn($accent)];
+		if (!$dark) {
+			$variables['dark-mode'] = 'false';
+		}
+
+		$own = $this->config->mailer['inkyVariables'] ?? [];
+		foreach (is_array($own) ? $own : [] as $name => $value) {
+			if (is_string($name) && $name !== '' && (is_string($value) || is_int($value) || is_float($value)) && trim((string)$value) !== '') {
+				$variables[$name] = trim((string)$value);
+			}
+		}
+
+		return $variables;
 	}
 
 	/**

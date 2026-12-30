@@ -343,11 +343,15 @@ $settings['mailer'] = [
 	// an {{ unsubscribeUrl }} variable, and recipients with it set are
 	// skipped. '' turns it off.
 	'unsubscribeProperty' => 'unsubscribed',
-	// Which engine turns Inky layout tags into email tables. 'auto' uses
-	// Inky 2 (the foundation/inky package) when it is installed and runs
-	// in this PHP, and Pinky (Inky 1, bundled) otherwise. 'pinky' keeps the
-	// old output. 'inky2' is auto with a warning when Inky 2 is not installed.
-	'inkyEngine' => 'auto',
+	// Inky 2 only (the foundation/inky package, which a site installs
+	// itself): theme variables for the look of Inky's components (a button,
+	// a callout, an alert). Core already gives Inky the accent color as
+	// 'primary-color' and the text color that reads on it as
+	// 'button-color'. Add any variable Inky's styles guide lists, e.g.
+	// ['button-radius' => '8px']. A name Inky does not have stops Inky from
+	// building the email: it is sent without Inky's styles, with one
+	// warning in the email log.
+	'inkyVariables' => [],
 	// The site's email layout: the page around a mail whose mailer
 	// template has Layout set to Site Settings Default, and around every
 	// mail sent without a template. 'default' is the layout core ships;

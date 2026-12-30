@@ -67,7 +67,6 @@ Most transactional providers (Postmark, Mailgun, Amazon SES, SendGrid, Fastmail,
 | Rate Limit per IP | `ratePerIp` | `10` | Requests one IP address can make to `POST /api/action/mailer` per window (1–1000) |
 | Rate Limit per Template | `ratePerTemplate` | `50` | Requests for any one template through that endpoint per window (1–10000) |
 | Rate Limit Window (seconds) | `rateWindow` | `300` | The window length (60–3600) |
-| Inky Engine | `inkyEngine` | `auto` | What turns Inky layout tags into email tables: `auto`, `pinky` or `inky2`. See [Choosing the Inky engine](#choosing-the-inky-engine) |
 | Unsubscribe Property | `unsubscribeProperty` | `unsubscribed` | The toggle property that records a [Bulk Send unsubscribe](#unsubscribe-links). Empty turns unsubscribe links off |
 | Layout | `layout` | `default` | The [email layout](#the-email-layout) of the site: **Default**, or one of [your own email layouts](#your-own-email-layout) (`email/<id>`) |
 | Show the Site Name | `layoutShowName` | `true` | The site's name beside the logo. Switch it off for a logo that already spells the name. Used by the Default layout, and by any layout that reads it |
@@ -158,7 +157,7 @@ Headings, paragraphs, links, lists and `<hr>` are styled for you. Four building 
 
 | Block | Markup | Looks like |
 |---|---|---|
-| Button | `<p><a class="button" href="…">View your order</a></p>` | A solid button in the accent color. Inky's `<button href="…">` gets the same look |
+| Button | `<p><a class="button" href="…">View your order</a></p>` | A solid button in the accent color. Inky's `<button href="…">` is one too; with Inky 2, a `secondary` or `success` one keeps [Inky's color](#the-look-of-inky-components) |
 | Detail rows | `<table class="details">` with two cells per row | Label on the left, value on the right, a hairline between rows |
 | Total row | `<tr class="total">` in a details table | Bold, under a dark rule |
 | Code or key | `<p class="code">TCMS-7F2A-91C4</p>` | Monospace on a tint of the accent color, for a license key or a one-time code |
@@ -270,9 +269,11 @@ What a layout has to style is what a body is written with:
 - `p.code` and `div.code`, a code or a license key.
 - `p.note` and `div.note`, the fine print.
 
-Leave a plain `table` unstyled: [Inky](#responsive-layouts-with-inky) lays an email out with tables. A body written with Inky tags brings Inky's own style block, which Total CMS adds to your layout's head, so a layout does not have to know about Inky.
+Leave a plain `table` unstyled: [Inky](#responsive-layouts-with-inky) lays an email out with tables.
 
-Write the styles in `<style>` blocks. Total CMS writes them onto each tag when the email is sent. A media query cannot be written onto a tag, so its rules reach only the mail apps that keep a style block. Email is laid out with tables for a reason: Outlook on Windows ignores `max-width`, flexbox and grid.
+Write the styles in `<style>` blocks. They are written onto each tag when the email is sent. A media query cannot be written onto a tag, so its rules reach only the mail apps that keep a style block. Email is laid out with tables for a reason: Outlook on Windows ignores `max-width`, flexbox and grid.
+
+On a site with [Inky 2](#installing-inky-2), the whole page goes to Inky: your layout with the body in it. So a layout can use Inky's tags too (`container`, `row`, `columns`), and your style rules meet [Inky's own](#the-look-of-inky-components) as the rules of one page do: write a rule for `table.callout` or `table.button` to change how a component looks. Use Inky's tags in a layout only on a site that has Inky 2: without it they are sent as written.
 
 A mail always goes out. When a template names a layout that is no longer in Site Builder, it gets the site's layout. When the site's own layout is gone, or a layout fails to render, the email gets the Default layout. Each case is written to the email log.
 
@@ -286,7 +287,7 @@ Three kinds of email are sent exactly as written:
 
 The plain-text body is never changed.
 
-> **Updating from 3.6 or earlier:** your templates are sent as they were. A template saved before 3.7 has no layout, which is **None**. To put one in the layout, open it and set **Layout** to **Site Settings Default**. The body should be a fragment (it starts with a `<p>` or an `<h1>`, not with `<html>`). A template made through the API, the CLI or an import with no `layout` value is None too: send `"layout": "default"` for the site's layout.
+> **Updating from 3.6 or earlier:** your templates are sent as they were, unless they use Inky's tags: see [Responsive layouts with Inky](#responsive-layouts-with-inky). A template saved before 3.7 has no layout, which is **None**. To put one in the layout, open it and set **Layout** to **Site Settings Default**. The body should be a fragment (it starts with a `<p>` or an `<h1>`, not with `<html>`). A template made through the API, the CLI or an import with no `layout` value is None too: send `"layout": "default"` for the site's layout.
 
 #### From an extension or your own PHP
 
@@ -302,7 +303,7 @@ $sender->send([
 
 ### Responsive layouts with Inky
 
-Body HTML is run through [Inky](https://get.foundation/emails/docs/inky.html) before sending, so you can use Inky's tags for layouts that hold up across mail clients:
+[Inky](https://get.foundation/emails/docs/inky.html) is a small set of tags for email layouts that hold up across mail clients. On a site with Inky 2 installed, an email is run through it before sending:
 
 ```html
 <container>
@@ -316,45 +317,35 @@ Body HTML is run through [Inky](https://get.foundation/emails/docs/inky.html) be
 </container>
 ```
 
-Inky is optional: plain HTML keeps its layout. Inky converts markup only: it doesn't add CSS. Inside [the email layout](#the-email-layout) the text, links and buttons get the layout's look, and Inky's rows and columns are yours to style. For a full design of your own, write a full page with your styles inline or in a `<style>` block.
+Inky is optional, and Total CMS does not include it. An email is HTML: write a fragment for [the email layout](#the-email-layout), or a full page with your styles inline or in a `<style>` block. Install Inky 2 when you want Inky's tags.
 
-#### Choosing the Inky engine
+**Without Inky 2, an Inky tag is sent as written.** A mail app does not know `<row>` or `<columns>`, so the columns collapse into running text, and a `<button href="…">` is no link. The email log says so once, and **Utilities → Server Check** names the mailer templates that use Inky tags, under **Email Layout Engine**.
 
-Two engines can do this step, and Total CMS picks one for you:
+> **Updating from 3.6 or earlier:** Total CMS 3.2 to 3.6 turned Inky's tags into tables itself, with an older Inky. 3.7 does not. Open **Utilities → Server Check** after you update: if it names templates under **Email Layout Engine**, install Inky 2, or rewrite those templates in HTML for the email layout. A template with no Inky tag is sent as before, with one difference you will not see in a mail app: a body that is a fragment is no longer wrapped in `<html>` and `<body>` when its Layout is None.
 
-- **Pinky** is Inky 1 written in PHP. It comes with Total CMS and works on every server.
-- **Inky 2** is the current Inky, a native engine that PHP calls through its FFI extension. It is used when you have installed it and it can run on your server.
+#### Installing Inky 2
 
-A site that installs nothing keeps Pinky, and its email does not change.
-
-To use Inky 2 on a Composer install, add the package to your project:
+Inky 2 is the current Inky, a native engine that PHP calls through its FFI extension. It needs a Composer install. Add the package to your project:
 
 ```bash
 composer require "foundation/inky:^2.0@beta"
 ```
 
-Inky 2 has beta releases only for now, which is why the command names one and why Total CMS does not install the package for you. Use a release later than `2.0.0-beta.11`: that one does not include the native engine, so it installs and then cannot run.
+Inky 2 has beta releases only for now, which is why the command names one and why Total CMS does not install the package for you. Total CMS needs `2.0.0-beta.13` or later, and Composer will not install an older one beside it.
 
 Inky 2 also needs PHP to allow FFI:
 
 - **Command line** (the `tcms jobs:process` cron job that sends queued mail): FFI is on by default.
 - **Web requests** (a form's mailer action, a test send, the `/cron/jobs` URL): PHP's default is `ffi.enable=preload`, which does not allow it. Set `ffi.enable=true` in `php.ini`, or keep `preload` and point `opcache.preload` at the `preload.php` file in the package, then restart PHP. Many shared hosts have no FFI at all.
 
-**You do not have to get this right for mail to go out.** When Inky 2 is installed but cannot run, Pinky renders the email and the reason is written once to the email log. If Inky 2 fails on one email, Pinky renders that email. **Utilities → Server Check** shows the engine in use as **Email Layout Engine**, with a badge: green for Inky 2, gray for Pinky on a site that has not installed Inky 2 or has chosen Pinky, and amber for Pinky standing in for an Inky 2 that is installed and cannot run, with the reason beside it. It reports the PHP that answered the page: the cron job on the command line can have FFI when web requests do not, so `tcms check` is the one to read for queued mail.
+**You do not have to get this right for mail to go out.** When Inky 2 is installed but cannot run, the email is sent as HTML, as on a site without it, and the reason is written once to the email log. If Inky 2 fails on one email, that email is sent without Inky's styles, or as written. **Utilities → Server Check** shows what lays out email as **Email Layout Engine**, with a badge: green **Inky 2** when it is at work, gray **HTML only** on a site that has not installed it, and amber **HTML only** when Inky 2 is installed and cannot run (with the reason beside it) or when mailer templates use Inky tags that nothing will read. It reports the PHP that answered the page: the cron job on the command line can differ, so run `tcms check` to see what queued mail gets.
 
-**Inky Engine** in **Settings → Mailer** (`mailer.inkyEngine`) sets the choice:
+A template written for the Inky of Total CMS 3.6 uses the same tags (`container`, `row`, `columns`, `button`, `spacer`, `callout` and the rest) and needs no change. The HTML Inky 2 writes is not identical. Send yourself a test of each template, and check these if your CSS or markup is unusual:
 
-| Value | What it does |
-|---|---|
-| `auto` | The default. Inky 2 when it is installed and runs, Pinky otherwise. |
-| `pinky` | Always Pinky. Use it to keep the older output when a template depends on it. |
-| `inky2` | The same choice as `auto`, with a warning in the email log when Inky 2 is not installed. Mail still goes out through Pinky. |
-
-The two engines accept the same tags (`container`, `row`, `columns`, `button`, `spacer`, `callout` and the rest), so a template needs no change. The HTML they write is not identical. Send yourself a test of each template after switching, and check these if your CSS or markup is unusual:
-
-| | Pinky | Inky 2 |
+| | Total CMS 3.6 (Inky 1) | Inky 2 |
 |---|---|---|
 | A body that is a fragment | Wrapped in `<html><body>` | Left a fragment |
+| Components | Tables only | [Inky's own look](#the-look-of-inky-components), written onto the tags |
 | A full document's `<!DOCTYPE>` | Dropped | Kept |
 | Characters such as é, — and curly quotes | Written as named entities (`&eacute;`, `&mdash;`) | Written as the characters, in UTF-8 |
 | Line breaks and spaces between tags | Removed, also between inline elements | Kept, so two links on two lines get a space between them |
@@ -364,7 +355,33 @@ The two engines accept the same tags (`container`, `row`, `columns`, `button`, `
 | Class order on a column | `first last columns` | `columns first last` |
 | `&amp;` in a button's `href` | Kept as `&amp;` | Written as a bare `&` |
 
-Total CMS runs the plain transform only: neither engine adds a CSS framework or inlines your styles.
+Inky 2 also has tags the older Inky did not: `divider`, `alert`, `card`, `blockquote` and `preheader` among them.
+
+#### The look of Inky components
+
+With Inky 2, Total CMS puts the body in its layout first and gives Inky the whole page. Inky makes its tags into tables, gives the components its own look (a callout's border, an alert's color, a blockquote's rule, a divider's line, the grid's gutters) and writes every style onto the tags, your layout's with its own. Total CMS asks for the styles of the grid and the components only. Inky's page and text styles are left out, so headings, paragraphs and links keep the look of your layout. A table or an image you wrote yourself gets nothing from Inky.
+
+- **Color.** Inky's primary color is the **Accent Color** of Settings → Mailer, and a button's text is dark or white, whichever reads on it.
+- **Your layout's rules.** A rule in your layout for one of Inky's classes changes that component, as it would on any page. The Default layout does this for the button: Inky's `<button>` gets the shape of the layout's own `a.button`, and a `secondary` or `success` button keeps Inky's color.
+- **Phones.** The rules that stack columns on a narrow screen cannot be written onto a tag. They stay in a style block in the head, beside your layout's own media queries. Only the rules for classes the email uses are kept.
+- **Dark mode.** Inky's components have dark colors for a reader in dark mode. They are left out unless the layout has a `prefers-color-scheme` rule of its own: the Default layout stays light, and a dark callout on its white sheet would be hard to read.
+- **Other values.** `mailer.inkyVariables` in `tcms.php` sets any theme variable that Inky's styles guide lists:
+
+```php
+$settings['mailer']['inkyVariables'] = [
+    'button-radius' => '8px',
+    'global-margin' => '20px',
+];
+```
+
+A name Inky does not have stops it from building the email. The email still goes out in its layout, with Inky's tags made into tables and none of Inky's styles (a callout or a divider has no look), and the email log names the variable once.
+
+Mail from PHP and the mail Total CMS sends itself (a password reset, a receipt) are built the same way, so on a site with Inky 2 their bodies can use Inky's tags too.
+
+Two kinds of body are not given to Inky with a layout:
+
+- A body that is a **full page**. Its design is yours: Inky makes its tags into tables and adds no styles.
+- A fragment sent with **Layout** set to **None**. There is no page around it, so Inky 2 gives its components their look as a part of a mail, without dark mode, and leaves the phone rules in a style block after it.
 
 ### Testing a template
 
