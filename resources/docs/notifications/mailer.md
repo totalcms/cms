@@ -232,7 +232,7 @@ A layout is a whole page: a doctype, `<html>`, a `<head>` with a `<style>` block
 
 ```twig
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ cms.locale.translatorLocale()|replace({'_': '-'})|e }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -266,6 +266,8 @@ p.footer { font-size: 12px; color: #78716c; }
 </body>
 </html>
 ```
+
+The `lang` on the first line is the language of the send: the site's [locale](docs/operations/supported-locales), or the language a queued email names for its reader, as a Commerce receipt does with the language of the order. Both Default layouts set it this way. It tells a screen reader which voice to use and a mail client how to hyphenate, so write the language code yourself (`<html lang="en">`) when your emails are written in another language than the site's locale.
 
 A layout is given these variables:
 

@@ -19,6 +19,7 @@ use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Seo\Data\SeoSettings;
 use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
@@ -340,6 +341,19 @@ describe('the look', function (): void {
 			->and(($this->style)($html, 'p'))->toContain('line-height: 1.6')
 			// The page is grey, the sheet white with a hairline border.
 			->and($html)->toContain('#f4f3f1')->toContain('border: 1px solid #e7e5e4');
+	});
+
+	// The page says what language it is in: the one Total CMS's own text is
+	// written in for this send. That is the site's, or the one a queued mail
+	// names for its reader, as Commerce does with the language of an order.
+	it('names the language of the send on the page', function (): void {
+		$translator = $this->c->get(TranslationService::class);
+		$site       = str_replace('_', '-', $translator->getLocale());
+
+		expect(($this->layout)()->apply(SHELL_BODY))->toContain('<html lang="' . $site . '">')
+			->and($translator->inLocale('es', fn (): string => ($this->layout)()->apply(SHELL_BODY)))->toContain('<html lang="es">')
+			->and(EmailLayout::builtInSource(true))->toContain('<html lang="{{ cms.locale.translatorLocale()')
+			->and(EmailLayout::builtInSource())->toContain('<html lang="{{ cms.locale.translatorLocale()');
 	});
 
 	// As Inky builds it: the column is 600px wide, and a rule in the style

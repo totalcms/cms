@@ -29,7 +29,7 @@
 {%- set font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" -%}
 {%- set mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" -%}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ cms.locale.translatorLocale()|replace({'_': '-'})|e }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
