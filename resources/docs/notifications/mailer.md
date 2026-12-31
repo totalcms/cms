@@ -267,7 +267,7 @@ p.footer { font-size: 12px; color: #78716c; }
 </html>
 ```
 
-The `lang` on the first line is the language of the send: the site's [locale](docs/operations/supported-locales), or the language a queued email names for its reader, as a Commerce receipt does with the language of the order. Both Default layouts set it this way. It tells a screen reader which voice to use and a mail client how to hyphenate, so write the language code yourself (`<html lang="en">`) when your emails are written in another language than the site's locale.
+The `lang` on the first line is the language of the send: the site's [locale](docs/operations/supported-locales), or the language a queued email names for its reader, as a Commerce receipt does with the language of the order. Both Default layouts set it this way. It tells a screen reader which voice to use and a mail client which language to offer a translation from, so write the language code yourself (`<html lang="en">`) when your emails are written in another language than the site's locale.
 
 A layout is given these variables:
 
