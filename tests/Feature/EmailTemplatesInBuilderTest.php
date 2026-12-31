@@ -5,6 +5,7 @@ declare(strict_types=1);
 use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Mailer\Service\EmailLayout;
+use TotalCMS\Domain\Mailer\Service\EmailTheme;
 use TotalCMS\Domain\Package\Theme\Service\ThemeArchive;
 use TotalCMS\Domain\Template\Repository\TemplateRepository;
 use TotalCMS\Domain\Template\Service\TemplateLister;
@@ -106,15 +107,80 @@ it('opens a new template as a copy of the Default layout when asked to', functio
 	expect($forms->template(['path' => 'email/letter', 'start' => 'email']))->toContain('mine')->not->toContain('mail-sheet');
 });
 
+// The site's email theme is in the same folder: Sass, kept under the one
+// name core reads it by. It is a template like the others in Site Builder,
+// and no Layout field offers it.
+it('keeps the email theme out of the Layout fields', function (): void {
+	($this->emailTemplate)('letter');
+	($this->emailTemplate)('theme', '$button-radius: 2px;');
+	($this->emailTemplate)('shop/theme');
+	$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('mailer');
+	$options = function (string $form): array {
+		preg_match('~<select[^>]*name="layout".*?</select>~s', $form, $select);
+		preg_match_all('~<option value="([^"]*)"~', $select[0] ?? '', $found);
+
+		return $found[1];
+	};
+
+	expect(EmailTheme::SITE_THEME)->toBe('email/theme')
+		->and($this->c->get(TemplateLister::class)->listBuilderTemplates('email', true))->toContain('theme')
+		->and($options($this->c->get(TotalFormFactory::class)->settings('mailer')))->toBe(['default', 'email/letter', 'email/shop/theme'])
+		->and($options($this->c->get(TotalFormFactory::class)->mailer()))->toBe(['none', 'default', 'email/letter', 'email/shop/theme']);
+});
+
+it('opens a new template as the email theme when asked to, under its name', function (): void {
+	$forms = $this->c->get(TotalFormFactory::class);
+	$theme = $forms->template(['start' => 'email-theme']);
+
+	expect(EmailTheme::starterSource())->toContain('// $primary-color: {{ accent }};', '// $button-radius: 8px;')
+		->and($theme)->toMatch('~<option value="email"[^>]*selected~')
+		->toMatch('~name="id"[^>]*value="theme"~')
+		->toContain('// $button-radius: 8px;')
+		->not->toContain('mail-sheet');
+
+	// Every line it starts with is switched off: the default theme has them.
+	$sass = (string)preg_replace('~\{#.*?#\}~s', '', EmailTheme::starterSource());
+	foreach (array_filter(array_map(trim(...), explode("\n", $sass))) as $line) {
+		expect($line)->toStartWith('//');
+	}
+});
+
+// The starting file is the list of core's theme, so the two cannot drift
+// apart: every variable once, what core sets with core's value, and none of
+// core's rules.
+it('starts the email theme from the list of variables in the default theme', function (): void {
+	$default = (string)file_get_contents(TemplateRepository::reservedTemplateDir() . EmailTheme::TEMPLATE);
+	$starter = EmailTheme::starterSource();
+	preg_match_all('~^(?:// )?\$([a-z0-9-]+): ~m', $default, $inTheme);
+	preg_match_all('~^// \$([a-z0-9-]+): ~m', $starter, $inStarter);
+	preg_match_all('~^(\$[a-z0-9-]+: .+) !default;$~m', $default, $set);
+
+	expect($inStarter[1])->toBe($inTheme[1])
+		->and(count($inStarter[1]))->toBeGreaterThan(100)
+		->and(array_unique($inStarter[1]))->toHaveCount(count($inStarter[1]))
+		->and($set[1])->toHaveCount(38)
+		->and($starter)->not->toContain('!default', '{# variables #}')
+		->toContain('@use "sass:color";', '@use "sass:math";');
+	foreach ($set[1] as $line) {
+		expect($starter)->toContain('// ' . $line . ';');
+	}
+});
+
 it('offers the copy on the New Template page', function (): void {
 	$new = (string)get('/admin/builder/new')->getBody();
 
 	// The first action of the page's menu, the three dots other admin pages have.
 	expect($new)->toContain('popovertarget="template-actions"', 'title="Template Actions"')
-		->toMatch('~<nav popover id="template-actions">\s*<ul>\s*<li class="duplicate"><a href="builder/new\?start=email">Start from the Default email layout</a>~')
+		->toMatch('~<nav popover id="template-actions">\s*<ul>\s*<li class="duplicate"><a href="builder/new\?start=email">New email layout</a>~')
 		->not->toContain('mail-sheet');
 
 	$copy = (string)get('/admin/builder/new?start=email')->getBody();
 
 	expect($copy)->toContain('mail-sheet', 'popovertarget="template-actions"');
+
+	// The email theme is the second one.
+	$theme = (string)get('/admin/builder/new?start=email-theme')->getBody();
+
+	expect($new)->toContain('<li class="duplicate"><a href="builder/new?start=email-theme">New email theme</a></li>')
+		->and($theme)->toContain('// $button-radius: 8px;')->toMatch('~name="id"[^>]*value="theme"~')->not->toContain('mail-sheet');
 });

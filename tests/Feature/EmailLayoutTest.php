@@ -5,16 +5,19 @@ declare(strict_types=1);
 use TotalCMS\Domain\Admin\TotalFormFactory;
 use TotalCMS\Domain\Builder\Service\BuilderPreviewService;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Mailer\Data\InkyBuild;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
 use TotalCMS\Domain\Mailer\Service\BulkMailerService;
 use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
+use TotalCMS\Domain\Mailer\Service\EmailTheme;
 use TotalCMS\Domain\Mailer\Service\Inky2;
 use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
+use TotalCMS\Domain\Seo\Data\SeoSettings;
 use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;
@@ -88,6 +91,15 @@ beforeEach(function (): void {
 		is_dir(dirname($file)) || mkdir(dirname($file), 0755, true);
 		file_put_contents($file, $source);
 	};
+	/**
+	 * Save the site's email theme. It has one name, and a test process
+	 * compiles a template once, so the file is the same line in every test:
+	 * it renders the Sass kept in a setting, as a template of its own.
+	 */
+	$this->siteTheme = function (string $sass): void {
+		($this->emailTemplate)('theme', "{{ include(template_from_string(cms.config('mailer', 'themeInTest'))) }}");
+		($this->set)(['themeInTest' => $sass]);
+	};
 	/** The style attribute of the first tag matching the pattern. */
 	$this->style = function (string $html, string $tag): string {
 		preg_match('~<' . $tag . '[^>]*\sstyle="([^"]*)"~i', $html, $found);
@@ -134,7 +146,7 @@ describe('which mails are wrapped', function (): void {
 		($this->set)(['layout' => $saved]);
 
 		expect(($this->layout)()->template('default'))->toBe(EmailLayout::BUILT_IN_TEMPLATE)
-			->and(($this->layout)()->apply(SHELL_BODY))->toContain('class="mail-sheet"');
+			->and(($this->layout)()->apply(SHELL_BODY))->toContain('class="card mail-sheet"');
 	})->with([true, false, null, '', 0]);
 
 	// A sender that holds a page and wants the layout all the same says so:
@@ -248,7 +260,7 @@ describe('an email template of Site Builder', function (): void {
 		($this->emailTemplate)('plain', '<html><head><title>x</title></head><body>{{ body }}</body></html>');
 		$html = ($this->layout)()->apply('<html><head><style>.mine{color:#654321}</style></head><body><p class="mine">Hi</p></body></html>', true);
 
-		expect($html)->toContain('class="mail-sheet"');
+		expect($html)->toContain('class="card mail-sheet"');
 
 		($this->set)(['layout' => 'email/plain']);
 		$html = ($this->layout)()->apply('<html><head><style>.mine{color:#654321}</style></head><body><p class="mine">Hi</p></body></html>', true);
@@ -261,7 +273,7 @@ describe('an email template of Site Builder', function (): void {
 		($this->emailTemplate)('broken', $broken);
 		$html = ($this->layout)()->apply(SHELL_BODY, 'email/broken');
 
-		expect($html)->toContain('class="mail-sheet"', 'Your order is on its way.')->not->toContain('cms-twig-error', 'Error rendering');
+		expect($html)->toContain('class="card mail-sheet"', 'Your order is on its way.')->not->toContain('cms-twig-error', 'Error rendering');
 	})->with([
 		'a syntax error'    => ['<html>{% if %}{{ body }}</html>'],
 		'an unknown filter' => ['<html>{{ body|nosuchfilter }}</html>'],
@@ -285,13 +297,13 @@ describe('an email template of Site Builder', function (): void {
 	it('gives way to the Default layout when it renders nothing', function (): void {
 		($this->emailTemplate)('empty', '{# nothing yet #}  ');
 
-		expect(($this->layout)()->apply(SHELL_BODY, 'email/empty'))->toContain('class="mail-sheet"', 'Your order is on its way.');
+		expect(($this->layout)()->apply(SHELL_BODY, 'email/empty'))->toContain('class="card mail-sheet"', 'Your order is on its way.');
 	});
 
 	it('can be a copy of the Default layout, which then renders the same', function (): void {
 		($this->emailTemplate)('copy', EmailLayout::builtInSource());
 
-		expect(EmailLayout::builtInSource())->toContain('<td class="mail-sheet">', '{{ body }}')
+		expect(EmailLayout::builtInSource())->toContain('<td class="card-body">', '{{ body }}')
 			->and(($this->layout)()->apply(SHELL_BODY, 'email/copy', ['subject' => 'S']))->toBe(($this->layout)()->apply(SHELL_BODY, 'default', ['subject' => 'S']));
 	});
 
@@ -325,22 +337,19 @@ describe('the look', function (): void {
 		$html = ($this->layout)()->apply(SHELL_BODY);
 
 		expect(($this->style)($html, 'h1'))->toContain('font-size: 25px')
-			->and(($this->style)($html, 'p'))->toContain('margin: 0 0 16px')
+			->and(($this->style)($html, 'p'))->toContain('line-height: 1.6')
 			// The page is grey, the sheet white with a hairline border.
 			->and($html)->toContain('#f4f3f1')->toContain('border: 1px solid #e7e5e4');
 	});
 
-	// A table with a fixed width does not obey max-width, so on a phone the
-	// mail would be 600px wide and scroll sideways. The column is as wide as
-	// its window up to 600px; Outlook on Windows, which ignores max-width,
-	// gets the 600 from a table only it reads.
-	it('is 600px wide at most, and narrower on a phone', function (): void {
+	// As Inky builds it: the column is 600px wide, and a rule in the style
+	// block makes it as wide as a narrow window.
+	it('is 600px wide, and narrower on a phone', function (): void {
 		$html = ($this->layout)()->apply(SHELL_BODY);
-		preg_match('~<table[^>]*class="mail-column"[^>]*>~', $html, $column);
 
-		expect($column[0])->toContain('width="100%"')->not->toContain('width="600"')
-			->and(($this->style)($html, 'table role="presentation" class="mail-column"'))->toContain('max-width: 600px')->toMatch('~(?<!max-)width: 100%~')->not->toMatch('~(?<!max-)width: 600px~')
-			->and($html)->toContain('<!--[if mso]><table role="presentation" width="600"')->toContain('<!--[if mso]></td></tr></table><![endif]-->');
+		expect(($this->style)($html, 'table role="presentation" class="container float-center"'))->toContain('width: 600px')
+			->and($html)->toMatch('~@media only screen and \(max-width: 620px\) \{.*table\.body \.container \{\s*width: 95% !important;~s')
+			->not->toContain('<!--[if mso]>');
 	});
 
 	it('gives a button the accent color and a text color that can be read on it', function (string $accent, string $text): void {
@@ -366,21 +375,21 @@ describe('the look', function (): void {
 		expect(($this->style)(($this->layout)()->apply('<a class="button" href="#">Go</a>'), 'a class="button"'))->toContain('background: #0f766e');
 	});
 
-	it('styles detail rows, with a total under a dark rule', function (): void {
+	it('styles detail rows, with a rule under each and a bold total', function (): void {
 		$html = ($this->layout)()->apply('<table class="details"><tr><td>Edition</td><td>Pro</td></tr><tr class="total"><td>Total</td><td>$225.00</td></tr></table>');
 
 		expect(($this->style)($html, 'table class="details"'))->toContain('width: 100%')->toContain('border-collapse: collapse')
 			->and($html)
-			->toMatch('~<td style="[^"]*border-top: 1px solid #e7e5e4[^"]*">Edition</td>~')
+			->toMatch('~<td style="[^"]*padding: 10px 0[^"]*border-bottom: 1px solid #e7e5e4[^"]*">Edition</td>~')
 			->toMatch('~<td style="[^"]*text-align: right[^"]*">Pro</td>~')
-			->toMatch('~<td style="[^"]*border-top: 2px solid #1c1917[^"]*font-weight: 700[^"]*">Total</td>~');
+			->toMatch('~<td style="[^"]*font-weight: bold[^"]*">Total</td>~');
 	});
 
-	it('puts a code on a tint of the accent, with the accent beside it', function (): void {
+	it('puts a code on a tint of the accent', function (): void {
 		($this->set)(['layoutAccent' => '#F97318']);
 		$style = ($this->style)(($this->layout)()->apply('<p class="code">TCMS-7F2A-91C4</p>'), 'p class="code"');
 
-		expect($style)->toContain('border-left: 4px solid #f97318')->toContain('monospace')
+		expect($style)->toContain('monospace', 'border-radius: 8px')->not->toContain('border-left')
 			->toMatch('~background: #f[0-9a-f]{5}~');
 	});
 
@@ -388,21 +397,36 @@ describe('the look', function (): void {
 		expect(($this->style)(($this->layout)()->apply('<p class="note">This link works for a day.</p>'), 'p class="note"'))->toContain('color: #78716c');
 	});
 
-	it('leaves a plain table alone, as Inky lays out with tables', function (): void {
+	// What Inky's own stylesheet gives every table: no space of the browser's
+	// in a cell, the text at the top left, and the font, which Outlook does
+	// not pass down into a table. No border and no background.
+	it('gives a plain table the base Inky gives it, and no look', function (): void {
 		$html = ($this->layout)()->apply('<table class="row"><tbody><tr><th class="columns">x</th></tr></tbody></table>');
 
-		// A cell gets the font, which Outlook does not pass down into a table, and nothing else.
-		expect(($this->style)($html, 'th class="columns"'))->toStartWith('font-family:')->not->toContain('border')->not->toContain('padding')
-			->and(($this->style)($html, 'table class="row"'))->toBe('');
+		expect(($this->style)($html, 'th class="columns"'))->toContain('padding: 0', 'vertical-align: top', 'text-align: left', 'font-family:')->not->toContain('border:', 'border-bottom', 'background')
+			->and(($this->style)($html, 'table class="row"'))->toContain('border-collapse: collapse')->not->toContain('width', 'border:', 'background');
 	});
 
-	// Inky's button is a table: the color goes on its cell, where a button
-	// Inky 2 colors another way (secondary, success) says its own.
-	it('gives the button Inky makes the same look', function (): void {
+	// Inky's button is a table that only Inky 2 makes, and its look is the
+	// email theme, which only Inky 2 reads. The layout has no rule for it.
+	it('leaves the button Inky makes to the email theme', function (): void {
 		$html = ($this->layout)()->apply('<table class="button"><tr><td><table><tr><td class="inner"><a href="#">Go</a></td></tr></table></td></tr></table>');
 
-		expect(($this->style)($html, 'td class="inner"'))->toContain('background: ' . EmailLayout::DEFAULT_ACCENT, 'border-radius: 8px')
-			->and(($this->style)($html, 'a href="#"'))->toContain('padding: 12px 22px', 'border-radius: 8px', 'text-decoration: none', 'color: #ffffff')->not->toContain('background');
+		expect(($this->style)($html, 'td class="inner"'))->not->toContain('border-radius')
+			->and(($this->style)($html, 'a href="#"'))->not->toContain('padding')->not->toContain('background');
+	});
+
+	// The theme is Sass, for Inky 2. A mail it did not build has none of it:
+	// not core's, not the site's, not a block of its layout.
+	it('is sent without any Sass', function (): void {
+		($this->siteTheme)('$button-radius: 2px;');
+		($this->emailTemplate)('sassy', '<html><head><style type="text/scss">$primary-color: #7c2d12;</style><style>.page{margin:0}</style></head><body class="page">{{ body|raw }}</body></html>');
+		$layout = ($this->layout)();
+
+		foreach ([$layout->apply(SHELL_BODY), $layout->apply(SHELL_BODY, 'email/sassy'), $layout->compose(SHELL_BODY, 'none')] as $html) {
+			expect($html)->toContain('Your order is on its way.')->not->toContain('text/scss')->not->toContain('$primary-color')->not->toContain('$button-radius');
+		}
+		expect($layout->takeBuildNotes())->toBe([]);
 	});
 });
 
@@ -444,19 +468,19 @@ describe('the logo', function (): void {
 	it('says how wide it is, from the size the image was saved with', function (): void {
 		($this->seoImages)(['organizationLogo' => 'https://site.test/logo.png'], null, ['organizationLogo' => ['width' => 600, 'height' => 200], 'icon' => ['width' => 512, 'height' => 512]]);
 
-		expect(($this->layout)()->apply(SHELL_BODY))->toMatch('~<img src="https://site\.test/logo\.png" width="108" height="36" style="[^"]*width: 108px; height: 36px;~');
+		expect(($this->layout)()->apply(SHELL_BODY))->toMatch('~<img src="https://site\.test/logo\.png" class="mail-logo" width="108" height="36" style="[^"]*width: 108px; height: 36px;~');
 	});
 
 	it('takes the size of the Icon when the Icon is the logo', function (): void {
 		($this->seoImages)(['icon' => 'https://site.test/icon.png'], null, ['organizationLogo' => ['width' => 600, 'height' => 200], 'icon' => ['width' => 512, 'height' => 512]]);
 
-		expect(($this->layout)()->apply(SHELL_BODY))->toContain('<img src="https://site.test/icon.png" width="36" height="36"');
+		expect(($this->layout)()->apply(SHELL_BODY))->toContain('<img src="https://site.test/icon.png" class="mail-logo" width="36" height="36"');
 	});
 
 	it('says only the height when the size is not known', function (): void {
 		($this->seoImages)(['organizationLogo' => 'https://site.test/logo.png']);
 
-		expect(($this->layout)()->apply(SHELL_BODY))->toMatch('~<img src="https://site\.test/logo\.png" height="36"~')->not->toMatch('~<img[^>]* width="~');
+		expect(($this->layout)()->apply(SHELL_BODY))->toMatch('~<img src="https://site\.test/logo\.png" class="mail-logo" height="36"~')->not->toMatch('~<img[^>]* width="~');
 	});
 
 	it('is 36 high, and less high when that would pass 220 wide', function (int $width, int $height, array $shown): void {
@@ -485,7 +509,7 @@ describe('the logo', function (): void {
 	it('is left out when the SEO settings cannot be read, and the mail still goes', function (): void {
 		($this->seoImages)([], new RuntimeException('the seo-site record is unreadable'));
 
-		expect(($this->layout)()->apply(SHELL_BODY))->toContain('class="mail-sheet"', 'Larkspur &amp; Co')->not->toContain('<img');
+		expect(($this->layout)()->apply(SHELL_BODY))->toContain('class="card mail-sheet"', 'Larkspur &amp; Co')->not->toContain('<img');
 	});
 
 	it('is left out when its address is not one a mail client loads', function (string $address): void {
@@ -497,7 +521,7 @@ describe('the logo', function (): void {
 
 describe('the footer', function (): void {
 	it('is the site name on a site that has set nothing', function (): void {
-		expect(($this->layout)()->apply(SHELL_BODY))->toMatch('~<td class="mail-footer"[^>]*>\s*Larkspur &amp; Co\s*</td>~');
+		expect(($this->layout)()->apply(SHELL_BODY))->toMatch('~<p class="small"[^>]*>\s*Larkspur &amp; Co<br>\s*</p>~');
 	});
 
 	it('is the business name and address when the store has them, and never the tax ID', function (): void {
@@ -528,7 +552,7 @@ describe('the footer', function (): void {
 		($this->set)(['layoutFooter' => "Larkspur <Roastery>\n\n 12 Mill Lane "], ['businessName' => 'Ignored LLC']);
 		$html = ($this->layout)()->apply(SHELL_BODY);
 
-		expect($html)->toContain('Larkspur &lt;Roastery&gt;<br>12 Mill Lane')->not->toContain('Ignored LLC');
+		expect($html)->toMatch('~Larkspur &lt;Roastery&gt;<br>\s*12 Mill Lane<br>~')->not->toContain('Ignored LLC');
 	});
 
 	it('carries the unsubscribe link of a bulk send', function (): void {
@@ -560,7 +584,7 @@ describe('the sender', function (): void {
 
 		expect($sender->prepare(['bodyHtml' => SHELL_BODY, 'layout' => 'email/sender-letter'])['bodyHtml'])->toMatch('~<div class="mine">\s*<h1>Thank you</h1>~')
 			->and($sender->prepare(['bodyHtml' => SHELL_BODY, 'layout' => 'none'])['bodyHtml'])->toBe(SHELL_BODY)
-			->and($sender->prepare(['bodyHtml' => SHELL_BODY, 'layout' => 'default'])['bodyHtml'])->toContain('class="mail-sheet"');
+			->and($sender->prepare(['bodyHtml' => SHELL_BODY, 'layout' => 'default'])['bodyHtml'])->toContain('class="card mail-sheet"');
 	});
 
 	it('does as the mail says about the layout', function (): void {
@@ -586,7 +610,7 @@ describe('a mail sent from a template', function (): void {
 		expect($email['bodyHtml'])->toStartWith('<!doctype html>')
 			->toContain('<title>News for Jane</title>', 'Hello Jane', 'Larkspur &amp; Co')
 			->and(substr_count($email['bodyHtml'], '<body'))->toBe(1)
-			->and(substr_count($email['bodyHtml'], 'class="mail-sheet"'))->toBe(1)
+			->and(substr_count($email['bodyHtml'], 'class="card mail-sheet"'))->toBe(1)
 			->and(substr_count($email['bodyHtml'], '<h1'))->toBe(1);
 	});
 
@@ -608,24 +632,24 @@ describe('a mail sent from a template', function (): void {
 				return '2.0.0-test';
 			}
 
-			public function build(string $html, array $variables = [], bool $fragment = false): string
+			public function build(string $html, array $variables = [], bool $fragment = false): InkyBuild
 			{
-				return str_replace(['<row>', '</row>'], ['<table class="row"><tr>', '</tr></table>'], $html);
+				return new InkyBuild(str_replace(['<row>', '</row>'], ['<table class="row"><tr>', '</tr></table>'], $html));
 			}
 		});
 		($this->template)('<row><columns><p>Hi {{ data.name|e }}</p></columns></row>');
 		$html = ($this->sendTemplate)()['bodyHtml'];
 
-		expect($html)->toContain('class="mail-sheet"', 'Hi Jane')->toMatch('~<table[^>]*class="row"~')
+		expect($html)->toContain('<card class="mail-sheet">', 'Hi Jane')->toMatch('~<table[^>]*class="row"~')
 			->not->toContain('<row>')
-			->and(substr_count($html, 'class="mail-sheet"'))->toBe(1);
+			->and(substr_count($html, '<card class="mail-sheet">'))->toBe(1);
 	});
 
 	it('keeps its Inky tags as written on a site without Inky 2', function (): void {
 		($this->template)('<row><columns><p>Hi {{ data.name|e }}</p></columns></row>');
 		$html = ($this->sendTemplate)()['bodyHtml'];
 
-		expect($html)->toContain('class="mail-sheet"', 'Hi Jane', '<row>', '<columns>');
+		expect($html)->toContain('class="card mail-sheet"', 'Hi Jane', '<row>', '<columns>');
 	});
 
 	it('is sent as written when its template has Layout set to None', function (): void {
@@ -706,7 +730,7 @@ describe('a mail sent from a template', function (): void {
 		($this->template)('<h1>Hello</h1>');
 
 		expect(($this->sendTemplate)(['unsubscribeUrl' => 'https://shop.example/u/jane'])['bodyHtml'])
-			->toMatch('~<td class="mail-footer"[^>]*>.*<a href="https://shop\.example/u/jane"[^>]*>Unsubscribe</a>\s*</td>~s');
+			->toMatch('~<p class="small"[^>]*>.*<a href="https://shop\.example/u/jane"[^>]*>Unsubscribe</a>\s*</p>~s');
 	});
 
 	it('leaves the text body as the template wrote it', function (): void {
@@ -721,7 +745,7 @@ describe('a mail sent from a template', function (): void {
 		$preview = $this->c->get(BulkMailerService::class)->previewEmail('layout-notice', 'layout-notice', 'mailer');
 
 		expect($preview->success)->toBeTrue($preview->message)
-			->and($preview->data['html'])->toStartWith('<!doctype html>')->toContain('Hello Notice', 'class="mail-sheet"')
+			->and($preview->data['html'])->toStartWith('<!doctype html>')->toContain('Hello Notice', 'class="card mail-sheet"')
 			->and(($this->style)($preview->data['html'], 'a class="button"'))->toContain('background: ' . EmailLayout::DEFAULT_ACCENT);
 	});
 });
@@ -741,7 +765,7 @@ describe('a mail an extension renders for a bulk send', function (): void {
 		$result = $this->c->get(EmailService::class)->sendRendered($message, ['contact' => ['email' => 'ann@example.com', 'name' => 'Ann'], 'unsubscribeUrl' => 'https://kit.test/u/ann']);
 
 		expect($result->success)->toBeTrue($result->message)
-			->and($sent[0]['bodyHtml'])->toContain('<title>Spring news</title>', 'Hi Ann', 'class="mail-sheet"', 'href="https://kit.test/u/ann"')
+			->and($sent[0]['bodyHtml'])->toContain('<title>Spring news</title>', 'Hi Ann', 'class="card mail-sheet"', 'href="https://kit.test/u/ann"')
 			->and($sent[0]['bodyText'])->toBe('Hi Ann');
 	});
 });
@@ -754,7 +778,7 @@ describe('the account mails', function (): void {
 
 		expect(EmailLayout::isFullPage($body))->toBeFalse()
 			->and($body)->toContain("<h1>{$title}</h1>", 'Sam &lt;script&gt;')->not->toContain('<script>', '<style')
-			->and(substr_count($html, 'class="mail-sheet"'))->toBe(1)
+			->and(substr_count($html, 'class="card mail-sheet"'))->toBe(1)
 			->and(($this->style)($html, 'a class="button" href="' . $link . '"'))->toContain('background: ' . EmailLayout::DEFAULT_ACCENT);
 	})->with([
 		'verify'  => ['verify-email', ['verifyUrl' => 'https://site.test/v?a=1&b=2', 'expiryMinutes' => 1440], 'Verify your email', 'https://site.test/v\?a=1&amp;b=2'],
@@ -817,11 +841,20 @@ describe('a mail built by Inky 2', function (): void {
 				return '<!-- markup only -->' . $html;
 			}
 
-			public function build(string $html, array $variables = [], bool $fragment = false): string
+			/** A build fails only for a page that has this in it: where the mistake is. */
+			public ?string $failsOn = null;
+
+			/** @var list<string> what Inky warns of in a build that works */
+			public array $warns = [];
+
+			public function build(string $html, array $variables = [], bool $fragment = false): InkyBuild
 			{
 				$this->builds[] = ['html' => $html, 'variables' => $variables, 'fragment' => $fragment];
+				if ($this->fails !== null && ($this->failsOn === null || str_contains($html, $this->failsOn))) {
+					throw $this->fails;
+				}
 
-				return $this->fails !== null ? throw $this->fails : '<!-- built -->' . $html;
+				return new InkyBuild('<!-- built -->' . $html, $this->warns);
 			}
 		};
 		$this->c->set(Inky2::class, $this->inky2);
@@ -832,13 +865,34 @@ describe('a mail built by Inky 2', function (): void {
 
 		expect($this->inky2->builds)->toHaveCount(1)
 			->and($this->inky2->builds[0]['fragment'])->toBeFalse()
-			->and($this->inky2->builds[0]['html'])->toStartWith('<!DOCTYPE html>')->toContain('class="mail-sheet"', '<title>Hello</title>', '<p>Before</p><callout>Note</callout>', '.mail-sheet p {')
+			->and($this->inky2->builds[0]['html'])->toStartWith('<!DOCTYPE html>')->toContain('<title>Hello</title>', '<p>Before</p><callout>Note</callout>', '<card class="mail-sheet">')
 			->and($html)->toBe('<!-- built -->' . $this->inky2->builds[0]['html'])
 			->and($html)->not->toContain('markup only');
 	});
 
 	// Inky writes the styles onto the tags, the layout's with its own: the
 	// page is not gone over a second time here.
+	// The Default layout is two files with one look. Where Inky 2 runs it
+	// is the one written in Inky's tags, whose look is in the email theme.
+	it('gets the Default layout that is written in Inky\'s tags', function (): void {
+		$layout = ($this->layout)();
+		$layout->compose('<p>Hi</p>', 'default');
+		$page = $this->inky2->builds[0]['html'];
+
+		expect($layout->template('default'))->toBe(EmailLayout::BUILT_IN_INKY_TEMPLATE)
+			->and($page)->toContain('<page>', '<container>', '<card class="mail-sheet">', '<spacer size="32">')
+			// Every table is one Inky writes.
+			->not->toContain('<table')
+			// The page, the column and the text are the theme's.
+			->not->toContain('font-family: -apple-system', 'table.container {', 'td.card-body {', '<td class="card-body">', 'a.button {');
+	});
+
+	it('starts a new email layout from the Default layout the site\'s mail gets', function (): void {
+		expect($this->c->get(TotalFormFactory::class)->template(['start' => 'email']))->toContain('for a site where Inky 2 builds the mail')->not->toContain('table.container')
+			->and(EmailLayout::builtInSource(true))->toContain('<card class="mail-sheet">', '{{ body }}')
+			->and(EmailLayout::builtInSource())->toContain('<table role="presentation" class="card mail-sheet"', '{{ body }}');
+	});
+
 	it('leaves the writing of styles onto the tags to Inky', function (): void {
 		$html = ($this->layout)()->compose(SHELL_BODY, 'default');
 
@@ -857,42 +911,369 @@ describe('a mail built by Inky 2', function (): void {
 		$html = ($this->layout)()->apply(SHELL_BODY);
 
 		expect($html)->toStartWith('<!-- built --><!DOCTYPE html>')
-			->and($this->inky2->builds[0]['html'])->toContain('class="mail-sheet"', SHELL_BODY);
+			->and($this->inky2->builds[0]['html'])->toContain('<card class="mail-sheet">', SHELL_BODY);
 	});
 
 	it('gives Inky the accent color, and the text color that reads on it', function (string $accent, string $text): void {
 		($this->set)(['layoutAccent' => $accent]);
 		($this->layout)()->compose('<button href="#">Go</button>', 'default');
 
-		expect($this->inky2->builds[0]['variables'])->toBe(['primary-color' => $accent, 'button-color' => $text, 'dark-mode' => 'false']);
+		expect($this->inky2->builds[0]['variables'])->toBe(['primary-color' => $accent, 'button-color' => $text]);
 	})->with([
 		'a dark accent'  => ['#14532d', '#ffffff'],
 		'a light accent' => ['#fde047', '#1c1917'],
 	]);
 
-	// The Default layout stays light for a reader in dark mode. Inky's dark
-	// callout would be a dark box on its white sheet.
-	it('keeps Inky\'s dark mode for a layout with dark rules of its own', function (): void {
+	// A layout that stays light for a reader in dark mode gets no dark rules
+	// from Inky: its dark callout would be a dark box on a white sheet. A
+	// layout says that it turns dark with a color-scheme meta tag, as the
+	// Default layout does, or with dark rules of its own.
+	it('keeps Inky\'s dark mode for a layout that is made for it', function (): void {
 		($this->emailTemplate)('dusk', '<html><head><style>@media (prefers-color-scheme: dark){.page{background:#111}}</style></head><body class="page">{{ body|raw }}</body></html>');
-		($this->layout)()->compose('<callout>Note</callout>', 'email/dusk');
-		($this->layout)()->compose('<callout>Note</callout>', 'default');
+		($this->emailTemplate)('both', '<html><head><meta name="color-scheme" content="light dark"></head><body class="page">{{ body|raw }}</body></html>');
+		($this->emailTemplate)('day', '<html><head><meta name="color-scheme" content="light only"><style>.page{background:#fff}</style></head><body class="page">{{ body|raw }}</body></html>');
+		foreach (['email/dusk', 'email/both', 'email/day', 'default'] as $name) {
+			($this->layout)()->compose('<callout>Note</callout>', $name);
+		}
 
 		expect($this->inky2->builds[0]['variables'])->not->toHaveKey('dark-mode')
-			->and($this->inky2->builds[1]['variables']['dark-mode'])->toBe('false');
+			->and($this->inky2->builds[1]['variables'])->not->toHaveKey('dark-mode')
+			->and($this->inky2->builds[2]['variables']['dark-mode'])->toBe('false')
+			->and($this->inky2->builds[3]['variables'])->not->toHaveKey('dark-mode')
+			// The Default layout has no dark rule of its own: the theme's dark colors are the whole of it.
+			->and($this->inky2->builds[3]['html'])->toContain('<meta name="color-scheme" content="light dark">')
+			->and(EmailLayout::builtInSource(true))->not->toContain('prefers-color-scheme', 'dark-bg');
 	});
 
-	// mailer.inkyVariables: any theme variable of Inky's, set in tcms.php.
-	it('adds the site\'s own Inky variables, which win over core\'s', function (): void {
-		($this->set)(['layoutAccent' => '#14532d', 'inkyVariables' => ['button-radius' => '8px', 'button-color' => ' #fefce8 ', 'dark-mode' => 'true', 'global-margin' => 12, 'empty' => ' ', 'list' => ['no'], 7 => 'no name']]);
+	// The email theme is core's own Sass file, with the site's accent. It is
+	// the last Sass block of the page: its values are Sass defaults, which
+	// a block before it has the first say on. It holds no rules: Inky gives
+	// a button its round corners itself.
+	it('gives Inky the email theme as the last Sass block of the page', function (): void {
+		($this->set)(['layoutAccent' => '#14532d']);
 		($this->layout)()->compose('<button href="#">Go</button>', 'default');
+		$page = $this->inky2->builds[0]['html'];
 
-		expect($this->inky2->builds[0]['variables'])->toBe(['primary-color' => '#14532d', 'button-color' => '#fefce8', 'dark-mode' => 'true', 'button-radius' => '8px', 'global-margin' => '12']);
+		preg_match('~<style type="text/scss">\n(.*)\n</style>\n</body>~s', $page, $block);
+		// What the theme sets: the lines that are switched on, which are the
+		// look of the Default layout. The rest of the list is switched off.
+		preg_match_all('~^\$[a-z0-9-]+: .+$~m', $block[1] ?? '', $set);
+
+		expect(substr_count($page, 'text/scss'))->toBe(1)
+			->and($set[0])->toBe([
+				'$primary-color: #14532d !default;',
+				'$global-width: 600px !default;',
+				'$global-gutter-outer: 0 !default;',
+				'$body-background: #f4f3f1 !default;',
+				'$container-background: transparent !default;',
+				'$global-radius: 8px !default;',
+				'$global-font-color: #292524 !default;',
+				'$header-color: #1c1917 !default;',
+				'$global-line-height: 1.3 !default;',
+				'$body-line-height: 1.6 !default;',
+				'$header-font-weight: 700 !default;',
+				'$h1-font-size: 25px !default;',
+				'$h2-font-size: 18px !default;',
+				'$h3-font-size: 16px !default;',
+				'$header-margin-bottom: 12px !default;',
+				'$paragraph-margin-bottom: 16px !default;',
+				'$small-font-color: #78716c !default;',
+				'$anchor-text-decoration: underline !default;',
+				'$anchor-color: #1c1917 !default;',
+				'$button-padding: (tiny: 6px 12px, small: 8px 16px, default: 12px 22px, large: 14px 28px) !default;',
+				'$button-color: #ffffff !default;',
+				'$button-font-weight: 600 !default;',
+				'$button-radius: 8px !default;',
+				'$card-background: #ffffff !default;',
+				'$card-border: 1px solid #e7e5e4 !default;',
+				'$card-radius: 12px !default;',
+				'$card-padding: 38px 40px 34px !default;',
+				'$card-margin-bottom: 0 !default;',
+				'$data-table-padding: 10px 0 !default;',
+				'$data-table-border: 1px solid #e7e5e4 !default;',
+				'$data-table-header-background: transparent !default;',
+				'$divider-border: 1px solid #e7e5e4 !default;',
+				'$dark-body-background: #0c0a09 !default;',
+				'$dark-container-background: #1c1917 !default;',
+				'$dark-font-color: #e7e5e4 !default;',
+				'$dark-muted-color: #a8a29e !default;',
+				'$dark-border-color: #44403c !default;',
+				'$dark-link-color: #f5f5f4 !default;',
+			])
+			->and($block[1] ?? '')->not->toContain('table.button', '{', '}')
+			->and($page)->not->toContain('{#');
+	});
+
+	// The theme is the look of Inky's components in every mail Inky builds
+	// with its look, whatever the layout. The accent is passed beside it too,
+	// for a mail that has to be built without its theme.
+	it('gives the theme to a layout of the site\'s own, and to a mail with no layout', function (): void {
+		($this->set)(['layoutAccent' => '#14532d']);
+		($this->emailTemplate)('plain-page', '<html><head><style>.page{margin:0}</style></head><body class="page">{{ body|raw }}</body></html>');
+		($this->layout)()->compose('<button href="#">Go</button>', 'email/plain-page');
+		($this->layout)()->compose('<button href="#">Go</button>', 'none');
+
+		expect($this->inky2->builds[0]['html'])->toMatch('~\$primary-color: #14532d !default;.*</style>\n</body></html>$~s')
+			->and($this->inky2->builds[0]['variables'])->toBe(['primary-color' => '#14532d', 'button-color' => '#ffffff', 'dark-mode' => 'false'])
+			->and($this->inky2->builds[1]['html'])->toStartWith("<button href=\"#\">Go</button>\n<style type=\"text/scss\">")->toContain('$primary-color: #14532d !default;');
+	});
+
+	// A site changes the theme with an email template named `theme`: Sass
+	// that Twig runs over first. It is the first Sass block, so it holds only
+	// what the site changes, and a block of the layout or the body wins over it.
+	it('reads the site\'s own theme first, then the layout\'s block, the body\'s, and core\'s', function (): void {
+		($this->set)(['layoutAccent' => '#14532d']);
+		($this->siteTheme)("{# ours #}\n\$callout-border: 2px solid {{ accent }}; // {{ siteName }}, {{ accentText }}, {{ accentTint }}\n");
+		($this->emailTemplate)('ordered', '<html><head><meta charset="utf-8"><style type="text/scss">$button-radius: 20px;</style></head><body>{{ body|raw }}</body></html>');
+		($this->layout)()->compose('<style type="text/scss">$button-radius: 30px;</style><button href="#">Go</button>', 'email/ordered');
+		$page = $this->inky2->builds[0]['html'];
+		$at   = fn (string $text): int => (int)strpos($page, $text);
+
+		expect(substr_count($page, 'text/scss'))->toBe(4)
+			->and($page)->toContain("<head><style type=\"text/scss\">\n\$callout-border: 2px solid #14532d; // Larkspur & Co, #ffffff, #")
+			->and($page)->not->toContain('ours')
+			->and($at('$callout-border'))->toBeLessThan($at('$button-radius: 20px;'))
+			->and($at('$button-radius: 20px;'))->toBeLessThan($at('$button-radius: 30px;'))
+			->and($at('$button-radius: 30px;'))->toBeLessThan($at('$button-radius: 8px !default;'));
+	});
+
+	// Twig runs over the theme first, with `cms`: a value can come from
+	// anywhere in the CMS. This is the example the docs give.
+	it('lets the site\'s theme take a value from the CMS, such as the Theme Color of the SEO settings', function (string $themeColor, bool $set): void {
+		$seo = $this->createStub(SeoSettingsLoader::class);
+		$seo->method('load')->willReturn(SeoSettings::fromArray(['themeColor' => $themeColor], 'site.test'));
+		$this->c->set(SeoSettingsLoader::class, $seo);
+		$doc = (string)file_get_contents(dirname(__DIR__, 2) . '/resources/docs/notifications/mailer.md');
+		expect(preg_match('~```scss\n(\{% set brand = cms\.seo.*?)\n```~s', $doc, $found))->toBe(1);
+		($this->siteTheme)($found[1]);
+		($this->layout)()->compose('<button href="#">Go</button>', 'default');
+		$page = $this->inky2->builds[0]['html'];
+
+		if ($set) {
+			// Twig takes the line break after a tag, which Sass does not mind.
+			expect($page)->toContain("<head><style type=\"text/scss\">\n\$primary-color: #f17724;\$button-radius: 4px;\n</style>");
+		} else {
+			expect($page)->toContain("<head><style type=\"text/scss\">\n\$button-radius: 4px;\n</style>")->not->toContain('$primary-color: ;');
+		}
+	})->with([
+		'a site with a Theme Color' => ['#F17724', true],
+		'a site without one'        => ['', false],
+	]);
+
+	// The other example of the docs: a number and a color kept in the CMS,
+	// and a shade of the color made by the color filters.
+	it('lets the site\'s theme use a number and a color that are stored in the CMS', function (bool $stored, array $expected): void {
+		if ($stored) {
+			$saver = $this->c->get(ObjectSaver::class);
+			$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('number');
+			$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('color');
+			$saver->saveObject('number', ['id' => 'email-button-radius', 'number' => 12]);
+			$saver->saveObject('color', ['id' => 'brand', 'color' => ['hex' => '#1d9a6c', 'oklch' => ['l' => 62.8, 'c' => 0.108, 'h' => 159.2]]]);
+		}
+		$doc = (string)file_get_contents(dirname(__DIR__, 2) . '/resources/docs/notifications/mailer.md');
+		expect(preg_match('~```scss\n(\{% set brand = cms\.data\.color.*?)\n```~s', $doc, $found))->toBe(1);
+		($this->siteTheme)($found[1]);
+		$layout = ($this->layout)();
+		$layout->compose('<button href="#">Go</button>', 'default');
+		preg_match('~<head><style type="text/scss">\n(.*?)\n</style>~s', $this->inky2->builds[0]['html'], $block);
+		preg_match_all('~^\$[a-z-]+: .+;$~m', $block[1] ?? '', $set);
+
+		expect($set[0])->toBe($expected)
+			->and($layout->takeBuildNotes())->toBe([]);
+	})->with([
+		'a site that has stored them' => [true, ['$primary-color: #1d9a6c;', '$button-background-hover: #217e54;', '$button-radius: 12px;']],
+		'a site that has not'         => [false, ['$button-radius: 8px;']],
+	]);
+
+	it('gives the site\'s theme to a mail with no layout too', function (): void {
+		($this->siteTheme)('$button-radius: 2px;');
+		($this->layout)()->compose('<button href="#">Go</button>', 'none');
+
+		expect($this->inky2->builds[0]['html'])->toStartWith("<style type=\"text/scss\">\n\$button-radius: 2px;\n</style>\n<button href=\"#\">Go</button>")
+			->and($this->inky2->builds[0]['fragment'])->toBeTrue();
+	});
+
+	// A style tag in the theme would end its block, and the rest of the
+	// Sass would be text in the mail.
+	it('reads a site theme that was written with a style tag around it', function (): void {
+		($this->siteTheme)('<style type="text/scss">$button-radius: 2px;</style>');
+		($this->layout)()->compose('<p>Hi</p>', 'default');
+
+		expect($this->inky2->builds[0]['html'])->toContain("<style type=\"text/scss\">\n\$button-radius: 2px;\n</style>\n")
+			->and(substr_count($this->inky2->builds[0]['html'], '</style>'))->toBe(3);
+	});
+
+	// The theme is in the folder of the email layouts, and is Sass: no mail
+	// is put in it, and no Layout field offers it.
+	it('never takes the site\'s theme for a layout', function (): void {
+		($this->siteTheme)('$button-radius: 2px;');
+		($this->emailTemplate)('letter', '<main>{{ body|raw }}</main>');
+		$layout = ($this->layout)();
+
+		expect($layout->template('email/theme'))->toBe(EmailLayout::BUILT_IN_INKY_TEMPLATE)
+			->and($layout->compose(SHELL_BODY, 'email/theme'))->toContain('<card class="mail-sheet">')
+			->and($this->c->get(TotalFormFactory::class)->settings('mailer'))->toContain('value="email/letter"')->not->toContain('value="email/theme"');
+	});
+
+	// A mail is not lost to a mistake in the site's theme: it is built with
+	// core's theme alone, and a preview says why.
+	it('builds with the default theme alone when Twig cannot render the site\'s', function (): void {
+		($this->siteTheme)('$button-radius: {% if %};');
+		$layout = ($this->layout)();
+		$html   = $layout->compose('<p>Hi</p>', 'default');
+		$notes  = $layout->takeBuildNotes();
+		$layout->compose('<p>Again</p>', 'default');
+
+		expect($html)->toStartWith('<!-- built -->')->toContain('$button-radius: 8px !default;')
+			->and(substr_count($html, 'text/scss'))->toBe(1)
+			->and($this->inky2->builds)->toHaveCount(2)
+			->and($notes)->toHaveCount(1)
+			->and($notes[0])->toStartWith("The email theme of this site could not be rendered, so email is built with the default theme only:\n")
+			->and($layout->takeBuildNotes())->toHaveCount(1);
+	});
+
+	// One theme for several layouts: a partial that holds the Sass block.
+	it('takes a theme that layouts share from an included partial', function (): void {
+		($this->set)(['layoutAccent' => '#14532d']);
+		$partial = cmsDataDir() . 'builder/partials/mail-theme.twig';
+		is_dir(dirname($partial)) || mkdir(dirname($partial), 0755, true);
+		file_put_contents($partial, '<style type="text/scss">$primary-color: {{ accent }}; $button-radius: 0;</style>');
+		($this->emailTemplate)('shared-theme', "<html><head>{% include 'partials/mail-theme.twig' %}</head><body>{{ body|raw }}</body></html>");
+		($this->layout)()->compose('<button href="#">Go</button>', 'email/shared-theme');
+
+		expect($this->inky2->builds[0]['html'])->toContain('<head><style type="text/scss">$primary-color: #14532d; $button-radius: 0;</style></head>');
+	});
+
+	// Inky refuses the whole mail for one mistake in its Sass. The mail is
+	// built again with core's theme alone: it goes out with Inky's look, and
+	// a preview can say why.
+	it('builds a mail again with the default theme alone when Inky refuses its Sass', function (string $where): void {
+		$mistake = '$primary-color: ;';
+		$body    = '<p>Before</p><callout>Note</callout>';
+		$choice  = 'default';
+		if ($where === 'the site\'s theme') {
+			($this->siteTheme)($mistake);
+		} elseif ($where === 'the layout') {
+			($this->emailTemplate)('mistaken', '<html><head><style type="text/scss">' . $mistake . '</style></head><body class="mail-sheet">{{ body|raw }}</body></html>');
+			$choice = 'email/mistaken';
+		} else {
+			$body = '<style type="text/scss">' . $mistake . '</style>' . $body;
+		}
+		$this->inky2->fails   = new \RuntimeException("SCSS compilation failed: Error: Expected expression.\n10 │ \$primary-color: ;");
+		$this->inky2->failsOn = $mistake;
+		$layout               = ($this->layout)();
+		$html                 = $layout->compose($body, $choice);
+		$notes                = $layout->takeBuildNotes();
+
+		expect($html)->toStartWith('<!-- built -->')->toContain('mail-sheet', '$button-radius: 8px !default;')->not->toContain($mistake)
+			->and(substr_count($html, 'text/scss'))->toBe(1)
+			->and($this->inky2->builds)->toHaveCount(2)
+			->and($this->inky2->builds[0]['html'])->toContain($mistake, '$button-radius: 8px !default;')
+			->and($this->inky2->builds[1]['variables']['primary-color'])->toBe(EmailLayout::DEFAULT_ACCENT)
+			->and($this->inky2->transformed)->toBe([])
+			->and($notes)->toHaveCount(1)
+			->and($notes[0])->toContain('built without them', 'Expected expression', '10 │ $primary-color: ;')
+			->and($layout->takeBuildNotes())->toBe([]);
+	})->with(['the site\'s theme', 'the layout', 'the body']);
+
+	// Should core's own theme be what Inky refuses, the mail still goes out
+	// with Inky's look, and the accent that is passed beside the theme.
+	it('builds a mail with no theme when Inky refuses the default theme too', function (): void {
+		($this->set)(['layoutAccent' => '#14532d']);
+		$this->inky2->fails   = new \RuntimeException('SCSS compilation failed.');
+		$this->inky2->failsOn = 'text/scss';
+		$layout               = ($this->layout)();
+		$html                 = $layout->compose('<style type="text/scss">$button-radius: 0;</style><p>Hi</p>', 'default');
+		$notes                = $layout->takeBuildNotes();
+
+		expect($html)->toStartWith('<!-- built -->')->toContain('<card class="mail-sheet">')->not->toContain('text/scss')
+			->and($this->inky2->builds)->toHaveCount(3)
+			->and($this->inky2->builds[2]['variables'])->toBe(['primary-color' => '#14532d', 'button-color' => '#ffffff'])
+			->and($notes)->toHaveCount(2)
+			->and($notes[0])->toContain('built without them')
+			->and($notes[1])->toContain('with the default email theme, so it is built without a theme');
+	});
+
+	it('keeps what Inky warns of in a build that works, for a preview', function (): void {
+		$this->inky2->warns = ["The stylesheet has no variable 'primry-color'. Did you mean 'primary-color'?"];
+		$layout             = ($this->layout)();
+		$html               = $layout->compose('<p>Hi</p>', 'default');
+
+		expect($html)->toStartWith('<!-- built -->')
+			->and($layout->takeBuildNotes())->toBe($this->inky2->warns);
+	});
+
+	it('takes a Sass block out of a body that is a page: only a build reads one', function (): void {
+		$html = ($this->layout)()->compose('<html><head><style type="text/scss">$primary-color: #7c2d12;</style><style>p{margin:0}</style></head><body><callout>Note</callout></body></html>', 'default');
+
+		expect($html)->toBe('<!-- markup only --><html><head><style>p{margin:0}</style></head><body><callout>Note</callout></body></html>');
+	});
+
+	it('shows in the Bulk Send preview what Inky had to say', function (): void {
+		$this->inky2->fails   = new \RuntimeException('SCSS compilation failed: Error: Expected expression.');
+		$this->inky2->failsOn = '$primary-color: ;';
+		($this->template)('<style type="text/scss">$primary-color: ;</style><h1>Hello {{ data.name|e }}</h1>');
+		$preview = $this->c->get(BulkMailerService::class)->previewEmail('layout-notice', 'layout-notice', 'mailer');
+
+		expect($preview->success)->toBeTrue($preview->message)
+			->and($preview->data['html'])->toStartWith('<!-- built -->')->toContain('Hello Notice')->not->toContain('$primary-color: ;')
+			->and($preview->data['notes'])->toHaveCount(1)
+			->and($preview->data['notes'][0])->toContain('built without them', 'Expected expression');
+	});
+
+	// Site Builder shows an email layout as the mail that is sent, so the
+	// theme shows there, and so does a mistake in it.
+	it('shows an email layout in Site Builder as Inky builds it, with what Inky had to say', function (): void {
+		$preview = $this->c->get(BuilderPreviewService::class)->render('email/letter.twig', '<html><head><style type="text/scss">$primary-color: #7c2d12;</style></head><body class="page"><main>{{ body }}</main></body></html>', '', '');
+
+		// The sample mail has Inky's components where Inky 2 runs: that is where a theme shows.
+		expect($preview)->toStartWith('<!-- built -->')->toContain('$primary-color: #7c2d12;', 'Thanks for your order', '<button href="https://example.com">View your order</button>', '<callout>', '<code-box size="small" align="left">', '<data-table>', '<columns small="12" large="6">')->not->toContain('class="details"', 'class="note"')->not->toContain('cms-twig-error')
+			->and($this->inky2->builds[0]['variables']['primary-color'])->toBe(EmailLayout::DEFAULT_ACCENT);
+
+		$this->inky2->fails   = new \RuntimeException('SCSS compilation failed: <Expected> expression.');
+		$this->inky2->failsOn = '$primary-color: ;';
+		$broken               = $this->c->get(BuilderPreviewService::class)->render('email/letter.twig', '<html><head><style type="text/scss">$primary-color: ;</style></head><body class="page"><main>{{ body }}</main></body></html>', '', '');
+
+		expect($broken)->toStartWith('<!-- built --><html>')->not->toContain('$primary-color: ;')
+			->and($broken)->toMatch('~<body class="page"><pre class="cms-twig-error"[^>]*>Inky 2 could not build an email with its Sass blocks, so it is built without them:\nSCSS compilation failed: &lt;Expected&gt; expression\.</pre><main>~');
+	});
+
+	// The theme has no page of its own. Site Builder shows it on the sample
+	// mail in the site's layout, built with the Sass as it stands in the
+	// editor, saved or not.
+	it('shows the site\'s theme in Site Builder on the sample mail, as it is in the editor', function (): void {
+		($this->set)(['layoutAccent' => '#14532d']);
+		($this->siteTheme)('$button-radius: 99px;');
+		$preview = $this->c->get(BuilderPreviewService::class)->render('email/theme.twig', '$button-radius: 2px; $callout-background: {{ accentTint }};', '', '');
+
+		expect($preview)->toStartWith('<!-- built --><!DOCTYPE html>')->toContain('<card class="mail-sheet">', 'Thanks for your order', '<button href="https://example.com">View your order</button>')->not->toContain('cms-twig-error', '99px')
+			->and($preview)->toMatch('~<head><style type="text/scss">\n\$button-radius: 2px; \$callout-background: #[0-9a-f]{6};\n</style>~')
+			->and($this->inky2->builds)->toHaveCount(1);
+	});
+
+	it('shows the theme on the layout the site chose', function (): void {
+		($this->emailTemplate)('house', '<html><head></head><body class="house">{{ body|raw }}</body></html>');
+		($this->set)(['layout' => 'email/house']);
+		$preview = $this->c->get(BuilderPreviewService::class)->render('email/theme.twig', '$button-radius: 2px;', '', '');
+
+		expect($preview)->toContain('<body class="house">', 'Thanks for your order', '$button-radius: 2px;')->not->toContain('mail-sheet');
+	});
+
+	it('shows above the theme\'s preview what is wrong with it', function (): void {
+		$this->inky2->fails   = new \RuntimeException('SCSS compilation failed: Expected expression.');
+		$this->inky2->failsOn = '$button-radius: ;';
+		$inky                 = $this->c->get(BuilderPreviewService::class)->render('email/theme.twig', '$button-radius: ;', '', '');
+		$twig                 = $this->c->get(BuilderPreviewService::class)->render('email/theme.twig', '$button-radius: {% if %};', '', '');
+
+		expect($inky)->toMatch('~<body><pre class="cms-twig-error"[^>]*>Inky 2 could not build an email with its Sass blocks, so it is built without them:\nSCSS compilation failed: Expected expression\.</pre>~')
+			->and($inky)->toContain('Thanks for your order')->not->toContain('$button-radius: ;')
+			->and($twig)->toContain('Preview error')->not->toContain('Thanks for your order');
 	});
 
 	it('builds a fragment sent with no layout as a part of a mail, without dark mode', function (): void {
 		$html = ($this->layout)()->compose('<callout>Note</callout>', 'none');
 
-		expect($html)->toBe('<!-- built --><callout>Note</callout>')
+		expect($html)->toStartWith("<!-- built --><callout>Note</callout>\n<style type=\"text/scss\">")
 			->and($this->inky2->builds[0]['fragment'])->toBeTrue()
 			->and($this->inky2->builds[0]['variables']['dark-mode'])->toBe('false');
 	});
@@ -909,20 +1290,22 @@ describe('a mail built by Inky 2', function (): void {
 		($this->emailTemplate)('broken', '<html><body>{{ body|raw }}{% endif %}</body></html>');
 		$html = ($this->layout)()->compose(SHELL_BODY, 'email/broken');
 
-		expect($html)->toStartWith('<!-- built -->')->toContain('class="mail-sheet"');
+		expect($html)->toStartWith('<!-- built -->')->toContain('<card class="mail-sheet">');
 	});
 
-	// Inky makes the tags of the page into tables and adds no styles, and
-	// the styles are written onto the tags here.
-	it('is still sent in its layout when Inky 2 cannot build it', function (): void {
+	// The Default layout in Inky's tags is nothing without Inky's build, so
+	// the mail gets the HTML one: Inky makes the tags of the body into tables
+	// and adds no styles, and the styles are written onto the tags here.
+	it('is sent in the HTML Default layout when Inky 2 cannot build it', function (): void {
 		$this->inky2->fails = new \RuntimeException("The stylesheet has no variable 'nope'.");
 		$html               = ($this->layout)()->compose('<p>Before</p><callout>Note</callout>', 'default');
 
-		expect($html)->toContain('class="mail-sheet"', '<callout>Note</callout>')->not->toContain('<!-- built -->')
-			->and(($this->style)($html, 'p'))->toContain('margin: 0 0 16px')
-			->and($this->inky2->builds)->toHaveCount(1)
+		// Twice: with the email theme, then without it.
+		expect($html)->toContain('class="card mail-sheet"', 'class="container float-center"', '<callout>Note</callout>')->not->toContain('<!-- built -->', 'text/scss', '<container', '<spacer')
+			->and(($this->style)($html, 'p'))->toContain('margin-bottom: 16px')
+			->and($this->inky2->builds)->toHaveCount(2)
 			->and($this->inky2->transformed)->toHaveCount(1)
-			->and($this->inky2->transformed[0])->toContain('class="mail-sheet"', '<callout>Note</callout>');
+			->and($this->inky2->transformed[0])->toContain('class="card mail-sheet"', '<callout>Note</callout>')->not->toContain('text/scss');
 	});
 
 	it('sends a fragment with no layout as tables only when Inky 2 cannot build it', function (): void {
@@ -942,8 +1325,8 @@ describe('a mail on a site without Inky 2', function (): void {
 	it('is sent in its layout, with an Inky tag left as it is written', function (): void {
 		$html = ($this->layout)()->compose('<p>Before</p><callout>Note</callout>', 'default');
 
-		expect($html)->toContain('class="mail-sheet"', '<callout>Note</callout>')
-			->and(($this->style)($html, 'p'))->toContain('margin: 0 0 16px');
+		expect($html)->toContain('class="card mail-sheet"', '<callout>Note</callout>')
+			->and(($this->style)($html, 'p'))->toContain('margin-bottom: 16px');
 	});
 
 	it('sends a fragment with no layout exactly as written', function (): void {
@@ -954,6 +1337,15 @@ describe('a mail on a site without Inky 2', function (): void {
 		$page = '<!DOCTYPE html><html><head><style>.mine{color:#123456}</style></head><body><p class="mine">Hi</p></body></html>';
 
 		expect(($this->layout)()->compose($page, 'default'))->toBe($page);
+	});
+
+	// Only Inky 2 reads the theme. Its preview is still the sample mail, and
+	// says that no email uses the theme here.
+	it('says in the preview of the site\'s theme that nothing uses it', function (): void {
+		$preview = $this->c->get(BuilderPreviewService::class)->render('email/theme.twig', '$button-radius: 2px;', '', '');
+
+		expect($preview)->toContain('class="card mail-sheet"', 'Thanks for your order')->toContain('class="button"', 'class="details"')->not->toContain('text/scss', '$button-radius', '<button href', '<code-box')
+			->and($preview)->toMatch('~<body[^>]*><pre class="cms-twig-error"[^>]*>Inky 2 does not run on this site, so no email uses this theme</pre>~');
 	});
 });
 
@@ -977,26 +1369,64 @@ describe('the Default layout, built by the real Inky 2', function (): void {
 		};
 	});
 
-	it('keeps the look of the layout, and turns Inky\'s tags into tables', function (): void {
-		$html = ($this->layout)()->compose('<h1>Thank you</h1><p>Hi</p><callout>Note</callout><divider></divider>', 'default', ['subject' => 'Hello']);
+	// The page, the sheet and the text get their look from the email theme,
+	// and the layout's own rules (the border and the padding of the sheet)
+	// are written beside it.
+	it('gives the page and the text the look of the theme, and turns Inky\'s tags into tables', function (): void {
+		$html = ($this->layout)()->compose('<h1>Thank you</h1><p>Hi <a href="https://example.com/a">there</a></p><callout>Note</callout><divider></divider>', 'default', ['subject' => 'Hello']);
 
-		expect($html)->toContain('<title>Hello</title>', 'class="mail-sheet"', '<!--[if mso]>')
-			->not->toContain('<callout', '<divider', 'prefers-color-scheme')
-			->and(($this->written)($html, 'h1'))->toContain('font-size:25px')
+		expect($html)->toContain('<title>Hello</title>')
+			->not->toContain('<callout', '<divider', '<container', '<spacer', 'prefers-color-scheme', 'text/scss')
+			->and(($this->written)($html, 'table class="body"'))->toContain('background:#f4f3f1')
+			// A container is only a width; the sheet is a card.
+			->and(($this->written)($html, 'table[^>]*class="container'))->toContain('width:600px')->not->toContain('background:#fff')
+			->and(($this->written)($html, 'table class="card mail-sheet'))->toContain('background:#fff', 'border-radius:12px', 'border:1pxsolid#e7e5e4')
+			->and(($this->written)($html, 'td class="card-body"'))->toContain('padding:38px40px34px')
+			->and(($this->written)($html, 'h1'))->toContain('font-size:25px', 'font-weight:700', 'color:#1c1917', 'margin-bottom:12px', 'line-height:1.3')
+			->and(($this->written)($html, 'p'))->toContain('color:#292524', 'font-size:16px', 'line-height:1.6', 'margin-bottom:16px', 'font-family:-apple-system')
+			->and(($this->written)($html, 'a href="https://example.com/a"'))->toContain('color:#1c1917', 'text-decoration:underline')
 			->and(($this->written)($html, 'table[^>]*class="callout"'))->not->toBe('');
 	});
 
-	// Inky's styles for a bare td (no padding, left aligned) would take the
-	// padding and the right-aligned amounts off a receipt.
-	it('leaves a table the author wrote to the layout', function (): void {
-		$html = ($this->layout)()->compose('<callout>Thanks</callout><table class="details"><tr><td>Edition</td><td>Pro</td></tr></table>', 'default');
+	// The theme is the look of the whole mail, so a site changes the page,
+	// the sheet and the text in its theme, without a layout of its own.
+	it('lets the site\'s theme change the page, the sheet and the text', function (): void {
+		($this->siteTheme)('$body-background: #1c1917; $card-background: #fdf6e3; $global-width: 520px; $global-font-color: #3b2f2f; $h1-font-size: 32px; $anchor-color: #9a3412; $paragraph-margin-bottom: 20px;');
+		$layout = ($this->layout)();
+		// Inky takes the space off the last paragraph of a card, so the one read here is not the last.
+		$html   = $layout->compose('<h1>Thank you</h1><p>Hi <a href="https://example.com/a">there</a></p><p>Bye</p>', 'default');
 
-		expect(($this->written)($html, 'td[^>]*>\s*Edition'))->toBe('')
-			->and($html)->toMatch('~<td style="[^"]*padding:\s?10px 0[^"]*">\s*Edition~')
-			->toMatch('~<td style="[^"]*text-align:\s?right[^"]*">\s*Pro~');
+		expect(($this->written)($html, 'table class="body"'))->toContain('background:#1c1917')
+			->and(($this->written)($html, 'table[^>]*class="container'))->toContain('width:520px')
+			->and(($this->written)($html, 'table class="card mail-sheet'))->toContain('background:#fdf6e3', 'border-radius:12px')
+			->and(($this->written)($html, 'h1'))->toContain('font-size:32px', 'font-weight:700')
+			->and(($this->written)($html, 'p'))->toContain('color:#3b2f2f', 'margin-bottom:20px')
+			->and(($this->written)($html, 'a href="https://example.com/a"'))->toContain('color:#9a3412')
+			->and($layout->takeBuildNotes())->toBe([]);
 	});
 
-	it('gives Inky\'s button the accent and the layout\'s shape, and leaves another color alone', function (): void {
+	// No layout was chosen, so the text of the mail is sent as it is written:
+	// Inky styles its components and leaves a paragraph alone.
+	it('leaves the text of a mail with no layout as it is written', function (): void {
+		$html = ($this->layout)()->compose('<p>Hi</p><callout>Note</callout>', 'none');
+
+		expect($html)->toContain('<p>Hi</p>')
+			->and(($this->written)($html, 'table[^>]*class="callout"'))->not->toBe('');
+	});
+
+	// The layout has no rule for a mail body: a body for it is written with
+	// Inky's components, and the theme is their look.
+	it('leaves the look of a mail body to Inky\'s components and the theme', function (): void {
+		$html = ($this->layout)()->compose('<button href="https://example.com/a">Go</button><code-box size="small">KEY-1</code-box><divider></divider><p class="small">Fine print</p>', 'default');
+
+		expect(str_replace(' ', '', $html))->toMatch('~<tdstyle="[^"]*border-radius:8px[^"]*"><ahref="https://example\.com/a"~')
+			->and(($this->written)($html, 'td class="code-box-inner small"'))->toContain('border-radius:8px', 'font-family:ui-monospace')
+			->and($html)->toContain('1px solid #e7e5e4')
+			->and(($this->written)($html, 'p class="small"'))->toContain('color:#78716c')
+			->and(EmailLayout::builtInSource(true))->not->toContain('a.button', 'table.details', 'p.code', 'p.note');
+	});
+
+	it('gives Inky\'s button the accent and the theme\'s shape, and leaves another color alone', function (): void {
 		$html = ($this->layout)()->compose('<button href="https://example.com/a">Go</button><button class="secondary" href="https://example.com/b">Later</button>', 'default');
 		preg_match_all('~<td style="([^"]*)">\s*<a href="https://example\.com/(a|b)" style="([^"]*)"~', $html, $found, PREG_SET_ORDER);
 		$cell = fn (int $i): string => str_replace(' ', '', $found[$i][1] ?? '');
@@ -1004,9 +1434,56 @@ describe('the Default layout, built by the real Inky 2', function (): void {
 
 		expect($found)->toHaveCount(2)
 			->and($cell(0))->toContain('background:#14532d', 'border-radius:8px')
-			->and($link(0))->toContain('color:#ffffff', 'padding:12px22px')
+			->and($link(0))->toContain('color:#fff', 'font-weight:600', 'padding:12px22px')
 			->and($cell(1))->toContain('border-radius:8px')->not->toContain('#14532d')
 			->and($link(1))->toContain('padding:12px22px');
+	});
+
+	// The site's theme holds only what the site changes: core's values are
+	// Sass defaults, and its rule for the button's cell follows the site's radius.
+	it('takes what the site\'s theme sets, and the rest from core\'s', function (): void {
+		($this->siteTheme)('$button-radius: 2px; $primary-color: {{ accentText == "#ffffff" ? "#7c2d12" : "#000000" }};');
+		$layout = ($this->layout)();
+		$html   = $layout->compose('<button href="https://example.com/a">Go</button>', 'default');
+		preg_match('~<td style="([^"]*)">\s*<a href="https://example\.com/a" style="([^"]*)"~', $html, $found);
+
+		expect($html)->not->toContain('text/scss')->not->toContain('!default')
+			->and(str_replace(' ', '', $found[1] ?? ''))->toContain('background:#7c2d12', 'border-radius:2px')
+			->and(str_replace(' ', '', $found[2] ?? ''))->toContain('font-weight:600', 'padding:12px22px')
+			->and($layout->takeBuildNotes())->toBe([]);
+	});
+
+	it('gives a mail with no layout the theme too', function (): void {
+		$html = ($this->layout)()->compose('<button href="https://example.com/a">Go</button>', 'none');
+		preg_match('~<td style="([^"]*)">\s*<a href="https://example\.com/a" style="([^"]*)"~', $html, $found);
+
+		expect($html)->not->toContain('<html', 'text/scss', '!default')
+			->and(str_replace(' ', '', $found[1] ?? ''))->toContain('background:#14532d', 'border-radius:8px')
+			->and(str_replace(' ', '', $found[2] ?? ''))->toContain('font-weight:600', 'padding:12px22px');
+	});
+
+	// A Sass block sets Inky's variables for one layout or one mail. Inky
+	// takes it out of the mail, and it wins over the theme.
+	it('lets a Sass block of the body win over the theme', function (): void {
+		$layout = ($this->layout)();
+		$html   = $layout->compose('<style type="text/scss">$primary-color: #7c2d12;</style><button href="https://example.com/a">Go</button>', 'default');
+
+		expect($html)->not->toContain('text/scss')->not->toContain('$primary-color')
+			->and(str_replace(' ', '', $html))->toMatch('~<tdstyle="[^"]*background:#7c2d12[^"]*"><ahref="https://example\.com/a"~')
+			->and($layout->takeBuildNotes())->toBe([]);
+	});
+
+	it('builds a mail without a Sass block Inky refuses, and says why', function (): void {
+		$layout = ($this->layout)();
+		$html   = $layout->compose('<style type="text/scss">$primary-color: ;</style><button href="https://example.com/a">Go</button>', 'default');
+		$notes  = $layout->takeBuildNotes();
+
+		// The default theme alone: the accent, and the button's round cell.
+		expect($html)->toContain('class="card mail-sheet')->not->toContain('text/scss', '$primary-color', '<button')
+			->and(str_replace(' ', '', $html))->toMatch('~<tdstyle="[^"]*background:#14532d[^"]*"><ahref="https://example\.com/a"~')
+			->and(str_replace(' ', '', $html))->toMatch('~<tdstyle="[^"]*border-radius:8px[^"]*"><ahref="https://example\.com/a"~')
+			->and($notes)->toHaveCount(1)
+			->and($notes[0])->toContain('built without them', 'SCSS compilation failed', '$primary-color: ;');
 	});
 
 	it('styles a fragment sent with no layout, as a part of a mail', function (): void {
@@ -1014,5 +1491,52 @@ describe('the Default layout, built by the real Inky 2', function (): void {
 
 		expect($html)->not->toContain('<html', '<callout', 'prefers-color-scheme')
 			->and(($this->written)($html, 'table[^>]*class="callout"'))->not->toBe('');
+	});
+	// The list of variables in core's theme is what a site's theme starts
+	// from. It is written out by hand from Inky's own list, so these two hold
+	// it to the Inky that is installed.
+	it('lists every variable Inky has in the email theme, and no other', function (): void {
+		$inky = array_column(\Inky\Inky::variables(), 'name');
+		if (in_array('button-rounded', $inky, true)) {
+			$this->markTestSkipped('The list is written for the Inky release after 2.0.0-beta.13.');
+		}
+		preg_match_all('~^// \$([a-z0-9-]+): ~m', EmailTheme::starterSource(), $listed);
+		$names = $listed[1];
+		sort($inky);
+		sort($names);
+
+		expect($names)->toBe($inky);
+	});
+
+	// A line shows the value an email has now, written so that it works when
+	// it is switched on alone: switching it on changes nothing. A value that
+	// names a variable Sass cannot read in a mail would fail here.
+	it('shows for each variable the value an email has now', function (): void {
+		$twig      = $this->c->get(TwigEngine::class);
+		$variables = $this->c->get(EmailTheme::class)->variables();
+		$core      = $twig->renderOrFail(EmailTheme::TEMPLATE, $variables);
+		preg_match_all('~^// (\$[a-z0-9-]+: .+;)$~m', $twig->renderString(EmailTheme::starterSource(), $variables), $lines);
+
+		// Inky's whole stylesheet, as Total CMS asks for it.
+		$stylesheet = static fn (string $line): string => \Inky\Inky::build(
+			'<html><head>' . InkyRenderer::sassBlock($line) . InkyRenderer::sassBlock($core) . '</head><body></body></html>',
+			null,
+			['framework_css' => true, 'inline_css' => false, 'trim_css' => false, 'variables' => ['primary-color' => $variables['accent'], 'button-color' => $variables['accentText'], 'dark-mode' => 'true']],
+		)->html;
+
+		$now     = $stylesheet('');
+		$changed = [];
+		foreach ($lines[1] as $line) {
+			try {
+				if ($stylesheet($line) !== $now) {
+					$changed[] = $line;
+				}
+			} catch (\Throwable $e) {
+				$changed[] = $line . ' ' . strtok($e->getMessage(), "\n");
+			}
+		}
+
+		expect(count($lines[1]))->toBeGreaterThan(100)
+			->and($changed)->toBe([]);
 	});
 });

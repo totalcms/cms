@@ -1763,7 +1763,8 @@ return [
 	'builder.crumb_new'                   => 'nowy',
 	'builder.crumb_new_template'          => 'nowy szablon',
 	'builder.new.actions'                 => 'Akcje szablonu',
-	'builder.new.start_email'             => 'Zacznij od domyślnego układu e-maila',
+	'builder.new.start_email'             => 'Nowy układ e-maila',
+	'builder.new.start_email_theme'       => 'Nowy motyw e-maila',
 	'builder.crumb_new_page'              => 'nowa strona',
 
 	// Sidebar

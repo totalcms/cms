@@ -15,6 +15,7 @@ use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Data\MailerData;
 use TotalCMS\Domain\Mailer\Data\RenderedBulkMessage;
 use TotalCMS\Domain\Mailer\Service\EmailLayout;
+use TotalCMS\Domain\Mailer\Service\EmailTheme;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\Inky2;
@@ -76,17 +77,21 @@ final class EmailServiceTest extends TestCase
 	{
 		$config = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 
+		$inky = new InkyRenderer(new class extends Inky2 {
+			public function installed(): bool
+			{
+				return false;
+			}
+		}, $loggerFactory);
+		$twig = $this->createStub(TwigEngine::class);
+
 		return new EmailLayout(
 			$config,
-			new InkyRenderer(new class extends Inky2 {
-				public function installed(): bool
-				{
-					return false;
-				}
-			}, $loggerFactory),
+			$inky,
 			$this->createStub(SeoSettingsLoader::class),
 			$this->createStub(BusinessDetails::class),
-			$this->createStub(TwigEngine::class),
+			$twig,
+			new EmailTheme($config, $inky, $twig, $loggerFactory),
 			$loggerFactory,
 		);
 	}

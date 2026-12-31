@@ -352,7 +352,7 @@ test('a receipt prints the business name and address, and never the tax ID', fun
 	// email layout prints it, so the HTML body has no sign-off of its own.
 	$this->c->get(EmailService::class)->sendEmail('commerce-receipt', $order);
 
-	expect($sent[0]['bodyHtml'])->toMatch('~<td class="mail-footer"[^>]*>\s*Larkspur\s*</td>~')
+	expect($sent[0]['bodyHtml'])->toMatch('~<p class="small"[^>]*>\s*Larkspur<br>\s*</p>~')
 		->and(rtrim($sent[0]['bodyText']))->toEndWith("reply to this email.\n\nLarkspur");
 
 	$config->commerce = ['businessName' => 'Larkspur <Roastery> LLC', 'businessAddress' => "12 Mill Lane\nPortland, OR 97201\nUSA", 'businessTaxId' => 'VAT DE123456789'] + $config->commerce;

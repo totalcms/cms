@@ -1,0 +1,25 @@
+{#
+	The email theme of this site: the look of every email that has a layout.
+	The page, the text (headings, paragraphs, links) and Inky's components
+	(a button, a callout, the grid) all follow it. Keep its name, `theme`.
+
+	It is Sass, and Twig runs over it first, so a value can come from the
+	CMS. It gets `accent` (Settings → Mailer → Accent Color), `accentText`,
+	`accentTint`, `siteName` and `cms`.
+
+	Every variable that Inky has is below, with the value your email has
+	now. To change one, take the two slashes off its line and edit the
+	value. Leave the others switched off: a line that is off follows the
+	rest (the border of a callout follows its background), and a line that
+	is on keeps the value written on it.
+
+	A value can name $primary-color, $button-color or a variable you set
+	on a line above it, and no other variable of Inky. darken(), lighten()
+	and scale-color() work as they are. For color.adjust() or math.floor(),
+	make one of these the first line of Sass in this file:
+
+	  @use "sass:color";
+	  @use "sass:math";
+
+	Only Inky 2 reads this file. The preview shows it on your email layout.
+#}

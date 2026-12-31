@@ -18,6 +18,12 @@ use TotalCMS\Factory\LoggerFactory;
  * in it stays a tag. That is said once in the email log, and on the Server
  * Check page (see InkyStatus).
  *
+ * A mail's theme is Sass: the email theme (see EmailLayout), and any
+ * `<style type="text/scss">` block in the layout or the body, which sets
+ * Inky's variables for that mail. Only Inky's build reads Sass, so a block
+ * is taken out of every mail the build did not make, and a mail whose Sass
+ * Inky refuses is built again with less of it.
+ *
  * A mail is never lost to it: what Inky 2 cannot do is sent as written.
  */
 final class InkyRenderer
@@ -27,6 +33,18 @@ final class InkyRenderer
 	 * too, and a `button` is Inky's when it has an `href`.
 	 */
 	private const string INKY_TAG = '~<(?:(?:container|row|columns?|spacer|callout|wrapper|block-grid|h-line|divider|alert|card|preheader|inky)(?=[\s>/])|button\s[^>]*\bhref\s*=)~i';
+
+	/** A Sass block: the theme of a mail, which only Inky's build reads. */
+	private const string SASS_BLOCK = '~<style\b[^>]*\btype\s*=\s*(["\']?)text/scss\1[^>]*>.*?</style>[ \t]*\n?~is';
+
+	private const string SASS_REFUSED = 'Inky 2 could not build an email with its Sass blocks, so it is built without them';
+
+	private const string THEME_REFUSED = 'Inky 2 could not build an email with the default email theme, so it is built without a theme';
+
+	private const string BUILD_REFUSED = 'Inky 2 could not build an email, so it is sent without Inky\'s styles';
+
+	/** How many notes are kept for a preview: a process that sends mail never takes them. */
+	private const int NOTES_KEPT = 20;
 
 	private LoggerInterface $logger;
 
@@ -40,6 +58,9 @@ final class InkyRenderer
 
 	/** @var array<string,true> the warnings already logged in this process */
 	private array $warned = [];
+
+	/** @var array<string,true> what the builds had to say since the notes were last taken */
+	private array $notes = [];
 
 	public function __construct(
 		private readonly Inky2 $inky2,
@@ -55,14 +76,34 @@ final class InkyRenderer
 	}
 
 	/**
+	 * Sass as a block of a mail. A style tag in the Sass is taken out: it
+	 * would end the block, and the rest would be text in the mail.
+	 */
+	public static function sassBlock(string $sass): string
+	{
+		$sass = trim(preg_replace('~</?style\b[^>]*>~i', '', $sass) ?? '');
+
+		return $sass === '' ? '' : "<style type=\"text/scss\">\n" . $sass . "\n</style>\n";
+	}
+
+	/** The HTML without its Sass blocks: nothing but Inky's build can use one. */
+	public static function withoutSass(string $html): string
+	{
+		return stripos($html, 'text/scss') === false ? $html : (preg_replace(self::SASS_BLOCK, '', $html) ?? $html);
+	}
+
+	/**
 	 * Inky's tags made into tables, and nothing more: no style is added or
 	 * written onto a tag. For a body that is a page of its author's own
-	 * design, and for a mail build() could not finish.
+	 * design, and for a mail build() could not finish. A Sass block is
+	 * taken out: no mail client reads one.
 	 *
-	 * Where Inky 2 does not run the HTML comes back as it is.
+	 * Where Inky 2 does not run the HTML comes back as it is, without its
+	 * Sass blocks.
 	 */
 	public function render(string $html): string
 	{
+		$html = self::withoutSass($html);
 		if ($html === '') {
 			return '';
 		}
@@ -84,30 +125,115 @@ final class InkyRenderer
 
 	/**
 	 * A mail as Inky 2 builds it: its tags made into tables, Inky's look on
-	 * the components (a callout's border, an alert's color, a divider's
-	 * line), and every style of the page written onto the tags. Given the
+	 * the page, the text and the components (a part of a mail: on the
+	 * components only), and every style of the page written onto the tags. Given the
 	 * whole page, layout and all, so a layout can use Inky's tags too and its
 	 * style rules meet Inky's in one cascade.
 	 *
+	 * A Sass block in the HTML sets Inky's variables for this mail, and its
+	 * values win over `$variables`. `$theme` is the default email theme: it
+	 * is written after the mail's own blocks, since its values are Sass
+	 * defaults and its rules follow what the blocks set.
+	 *
+	 * Inky refuses the whole mail for one mistake in its Sass. A mail it
+	 * refuses is built again with the default theme alone, and then with no
+	 * theme: it goes out with Inky's look either way.
+	 *
 	 * Null when Inky 2 does not run here, or could not build this mail: the
 	 * caller then takes render(), and writes the styles onto the tags itself.
+	 * Why a build failed and what Inky warned of are logged, and kept for a
+	 * preview to show (see takeNotes()).
 	 *
 	 * @param array<string,string> $variables Inky theme variables, such as `primary-color`
 	 * @param bool                 $fragment  the HTML is a part of a mail, with no page around it
+	 * @param string               $theme     the default email theme, as Sass
 	 */
-	public function build(string $html, array $variables = [], bool $fragment = false): ?string
+	public function build(string $html, array $variables = [], bool $fragment = false, string $theme = ''): ?string
 	{
 		if ($html === '' || !$this->runs()) {
 			return null;
 		}
 
-		try {
-			return $this->inky2->build($html, $variables, $fragment);
-		} catch (\Throwable $e) {
-			$this->warnOnce('build', 'Inky 2 could not build an email, so it is sent without Inky\'s styles', $this->reasonOf($e));
+		$plain = self::withoutSass($html);
+		$theme = self::sassBlock($theme);
+
+		$tries = [];
+		if ($plain !== $html) {
+			$tries[] = [self::withTheme($html, $theme), self::SASS_REFUSED];
+		}
+		if ($theme !== '') {
+			$tries[] = [self::withTheme($plain, $theme), self::THEME_REFUSED];
+		}
+		$tries[] = [$plain, self::BUILD_REFUSED];
+
+		foreach ($tries as [$mail, $refused]) {
+			$built = $this->attempt($mail, $variables, $fragment, $refused);
+			if ($built !== null) {
+				return $built;
+			}
 		}
 
 		return null;
+	}
+
+	/** The theme as the last Sass block of a mail: at the end of its body, or of a mail that has none. */
+	private static function withTheme(string $html, string $theme): string
+	{
+		if ($theme === '') {
+			return $html;
+		}
+
+		$at = strripos($html, '</body>');
+
+		return $at === false ? $html . "\n" . $theme : substr($html, 0, $at) . $theme . substr($html, $at);
+	}
+
+	/**
+	 * What the builds had to say since this was last asked: why one failed,
+	 * with the line Inky names, and Inky's warnings. For a preview, which
+	 * shows them to the author; asking empties the list.
+	 *
+	 * @return list<string>
+	 */
+	public function takeNotes(): array
+	{
+		$notes       = array_keys($this->notes);
+		$this->notes = [];
+
+		return $notes;
+	}
+
+	/**
+	 * One build, or null with the reason logged and noted.
+	 *
+	 * @param array<string,string> $variables
+	 * @param string               $refused   what happens to the mail when this build fails
+	 */
+	private function attempt(string $html, array $variables, bool $fragment, string $refused): ?string
+	{
+		try {
+			$build = $this->inky2->build($html, $variables, $fragment);
+		} catch (\Throwable $e) {
+			$reason = $this->reasonOf($e);
+			$this->note($refused . ":\n" . $reason);
+			$this->warnOnce($refused . $reason, $refused, $reason);
+
+			return null;
+		}
+
+		foreach ($build->warnings as $warning) {
+			$this->note($warning);
+			$this->warnOnce('warning' . $warning, 'Inky 2 built an email with a warning', $warning);
+		}
+
+		return $build->html;
+	}
+
+	private function note(string $note): void
+	{
+		if (count($this->notes) < self::NOTES_KEPT) {
+			$this->notes[$note] = true;
+		}
 	}
 
 	/** Whether Inky 2 lays out email in this process. */

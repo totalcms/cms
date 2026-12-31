@@ -259,6 +259,102 @@ final class BuilderPreviewServiceTest extends TestCase
 
 	// --- Error handling ---
 
+	// --- Email layouts ---
+
+	/** A preview service whose email layout answers as given. */
+	private function withEmailLayout(EmailLayout $layout): BuilderPreviewService
+	{
+		return new BuilderPreviewService($this->twig, $this->config, $this->indexReader, $this->objectFetcher, $this->pageRouter, $layout);
+	}
+
+	public function testAnEmailLayoutIsShownAsTheMailThatIsSent(): void
+	{
+		$layout = $this->createMock(EmailLayout::class);
+		$layout->method('sampleVariables')->willReturn(['body' => '<p>Sample</p>']);
+		$layout->expects($this->once())->method('asSent')->with('<html><body><p>Sample</p></body></html>')->willReturn('<!-- sent --><html><body><p>Sample</p></body></html>');
+		$layout->method('takeBuildNotes')->willReturn([]);
+		$this->twig->expects($this->once())->method('renderWithOverride')
+			->with('email/letter.twig', '<html><body>{{ body }}</body></html>', ['body' => '<p>Sample</p>'])
+			->willReturn('<html><body><p>Sample</p></body></html>');
+
+		$this->assertSame(
+			'<!-- sent --><html><body><p>Sample</p></body></html>',
+			$this->withEmailLayout($layout)->render('email/letter.twig', '<html><body>{{ body }}</body></html>', '', ''),
+		);
+	}
+
+	public function testAnEmailLayoutShowsWhatInkyHadToSayAboveTheMail(): void
+	{
+		$layout = $this->createStub(EmailLayout::class);
+		$layout->method('sampleVariables')->willReturn([]);
+		$layout->method('asSent')->willReturn('<!doctype html><html><head></head><body class="page" bgcolor="#fff"><p>Sample</p></body></html>');
+		// What an earlier mail left is taken first; the mail's own notes are the second answer.
+		$layout->method('takeBuildNotes')->willReturnOnConsecutiveCalls(['stale'], ['Sass failed: <expected> $1 \\0', 'A warning']);
+		$this->twig->method('renderWithOverride')->willReturn('<html></html>');
+
+		$html = $this->withEmailLayout($layout)->render('email/letter.twig', '<html></html>', '', '');
+
+		$this->assertStringStartsWith('<!doctype html><html><head></head><body class="page" bgcolor="#fff"><pre class="cms-twig-error"', $html);
+		$this->assertStringContainsString('>Sass failed: &lt;expected&gt; $1 \\0</pre><pre class="cms-twig-error"', $html);
+		$this->assertStringContainsString('>A warning</pre><p>Sample</p></body></html>', $html);
+		$this->assertStringNotContainsString('stale', $html);
+	}
+
+	public function testAnEmailLayoutWithNoBodyTagHasItsNotesFirst(): void
+	{
+		$layout = $this->createStub(EmailLayout::class);
+		$layout->method('sampleVariables')->willReturn([]);
+		$layout->method('asSent')->willReturn('<main>Sample</main>');
+		$layout->method('takeBuildNotes')->willReturnOnConsecutiveCalls([], ['A warning']);
+		$this->twig->method('renderWithOverride')->willReturn('<main>Sample</main>');
+
+		$html = $this->withEmailLayout($layout)->render('email/letter.twig', '<main>{{ body }}</main>', '', '');
+
+		$this->assertStringStartsWith('<pre class="cms-twig-error"', $html);
+		$this->assertStringEndsWith('>A warning</pre><main>Sample</main>', $html);
+	}
+
+	/**
+	 * The site's email theme is Sass: it is shown on the sample mail, with
+	 * the theme as it is in the editor. The theme is not a page, so it is
+	 * not rendered as one here.
+	 */
+	public function testTheEmailThemeIsShownOnTheSampleMail(): void
+	{
+		$layout = $this->createMock(EmailLayout::class);
+		$layout->expects($this->once())->method('sampleMail')->with('$primary-color: {{ accent }};')->willReturn('<html><body class="mail"><p>Sample</p></body></html>');
+		$layout->expects($this->never())->method('asSent');
+		$layout->method('takeBuildNotes')->willReturnOnConsecutiveCalls([], ['The Sass is wrong']);
+		$this->twig->expects($this->never())->method('renderWithOverride');
+
+		$html = $this->withEmailLayout($layout)->render('email/theme.twig', '$primary-color: {{ accent }};', '', '');
+
+		$this->assertStringStartsWith('<html><body class="mail"><pre class="cms-twig-error"', $html);
+		$this->assertStringEndsWith('>The Sass is wrong</pre><p>Sample</p></body></html>', $html);
+	}
+
+	/** Only the template named `theme` is the theme: another one in a folder is a layout. */
+	public function testAnEmailTemplateNamedThemeInAFolderIsALayout(): void
+	{
+		$layout = $this->createMock(EmailLayout::class);
+		$layout->method('sampleVariables')->willReturn([]);
+		$layout->expects($this->never())->method('sampleMail');
+		$layout->expects($this->once())->method('asSent')->willReturn('<main>Sent</main>');
+		$layout->method('takeBuildNotes')->willReturn([]);
+		$this->twig->method('renderWithOverride')->willReturn('<main>Page</main>');
+
+		$this->assertSame('<main>Sent</main>', $this->withEmailLayout($layout)->render('email/shop/theme.twig', '<main>Page</main>', '', ''));
+	}
+
+	public function testAPageTemplateIsNotBuiltAsAMail(): void
+	{
+		$layout = $this->createMock(EmailLayout::class);
+		$layout->expects($this->never())->method('asSent');
+		$this->twig->method('renderWithOverride')->willReturn('<p>Page</p>');
+
+		$this->assertSame('<p>Page</p>', $this->withEmailLayout($layout)->render('layouts/email.twig', '<p>Page</p>', '', ''));
+	}
+
 	public function testRendersTwigErrorAsStyledErrorBox(): void
 	{
 		$this->indexReader->method('fetchIndex')->willReturn(new IndexData([]));

@@ -1,0 +1,270 @@
+{#
+	The email theme: the look of every mail that Inky 2 builds. The page,
+	the text (headings, paragraphs, links) and Inky's components (a button,
+	a callout, the grid) all take their look from Inky's variables, and this
+	file sets them. It is Sass, and Twig runs over it first. It gets:
+
+	  accent      Settings → Mailer → Accent Color, as #rrggbb
+	  accentText  dark or white, whichever reads on the accent
+	  accentTint  the accent, nearly white
+	  siteName    the site's name
+
+	Only Inky 2 reads it. A mail that Inky does not build gets its look from
+	its layout alone.
+
+	Every variable Inky has is in the list, one to a line. A line that is
+	switched on is what Total CMS sets, as a default (`!default`): the look
+	of the Default layout. A value that the site's theme, a layout or a mail
+	has set is kept, and the rest come from here. So this file is written
+	into a mail after all of them. A line that is switched off shows the
+	value an email has now, written out, so that it works when it is
+	switched on alone: in Inky a value often names another variable, which
+	Sass in a mail cannot read.
+
+	It holds variables only, and no rules: a rule here would be in every
+	mail, and a layout is the place for one.
+
+	A site changes the theme with an email template named `theme` in Site
+	Builder (New Template → New email theme). That template starts as the
+	list below with every line switched off (EmailTheme::starterSource()),
+	so keep each variable on one line, and the marker under these words
+	where it is. Everything after the marker is the list.
+	tests/Feature/EmailLayoutTest.php holds the list to the variables and
+	the values of the Inky that is installed.
+#}
+{# variables #}
+// Global
+// ------
+// Inky's rules for the page and for plain text: headings, paragraphs, links.
+// With false Inky styles its components only, and a layout styles the rest.
+// $inky-page-styles: true;
+$primary-color: {{ accent }} !default;
+// $secondary-color: #777777;
+// $success-color: #3adb76;
+// $warning-color: #ffae00;
+// $alert-color: #ec5840;
+// $light-gray: #f3f3f3;
+// $medium-gray: #cacaca;
+// $dark-gray: #8a8a8a;
+// $black: #0a0a0a;
+// $white: #fefefe;
+// $pre-color: #ff6908;
+// The width of the email on a wide screen.
+$global-width: 600px !default;
+// $global-width-small: 95%;
+// $global-gutter: 16px;
+// $global-gutter-small: 16px;
+// The space on the outside of a row: left of its first column and right of its last.
+$global-gutter-outer: 0 !default;
+// ltr or rtl. With rtl, also write dir="rtl" on the html tag of the layout.
+// $global-text-direction: ltr;
+// The page behind the email.
+$body-background: #f4f3f1 !default;
+// The sheet the email is written on: a container.
+$container-background: transparent !default;
+// $global-padding: 16px;
+// $global-margin: 16px;
+$global-radius: 8px !default;
+// $global-breakpoint: 616px;
+
+// Grid
+// ----
+// $grid-column-count: 12;
+// $column-padding-bottom: 16px;
+// The corners of a container that has the class radius.
+// $container-radius: 0;
+
+// Block Grid
+// ----------
+// $block-grid-max: 8;
+// $block-grid-gutter: 16px;
+
+// Typography
+// ----------
+// The color of the text.
+$global-font-color: #292524 !default;
+// $body-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+// $global-font-weight: normal;
+$header-color: #1c1917 !default;
+$global-line-height: 1.3 !default;
+// $global-font-size: 16px;
+$body-line-height: 1.6 !default;
+// $header-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+$header-font-weight: 700 !default;
+$h1-font-size: 25px !default;
+$h2-font-size: 18px !default;
+$h3-font-size: 16px !default;
+// $h4-font-size: 24px;
+// $h5-font-size: 19px;
+// $h6-font-size: 18px;
+// The space under a heading.
+$header-margin-bottom: 12px !default;
+// The space under a paragraph.
+$paragraph-margin-bottom: 16px !default;
+// $small-font-size: 80%;
+$small-font-color: #78716c !default;
+// $lead-font-size: 20px;
+// $lead-line-height: 160%;
+// $text-padding: 10px;
+// $subheader-lineheight: 1.4;
+// $subheader-color: #8a8a8a;
+// $subheader-font-weight: normal;
+// $subheader-margin-top: 4px;
+// $subheader-margin-bottom: 8px;
+$anchor-text-decoration: underline !default;
+$anchor-color: #1c1917 !default;
+// $anchor-color-visited: #1c1917;
+// $anchor-color-hover: #000000;
+// $anchor-color-active: #000000;
+// $font-scale: 1.2;
+// $stat-font-size: 40px;
+// $remove-ios-blue: true;
+
+// Button
+// ------
+// The room around the text of a button, for each size.
+$button-padding: (tiny: 6px 12px, small: 8px 16px, default: 12px 22px, large: 14px 28px) !default;
+// $button-font-size: (tiny: 10px, small: 12px, default: 16px, large: 20px);
+$button-color: {{ accentText }} !default;
+// $button-color-alt: #cacaca;
+$button-font-weight: 600 !default;
+// $button-margin: 0 0 16px 0;
+// $button-background: $primary-color;
+// $button-border: 2px solid $primary-color;
+// The corner radius of every button. 500px gives a pill.
+$button-radius: 8px !default;
+// $button-background-hover: darken($primary-color, 10%);
+// $button-secondary-background-hover: #919191;
+// $button-success-background-hover: #23bf5d;
+// $button-alert-background-hover: #e23317;
+// $button-warning-background-hover: #cc8b00;
+
+// Callout
+// -------
+// $callout-background: #fefefe;
+// $callout-background-fade: 85%;
+// $callout-padding: 10px;
+// $callout-padding-small: 10px;
+// The round corners of a callout. 0 is square.
+// $callout-radius: 0;
+// $callout-margin-bottom: 16px;
+// $callout-border: 1px solid #cbcbcb;
+// $callout-border-primary: 1px solid darken($primary-color, 20%);
+// $callout-border-secondary: 1px solid #444444;
+// $callout-border-success: 1px solid #1b9448;
+// $callout-border-warning: 1px solid #996800;
+// $callout-border-alert: 1px solid #b42912;
+// $callout-background-primary: scale-color($primary-color, $lightness: 85%);
+// $callout-background-secondary: #ebebeb;
+// $callout-background-success: #e1faea;
+// $callout-background-warning: #fff3d9;
+// $callout-background-alert: #fce6e2;
+
+// Menu
+// ----
+// $menu-item-padding: 10px;
+// $menu-item-gutter: 10px;
+// $menu-item-color: $primary-color;
+
+// Thumbnail
+// ---------
+// $thumbnail-border: solid 4px #fefefe;
+// $thumbnail-margin-bottom: 16px;
+// $thumbnail-shadow: 0 0 0 1px rgba(10, 10, 10, 0.2);
+// $thumbnail-shadow-hover: 0 0 6px 1px rgba($primary-color, 0.5);
+// $thumbnail-transition: box-shadow 200ms ease-out;
+// $thumbnail-radius: 8px;
+
+// Blockquote
+// ----------
+// $blockquote-border: 4px solid #cacaca;
+// $blockquote-padding: 0 0 0 16px;
+// $blockquote-background: transparent;
+// The padding of a quote that has a background.
+// $blockquote-padding-filled: 16px;
+// $blockquote-font-style: normal;
+// $blockquote-margin-bottom: 16px;
+// $blockquote-cite-color: #8a8a8a;
+// $blockquote-cite-font-size: 14px;
+// $blockquote-cite-gap: 8px;
+
+// Alert
+// -----
+// $alert-box-padding: 12px 16px;
+// $alert-box-radius: 8px;
+// $alert-box-margin-bottom: 16px;
+// $alert-box-color: #292524;
+// $alert-box-background-fade: 85%;
+// $alert-box-info: $primary-color;
+// $alert-box-success: #3adb76;
+// $alert-box-warning: #ffae00;
+// $alert-box-error: #ec5840;
+// $alert-box-types: (info: $primary-color, success: #3adb76, warning: #ffae00, error: #ec5840);
+
+// Card
+// ----
+$card-background: #ffffff !default;
+$card-border: 1px solid #e7e5e4 !default;
+$card-radius: 12px !default;
+$card-padding: 38px 40px 34px !default;
+$card-margin-bottom: 0 !default;
+// $card-title-font-size: 18px;
+// $card-title-font-weight: bold;
+
+// Data table
+// ----------
+$data-table-padding: 10px 0 !default;
+$data-table-border: 1px solid #e7e5e4 !default;
+$data-table-header-background: transparent !default;
+// $data-table-header-font-weight: bold;
+// $data-table-stripe-background: #f9f9f9;
+
+// Badge
+// -----
+// $badge-background: #333333;
+// $badge-color: #fefefe;
+// $badge-padding: 2px 8px;
+// $badge-radius: 12px;
+// $badge-font-size: 12px;
+// $badge-font-weight: bold;
+// $badge-line-height: 1.4;
+
+// Code box
+// --------
+// $code-box-font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+// $code-box-font-size: 24px;
+// $code-box-font-weight: bold;
+// $code-box-line-height: 1.4;
+// $code-box-letter-spacing: 2px;
+// $code-box-color: #0a0a0a;
+// The look of size="small", for a long value that the reader copies.
+// $code-box-small-font-size: 16px;
+// $code-box-small-font-weight: normal;
+// $code-box-small-letter-spacing: 0;
+// How much the color of the box is lightened for its background.
+// $code-box-background-fade: 90%;
+// A border around the box, such as 1px dashed #999999 for a coupon.
+// $code-box-border: none;
+// $code-box-radius: 8px;
+// $code-box-padding: 16px;
+// $code-box-colors: (primary: $primary-color, secondary: #777777, success: #3adb76, warning: #ffae00, alert: #ec5840);
+
+// Divider
+// -------
+// The line of a <divider>, and of a <hr>, which Inky builds as one.
+$divider-border: 1px solid #e7e5e4 !default;
+
+// Dark mode
+// ---------
+// Inky's dark rules, for a reader in dark mode. Total CMS leaves them out
+// of a layout that has no dark rules of its own (prefers-color-scheme): it
+// sets $dark-mode for each email. A line here wins over that. The Default
+// layout has dark rules, and these are its dark colors.
+// $dark-mode: true;
+$dark-body-background: #0c0a09 !default;
+$dark-container-background: #1c1917 !default;
+$dark-font-color: #e7e5e4 !default;
+$dark-muted-color: #a8a29e !default;
+$dark-border-color: #44403c !default;
+$dark-link-color: #f5f5f4 !default;
+// $dark-mode-outlook: true;

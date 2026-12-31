@@ -173,18 +173,27 @@ readonly class EmailService
 	 * sending anything: Bulk Send's preview. Unlike a send, a Twig error is
 	 * thrown, so the preview can say what is wrong with the template.
 	 *
+	 * `notes` is what Inky had to say about the mail: why it could not
+	 * build it as written (a mistake in a Sass block), and its warnings. A
+	 * send only logs them.
+	 *
 	 * @param array<string,mixed> $twigData `data`, and `unsubscribeUrl` when the recipients can unsubscribe
 	 *
-	 * @return array{html: string, subject: string, to: string}
+	 * @return array{html: string, subject: string, to: string, notes: list<string>}
 	 */
 	public function preview(MailerData $mailer, array $twigData): array
 	{
 		$subject = $this->twigEngine->renderString($mailer->subject, $twigData);
+		$body    = $this->twigEngine->renderString($mailer->bodyHtml, $twigData);
+
+		// Notes of a mail built earlier in this process are not this one's.
+		$this->layout->takeBuildNotes();
 
 		return [
-			'html'    => $this->composeBody($mailer, $this->twigEngine->renderString($mailer->bodyHtml, $twigData), $subject, $twigData),
+			'html'    => $this->composeBody($mailer, $body, $subject, $twigData),
 			'subject' => $subject,
 			'to'      => $this->twigEngine->renderString($mailer->to, $twigData),
+			'notes'   => $this->layout->takeBuildNotes(),
 		];
 	}
 

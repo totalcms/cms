@@ -67,7 +67,7 @@
 	{% if logo or (showName and siteName) %}
 	<container>
 		{% if logo %}
-		<img src="{{ logo|e }}" class="mail-logo"{% if logoWidth %} width="{{ logoWidth }}"{% endif %} height="{{ logoHeight }}" alt="">
+		<img src="{{ logo|e }}" class="mail-logo"{% if logoWidth %} width="{{ logoWidth }}"{% endif %} height="{{ logoHeight }}"{% if logoWidth %} style="width: {{ logoWidth }}px; height: {{ logoHeight }}px;"{% endif %} alt="">
 		{% endif %}
 		{% if showName and siteName %}
 		<strong class="mail-name">{{ siteName|e }}</strong>

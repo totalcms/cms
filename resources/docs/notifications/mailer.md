@@ -158,8 +158,8 @@ Headings, paragraphs, links, lists and `<hr>` are styled for you. Four building 
 | Block | Markup | Looks like |
 |---|---|---|
 | Button | `<p><a class="button" href="…">View your order</a></p>` | A solid button in the accent color. Inky's `<button href="…">` is one too; with Inky 2, a `secondary` or `success` one keeps [Inky's color](#the-look-of-inky-components) |
-| Detail rows | `<table class="details">` with two cells per row | Label on the left, value on the right, a hairline between rows |
-| Total row | `<tr class="total">` in a details table | Bold, under a dark rule |
+| Detail rows | `<table class="details">` with two cells per row | Label on the left, value on the right, a hairline under each row |
+| Total row | `<tr class="total">` in a details table | Bold |
 | Code or key | `<p class="code">TCMS-7F2A-91C4</p>` | Monospace on a tint of the accent color, for a license key or a one-time code |
 | Note | `<p class="note">This link works for 24 hours.</p>` | Small and muted, for the fine print |
 
@@ -171,7 +171,7 @@ Headings, paragraphs, links, lists and `<hr>` are styled for you. Four building 
 </table>
 ```
 
-A table without the `details` class is left as you wrote it.
+A table without the `details` class gets no border and no background. Its cells start with no padding, as in an email Inky builds: set the space in a `style` attribute on the cell, since `cellpadding` does not apply.
 
 Mail apps such as Gmail and Outlook ignore most style sheets, so the layout's styles are written onto each tag when the email is sent. A `<style>` block of your own in the body is applied the same way, and a `style` attribute you write on a tag wins over the layout.
 
@@ -193,7 +193,7 @@ A [Bulk Send](#bulk-send) email also gets its unsubscribe link in the footer, un
 
 An email layout is a Twig template in Site Builder, in its own group, **email**, beside layouts, pages, partials and macros. The file is `builder/email/<id>.twig`, in the same place as the rest of the site's templates: `tcms-data/builder/`, or the `builder/` folder at the project root on a site that keeps its templates in git.
 
-**Start from a copy of Default.** In **Site Builder → New Template**, open the actions menu (the three dots at the top of the page) and choose **Start from the Default email layout**. The form opens with the type set to **Email Layout** and the Default layout's source in the editor. Give it an ID, save it, and change what you like. The copy is yours: an update of Total CMS never touches it. The Default layout itself is not a file of your site and cannot be edited.
+**Start from a copy of Default.** In **Site Builder → New Template**, open the actions menu (the three dots at the top of the page) and choose **New email layout**. The form opens with the type set to **Email Layout** and the Default layout's source in the editor. Give it an ID, save it, and change what you like. The copy is yours: an update of Total CMS never touches it. The Default layout itself is not a file of your site and cannot be edited. On a site with [Inky 2](#installing-inky-2) the copy is written with Inky's tags (`container`, `spacer`) and its style block is short, because the page and the text take their look from [the email theme](#the-email-theme). On a site without Inky 2 the copy is plain HTML and holds all of its own CSS. Both look the same.
 
 **Preview** in the template editor shows your layout around a sample email with every building block in it: a title, a link, a button, detail rows with a total, a code, a list, a rule and a note.
 
@@ -273,7 +273,9 @@ Leave a plain `table` unstyled: [Inky](#responsive-layouts-with-inky) lays an em
 
 Write the styles in `<style>` blocks. They are written onto each tag when the email is sent. A media query cannot be written onto a tag, so its rules reach only the mail apps that keep a style block. Email is laid out with tables for a reason: Outlook on Windows ignores `max-width`, flexbox and grid.
 
-On a site with [Inky 2](#installing-inky-2), the whole page goes to Inky: your layout with the body in it. So a layout can use Inky's tags too (`container`, `row`, `columns`), and your style rules meet [Inky's own](#the-look-of-inky-components) as the rules of one page do: write a rule for `table.callout` or `table.button` to change how a component looks. Use Inky's tags in a layout only on a site that has Inky 2: without it they are sent as written.
+On a site with [Inky 2](#installing-inky-2), the whole page goes to Inky: your layout with the body in it. So a layout can use Inky's tags too (`container`, `row`, `columns`), and your style rules meet [Inky's own](#the-look-of-inky-components) as the rules of one page do: write a rule for `table.callout` or `table.button` to change how a component looks. Inky's colors and sizes are [the email theme](#the-email-theme), and a `<style type="text/scss">` block in the layout sets them for that layout. Use Inky's tags in a layout only on a site that has Inky 2: without it they are sent as written.
+
+Inky styles the text of your layout as well: every heading, paragraph, link and table cell gets the theme's font, color, size and spacing written onto it. A rule of your own for the same tag wins. Text that only inherits its look does not: a paragraph in a dark cell that takes its white from the cell gets the theme's text color instead. Set the color on the paragraph (`.sheet p { color: #ffffff; }`), or set `$global-font-color` in a Sass block in the layout.
 
 A mail always goes out. When a template names a layout that is no longer in Site Builder, it gets the site's layout. When the site's own layout is gone, or a layout fails to render, the email gets the Default layout. Each case is written to the email log.
 
@@ -331,7 +333,7 @@ Inky 2 is the current Inky, a native engine that PHP calls through its FFI exten
 composer require "foundation/inky:^2.0@beta"
 ```
 
-Inky 2 has beta releases only for now, which is why the command names one and why Total CMS does not install the package for you. Total CMS needs `2.0.0-beta.13` or later, and Composer will not install an older one beside it.
+Inky 2 has beta releases only for now, which is why the command names one and why Total CMS does not install the package for you. Total CMS needs `2.0.0-beta.14` or later, and Composer will not install an older one beside it.
 
 Inky 2 also needs PHP to allow FFI:
 
@@ -346,6 +348,7 @@ A template written for the Inky of Total CMS 3.6 uses the same tags (`container`
 |---|---|---|
 | A body that is a fragment | Wrapped in `<html><body>` | Left a fragment |
 | Components | Tables only | [Inky's own look](#the-look-of-inky-components), written onto the tags |
+| Headings, paragraphs, links and cells | As the layout styles them | The look of [the email theme](#the-email-theme), unless a rule of the layout says otherwise |
 | A full document's `<!DOCTYPE>` | Dropped | Kept |
 | Characters such as é, — and curly quotes | Written as named entities (`&eacute;`, `&mdash;`) | Written as the characters, in UTF-8 |
 | Line breaks and spaces between tags | Removed, also between inline elements | Kept, so two links on two lines get a space between them |
@@ -359,29 +362,140 @@ Inky 2 also has tags the older Inky did not: `divider`, `alert`, `card`, `blockq
 
 #### The look of Inky components
 
-With Inky 2, Total CMS puts the body in its layout first and gives Inky the whole page. Inky makes its tags into tables, gives the components its own look (a callout's border, an alert's color, a blockquote's rule, a divider's line, the grid's gutters) and writes every style onto the tags, your layout's with its own. Total CMS asks for the styles of the grid and the components only. Inky's page and text styles are left out, so headings, paragraphs and links keep the look of your layout. A table or an image you wrote yourself gets nothing from Inky.
+With Inky 2, Total CMS puts the body in its layout first and gives Inky the whole page. Inky makes its tags into tables, gives the page, the text and the components the look of [the email theme](#the-email-theme) (the color of the page, the size of a heading, a callout's border, an alert's color, the grid's gutters) and writes every style onto the tags, your layout's with its own. Where a rule of your layout and one of Inky's match the same tag, yours wins.
 
-- **Color.** Inky's primary color is the **Accent Color** of Settings → Mailer, and a button's text is dark or white, whichever reads on it.
-- **Your layout's rules.** A rule in your layout for one of Inky's classes changes that component, as it would on any page. The Default layout does this for the button: Inky's `<button>` gets the shape of the layout's own `a.button`, and a `secondary` or `success` button keeps Inky's color.
+- **Color.** Inky's primary color is the **Accent Color** of Settings → Mailer, and a button's text is dark or white, whichever reads on it. The [email theme](#the-email-theme) changes this and every other value of Inky's.
+- **Your layout's rules.** A rule in your layout for one of Inky's classes changes that component, as it would on any page. A rule for a plain tag (`p`, `h2`, `a`) changes the text.
 - **Phones.** The rules that stack columns on a narrow screen cannot be written onto a tag. They stay in a style block in the head, beside your layout's own media queries. Only the rules for classes the email uses are kept.
-- **Dark mode.** Inky's components have dark colors for a reader in dark mode. They are left out unless the layout has a `prefers-color-scheme` rule of its own: the Default layout stays light, and a dark callout on its white sheet would be hard to read.
-- **Other values.** `mailer.inkyVariables` in `tcms.php` sets any theme variable that Inky's styles guide lists:
-
-```php
-$settings['mailer']['inkyVariables'] = [
-    'button-radius' => '8px',
-    'global-margin' => '20px',
-];
-```
-
-A name Inky does not have stops it from building the email. The email still goes out in its layout, with Inky's tags made into tables and none of Inky's styles (a callout or a divider has no look), and the email log names the variable once.
+- **Dark mode.** Inky has dark colors for a reader in dark mode: the page, the sheet, the text and each component. The Default layout uses them, so a reader in dark mode gets a dark email, in the theme's `$dark-` colors. A layout of your own gets them when it says that it is made for dark mode: with `<meta name="color-scheme" content="light dark">` in its head, as the Default layout has, or with a `prefers-color-scheme` rule of its own. On a layout that stays light, a dark callout on a white sheet would be hard to read. To keep the Default light, copy it and take the two `color-scheme` tags out.
 
 Mail from PHP and the mail Total CMS sends itself (a password reset, a receipt) are built the same way, so on a site with Inky 2 their bodies can use Inky's tags too.
 
 Two kinds of body are not given to Inky with a layout:
 
 - A body that is a **full page**. Its design is yours: Inky makes its tags into tables and adds no styles.
-- A fragment sent with **Layout** set to **None**. There is no page around it, so Inky 2 gives its components their look as a part of a mail, without dark mode, and leaves the phone rules in a style block after it.
+- A fragment sent with **Layout** set to **None**. There is no page around it, so Inky 2 gives its components their look as a part of a mail, with the email theme and without dark mode, and leaves the phone rules in a style block after it. The text is sent as you wrote it: no layout was chosen, so headings and paragraphs get nothing from the theme.
+
+#### The email theme
+
+Inky's look is a set of Sass variables: the color of the page, the width of the email, the size of a heading, the color of a link, the radius of a button, the gutter between columns. The **email theme** sets them for every email that Inky builds in a layout. So the theme is the look of the whole email, and one file changes it for every layout.
+
+Total CMS has a theme of its own, which holds the look of the Default layout. Every other variable keeps Inky's own value:
+
+| Variable | Value |
+|---|---|
+| `$primary-color` | the **Accent Color** of Settings → Mailer |
+| `$body-background` | `#f4f3f1`, the page behind the email |
+| `$container-background` | `transparent`: a container is only a width, and the sheet is a card |
+| `$card-background`, `$card-border`, `$card-radius` | `#ffffff`, `1px solid #e7e5e4`, `12px`: the sheet |
+| `$card-padding`, `$card-margin-bottom` | `38px 40px 34px`, `0` |
+| `$global-radius` | `8px`, the corners of a callout, a card and a code box |
+| `$global-width` | `600px` |
+| `$global-gutter-outer` | `0` |
+| `$global-font-color` | `#292524` |
+| `$global-line-height` | `1.3`, the line height of a heading |
+| `$body-line-height` | `1.6`, the line height of the text |
+| `$header-color` | `#1c1917` |
+| `$header-font-weight` | `700` |
+| `$h1-font-size`, `$h2-font-size`, `$h3-font-size` | `25px`, `18px`, `16px` |
+| `$header-margin-bottom` | `12px` |
+| `$paragraph-margin-bottom` | `16px` |
+| `$small-font-color` | `#78716c`, the footer and any `<small>` or `class="small"` |
+| `$divider-border` | `1px solid #e7e5e4`: the line of a `<divider>`, and of a `<hr>`, which Inky builds as one. The space around it is the tag's own: `<divider spacing="12">` |
+| `$data-table-padding`, `$data-table-border`, `$data-table-header-background` | `10px 0`, `1px solid #e7e5e4`, `transparent`: the rows of a `<data-table>`, such as the lines of a receipt |
+| `$anchor-color` | `#1c1917` |
+| `$anchor-text-decoration` | `underline` |
+| `$button-color` | dark or white, whichever reads on the accent |
+| `$button-radius` | `8px` |
+| `$dark-body-background`, `$dark-container-background` | `#0c0a09`, `#1c1917`: the page and the sheet for a reader in dark mode |
+| `$dark-font-color`, `$dark-muted-color`, `$dark-link-color` | `#e7e5e4`, `#a8a29e`, `#f5f5f4` |
+| `$dark-border-color` | `#44403c` |
+| `$button-font-weight` | `600` |
+| `$button-padding` | `12px 22px`, and less or more for a tiny, small or large button |
+
+The fonts are Inky's own: the system font of the reader's device for text, and a monospace font for a code box.
+
+A few things in the Default layout have no variable in Inky, so they are rules in the layout: the size of the logo, and less padding in the sheet in a narrow window. The markup is all Inky's tags (`<page>`, `<container>`, `<card>`, `<spacer>`), with no table written by hand. The layout that Inky builds has no rule for a mail body: write the body with Inky's components (`<button href>`, `<callout>`, `<code-box>`, `<divider>`, `<row>` and `<columns>`, and `class="small"` for small print), and the theme is their look. To change one of those, [make a layout of your own](#your-own-email-layout).
+
+##### Your site's own theme
+
+To change the theme, make an email template named `theme` in Site Builder: **New Template → New email theme**. It opens with every variable that Inky has, each on a line that is switched off by two slashes, with the value your email has now. Take the slashes off a line and change its value:
+
+```scss
+$body-background: #1c1917;
+$card-background: #fdf6e3;
+$h1-font-size: 32px;
+$anchor-color: {{ accent }};
+$button-radius: 2px;
+```
+
+That is a dark page, a cream sheet, a larger title, links in the Accent Color and a nearly square button, in every email, with no layout of your own.
+
+- **Switch on only what you change.** A line that is off follows the rest: the border of a callout follows its background. A line that is on keeps the value written on it.
+- **The file is Sass, with no style tag around it.** End every line with a semicolon.
+- **The theme reaches an email that has a layout.** An email sent with Layout set to None gets the theme on Inky's components only, and a body that is a full page gets none of it.
+- **A value can name `$primary-color` and `$button-color`**, or a variable you set on a line above it. Sass in an email cannot read Inky's other variables, so `$callout-background: $light-gray;` alone is a mistake. Use `darken()`, `lighten()` and `scale-color()` to work on a color. For `color.adjust()` or `math.floor()`, make `@use "sass:color";` or `@use "sass:math";` the first line of the theme.
+- **Keep the name.** Total CMS reads the template named `theme` in the email folder, and no other. It is not an email layout, so the Layout fields do not list it.
+- **`$primary-color` is for Inky's components.** The `a.button` of the Default layout is plain HTML, so it takes its color from the Accent Color setting, not from the theme. Change the Accent Color to change both.
+
+##### Values from the CMS in a theme
+
+Twig runs over the theme before Sass reads it. The theme gets `accent` (the Accent Color of Settings → Mailer), `accentText`, `accentTint`, `siteName` and `cms`, so a value can come from anywhere in the CMS.
+
+A number and a color that you keep in the CMS, with a darker shade of the color made by the [color filters](docs/twig/colors):
+
+```scss
+{% set brand = cms.data.color('brand') %}
+{% if brand %}
+$primary-color: {{ brand | hex }};
+$button-background-hover: {{ brand | lightness('-10') | hex }};
+{% endif %}
+$button-radius: {{ cms.data.number('email-button-radius') | default(8) }}px;
+```
+
+The **Theme Color** of the [Site SEO settings](docs/site-builder/seo), on a site that has set one:
+
+```scss
+{% set brand = cms.seo.data().site.themeColor %}
+{% if brand %}$primary-color: {{ brand }};{% endif %}
+$button-radius: 4px;
+```
+
+- **Write a color as `hex`.** Inky's Sass cannot work with `oklch()`, and few mail clients read it.
+- **Say what to use when the value is missing.** `| default(8)` and `{% if brand %}` do that above. Without them a missing number leaves `$button-radius: px;`, which Sass accepts and no mail client reads: the button is square and nothing tells you. A missing color leaves `$primary-color: ;`, which is a mistake in the Sass: your theme is then left out of the email.
+- **Twig reads `{{`, `{%` and `{#` before Sass does.** Sass's own `#{...}` is safe unless it comes right after a `{`. Put a space between them.
+
+Site Builder shows the theme on a sample email in the layout your site uses, built by Inky with the Sass as it stands in the editor. The sample has Inky's button, a data table, a code box, a callout and two columns. On a site without Inky 2 the preview says that no email uses the theme.
+
+##### One layout, or one email
+
+A style block with the type `text/scss` sets Inky's variables for the layout or the email it is in:
+
+```html
+<style type="text/scss">
+$button-radius: 0;
+</style>
+```
+
+- **In a layout**, put it in the `<head>`, before your own `<style>` block. It wins over the site's theme.
+- **In one email**, put it in the template's Body HTML. It wins over the layout's. This holds for a body that is a fragment. A body that is a full page is not given Inky's styles, so a block in it is left out.
+- **Several layouts can share one block.** Put it in a partial of Site Builder (`partials/mail-theme.twig`) and write `{% include 'partials/mail-theme.twig' %}` in the head of each layout.
+- **Twig works in it**, as in the rest of the layout.
+
+Write the tag as shown, `<style type="text/scss">`, and end every line with a semicolon.
+
+Only Inky 2 reads Sass, and Inky takes it out: no email is sent with Sass in it.
+
+##### A mistake does not stop the email
+
+Inky refuses a whole email for one mistake in its Sass, such as a value left empty. Total CMS then builds the email again with the default theme alone: it goes out with Inky's look and the site's Accent Color, and without what your theme or the block set. The same happens when Twig cannot render your theme. The email log has the error, with the line. You do not have to send an email to find out:
+
+When Inky cannot build an email at all, the email is still sent: in the HTML version of the Default layout, or in your own layout, with the styles written onto the tags by Total CMS and Inky's tags in the body made into plain tables.
+
+- **Site Builder** shows the theme, and an email layout, as the mail that is sent. The error, or a warning of Inky's, is shown above it.
+- The **Preview** of [Bulk Send](#preview) shows the same above the email.
+
+A variable Inky does not have is not an error: Inky ignores it, and newer releases of Inky warn of it. Check the spelling when a value seems to do nothing.
 
 ### Testing a template
 
@@ -500,7 +614,7 @@ Click **Queue Bulk Send** and confirm. One email job is queued per object, and t
 
 ### Preview
 
-Pick an object under **Preview** to see the subject, recipient, and HTML body that object would get, without sending anything. Choose a Collection under Audience & Send first. The preview shows the email as it will arrive: after Inky has run and inside [the email layout](#the-email-layout). It doesn't show CC, BCC, or the plain-text body.
+Pick an object under **Preview** to see the subject, recipient, and HTML body that object would get, without sending anything. Choose a Collection under Audience & Send first. The preview shows the email as it will arrive: after Inky has run and inside [the email layout](#the-email-layout). It doesn't show CC, BCC, or the plain-text body. When Inky 2 could not build the email as written (a mistake in the [email theme](#the-email-theme)), or built it with a warning, what Inky said is shown above the email.
 
 ### How sends are processed
 

@@ -157,6 +157,7 @@ This is the only way to preview templates that depend on dynamic data — for ex
 If the URL input is empty, the service falls back to a path-based context:
 
 - For `pages/*.twig`: scans the page index for the first page using this template and renders against that page's record
+- For `email/*.twig` (an email layout): renders the layout around a sample email and shows it as the mail that is sent, with the styles written onto the tags. On a site with Inky 2 it is built by Inky with the [email theme](docs/notifications/mailer#the-email-theme), and an error or a warning from Inky is shown above the email. The template named `email/theme.twig` is the site's own email theme, which is Sass: it is shown on the sample email in the layout the site uses, built with the Sass as it stands in the editor
 - For everything else (layouts/partials/macros): renders with an empty `page` and empty `params`
 
 This works fine for simple page templates that don't need URL-bound data.

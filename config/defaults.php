@@ -343,15 +343,6 @@ $settings['mailer'] = [
 	// an {{ unsubscribeUrl }} variable, and recipients with it set are
 	// skipped. '' turns it off.
 	'unsubscribeProperty' => 'unsubscribed',
-	// Inky 2 only (the foundation/inky package, which a site installs
-	// itself): theme variables for the look of Inky's components (a button,
-	// a callout, an alert). Core already gives Inky the accent color as
-	// 'primary-color' and the text color that reads on it as
-	// 'button-color'. Add any variable Inky's styles guide lists, e.g.
-	// ['button-radius' => '8px']. A name Inky does not have stops Inky from
-	// building the email: it is sent without Inky's styles, with one
-	// warning in the email log.
-	'inkyVariables' => [],
 	// The site's email layout: the page around a mail whose mailer
 	// template has Layout set to Site Settings Default, and around every
 	// mail sent without a template. 'default' is the layout core ships;

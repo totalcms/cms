@@ -126,6 +126,42 @@ final class BulkMailerPreviewActionTest extends TestCase
 		$this->assertStringContainsString('sandbox', $body);
 	}
 
+	public function testShowsWhatInkyHadToSayAboveTheMail(): void
+	{
+		$request = $this->createRequest([
+			'mailerId'            => 'test-mailer',
+			'bulkPreviewObjectId' => 'obj-1',
+			'bulkCollection'      => 'subscribers',
+		]);
+
+		$this->bulkMailerService->method('previewEmail')
+			->willReturn(OperationResult::success('', [
+				'html'    => '<p>Welcome John</p>',
+				'subject' => 'Hello John',
+				'to'      => 'john@example.com',
+				'notes'   => ["Inky 2 could not build an email with its Sass blocks, so it is built without them:\n1 │ \$primary-color: <;", '', 7],
+			]));
+
+		$body = (string)($this->action)($request, $this->createResponse())->getBody();
+
+		$this->assertSame(1, substr_count($body, 'bulk-preview-note'));
+		$this->assertStringContainsString("</div><pre class=\"cms-error bulk-preview-note\">Inky 2 could not build an email with its Sass blocks, so it is built without them:\n1 │ \$primary-color: &lt;;</pre><iframe", $body);
+	}
+
+	public function testShowsNoNoteForAMailInkyHadNothingToSayAbout(): void
+	{
+		$request = $this->createRequest([
+			'mailerId'            => 'test-mailer',
+			'bulkPreviewObjectId' => 'obj-1',
+			'bulkCollection'      => 'subscribers',
+		]);
+
+		$this->bulkMailerService->method('previewEmail')
+			->willReturn(OperationResult::success('', ['html' => '<p>Hi</p>', 'subject' => 'Hello', 'to' => 'john@example.com', 'notes' => []]));
+
+		$this->assertStringNotContainsString('bulk-preview-note', (string)($this->action)($request, $this->createResponse())->getBody());
+	}
+
 	public function testReturnsErrorHtmlOnServiceFailure(): void
 	{
 		$request = $this->createRequest([

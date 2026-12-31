@@ -27,6 +27,8 @@ use TotalCMS\Domain\Extension\Service\ExtensionSettingsManager;
 use TotalCMS\Domain\Extension\Service\FormActionRegistry;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
 use TotalCMS\Domain\Mailer\Service\EmailLayout;
+use TotalCMS\Domain\Mailer\Service\EmailTheme;
+use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Schema\Service\SchemaFactory;
 use TotalCMS\Domain\Settings\Repository\SettingsRepository;
 use TotalCMS\Domain\Settings\Services\SettingsFetcher;
@@ -74,6 +76,7 @@ readonly class TotalFormFactory
 		DevModeManager $devModeManager,
 		private FormActionRegistry $formActionRegistry,
 		SettingsRepository $settingsRepository,
+		private InkyRenderer $inky,
 	) {
 		$this->api           = $this->services->config->api . '/api';
 		$this->adminForms    = new AdminForms($this, $services, $session, $jobManager, $translationService, $devModeManager);
@@ -180,8 +183,14 @@ readonly class TotalFormFactory
 		]);
 
 		$path = (string)$options['path'];
-		// `start: 'email'` opens a new template as a copy of the Default email layout.
-		$fromEmail = $path === '' && ($options['start'] ?? '') === 'email';
+		// `start` opens a new template as a copy: 'email' of the Default email
+		// layout this site's mail gets, 'email-theme' of the email theme's
+		// starting file, under the name core reads a site's theme by.
+		[$startId, $startContents] = match ($path === '' ? ($options['start'] ?? '') : '') {
+			'email'       => ['', EmailLayout::builtInSource($this->inky->runs())],
+			'email-theme' => [basename(EmailTheme::SITE_THEME), EmailTheme::starterSource()],
+			default       => ['', ''],
+		};
 		unset($options['path'], $options['start']);
 
 		$form = new TemplateForm(
@@ -189,8 +198,9 @@ readonly class TotalFormFactory
 			FormOptions::fromArray($options),
 			$this->templateRepository,
 			$path,
-			$fromEmail ? EmailLayout::CATEGORY : '',
-			$fromEmail ? EmailLayout::builtInSource() : '',
+			$startContents !== '' ? EmailLayout::CATEGORY : '',
+			$startContents,
+			$startId,
 		);
 
 		return $form->autoBuild();

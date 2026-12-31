@@ -128,6 +128,13 @@
 	border-radius: var(--totalform-radius);
 	margin-bottom: 0.5rem;
 }
+.bulk-preview-note {
+	display: block;
+	margin: 0 0 0.5rem;
+	font-size: 0.8125rem;
+	white-space: pre-wrap;
+	overflow-x: auto;
+}
 .bulk-preview-frame {
 	width: 100%;
 	min-height: 500px;

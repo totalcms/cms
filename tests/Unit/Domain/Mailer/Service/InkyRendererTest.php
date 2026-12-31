@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Monolog\Level;
 use Psr\Log\LoggerInterface;
 use Tests\Fakes\RecordingLogger;
+use TotalCMS\Domain\Mailer\Data\InkyBuild;
 use TotalCMS\Domain\Mailer\Service\Inky2;
 use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Factory\LogChannel;
@@ -41,13 +42,26 @@ function inkyRendererEngine(bool $installed = true, ?string $why = null, ?\Throw
 		{
 		}
 
-		public function build(string $html, array $variables = [], bool $fragment = false): string
+		/** @var list<string> every page build() was given */
+		public array $pages = [];
+
+		/** @var list<string> what Inky warns of in a build that works */
+		public array $warns = [];
+
+		/** A build fails only for a page that has this in it: where the mistake is. */
+		public ?string $failsOn = null;
+
+		public function build(string $html, array $variables = [], bool $fragment = false): InkyBuild
 		{
 			$this->calls[]   = 'build';
+			$this->pages[]   = $html;
 			$this->variables = $variables;
 			$this->fragment  = $fragment;
+			if ($this->built instanceof \Throwable && ($this->failsOn === null || str_contains($html, $this->failsOn))) {
+				throw $this->built;
+			}
 
-			return $this->built instanceof \Throwable ? throw $this->built : $this->built . $html;
+			return new InkyBuild(($this->built instanceof \Throwable ? '<!-- built -->' : $this->built) . $html, $this->warns);
 		}
 
 		public function installed(): bool
@@ -302,6 +316,188 @@ describe('a mail Inky 2 builds', function (): void {
 	});
 });
 
+/*
+ * The theme of a mail is Sass: a `<style type="text/scss">` block sets
+ * Inky's variables. Only Inky's build reads one, and Inky refuses the whole
+ * mail for one mistake in it.
+ */
+describe('the Sass blocks of a mail', function (): void {
+	it('are told from the style blocks a mail client reads', function (string $html, string $without): void {
+		expect(InkyRenderer::withoutSass($html))->toBe($without);
+	})->with([
+		'a Sass block'            => ['<head><style type="text/scss">$primary-color: #123456;</style><style>p{margin:0}</style></head>', '<head><style>p{margin:0}</style></head>'],
+		'on a line of its own'    => ["<head>\n<style type=\"text/scss\">\n\$a: 1;\n</style>\n<style>p{margin:0}</style>", "<head>\n<style>p{margin:0}</style>"],
+		'single quotes, any case' => ["<STYLE media=\"all\" TYPE='text/scss'>\$a: 1;</STYLE><p>Hi</p>", '<p>Hi</p>'],
+		'no quotes'               => ['<style type=text/scss>$a: 1;</style><p>Hi</p>', '<p>Hi</p>'],
+		'two of them'             => ['<style type="text/scss">$a: 1;</style><p>Hi</p><style type="text/scss">$b: 2;</style>', '<p>Hi</p>'],
+		'plain CSS'               => ['<style type="text/css">p{margin:0}</style>', '<style type="text/css">p{margin:0}</style>'],
+		'the words in a body'     => ['<p>Write type="text/scss" on the tag.</p>', '<p>Write type="text/scss" on the tag.</p>'],
+		'no style at all'         => ['<p>Hi</p>', '<p>Hi</p>'],
+	]);
+
+	it('are taken out of a mail that is only made into tables', function (): void {
+		$html = '<style type="text/scss">$primary-color: #123456;</style><container>Hi</container>';
+
+		expect(($this->renderer)(inkyRendererEngine())->render($html))->toStartWith('<!-- inky2 -->')->toContain('class="container"')->not->toContain('scss')
+			->and(($this->renderer)(inkyRendererEngine(installed: false))->render($html))->toBe('<container>Hi</container>')
+			->and(($this->renderer)(inkyRendererEngine(installed: false))->render('<style type="text/scss">$a: 1;</style>'))->toBe('');
+	});
+
+	it('are left to Inky in a build that works', function (): void {
+		$inky2    = inkyRendererEngine();
+		$renderer = ($this->renderer)($inky2);
+		$html     = '<style type="text/scss">$primary-color: #123456;</style><callout>Note</callout>';
+
+		expect($renderer->build($html))->toBe('<!-- built -->' . $html)
+			->and($inky2->pages)->toBe([$html])
+			->and($renderer->takeNotes())->toBe([]);
+	});
+
+	it('are left out of a second build when Inky refuses the first', function (): void {
+		$inky2          = inkyRendererEngine();
+		$inky2->built   = new \RuntimeException("SCSS compilation failed: Error: Expected expression.\n1 │ \$primary-color: ;");
+		$inky2->failsOn = 'text/scss';
+		$renderer       = ($this->renderer)($inky2);
+		$html           = '<style type="text/scss">$primary-color: ;</style><callout>Note</callout>';
+
+		expect($renderer->build($html, ['primary-color' => '#123456']))->toBe('<!-- built --><callout>Note</callout>')
+			->and($inky2->pages)->toBe([$html, '<callout>Note</callout>'])
+			->and($inky2->variables)->toBe(['primary-color' => '#123456'])
+			->and(($this->warnings)())->toHaveCount(1)
+			->and(($this->warnings)()[0]['message'])->toContain('built without them')
+			->and(($this->warnings)()[0]['context']['reason'])->toContain('Expected expression', '1 │ $primary-color: ;');
+	});
+
+	// The mistake was not in the Sass: the caller takes render().
+	it('do not save a mail Inky refuses without them too', function (): void {
+		$inky2        = inkyRendererEngine();
+		$inky2->built = new \RuntimeException('inky native call failed');
+		$renderer     = ($this->renderer)($inky2);
+
+		expect($renderer->build('<style type="text/scss">$a: 1;</style><callout>Note</callout>'))->toBeNull()
+			->and($inky2->pages)->toHaveCount(2)
+			->and(array_column(($this->warnings)(), 'message'))->toBe([
+				'Inky 2 could not build an email with its Sass blocks, so it is built without them',
+				'Inky 2 could not build an email, so it is sent without Inky\'s styles',
+			]);
+	});
+
+	it('are not looked for twice in a mail that has none', function (): void {
+		$inky2        = inkyRendererEngine();
+		$inky2->built = new \RuntimeException('no');
+
+		expect(($this->renderer)($inky2)->build('<callout>Note</callout>'))->toBeNull()
+			->and($inky2->pages)->toHaveCount(1);
+	});
+});
+
+/*
+ * The default email theme is Sass the caller hands to a build: core's own
+ * file. Its values are Sass defaults and its rules follow what the mail's
+ * own blocks set, so it is written after them. It is what a mail keeps
+ * when its own Sass is refused.
+ */
+describe('the default theme of a build', function (): void {
+	it('is the last Sass block: at the end of the body, or of a mail that has none', function (): void {
+		$inky2    = inkyRendererEngine();
+		$renderer = ($this->renderer)($inky2);
+		$block    = "<style type=\"text/scss\">\n\$button-radius: 8px !default;\n</style>\n";
+		$renderer->build('<html><head><style type="text/scss">$a: 1;</style></head><body><p>Hi</p></body></html>', [], false, '$button-radius: 8px !default;');
+		$renderer->build('<p>Part</p>', [], true, "\n\$button-radius: 8px !default;\n");
+		$renderer->build('<p>Plain</p>');
+
+		expect($inky2->pages)->toBe([
+			'<html><head><style type="text/scss">$a: 1;</style></head><body><p>Hi</p>' . $block . '</body></html>',
+			"<p>Part</p>\n" . $block,
+			'<p>Plain</p>',
+		]);
+	});
+
+	it('is Sass alone: a style tag in it would end the block', function (): void {
+		expect(InkyRenderer::sassBlock('<style type="text/scss">$a: 1;</style>'))->toBe("<style type=\"text/scss\">\n\$a: 1;\n</style>\n")
+			->and(InkyRenderer::sassBlock("\$a: 1;</STYLE >\n<p>text</p>"))->toBe("<style type=\"text/scss\">\n\$a: 1;\n<p>text</p>\n</style>\n")
+			->and(InkyRenderer::sassBlock(" \n "))->toBe('')
+			->and(InkyRenderer::sassBlock('<style></style>'))->toBe('');
+	});
+
+	it('is kept when Inky refuses the mail\'s own Sass', function (): void {
+		$inky2          = inkyRendererEngine();
+		$inky2->built   = new \RuntimeException('SCSS compilation failed: Error: Expected expression.');
+		$inky2->failsOn = '$primary-color: ;';
+		$renderer       = ($this->renderer)($inky2);
+		$block          = "<style type=\"text/scss\">\n\$button-radius: 8px !default;\n</style>\n";
+
+		expect($renderer->build('<style type="text/scss">$primary-color: ;</style><callout>Note</callout>', [], true, '$button-radius: 8px !default;'))
+			->toBe("<!-- built --><callout>Note</callout>\n" . $block)
+			->and($inky2->pages)->toHaveCount(2)
+			->and($renderer->takeNotes())->toBe(["Inky 2 could not build an email with its Sass blocks, so it is built without them:\nSCSS compilation failed: Error: Expected expression."]);
+	});
+
+	it('is left out when Inky refuses it too, and then the mail is not saved by leaving more out', function (): void {
+		$inky2          = inkyRendererEngine();
+		$inky2->built   = new \RuntimeException('SCSS compilation failed.');
+		$inky2->failsOn = 'text/scss';
+		$renderer       = ($this->renderer)($inky2);
+
+		expect($renderer->build('<style type="text/scss">$a: 1;</style><callout>Note</callout>', [], true, '$b: ;'))->toBe('<!-- built --><callout>Note</callout>')
+			->and($inky2->pages)->toHaveCount(3)
+			->and(array_column(($this->warnings)(), 'message'))->toBe([
+				'Inky 2 could not build an email with its Sass blocks, so it is built without them',
+				'Inky 2 could not build an email with the default email theme, so it is built without a theme',
+			]);
+
+		$inky2->failsOn = null;
+		$inky2->pages   = [];
+
+		expect($renderer->build('<callout>Note</callout>', [], true, '$b: 1;'))->toBeNull()
+			->and($inky2->pages)->toHaveCount(2);
+	});
+});
+
+/*
+ * A send logs what Inky had to say. A preview shows it to the author, so
+ * the renderer keeps it until it is asked.
+ */
+describe('what Inky had to say about a build', function (): void {
+	it('is why it failed, once for the same reason, until it is taken', function (): void {
+		$inky2          = inkyRendererEngine();
+		$inky2->built   = new \RuntimeException('SCSS compilation failed: line 3');
+		$inky2->failsOn = 'text/scss';
+		$renderer       = ($this->renderer)($inky2);
+		$renderer->build('<style type="text/scss">$a: ;</style><p>One</p>');
+		$renderer->build('<style type="text/scss">$a: ;</style><p>Two</p>');
+
+		expect($renderer->takeNotes())->toBe(["Inky 2 could not build an email with its Sass blocks, so it is built without them:\nSCSS compilation failed: line 3"])
+			->and($renderer->takeNotes())->toBe([])
+			->and(($this->warnings)())->toHaveCount(1);
+	});
+
+	it('is what it warned of in a build that worked, which the log says once', function (): void {
+		$inky2        = inkyRendererEngine();
+		$inky2->warns = ["The stylesheet has no variable 'primry-color'."];
+		$renderer     = ($this->renderer)($inky2);
+
+		expect($renderer->build('<p>One</p>'))->toBe('<!-- built --><p>One</p>')
+			->and($renderer->build('<p>Two</p>'))->toBe('<!-- built --><p>Two</p>')
+			->and($renderer->takeNotes())->toBe(["The stylesheet has no variable 'primry-color'."])
+			->and(($this->warnings)())->toHaveCount(1)
+			->and(($this->warnings)()[0]['message'])->toBe('Inky 2 built an email with a warning')
+			->and(($this->warnings)()[0]['context']['reason'])->toBe("The stylesheet has no variable 'primry-color'.");
+	});
+
+	// A process that sends mail never takes them.
+	it('is kept for a preview, and not without end', function (): void {
+		$inky2    = inkyRendererEngine();
+		$renderer = ($this->renderer)($inky2);
+		foreach (range(1, 30) as $n) {
+			$inky2->warns = ["warning {$n}"];
+			$renderer->build('<p>Hi</p>');
+		}
+
+		expect($renderer->takeNotes())->toHaveCount(20);
+	});
+});
+
 describe('the real package', function (): void {
 	it('is not installed in core, and says so without an error', function (): void {
 		$inky2 = new Inky2();
@@ -319,21 +515,34 @@ describe('the real package', function (): void {
 			->and($inky2->whyUnavailable())->toBe('no FFI here');
 	});
 
-	// The package's full build: the styles of the grid and the components
-	// only, every style written onto the tags, and what is left cut down to
-	// the rules the mail uses.
-	it('asks the package to build a mail with the component styles', function (): void {
+	// The package's full build: all of Inky's styles (the page, the text,
+	// the grid and the components), every style written onto the tags, and
+	// what is left cut down to the rules the mail uses.
+	it('asks the package to build a mail with all of Inky\'s styles', function (): void {
 		$inky2 = new Inky2(InkyRendererFakeLibrary::class, InkyRendererFakeDriver::class);
 
-		expect($inky2->build('<callout>x</callout>', ['primary-color' => '#123456']))->toBe('{<callout>x</callout>}')
-			->and(InkyRendererFakeLibrary::$built)->toBe([null, ['framework_css' => 'components', 'inline_css' => true, 'trim_css' => true, 'variables' => ['primary-color' => '#123456']]]);
+		expect($inky2->build('<callout>x</callout>', ['primary-color' => '#123456'])->html)->toBe('{<callout>x</callout>}')
+			->and(InkyRendererFakeLibrary::$built)->toBe([null, ['framework_css' => true, 'inline_css' => true, 'trim_css' => true, 'variables' => ['primary-color' => '#123456']]]);
 	});
 
-	it('asks for a part of a mail when there is no page around it', function (): void {
+	// No layout was chosen for it, so its text is sent as it is written:
+	// the styles of the grid and the components only.
+	it('asks for a part of a mail, with the component styles, when there is no page around it', function (): void {
 		$inky2 = new Inky2(InkyRendererFakeLibrary::class, InkyRendererFakeDriver::class);
 		$inky2->build('<p>x</p>', [], true);
 
 		expect(InkyRendererFakeLibrary::$built[1])->toBe(['framework_css' => 'components', 'inline_css' => true, 'trim_css' => true, 'fragment' => true]);
+	});
+
+	it('hands back what the package warned of', function (): void {
+		$inky2 = new Inky2(InkyRendererFakeLibrary::class, InkyRendererFakeDriver::class);
+
+		InkyRendererFakeLibrary::$warnings = ["The stylesheet has no variable 'primry-color'.", '', 7];
+		$warned                            = $inky2->build('<p>x</p>')->warnings;
+		InkyRendererFakeLibrary::$warnings = null;
+
+		expect($warned)->toBe(["The stylesheet has no variable 'primry-color'."])
+			->and($inky2->build('<p>x</p>')->warnings)->toBe([]);
 	});
 
 	it('does not take an empty answer for a mail', function (): void {
@@ -364,12 +573,14 @@ final class InkyRendererFakeLibrary
 	/** @var array{?string, array<string,mixed>}|array{} the base path and the options of the last build */
 	public static array $built = [];
 
+	/** @var list<mixed>|null what the next build warns of; null for a result without the field, as an older package gives */
+	public static ?array $warnings = null;
+
 	/** @param array<string,mixed> $options */
 	public static function build(string $html, ?string $basePath = null, array $options = []): object
 	{
 		self::$built = [$basePath, $options];
-
-		return new class($html === '' ? '' : "{{$html}}") {
+		$result      = new class($html === '' ? '' : "{{$html}}") extends \stdClass {
 			/** @var list<array{tag: string, count: int}> */
 			public array $components = [['tag' => 'callout', 'count' => 1], ['tag' => 'button', 'count' => 3]];
 
@@ -377,6 +588,11 @@ final class InkyRendererFakeLibrary
 			{
 			}
 		};
+		if (self::$warnings !== null) {
+			$result->warnings = self::$warnings;
+		}
+
+		return $result;
 	}
 
 	public static function transform(string $html): string

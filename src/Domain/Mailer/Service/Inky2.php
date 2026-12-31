@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Mailer\Service;
 
+use TotalCMS\Domain\Mailer\Data\InkyBuild;
+
 /**
  * The foundation/inky package (Inky 2), when a site has installed it.
  *
@@ -78,40 +80,51 @@ class Inky2
 
 	/**
 	 * A mail as it is sent: Inky tags made into tables, and every style
-	 * written onto the tags it matches. The package's full build, with the
-	 * styles of the grid and the components only (no page or text styles, so
-	 * text keeps the look the page gives it). The page's own style blocks are
-	 * written onto the tags in the same pass. What cannot be written onto a
+	 * written onto the tags it matches. The package's full build, with all
+	 * of Inky's styles: the page, the text (headings, paragraphs, links),
+	 * the grid and the components, so the email theme sets the look of the
+	 * whole mail. A part of a mail gets the styles of the grid and the
+	 * components only. The page's own style blocks are written onto the
+	 * tags in the same pass, and win over Inky's where both match. What cannot be written onto a
 	 * tag, the media queries, stays in a style block, cut down to the rules
 	 * for classes the mail uses.
+	 *
+	 * A `<style type="text/scss">` block in the HTML is the mail's theme:
+	 * Inky reads its variables, which win over `$variables`, and takes the
+	 * block out.
 	 *
 	 * @param array<string,string> $variables Inky theme variables, such as `primary-color`
 	 * @param bool                 $fragment  the HTML is a part of a mail: no html, head or body is put around it
 	 *
-	 * @throws \Throwable when the package refuses a variable, or fails on this HTML
+	 * @throws \Throwable when the package refuses a variable or the Sass of the page, or fails on this HTML
 	 */
-	public function build(string $html, array $variables = [], bool $fragment = false): string
+	public function build(string $html, array $variables = [], bool $fragment = false): InkyBuild
 	{
 		$callable = [$this->library, 'build'];
 		if (!is_callable($callable)) {
 			throw new \RuntimeException("{$this->library}::build() is not available.");
 		}
 
-		$options = ['framework_css' => 'components', 'inline_css' => true, 'trim_css' => true];
+		$options = ['framework_css' => true, 'inline_css' => true, 'trim_css' => true];
 		if ($fragment) {
-			$options['fragment'] = true;
+			// No layout was chosen for it, so its text is sent as it is written.
+			$options['framework_css'] = 'components';
+			$options['fragment']      = true;
 		}
 		if ($variables !== []) {
 			$options['variables'] = $variables;
 		}
 
 		$result = $callable($html, null, $options);
-		$out    = is_object($result) ? (get_object_vars($result)['html'] ?? null) : null;
+		$fields = is_object($result) ? get_object_vars($result) : [];
+		$out    = $fields['html'] ?? null;
 		if (!is_string($out) || trim($out) === '') {
 			throw new \RuntimeException('Inky 2 returned no HTML.');
 		}
 
-		return $out;
+		$warnings = is_array($fields['warnings'] ?? null) ? $fields['warnings'] : [];
+
+		return new InkyBuild($out, array_values(array_filter($warnings, static fn (mixed $warning): bool => is_string($warning) && $warning !== '')));
 	}
 
 	private function call(string $class, string $method, string ...$arguments): mixed

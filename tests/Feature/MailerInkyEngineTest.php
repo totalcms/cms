@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Mailer\Data\InkyBuild;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\Inky2;
@@ -52,9 +53,9 @@ beforeEach(function (): void {
 			return $this->fails === null ? "<!-- inky2 -->{$html}" : throw $this->fails;
 		}
 
-		public function build(string $html, array $variables = [], bool $fragment = false): string
+		public function build(string $html, array $variables = [], bool $fragment = false): InkyBuild
 		{
-			return $this->fails === null ? "<!-- inky2 -->{$html}" : throw $this->fails;
+			return $this->fails === null ? new InkyBuild("<!-- inky2 -->{$html}") : throw $this->fails;
 		}
 	};
 	// A site that has not installed the package, whatever this machine has.

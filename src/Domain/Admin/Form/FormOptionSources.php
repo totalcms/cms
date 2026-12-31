@@ -237,7 +237,8 @@ final readonly class FormOptionSources
 
 	/**
 	 * The email templates of Site Builder, each by the value a Layout field
-	 * stores for it: `email/<id>`.
+	 * stores for it: `email/<id>`. The site's email theme is in the same
+	 * folder and is Sass, not a layout, so it is left out.
 	 *
 	 * @return array<int,array{value: string, label: string}>
 	 */
@@ -252,10 +253,16 @@ final readonly class FormOptionSources
 		// Site Builder sidebar writes its groups, "Shop / Receipt".
 		$name = static fn (string $id): string => implode(' / ', array_map(ucwords(...), explode('/', str_replace(['-', '_'], ' ', $id))));
 
-		// The folder is the category's name (EmailLayout::CATEGORY), as 'pages' is below.
+		// The folder is the category's name (EmailLayout::CATEGORY), as 'pages'
+		// is below, and 'theme' is the site's email theme (EmailTheme::SITE_THEME).
+		$layouts = array_filter(
+			$this->services->templateLister->listBuilderTemplates('email', true),
+			static fn (string $id): bool => $id !== 'theme',
+		);
+
 		return array_map(
 			static fn (string $id): array => ['value' => 'email/' . $id, 'label' => $name($id)],
-			$this->services->templateLister->listBuilderTemplates('email', true),
+			array_values($layouts),
 		);
 	}
 

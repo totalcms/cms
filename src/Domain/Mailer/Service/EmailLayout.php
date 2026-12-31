@@ -14,14 +14,12 @@ use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
-use TotalCMS\Utils\Color\Colors\HexRgb;
 
 /**
  * Puts the body of a mail in an email layout: a Twig template that is the
- * page around it. Core ships one, the Default layout
- * (resources/templates/email/layouts/default.twig), and a site adds its own
- * as email templates in Site Builder (`builder/email/<id>.twig`). Which one
- * a mail gets is a choice of three kinds:
+ * page around it. Core ships one, the Default layout, and a site adds its
+ * own as email templates in Site Builder (`builder/email/<id>.twig`). Which
+ * one a mail gets is a choice of three kinds:
  *
  *   `none`         the body is sent as written
  *   `default`      the layout the site chose in Settings → Mailer
@@ -35,12 +33,26 @@ use TotalCMS\Utils\Color\Colors\HexRgb;
  * (it has a doctype, an html or a body tag) is the author's own design and
  * is sent as it is, whatever was chosen.
  *
+ * The Default layout is two files with one look, in
+ * resources/templates/email/layouts/. Where Inky 2 runs it is
+ * default-inky.twig: Inky's tags, with the look in the email theme. On
+ * every other site, and for a mail Inky cannot build, it is default.twig:
+ * HTML that carries all of its own CSS.
+ *
+ * The email theme (EmailTheme) is the look of a mail that Inky 2 builds:
+ * the page, the text and Inky's components. It is Sass that Twig runs over
+ * first: core's (resources/templates/email/layouts/theme.twig), and the
+ * site's own, the email template named `theme` in Site Builder. Every mail
+ * that Inky 2 builds with its look gets both. The site's is read first and
+ * core's values are Sass defaults, so the site's file holds only what it
+ * changes.
+ *
  * Not final, so a test can stand in for it.
  */
 class EmailLayout
 {
 	/** The button color of a site that has chosen none. */
-	public const string DEFAULT_ACCENT = '#2563eb';
+	public const string DEFAULT_ACCENT = EmailTheme::DEFAULT_ACCENT;
 
 	/** What a logo is asked for: twice the 36px it is shown at, as a PNG every mail client draws. */
 	public const array LOGO_IMAGE = ['h' => 72, 'fit' => 'max', 'fm' => 'png'];
@@ -54,21 +66,17 @@ class EmailLayout
 	/** Settings → Mailer → Layout, when it names core's own layout. */
 	public const string BUILT_IN = 'default';
 
-	/** Core's Default layout, as the Twig loader names it. */
+	/** Core's Default layout in HTML, as the Twig loader names it: for a mail that Inky 2 does not build. */
 	public const string BUILT_IN_TEMPLATE = 'email/layouts/default.twig';
+
+	/** Core's Default layout in Inky's tags, with its look in the email theme: for a site where Inky 2 runs. */
+	public const string BUILT_IN_INKY_TEMPLATE = 'email/layouts/default-inky.twig';
 
 	/** The body Site Builder previews an email template around. */
 	private const string SAMPLE_BODY = 'email/layouts/sample-body.twig';
 
 	/** The Site Builder category of email templates: a choice of one starts with it. */
 	public const string CATEGORY = 'email';
-
-	private const string DARK_TEXT = '#1c1917';
-
-	private const string LIGHT_TEXT = '#ffffff';
-
-	/** How much of the accent is in the background of a code; the rest is white. */
-	private const float TINT = 0.08;
 
 	private readonly LoggerInterface $logger;
 
@@ -78,6 +86,7 @@ class EmailLayout
 		private readonly SeoSettingsLoader $seo,
 		private readonly BusinessDetails $business,
 		private readonly TwigEngine $twig,
+		private readonly EmailTheme $theme,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Email);
@@ -102,12 +111,23 @@ class EmailLayout
 		return preg_match('~^' . self::CATEGORY . '(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$~', $choice) === 1;
 	}
 
-	/** The source of the Default layout, for the copy a site starts its own template from. */
-	public static function builtInSource(): string
+	/**
+	 * The source of the Default layout, for the copy a site starts its own
+	 * template from: the one this site's mail gets.
+	 *
+	 * @param bool $inky Inky 2 runs on this site
+	 */
+	public static function builtInSource(bool $inky = false): string
 	{
-		$source = file_get_contents(TemplateRepository::reservedTemplateDir() . self::BUILT_IN_TEMPLATE);
+		$source = file_get_contents(TemplateRepository::reservedTemplateDir() . ($inky ? self::BUILT_IN_INKY_TEMPLATE : self::BUILT_IN_TEMPLATE));
 
 		return $source === false ? '' : $source;
+	}
+
+	/** The Default layout of this site: Inky's where Inky 2 runs, the HTML one everywhere else. */
+	private function builtIn(): string
+	{
+		return $this->inky->runs() ? self::BUILT_IN_INKY_TEMPLATE : self::BUILT_IN_TEMPLATE;
 	}
 
 	/**
@@ -139,7 +159,7 @@ class EmailLayout
 			$this->logger->warning('The email template chosen in Settings → Mailer is not in Site Builder, so the mail gets the Default layout', ['template' => $site]);
 		}
 
-		return self::BUILT_IN_TEMPLATE;
+		return $this->builtIn();
 	}
 
 	/**
@@ -149,7 +169,7 @@ class EmailLayout
 	 * A body that is a page is its author's design: Inky's tags become
 	 * tables, and the look is theirs. A fragment sent with no layout has no
 	 * page around it, so Inky gives its components their look as a part of
-	 * a mail.
+	 * a mail, and the text is sent as it is written.
 	 *
 	 * Inky is Inky 2, where a site has it. Everywhere else a body is HTML
 	 * and is sent as it is written.
@@ -165,7 +185,7 @@ class EmailLayout
 
 		$template = $this->template($choice);
 		if ($template === null) {
-			return $this->inky->build($html, $this->inkyVariables(false), true) ?? $this->inky->render($html);
+			return $this->theme->build($html, true) ?? $this->inky->render($html);
 		}
 
 		return $this->wrap($html, $template, $context);
@@ -201,11 +221,15 @@ class EmailLayout
 	 * gives way to the Default layout, and a mail the Default cannot hold
 	 * goes out without one: it still says what it has to say.
 	 *
+	 * The Default layout in Inky's tags is nothing without Inky's build, so
+	 * a mail Inky cannot build in it gets the HTML one.
+	 *
 	 * With Inky 2 the whole page goes to Inky, body and layout together:
-	 * Twig makes the page, Inky makes its tags into tables, gives the
-	 * components their look and writes every style onto the tags. So a
-	 * layout can use Inky's tags, and its style rules meet Inky's as rules
-	 * of one page do.
+	 * Twig makes the page, Inky makes its tags into tables, gives the page,
+	 * the text and the components the look of the email theme, and writes
+	 * every style onto the tags. So a layout can use Inky's tags, and its
+	 * style rules meet Inky's as rules of one page do: a rule of the layout
+	 * wins over Inky's where both match.
 	 *
 	 * Without Inky 2, and for a mail it cannot build, the styles are
 	 * written onto the tags here.
@@ -214,18 +238,72 @@ class EmailLayout
 	 */
 	private function wrap(string $html, string $template, array $context): string
 	{
-		foreach (array_unique([$template, self::BUILT_IN_TEMPLATE]) as $name) {
+		$refused = false;
+		foreach (array_unique([$template, $this->builtIn(), self::BUILT_IN_TEMPLATE]) as $name) {
 			try {
 				$page = $this->page($name, $html, $context);
-
-				return $this->inky->build($page, $this->inkyVariables(stripos($page, 'prefers-color-scheme') !== false))
-					?? new CssToInlineStyles()->convert($this->inky->render($page));
+				if ($name !== self::BUILT_IN_INKY_TEMPLATE) {
+					return $refused ? $this->inlined($page) : $this->asSent($page);
+				}
+				$sent = $this->theme->build($page, false);
+				if ($sent !== null) {
+					return $sent;
+				}
+				$refused = true;
 			} catch (\Throwable $e) {
 				$this->logger->warning('An email layout could not be rendered', ['template' => $name, 'error' => $e->getMessage()]);
 			}
 		}
 
 		return $this->inky->render($html);
+	}
+
+	/**
+	 * A page as the mail that is sent: Inky's build of it, or without Inky 2
+	 * (and for a page it cannot build) the page with its styles written
+	 * onto the tags here. Site Builder shows an email layout this way too,
+	 * so its preview is the mail and not the template.
+	 *
+	 * @param string|null $siteSass Sass to build with in place of the site's own theme: one that is not saved yet
+	 */
+	public function asSent(string $page, ?string $siteSass = null): string
+	{
+		return $this->theme->build($page, false, $siteSass) ?? $this->inlined($page);
+	}
+
+	/** A page with its styles written onto the tags here: for a mail that Inky 2 does not build. */
+	private function inlined(string $page): string
+	{
+		return new CssToInlineStyles()->convert($this->inky->render($page));
+	}
+
+	/**
+	 * The sample mail in the site's layout, built with a theme that is not
+	 * saved yet as the site's: what Site Builder shows for the theme while
+	 * it is edited.
+	 *
+	 * @param string $themeSource the theme as it is in the editor, before Twig has run over it
+	 *
+	 * @throws \Throwable when Twig cannot render the theme, or the site's layout
+	 */
+	public function sampleMail(string $themeSource): string
+	{
+		$sass     = $this->theme->unsaved($themeSource);
+		$template = $this->template(MailerData::LAYOUT_SITE) ?? $this->builtIn();
+
+		return $this->asSent($this->rendered($template, $this->sampleVariables()), $sass);
+	}
+
+	/**
+	 * What there is to say about the mails built since this was last asked:
+	 * a theme that could not be rendered, why Inky's build failed, and its
+	 * warnings. For a preview to show.
+	 *
+	 * @return list<string>
+	 */
+	public function takeBuildNotes(): array
+	{
+		return [...$this->theme->takeNotes(), ...$this->inky->takeNotes()];
 	}
 
 	/**
@@ -240,7 +318,19 @@ class EmailLayout
 	{
 		[$body, $styles] = self::isFullPage($html) ? $this->unwrap($html) : [$html, ''];
 
-		$page = trim($this->twig->renderOrFail($template, $this->variables($body, $context)));
+		return self::withStyles($this->rendered($template, $this->variables($body, $context)), $styles);
+	}
+
+	/**
+	 * A layout template rendered with what it is given.
+	 *
+	 * @param array<string,mixed> $variables
+	 *
+	 * @throws \Throwable when the template cannot be rendered, or renders nothing
+	 */
+	private function rendered(string $template, array $variables): string
+	{
+		$page = trim($this->twig->renderOrFail($template, $variables));
 		if ($page === '') {
 			throw new \RuntimeException('The layout rendered nothing.');
 		}
@@ -250,7 +340,7 @@ class EmailLayout
 			$page = "<!doctype html>\n" . $page;
 		}
 
-		return self::withStyles($page, $styles);
+		return $page;
 	}
 
 	/**
@@ -262,20 +352,16 @@ class EmailLayout
 	 */
 	private function variables(string $body, array $context): array
 	{
-		$accent = $this->accent();
-		$logo   = $this->logo();
+		$logo = $this->logo();
 
 		return [
+			...$this->theme->variables(),
 			'body'           => $body,
 			'subject'        => $this->text($context['subject'] ?? ''),
-			'siteName'       => $this->config->displayName(),
 			'showName'       => $this->showName(),
 			'logo'           => $logo['url'],
 			'logoWidth'      => $logo['width'],
 			'logoHeight'     => $logo['height'],
-			'accent'         => $accent,
-			'accentText'     => self::textOn($accent),
-			'accentTint'     => self::tint($accent),
 			'footer'         => $this->footer(),
 			'unsubscribeUrl' => $this->unsubscribeUrl($body, $this->text($context['unsubscribeUrl'] ?? '')),
 		];
@@ -284,12 +370,14 @@ class EmailLayout
 	/**
 	 * What a layout is given for a mail that shows every kind of thing a
 	 * body is written with: the preview of an email template in Site Builder.
+	 * Where Inky 2 runs the mail has Inky's components too, which is where
+	 * the email theme shows.
 	 *
 	 * @return array<string,mixed>
 	 */
 	public function sampleVariables(): array
 	{
-		return $this->variables($this->twig->renderOrFail(self::SAMPLE_BODY), [
+		return $this->variables($this->twig->renderOrFail(self::SAMPLE_BODY, ['inky' => $this->inky->runs()]), [
 			'subject'        => 'A sample email',
 			'unsubscribeUrl' => 'https://example.com/unsubscribe',
 		]);
@@ -298,7 +386,8 @@ class EmailLayout
 	/** A choice as the template the loader has for it, or null when Site Builder has none. */
 	private function siteBuilderTemplate(string $choice): ?string
 	{
-		if (!self::isTemplateChoice($choice)) {
+		// The site's email theme is in the same folder, and is Sass, not a page.
+		if ($choice === EmailTheme::SITE_THEME || !self::isTemplateChoice($choice)) {
 			return null;
 		}
 
@@ -330,38 +419,6 @@ class EmailLayout
 	}
 
 	/**
-	 * What Inky 2 is told about the site's look: the accent as Inky's
-	 * primary color (a button, an alert) and the text color that reads on
-	 * it. `mailer.inkyVariables` adds to these, or replaces them: any theme
-	 * variable Inky's styles guide lists.
-	 *
-	 * Inky's components turn dark for a reader in dark mode. On a page that
-	 * stays light they would be dark boxes on a white sheet, so only a page
-	 * with dark rules of its own gets them.
-	 *
-	 * @param bool $dark the mail has a dark mode of its own
-	 *
-	 * @return array<string,string>
-	 */
-	private function inkyVariables(bool $dark): array
-	{
-		$accent    = $this->accent();
-		$variables = ['primary-color' => $accent, 'button-color' => self::textOn($accent)];
-		if (!$dark) {
-			$variables['dark-mode'] = 'false';
-		}
-
-		$own = $this->config->mailer['inkyVariables'] ?? [];
-		foreach (is_array($own) ? $own : [] as $name => $value) {
-			if (is_string($name) && $name !== '' && (is_string($value) || is_int($value) || is_float($value)) && trim((string)$value) !== '') {
-				$variables[$name] = trim((string)$value);
-			}
-		}
-
-		return $variables;
-	}
-
-	/**
 	 * The body of a page, and the style blocks of its head.
 	 *
 	 * @return array{string, string}
@@ -373,28 +430,6 @@ class EmailLayout
 		preg_match_all('~<style[^>]*>.*?</style>~is', $head, $styles);
 
 		return [trim($body), implode("\n", $styles[0])];
-	}
-
-	/** The accent as #rrggbb or #rgb in lower case; the default when the setting is not a color. */
-	private function accent(): string
-	{
-		$value = $this->config->mailer['layoutAccent'] ?? '';
-		// A color field saves the hex beside its OKLCH coordinates.
-		$hex = strtolower(trim($this->text(is_array($value) ? ($value['hex'] ?? '') : $value)));
-
-		return preg_match('~^#(?:[0-9a-f]{3}|[0-9a-f]{6})$~', $hex) === 1 ? $hex : self::DEFAULT_ACCENT;
-	}
-
-	/** Dark or white text, whichever has the higher WCAG contrast on the color. */
-	private static function textOn(string $hex): string
-	{
-		return HexRgb::of($hex)->readable(HexRgb::of(self::DARK_TEXT), HexRgb::of(self::LIGHT_TEXT))->hex();
-	}
-
-	/** The color mixed into white: the quiet background of a code. */
-	private static function tint(string $hex): string
-	{
-		return HexRgb::of($hex)->mixedInto(HexRgb::of('#ffffff'), self::TINT)->hex();
 	}
 
 	private function showName(): bool

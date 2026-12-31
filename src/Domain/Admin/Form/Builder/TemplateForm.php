@@ -27,9 +27,11 @@ class TemplateForm extends TotalForm
 		public string $path = '',
 		private string $startCategory = '',
 		private string $startContents = '',
+		private string $startId = '',
 	) {
 		// A new template lands in the builder; nothing pre-fills the form
-		// but a start the page asked for (the Default email layout).
+		// but a start the page asked for (the Default email layout, or the
+		// email theme, which also has its name).
 		if ($options->newActions === []) {
 			$options = $options->with(newActions: [['action' => 'redirect-object', 'link' => 'builder/']]);
 		}
@@ -56,9 +58,10 @@ class TemplateForm extends TotalForm
 			$this->templateData = $this->templateRepository->fetchTemplate($templateId, $folder);
 		}
 
-		// A new template that starts as a copy: its code is filled in, its id is the author's to choose.
+		// A new template that starts as a copy: its code is filled in, and its
+		// id is the author's to choose unless the start has a name of its own.
 		if ($this->path === '' && $this->startContents !== '') {
-			$this->templateData = TemplateFactory::generateTemplate('', $this->startContents);
+			$this->templateData = TemplateFactory::generateTemplate($this->startId, $this->startContents);
 		}
 
 		$this->formType   = 'template';

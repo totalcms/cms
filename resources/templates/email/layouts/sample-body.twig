@@ -1,7 +1,36 @@
 {#
 	The mail Site Builder shows an email layout around: one of everything a
 	mail body is written with, so a layout's author sees each of them styled.
+	Where Inky 2 runs (`inky` is true) the body is written with Inky's
+	components, which is where a change to the email theme shows. Without
+	Inky it is HTML and the four classes of a body.
 #}
+{% if inky|default(false) %}
+<h1>Thanks for your order</h1>
+<p>Hi Sam, this is a sample email. It shows each thing a mail body can hold, so you can see how your layout styles it. A <a href="https://example.com">link</a> looks like this.</p>
+<button href="https://example.com">View your order</button>
+<h2>Order 1042</h2>
+<data-table>
+	<tbody>
+		<tr><td>Ethiopia Guji, 250 g</td><td class="text-right">$18.00</td></tr>
+		<tr><td>Shipping</td><td class="text-right">$4.50</td></tr>
+		<tr><th>Total</th><th class="text-right">$22.50</th></tr>
+	</tbody>
+</data-table>
+<h3>Your license key</h3>
+<code-box size="small" align="left">TCMS-4F7K-92QD-XL3M</code-box>
+<ul>
+	<li>A list item</li>
+	<li>And another one</li>
+</ul>
+<callout>A callout holds a message that should stand out.</callout>
+<row>
+	<columns small="12" large="6"><p>The left one of two columns.</p></columns>
+	<columns small="12" large="6"><p>The right one of two columns.</p></columns>
+</row>
+<divider></divider>
+<p class="small">Small print: why the email was sent, or an address written out in full, such as https://example.com/account/orders/1042.</p>
+{% else %}
 <h1>Thanks for your order</h1>
 <p>Hi Sam, this is a sample email. It shows each thing a mail body can hold, so you can see how your layout styles it. A <a href="https://example.com">link</a> looks like this.</p>
 <p><a class="button" href="https://example.com">View your order</a></p>
@@ -19,3 +48,4 @@
 </ul>
 <hr>
 <p class="note">A note is small print: why the email was sent, or an address written out in full, such as https://example.com/account/orders/1042.</p>
+{% endif %}

@@ -54,9 +54,26 @@ readonly class BulkMailerPreviewAction
 
 		$html = '<div class="bulk-preview-meta"><strong>Subject:</strong> ' . $subject .
 			'<br><strong>To:</strong> ' . $to . '</div>' .
+			$this->notes($result->data['notes'] ?? []) .
 			'<iframe class="bulk-preview-frame" sandbox="allow-same-origin" srcdoc="' . $srcdoc . '"></iframe>';
 
 		return $this->htmlResponse($response, $html);
+	}
+
+	/**
+	 * What Inky had to say about the mail, above it: a mistake in a Sass
+	 * block is otherwise only in the email log.
+	 */
+	private function notes(mixed $notes): string
+	{
+		$html = '';
+		foreach (is_array($notes) ? $notes : [] as $note) {
+			if (is_string($note) && $note !== '') {
+				$html .= '<pre class="cms-error bulk-preview-note">' . htmlspecialchars($note) . '</pre>';
+			}
+		}
+
+		return $html;
 	}
 
 	private function htmlResponse(ResponseInterface $response, string $html): ResponseInterface

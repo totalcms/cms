@@ -1,8 +1,9 @@
 {#
-	The Default email layout: a small logo and the site's name above a
-	white sheet on a soft grey page, with a muted footer under the sheet.
+	The Default email layout, for a site without Inky 2: plain HTML that
+	carries all of its own CSS. It is the page Inky builds from
+	default-inky.twig, so the two look the same.
 
-	An email layout is a page around the body of a mail. It gets:
+	A layout gets these. Print all but `body` with |e.
 
 	  body            the mail's HTML, to print as it is
 	  subject         the subject line
@@ -17,95 +18,395 @@
 	  footer          the footer's lines, as plain text
 	  unsubscribeUrl  a bulk send's unsubscribe address, or ''
 
-	Print everything but `body` with |e: nothing here is escaped for you.
-
 	The style block is written onto the tags when the mail is sent, since
 	Gmail and Outlook drop a style block. A media query cannot be written
 	onto a tag, so those rules only reach a mail client that keeps the block.
 
-	The column is as wide as its window, up to 600px: a table with a fixed
-	width does not obey max-width, and the mail would scroll sideways on a
-	phone. Outlook on Windows ignores max-width, so it gets the 600 from a
-	table in a comment only it reads.
-
-	Rules for a plain tag (p, h1, a) reach only what is in the sheet, so the
-	layout's own cells keep their look; a plain table is left alone, since
-	Inky lays a mail out with tables.
-
-	To change it, make a copy in Site Builder (New Template → Start from the
-	Default email layout) and choose the copy in Settings → Mailer.
+	A mail body for this layout is HTML. Headings, paragraphs, links and a
+	<hr> are styled, and four classes: a.button, table.details, p.code and
+	p.note.
 #}
 {%- set font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" -%}
 {%- set mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light only">
-<title>{{ subject|e }}</title>
-<style>
-body.mail-body { margin: 0; padding: 0; background: #f4f3f1; }
-table.mail-page-table { background: #f4f3f1; }
-td.mail-page { padding: 32px 16px 40px; }
-table.mail-column { width: 100%; max-width: 600px; margin: 0 auto; }
-td, th { font-family: {{ font }}; }
-td.mail-brand { padding: 0 4px 18px; }
-td.mail-logo { padding-right: 10px; }
-td.mail-logo img { display: block; height: 36px; width: auto; max-width: 220px; border: 0; border-radius: 8px; }
-td.mail-name { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: #1c1917; }
-td.mail-sheet { background: #ffffff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 38px 40px 34px; font-size: 16px; line-height: 1.6; color: #292524; text-align: left; }
-td.mail-footer { padding: 20px 6px 0; color: #78716c; font-size: 12.5px; line-height: 1.6; text-align: left; }
-td.mail-footer a { color: #78716c; text-decoration: underline; }
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	{# A reader in dark mode gets the email dark. Take these two and the dark rules out for an email that stays light. #}
+	<meta name="color-scheme" content="light dark">
+	<meta name="supported-color-schemes" content="light dark">
+	<title>{{ subject|e }}</title>
 
-.mail-sheet h1 { margin: 0 0 18px; font-size: 25px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: #1c1917; }
-.mail-sheet h2 { margin: 28px 0 10px; font-size: 18px; line-height: 1.3; font-weight: 700; color: #1c1917; }
-.mail-sheet h3 { margin: 24px 0 8px; font-size: 16px; line-height: 1.3; font-weight: 700; color: #1c1917; }
-.mail-sheet p { margin: 0 0 16px; }
-.mail-sheet ul, .mail-sheet ol { margin: 0 0 16px; padding-left: 22px; }
-.mail-sheet li { margin: 0 0 6px; }
-.mail-sheet a { color: #1c1917; text-decoration: underline; }
-.mail-sheet hr { border: 0; border-top: 1px solid #e7e5e4; height: 0; margin: 24px 0; }
-.mail-sheet img { max-width: 100%; }
+	<style>
+		{# What every mail client needs told. #}
+		body {
+			width: 100% !important;
+			min-width: 100%;
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+			-webkit-text-size-adjust: 100%;
+		}
+		img {
+			display: block;
+			width: auto;
+			max-width: 100%;
+			height: auto;
+			outline: none;
+			text-decoration: none;
+			clear: both;
+		}
+		a img {
+			border: none;
+		}
+		center {
+			width: 100%;
+		}
+		table {
+			border-spacing: 0;
+			border-collapse: collapse;
+		}
+		td,
+		th {
+			word-wrap: break-word;
+			border-collapse: collapse !important;
+			box-sizing: border-box;
+		}
+		table,
+		tr,
+		td,
+		th {
+			padding: 0;
+			vertical-align: top;
+			text-align: left;
+		}
 
-{# A button is a link with the class, or Inky's <button>. Inky's is a table with the color on its cell, so one Inky 2 colors another way (secondary, success) keeps its color, and a small one its size. The cell's table keeps its borders apart, or the cell's border would stay square around the round corners. #}
-.mail-sheet a.button { display: inline-block; background: {{ accent }}; color: {{ accentText }}; font-weight: 600; text-decoration: none; padding: 12px 22px; border-radius: 8px; }
-table.button table { border-collapse: separate; }
-table.button table td { background: {{ accent }}; border-radius: 8px; }
-.mail-sheet table.button a { display: inline-block; color: {{ accentText }}; font-weight: 600; text-decoration: none; padding: 12px 22px; border-radius: 8px; }
+		{# The page, and a container: the column the logo, the sheet and the footer are in. #}
+		@media only screen {
+			html {
+				min-height: 100%;
+				background: #f4f3f1;
+			}
+		}
+		table.body {
+			width: 100%;
+			height: 100%;
+			background: #f4f3f1;
+		}
+		table.container {
+			width: 600px;
+			margin: 0 auto;
+			text-align: inherit;
+		}
+		table.spacer {
+			width: 100%;
+		}
+		table.spacer td {
+			mso-line-height-rule: exactly;
+		}
+		table.float-center {
+			margin: 0 auto;
+			float: none;
+			text-align: center;
+		}
 
-.mail-sheet table.details { width: 100%; border-collapse: collapse; border-spacing: 0; margin: 6px 0 20px; font-size: 15px; }
-.mail-sheet table.details td, .mail-sheet table.details th { padding: 10px 0; border-top: 1px solid #e7e5e4; color: #57534e; text-align: left; font-weight: 400; vertical-align: top; }
-.mail-sheet table.details td:last-child, .mail-sheet table.details th:last-child { color: #292524; text-align: right; padding-left: 16px; }
-.mail-sheet table.details td:only-child, .mail-sheet table.details th:only-child { text-align: left; padding-left: 0; }
-.mail-sheet table.details tr.total td, .mail-sheet table.details tr.total th { border-top: 2px solid #1c1917; font-weight: 700; color: #1c1917; font-size: 16px; }
+		{# The text. #}
+		body,
+		table.body,
+		h1,
+		h2,
+		h3,
+		h4,
+		h5,
+		h6,
+		p,
+		td,
+		th {
+			margin: 0;
+			padding: 0;
+			color: #292524;
+			font-family: {{ font }};
+			font-weight: normal;
+			line-height: 1.3;
+			text-align: left;
+		}
+		h1,
+		h2,
+		h3,
+		h4,
+		h5,
+		h6 {
+			margin-bottom: 12px;
+			color: #1c1917;
+			font-weight: 700;
+			word-wrap: normal;
+		}
+		h1 {
+			font-size: 25px;
+		}
+		h2 {
+			font-size: 18px;
+		}
+		h3 {
+			font-size: 16px;
+		}
+		h4 {
+			font-size: 24px;
+		}
+		h5 {
+			font-size: 19px;
+		}
+		h6 {
+			font-size: 18px;
+		}
+		body,
+		table.body,
+		p,
+		td,
+		th {
+			font-size: 16px;
+			line-height: 1.6;
+		}
+		p {
+			margin-bottom: 16px;
+		}
+		small,
+		.small {
+			font-size: 80%;
+			color: #78716c;
+		}
+		a {
+			color: #1c1917;
+			text-decoration: underline;
+		}
+		hr {
+			height: 0;
+			margin: 20px 0;
+			border: 0;
+			border-top: 1px solid #e7e5e4;
+		}
 
-.mail-sheet p.code, .mail-sheet div.code { margin: 14px 0 20px; padding: 14px 16px; background: {{ accentTint }}; border-left: 4px solid {{ accent }}; border-radius: 0 8px 8px 0; font-family: {{ mono }}; font-size: 17px; letter-spacing: 0.02em; color: #1c1917; word-break: break-all; }
-.mail-sheet p.note, .mail-sheet div.note { font-size: 13.5px; line-height: 1.55; color: #78716c; }
-.mail-sheet p.note a, .mail-sheet div.note a { color: #78716c; word-break: break-all; }
+		{# The logo, with the site's name beside it. #}
+		img.mail-logo {
+			display: inline-block;
+			vertical-align: middle;
+			margin-right: 6px;
+			height: 36px;
+			width: auto;
+			max-width: 220px;
+			border-radius: 8px;
+		}
+		strong.mail-name {
+			vertical-align: middle;
+		}
 
-@media (max-width: 620px) { .mail-sheet { padding: 28px 22px 24px !important; } .mail-page { padding: 20px 10px 28px !important; } }
-</style>
+		{# The sheet. #}
+		table.card {
+			border-collapse: separate;
+			border: 1px solid #e7e5e4;
+			border-radius: 12px;
+			overflow: hidden;
+			background: #ffffff;
+		}
+		td.card-body {
+			padding: 38px 40px 34px;
+		}
+		td.card-body p:last-child {
+			margin-bottom: 0;
+		}
+
+		{# A button: a link with the class button. #}
+		a.button {
+			display: inline-block;
+			padding: 12px 22px;
+			border: 2px solid {{ accent }};
+			border-radius: 8px;
+			background: {{ accent }};
+			color: {{ accentText }};
+			font-weight: 600;
+			line-height: 1.3;
+			text-decoration: none;
+		}
+
+		{# Lines of details, such as a receipt. The last cell of a line is on the right. #}
+		table.details {
+			width: 100%;
+			margin: 0 0 16px;
+		}
+		table.details td,
+		table.details th {
+			padding: 10px 0;
+			border-bottom: 1px solid #e7e5e4;
+		}
+		table.details td:last-child,
+		table.details th:last-child {
+			padding-left: 16px;
+			text-align: right;
+		}
+		table.details td:only-child,
+		table.details th:only-child {
+			padding-left: 0;
+			text-align: left;
+		}
+		table.details th,
+		table.details tr.total td {
+			font-weight: bold;
+		}
+
+		{# A code to copy. #}
+		p.code,
+		div.code {
+			margin: 0 0 16px;
+			padding: 16px;
+			border-radius: 8px;
+			background: {{ accentTint }};
+			color: #0a0a0a;
+			font-family: {{ mono }};
+			line-height: 1.4;
+			word-break: break-all;
+		}
+
+		{# A note: small print. #}
+		p.note,
+		div.note {
+			font-size: 80%;
+			color: #78716c;
+		}
+		p.note a,
+		div.note a {
+			word-break: break-all;
+		}
+
+		{# A narrow window: the column is as wide as the window, with less padding in the sheet. #}
+		@media only screen and (max-width: 620px) {
+			table.body center {
+				min-width: 0 !important;
+			}
+			table.body .container {
+				width: 95% !important;
+			}
+			td.card-body {
+				padding: 28px 22px 24px !important;
+			}
+		}
+
+		{# A reader in dark mode. #}
+		@media (prefers-color-scheme: dark) {
+			html,
+			body,
+			table.body {
+				background-color: #0c0a09 !important;
+			}
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6,
+			p,
+			td,
+			th,
+			li,
+			span {
+				color: #e7e5e4 !important;
+			}
+			small,
+			.small,
+			p.note,
+			div.note {
+				color: #a8a29e !important;
+			}
+			a {
+				color: #f5f5f4 !important;
+			}
+			a.button {
+				color: {{ accentText }} !important;
+			}
+			table.card {
+				border-color: #44403c !important;
+				background-color: #1c1917 !important;
+			}
+			hr {
+				border-top-color: #44403c !important;
+			}
+			table.details td,
+			table.details th {
+				border-bottom-color: #44403c !important;
+			}
+			p.code,
+			div.code {
+				background-color: #292524 !important;
+				color: #e7e5e4 !important;
+			}
+		}
+	</style>
 </head>
-<body class="mail-body">
-<table role="presentation" class="mail-page-table" width="100%" cellspacing="0" cellpadding="0"><tr><td class="mail-page" align="center">
-<!--[if mso]><table role="presentation" width="600" align="center" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
-<table role="presentation" class="mail-column" width="100%" cellspacing="0" cellpadding="0">
-{% if logo or (showName and siteName) %}
-<tr><td class="mail-brand"><table role="presentation" cellspacing="0" cellpadding="0"><tr>
-{%- if logo %}<td class="mail-logo"><img src="{{ logo|e }}"{% if logoWidth %} width="{{ logoWidth }}"{% endif %} height="{{ logoHeight }}"{% if logoWidth %} style="width: {{ logoWidth }}px; height: {{ logoHeight }}px;"{% endif %} alt=""></td>{% endif -%}
-{%- if showName and siteName %}<td class="mail-name">{{ siteName|e }}</td>{% endif -%}
-</tr></table></td></tr>
-{% endif %}
-<tr><td class="mail-sheet">
-{{ body }}
-</td></tr>
-<tr><td class="mail-footer">
-{%- for line in footer %}{{ line|e }}{% if not loop.last %}<br>{% endif %}{% endfor -%}
-{%- if unsubscribeUrl %}{% if footer %}<br>{% endif %}<a href="{{ unsubscribeUrl|e }}">Unsubscribe</a>{% endif -%}
-</td></tr>
+<body>
+
+{# The page. #}
+<table role="presentation" class="body" cellpadding="0" cellspacing="0">
+<tr>
+<td class="center" align="center" valign="top">
+<center>
+
+	<table role="presentation" class="spacer float-center" cellpadding="0" cellspacing="0" aria-hidden="true"><tr><td height="32" style="font-size: 32px; line-height: 32px;">&nbsp;</td></tr></table>
+
+	{# The logo and the site's name, side by side. #}
+	{% if logo or (showName and siteName) %}
+	<table role="presentation" class="container float-center" align="center" cellpadding="0" cellspacing="0">
+	<tr>
+	<td class="container-inner">
+		{% if logo %}
+		<img src="{{ logo|e }}" class="mail-logo"{% if logoWidth %} width="{{ logoWidth }}"{% endif %} height="{{ logoHeight }}"{% if logoWidth %} style="width: {{ logoWidth }}px; height: {{ logoHeight }}px;"{% endif %} alt="">
+		{% endif %}
+		{% if showName and siteName %}
+		<strong class="mail-name">{{ siteName|e }}</strong>
+		{% endif %}
+		<table role="presentation" class="spacer" cellpadding="0" cellspacing="0" aria-hidden="true"><tr><td height="16" style="font-size: 16px; line-height: 16px;">&nbsp;</td></tr></table>
+	</td>
+	</tr>
+	</table>
+	{% endif %}
+
+	{# The sheet, with the mail in it. #}
+	<table role="presentation" class="container float-center" align="center" cellpadding="0" cellspacing="0">
+	<tr>
+	<td class="container-inner">
+		<table role="presentation" class="card mail-sheet" width="100%" cellpadding="0" cellspacing="0">
+		<tr>
+		<td class="card-body">
+			{{ body }}
+		</td>
+		</tr>
+		</table>
+	</td>
+	</tr>
+	</table>
+
+	{# The footer. #}
+	<table role="presentation" class="container float-center" align="center" cellpadding="0" cellspacing="0">
+	<tr>
+	<td class="container-inner">
+		<table role="presentation" class="spacer" cellpadding="0" cellspacing="0" aria-hidden="true"><tr><td height="20" style="font-size: 20px; line-height: 20px;">&nbsp;</td></tr></table>
+		<p class="small">
+			{% for line in footer %}
+			{{ line|e }}<br>
+			{% endfor %}
+			{% if unsubscribeUrl %}
+			<a href="{{ unsubscribeUrl|e }}">Unsubscribe</a>
+			{% endif %}
+		</p>
+	</td>
+	</tr>
+	</table>
+
+	<table role="presentation" class="spacer float-center" cellpadding="0" cellspacing="0" aria-hidden="true"><tr><td height="40" style="font-size: 40px; line-height: 40px;">&nbsp;</td></tr></table>
+
+</center>
+</td>
+</tr>
 </table>
-<!--[if mso]></td></tr></table><![endif]-->
-</td></tr></table>
+
 </body>
 </html>
