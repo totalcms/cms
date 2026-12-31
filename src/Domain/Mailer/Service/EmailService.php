@@ -31,6 +31,7 @@ readonly class EmailService
 		private EditionFeatureService $editionFeatures,
 		private MailActivity $activity,
 		private EmailLayout $layout,
+		private InkyRenderer $inky,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Email);
@@ -75,6 +76,7 @@ readonly class EmailService
 		}
 
 		try {
+			$vars    = $this->withInky($vars);
 			$render  = fn (string $template): string => $template === '' ? '' : $this->twigEngine->renderString($template, $vars);
 			$subject = trim($render($message->subjectTemplate));
 			$email   = [
@@ -129,7 +131,7 @@ readonly class EmailService
 
 			// Process all Twig fields
 			// Extra variables (Bulk Send's unsubscribeUrl) never replace data or user.
-			$twigData = array_merge($input['vars'], ['data' => $input['data'], 'user' => $input['user']]);
+			$twigData = $this->withInky(array_merge($input['vars'], ['data' => $input['data'], 'user' => $input['user']]));
 
 			$processedTo = $overrideTo !== null && $overrideTo !== ''
 				? $overrideTo
@@ -183,8 +185,9 @@ readonly class EmailService
 	 */
 	public function preview(MailerData $mailer, array $twigData): array
 	{
-		$subject = $this->twigEngine->renderString($mailer->subject, $twigData);
-		$body    = $this->twigEngine->renderString($mailer->bodyHtml, $twigData);
+		$twigData = $this->withInky($twigData);
+		$subject  = $this->twigEngine->renderString($mailer->subject, $twigData);
+		$body     = $this->twigEngine->renderString($mailer->bodyHtml, $twigData);
 
 		// Notes of a mail built earlier in this process are not this one's.
 		$this->layout->takeBuildNotes();
@@ -251,6 +254,19 @@ readonly class EmailService
 		}
 
 		return $result;
+	}
+
+	/**
+	 * The variables of a mail, with `inky`: whether Inky 2 builds the mail.
+	 * A body reads it to use Inky's components or plain HTML.
+	 *
+	 * @param array<string,mixed> $vars
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function withInky(array $vars): array
+	{
+		return ['inky' => $this->inky->runs()] + $vars;
 	}
 
 	/**

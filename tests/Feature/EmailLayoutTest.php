@@ -788,6 +788,27 @@ describe('the account mails', function (): void {
 		'notice'  => ['email-change-notice', ['cancelUrl' => 'https://site.test/x/tok', 'expiryMinutes' => 60, 'newEmail' => 'new@site.test', 'currentEmail' => 'old@site.test'], 'Your email address is being changed', 'https://site.test/x/tok'],
 	]);
 
+	// A body is rendered with `inky`: whether Inky 2 builds the mail. Where it
+	// does, the button is Inky's, whose look is the email theme; where it
+	// does not, it is a link with the class button. The notes are p.small,
+	// which both Default layouts style.
+	it('write Inky\'s button where Inky 2 builds the mail, and a link with the class button elsewhere', function (string $template, array $vars): void {
+		$twig = $this->c->get(TwigEngine::class);
+		$with = $twig->render("email/{$template}.twig", ['name' => 'Sam', 'inky' => true] + $vars);
+		$html = $twig->render("email/{$template}.twig", ['name' => 'Sam', 'inky' => false] + $vars);
+
+		expect($with)->toMatch('~<button href="https[^"]+">[^<]+</button>~')->not->toContain('class="button"')
+			->and($html)->toMatch('~<p><a class="button" href="https[^"]+">[^<]+</a></p>~')->not->toContain('<button')
+			->and($twig->render("email/{$template}.twig", ['name' => 'Sam'] + $vars))->toBe($html)
+			->and($with)->toContain('<p class="small">')->not->toContain('class="note"');
+	})->with([
+		'verify'  => ['verify-email', ['verifyUrl' => 'https://site.test/v', 'expiryMinutes' => 1440]],
+		'reset'   => ['password-reset', ['resetUrl' => 'https://site.test/r/tok', 'expiryMinutes' => 30]],
+		'changed' => ['password-changed', ['forgotPasswordUrl' => 'https://site.test/forgot']],
+		'confirm' => ['confirm-email-change', ['confirmUrl' => 'https://site.test/c/tok', 'expiryMinutes' => 60, 'newEmail' => 'new@site.test', 'currentEmail' => 'old@site.test']],
+		'notice'  => ['email-change-notice', ['cancelUrl' => 'https://site.test/x/tok', 'expiryMinutes' => 60, 'newEmail' => 'new@site.test', 'currentEmail' => 'old@site.test']],
+	]);
+
 	it('say how long the link works, in hours when they are whole', function (): void {
 		$twig = $this->c->get(TwigEngine::class);
 
@@ -884,7 +905,7 @@ describe('a mail built by Inky 2', function (): void {
 			// Every table is one Inky writes.
 			->not->toContain('<table')
 			// The page, the column and the text are the theme's.
-			->not->toContain('font-family: -apple-system', 'table.container {', 'td.card-body {', '<td class="card-body">', 'a.button {');
+			->not->toContain('font-family: -apple-system', 'table.container {', 'td.card-body {', '<td class="card-body">', 'h1 {');
 	});
 
 	it('starts a new email layout from the Default layout the site\'s mail gets', function (): void {
@@ -940,9 +961,9 @@ describe('a mail built by Inky 2', function (): void {
 			->and($this->inky2->builds[1]['variables'])->not->toHaveKey('dark-mode')
 			->and($this->inky2->builds[2]['variables']['dark-mode'])->toBe('false')
 			->and($this->inky2->builds[3]['variables'])->not->toHaveKey('dark-mode')
-			// The Default layout has no dark rule of its own: the theme's dark colors are the whole of it.
+			// The Default layout's own dark rules are for the four classes of a plain HTML body: the theme's dark colors are the rest.
 			->and($this->inky2->builds[3]['html'])->toContain('<meta name="color-scheme" content="light dark">')
-			->and(EmailLayout::builtInSource(true))->not->toContain('prefers-color-scheme', 'dark-bg');
+			->and(EmailLayout::builtInSource(true))->not->toContain('dark-bg', 'table.card {', 'body {');
 	});
 
 	// The email theme is core's own Sass file, with the site's accent. It is
@@ -1414,16 +1435,45 @@ describe('the Default layout, built by the real Inky 2', function (): void {
 			->and(($this->written)($html, 'table[^>]*class="callout"'))->not->toBe('');
 	});
 
-	// The layout has no rule for a mail body: a body for it is written with
-	// Inky's components, and the theme is their look.
-	it('leaves the look of a mail body to Inky\'s components and the theme', function (): void {
+	// A body written with Inky's components gets its look from the theme:
+	// the layout has no rule for them.
+	it('leaves the look of Inky\'s components to the theme', function (): void {
 		$html = ($this->layout)()->compose('<button href="https://example.com/a">Go</button><code-box size="small">KEY-1</code-box><divider></divider><p class="small">Fine print</p>', 'default');
 
 		expect(str_replace(' ', '', $html))->toMatch('~<tdstyle="[^"]*border-radius:8px[^"]*"><ahref="https://example\.com/a"~')
 			->and(($this->written)($html, 'td class="code-box-inner small"'))->toContain('border-radius:8px', 'font-family:ui-monospace')
 			->and($html)->toContain('1px solid #e7e5e4')
 			->and(($this->written)($html, 'p class="small"'))->toContain('color:#78716c')
-			->and(EmailLayout::builtInSource(true))->not->toContain('a.button', 'table.details', 'p.code', 'p.note');
+			->and(EmailLayout::builtInSource(true))->not->toContain('table.button', 'code-box', 'table.divider');
+	});
+
+	// On a site with Inky 2 core's own mails take the Inky branch, so their
+	// button is the theme's: a site's theme reshapes it.
+	it('builds the button of an account mail from the email theme', function (): void {
+		($this->siteTheme)('$button-radius: 999px;');
+		$body = $this->c->get(TwigEngine::class)->render('email/password-reset.twig', ['name' => 'Sam', 'inky' => $this->c->get(InkyRenderer::class)->runs(), 'resetUrl' => 'https://site.test/r/tok', 'expiryMinutes' => 30]);
+		$html = ($this->layout)()->compose($body, 'default');
+
+		expect($body)->toMatch('~<button href="[^"]+">Reset password</button>~')
+			->and(str_replace(' ', '', $html))->toMatch('~<tdstyle="[^"]*border-radius:999px[^"]*"><ahref="https://site\.test/r/tok"~')
+			->and(($this->written)($html, 'p class="small"'))->toContain('color:#78716c');
+	});
+
+	// Core's own mails, a store's mailers and a body a site wrote before it
+	// had Inky are plain HTML with these four classes, so the layout in
+	// Inky's tags styles them as the HTML one does.
+	it('styles the four classes of a plain HTML body', function (): void {
+		$html = ($this->layout)()->compose('<p><a class="button" href="https://example.com/a">Go</a></p><table class="details"><tr><td>Edition</td><td>Pro</td></tr><tr class="total"><td>Total</td><td>$225.00</td></tr></table><p class="code">KEY-1</p><p class="note">Fine print</p><p>End</p>', 'default');
+		$cell = fn (string $text): string => str_replace(' ', '', preg_match('~<td style="([^"]*)">\s*' . preg_quote($text, '~') . '~', $html, $found) === 1 ? $found[1] : '');
+
+		expect(($this->written)($html, 'a class="button"'))->toContain('display:inline-block', 'padding:12px22px', 'border-radius:8px', 'background:#14532d', 'color:#ffffff', 'text-decoration:none')
+			->and(($this->written)($html, 'table class="details"'))->toContain('width:100%')
+			->and($cell('Edition'))->toContain('padding:10px0', 'border-bottom:1pxsolid#e7e5e4')
+			->and($cell('Pro'))->toContain('text-align:right')
+			->and($cell('Total'))->toContain('font-weight:bold')
+			->and(($this->written)($html, 'p class="code"'))->toContain('font-family:ui-monospace', 'border-radius:8px', 'padding:16px')
+			->and(($this->written)($html, 'p class="note"'))->toContain('font-size:80%', 'color:#78716c')
+			->and(EmailLayout::builtInSource(true))->toContain('a.button {', 'table.details {', 'p.code,', 'p.note,');
 	});
 
 	it('gives Inky\'s button the accent and the theme\'s shape, and leaves another color alone', function (): void {

@@ -11,9 +11,11 @@ use TotalCMS\Domain\Auth\Account\Service\AuthMailer;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
+use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Property\Data\StringData;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
+use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
 
@@ -28,6 +30,7 @@ final class AuthMailerTest extends TestCase
 	private EmailSender&MockObject $emailSender;
 	private TwigEngine&MockObject $twig;
 	private UserValidationService&MockObject $users;
+	private InkyRenderer $inky;
 	private Config $config;
 
 	protected function setUp(): void
@@ -36,6 +39,7 @@ final class AuthMailerTest extends TestCase
 		$this->emailSender  = $this->createMock(EmailSender::class);
 		$this->twig         = $this->createMock(TwigEngine::class);
 		$this->users        = $this->createMock(UserValidationService::class);
+		$this->inky         = fakeInkyRenderer($this->createStub(LoggerFactory::class));
 		$this->config       = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 		$this->config->url  = 'https://example.com';
 		$this->config->api  = '/cms';
@@ -44,14 +48,14 @@ final class AuthMailerTest extends TestCase
 
 	private function mailer(): AuthMailer
 	{
-		return new AuthMailer($this->emailService, $this->emailSender, $this->twig, $this->users, $this->config);
+		return new AuthMailer($this->emailService, $this->emailSender, $this->twig, $this->users, $this->config, $this->inky);
 	}
 
 	public function testResetUsesTheBuiltInTemplateWithTheUsersNameAndAnAbsoluteLink(): void
 	{
 		$this->users->expects($this->atLeastOnce())->method('findUserByEmail')->with('a@b.c', 'members')->willReturn(new ObjectData('joe', ['name' => new StringData('Joe')]));
 		$this->twig->expects($this->once())->method('render')
-			->with('email/password-reset.twig', ['name' => 'Joe', 'resetUrl' => 'https://example.com/cms/admin/reset-password/tok?collection=members', 'expiryMinutes' => 45])
+			->with('email/password-reset.twig', ['name' => 'Joe', 'inky' => false, 'resetUrl' => 'https://example.com/cms/admin/reset-password/tok?collection=members', 'expiryMinutes' => 45])
 			->willReturn('<p>reset</p>');
 		$this->emailSender->expects($this->once())->method('send')
 			->with(['to' => 'a@b.c', 'toName' => 'Joe', 'subject' => 'Password Reset Request', 'bodyHtml' => '<p>reset</p>'])
@@ -97,7 +101,7 @@ final class AuthMailerTest extends TestCase
 	public function testVerificationCarriesTheNameItWasGivenAndItsOwnExpiry(): void
 	{
 		$this->twig->expects($this->once())->method('render')
-			->with('email/verify-email.twig', ['name' => 'New User', 'verifyUrl' => 'https://example.com/cms/admin/verify-email/v1', 'expiryMinutes' => 60])
+			->with('email/verify-email.twig', ['name' => 'New User', 'inky' => false, 'verifyUrl' => 'https://example.com/cms/admin/verify-email/v1', 'expiryMinutes' => 60])
 			->willReturn('<p>verify</p>');
 		$this->emailSender->expects($this->once())->method('send')
 			->with($this->callback(fn (array $m): bool => $m['subject'] === 'Verify Your Email' && $m['toName'] === 'New User'))
@@ -106,11 +110,23 @@ final class AuthMailerTest extends TestCase
 		$this->mailer()->sendVerification('n@b.c', 'v1', 'members', 'New User');
 	}
 
+	public function testTheBuiltInTemplateIsToldWhenInkyBuildsTheMail(): void
+	{
+		$this->inky = fakeInkyRenderer($this->createStub(LoggerFactory::class), true);
+		$this->twig->expects($this->once())->method('render')
+			->with('email/password-reset.twig', $this->callback(fn (array $v): bool => $v['inky'] === true))
+			->willReturn('<p>reset</p>');
+		$this->emailSender->method('send')->willReturn(OperationResult::success('sent'));
+
+		$this->mailer()->sendPasswordReset('a@b.c', 'tok', 'auth');
+	}
+
 	public function testEmailChangeConfirmGoesToTheNewAddressWithTheConfirmLink(): void
 	{
 		$this->twig->expects($this->once())->method('render')
 			->with('email/confirm-email-change.twig', [
 				'name'          => 'Sam',
+				'inky'          => false,
 				'confirmUrl'    => 'https://example.com/cms/admin/confirm-email/c1',
 				'expiryMinutes' => 60,
 				'newEmail'      => 'new@b.c',
@@ -129,6 +145,7 @@ final class AuthMailerTest extends TestCase
 		$this->twig->expects($this->once())->method('render')
 			->with('email/email-change-notice.twig', [
 				'name'          => 'Sam',
+				'inky'          => false,
 				'cancelUrl'     => 'https://example.com/cms/admin/cancel-email-change/x1',
 				'expiryMinutes' => 60,
 				'newEmail'      => 'new@b.c',

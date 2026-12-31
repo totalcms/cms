@@ -442,6 +442,17 @@ test('every body an earlier version shipped is known, so its sites are brought u
 	}
 })->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account', 'commerce-refund']);
 
+// A body is rendered with `inky`: whether Inky 2 builds the mail. Each
+// shipped body has Inky's components for where it does and plain HTML for
+// where it does not, and no class of the old plain HTML only bodies.
+test('every shipped email is written for Inky 2 and for plain HTML', function (string $id): void {
+	$body = json_decode((string)file_get_contents(dirname(__DIR__, 3) . "/resources/commerce/mailers/{$id}.json"), true)['bodyHtml'];
+
+	expect($body)->toContain('{% set inky = inky|default(false) %}', '<button href="', '<a class="button" href="')->not->toContain('class="note"')
+		->and(substr_count($body, '<data-table>'))->toBe(substr_count($body, '<table class="details"'))
+		->and(substr_count($body, '</data-table>'))->toBe(substr_count($body, '<data-table>'));
+})->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account', 'commerce-refund']);
+
 test('a receipt with no date to show still reads properly', function (): void {
 	commerceInstall();
 	$sent   = [];

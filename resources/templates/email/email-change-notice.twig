@@ -9,5 +9,10 @@
 <p>A change of your account's email address to <strong>{{ newEmail|e }}</strong> was requested. It takes effect once that address confirms it. Until then this address ({{ currentEmail|e }}) stays the one you sign in with.</p>
 <p>If this was you, there is nothing to do here.</p>
 <p><strong>Was it not you?</strong> Cancel the change with the button below, then sign in and change your password.</p>
+{#- Inky's button where Inky 2 builds the mail, and a link with the class button where it does not. -#}
+{% if inky|default(false) %}
+<button href="{{ cancelUrl|e('html_attr') }}">Cancel the change</button>
+{% else %}
 <p><a class="button" href="{{ cancelUrl|e('html_attr') }}">Cancel the change</a></p>
-<p class="note">If the button does not work, copy this address into your browser:<br><a href="{{ cancelUrl|e('html_attr') }}">{{ cancelUrl|e }}</a></p>
+{% endif %}
+<p class="small">If the button does not work, copy this address into your browser:<br><a href="{{ cancelUrl|e('html_attr') }}">{{ cancelUrl|e }}</a></p>

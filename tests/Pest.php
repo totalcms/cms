@@ -126,6 +126,8 @@ use TotalCMS\Domain\License\Service\LicenseStatus;
 use TotalCMS\Domain\License\Service\LicenseTokenVerifier;
 use TotalCMS\Domain\License\Service\LicenseValidator;
 use TotalCMS\Domain\License\Service\OfflineLicenseValidator;
+use TotalCMS\Domain\Mailer\Service\Inky2;
+use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Media\Service\ImagickSupport;
 use TotalCMS\Domain\Media\Service\VipsSupport;
 use TotalCMS\Domain\Money\Money;
@@ -2300,6 +2302,35 @@ function commerceText(string $locale = 'en_US'): CommerceText
 	new ReflectionProperty(Config::class, 'locale')->setValue($config, $locale);
 
 	return new CommerceText(new TranslationService($config, dirname(__DIR__) . '/resources/translations'));
+}
+
+/**
+ * An InkyRenderer that says Inky 2 does, or does not, lay out email here,
+ * whatever this machine has installed. The class is final, so a test that
+ * only needs that answer cannot stub it.
+ */
+function fakeInkyRenderer(LoggerFactory $loggerFactory, bool $runs = false): InkyRenderer
+{
+	return new InkyRenderer(new class($runs) extends Inky2 {
+		public function __construct(private bool $runs)
+		{
+		}
+
+		public function installed(): bool
+		{
+			return $this->runs;
+		}
+
+		public function whyUnavailable(): ?string
+		{
+			return null;
+		}
+
+		public function version(): string
+		{
+			return '2.0.0-test';
+		}
+	}, $loggerFactory);
 }
 
 /**

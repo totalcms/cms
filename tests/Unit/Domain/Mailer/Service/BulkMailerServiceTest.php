@@ -98,6 +98,7 @@ final class BulkMailerServiceTest extends TestCase
 			$this->editionFeatures,
 			$this->createStub(MailActivity::class),
 			$this->layout,
+			fakeInkyRenderer($loggerFactory),
 			$loggerFactory,
 		);
 	}

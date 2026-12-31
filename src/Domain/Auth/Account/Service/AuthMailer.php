@@ -8,6 +8,7 @@ use TotalCMS\Domain\Auth\Login\Service\AuthPages;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
+use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\OperationResult;
@@ -32,6 +33,7 @@ readonly class AuthMailer
 		private TwigEngine $twigEngine,
 		private UserValidationService $userValidator,
 		private Config $config,
+		private InkyRenderer $inky,
 	) {
 	}
 
@@ -170,7 +172,8 @@ readonly class AuthMailer
 	private function sendTemplate(string $template, string $subject, string $email, string $name, array $vars, string $failurePrefix): OperationResult
 	{
 		try {
-			$htmlBody = $this->twigEngine->render($template, ['name' => $name] + $vars);
+			// `inky`: the template writes Inky's button where Inky 2 builds the mail.
+			$htmlBody = $this->twigEngine->render($template, ['name' => $name, 'inky' => $this->inky->runs()] + $vars);
 
 			return $this->emailSender->send([
 				'to'       => $email,

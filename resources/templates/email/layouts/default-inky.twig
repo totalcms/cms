@@ -21,9 +21,11 @@
 	in the site's email template named `theme`. The style block below holds
 	only what Inky has no variable for.
 
-	A mail body for this layout is written with Inky's components. The
-	layout has no rule for a body.
+	A mail body is written with Inky's components, or in plain HTML. For a
+	plain HTML body the layout styles four classes: a.button, table.details,
+	p.code and p.note. They take the Accent Color, not the theme.
 #}
+{%- set mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -49,10 +51,91 @@
 			vertical-align: middle;
 		}
 
+		{# A plain HTML body: a button is a link with the class button. #}
+		a.button {
+			display: inline-block;
+			padding: 12px 22px;
+			border: 2px solid {{ accent }};
+			border-radius: 8px;
+			background: {{ accent }};
+			color: {{ accentText }};
+			font-weight: 600;
+			text-decoration: none;
+		}
+
+		{# Lines of details, such as a receipt. The last cell of a line is on the right. #}
+		table.details {
+			width: 100%;
+			margin: 0 0 16px;
+		}
+		table.details td,
+		table.details th {
+			padding: 10px 0;
+			border-bottom: 1px solid #e7e5e4;
+		}
+		table.details td:last-child,
+		table.details th:last-child {
+			padding-left: 16px;
+			text-align: right;
+		}
+		table.details td:only-child,
+		table.details th:only-child {
+			padding-left: 0;
+			text-align: left;
+		}
+		table.details th,
+		table.details tr.total td {
+			font-weight: bold;
+		}
+
+		{# A code to copy. #}
+		p.code,
+		div.code {
+			margin: 0 0 16px;
+			padding: 16px;
+			border-radius: 8px;
+			background: {{ accentTint }};
+			color: #0a0a0a;
+			font-family: {{ mono }};
+			line-height: 1.4;
+			word-break: break-all;
+		}
+
+		{# A note: small print. #}
+		p.note,
+		div.note {
+			font-size: 80%;
+			color: #78716c;
+		}
+		p.note a,
+		div.note a {
+			word-break: break-all;
+		}
+
 		{# A narrow window: less padding in the sheet. #}
 		@media (max-width: 620px) {
 			table.card.mail-sheet td.card-body {
 				padding: 28px 22px 24px !important;
+			}
+		}
+
+		{# A reader in dark mode: the four classes, in the theme's dark colors. #}
+		@media (prefers-color-scheme: dark) {
+			td.card-body a.button[href] {
+				color: {{ accentText }} !important;
+			}
+			table.details td,
+			table.details th {
+				border-bottom-color: #44403c !important;
+			}
+			p.code,
+			div.code {
+				background-color: #292524 !important;
+				color: #e7e5e4 !important;
+			}
+			p.note,
+			div.note {
+				color: #a8a29e !important;
 			}
 		}
 	</style>

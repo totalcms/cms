@@ -135,7 +135,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			$this->actors,
 			$this->collectionFetcher,
 			$this->verificationService,
-			new AuthMailer($this->emailService, $this->emailSender, $this->twigEngine, $this->createStub(UserValidationService::class), $this->config),
+			new AuthMailer($this->emailService, $this->emailSender, $this->twigEngine, $this->createStub(UserValidationService::class), $this->config, fakeInkyRenderer($this->createStub(LoggerFactory::class))),
 			$this->config,
 			// RegistrationCollections is final, so it cannot be mocked: a real one
 			// over the same Config and fetcher mock. The gate and the groups then

@@ -7,6 +7,6 @@
 	"to": "{{ data.email }}",
 	"layout": "default",
 	"subject": "Your payment for {{ data.lines|first.title }} did not go through",
-	"bodyHtml": "<h1>Your payment did not go through</h1>\n<p>We could not take the payment of <strong>{{ data.recurringTotal|money(data.currency) }}</strong> for {{ (data.lines|first).title|e }}.</p>\n<p>Please update your payment method to keep your subscription.</p>\n<p><a class=\"button\" href=\"{{ cms.commerce.subscriptionUrl(data)|e('html_attr') }}\">Update your payment method</a></p>\n",
+	"bodyHtml": "{#- Inky's components where Inky 2 builds the mail, and plain HTML where it does not. -#}\n{% set inky = inky|default(false) %}\n<h1>Your payment did not go through</h1>\n<p>We could not take the payment of <strong>{{ data.recurringTotal|money(data.currency) }}</strong> for {{ (data.lines|first).title|e }}.</p>\n<p>Please update your payment method to keep your subscription.</p>\n{% if inky %}\n<button href=\"{{ cms.commerce.subscriptionUrl(data)|e('html_attr') }}\">Update your payment method</button>\n{% else %}\n<p><a class=\"button\" href=\"{{ cms.commerce.subscriptionUrl(data)|e('html_attr') }}\">Update your payment method</a></p>\n{% endif %}\n",
 	"bodyText": "Your payment did not go through\n\nWe could not take the payment of {{ data.recurringTotal|money(data.currency) }} for {{ (data.lines|first).title }}.\n\nPlease update your payment method to keep your subscription:\n{{ cms.commerce.subscriptionUrl(data) }}\n"
 }

@@ -104,10 +104,11 @@ The template's **ID** is what you reference everywhere else — in form actions,
 
 ### Template variables
 
-The address, name, subject, and body fields are rendered as Twig templates. From Name can use Twig too; From Email is an email field, so it only accepts a plain address. Active, Template Name, Category, and Description are never rendered. Two variables are available:
+The address, name, subject, and body fields are rendered as Twig templates. From Name can use Twig too; From Email is an email field, so it only accepts a plain address. Active, Template Name, Category, and Description are never rendered. Three variables are available:
 
 - **`data`** — the data the email is about. What it contains depends on where the email was sent from (see below).
 - **`user`** — the signed-in user who triggered the send, when there is one.
+- **`inky`** — true when [Inky 2](#responsive-layouts-with-inky) builds the email on this site. See [one body for a site with and without Inky](#one-body-for-a-site-with-and-without-inky).
 
 Templates render in the same Twig environment as the rest of your site, so filters and the `cms` global work as usual.
 
@@ -175,7 +176,31 @@ A table without the `details` class gets no border and no background. Its cells 
 
 Mail apps such as Gmail and Outlook ignore most style sheets, so the layout's styles are written onto each tag when the email is sent. A `<style>` block of your own in the body is applied the same way, and a `style` attribute you write on a tag wins over the layout.
 
-These classes are the same in every layout, so a body does not change when the site changes its layout.
+These classes are the same in every layout, so a body does not change when the site changes its layout. Both Default layouts style them, also on a site where Inky 2 builds the email. A class takes the Accent Color and not the [email theme](#the-email-theme), which is only for Inky's components.
+
+#### One body for a site with and without Inky
+
+A body gets the variable `inky`: true when Inky 2 builds the email. Use it to write Inky's component where it is built, so it follows the email theme, and plain HTML everywhere else:
+
+```twig
+{% if inky %}
+<button href="{{ data.url|e('html_attr') }}">View your request</button>
+{% else %}
+<p><a class="button" href="{{ data.url|e('html_attr') }}">View your request</a></p>
+{% endif %}
+<p class="small">If you did not send this, you can ignore this email.</p>
+```
+
+Only what differs needs the test. `<p class="small">` is small print in both Default layouts, and headings, paragraphs, links and lists are the same in both. For detail rows, test the opening and the closing tag and share the rows:
+
+```twig
+{% if inky %}<data-table>{% else %}<table class="details">{% endif %}
+  <tr><td>Edition</td><td class="text-right">Pro</td></tr>
+  <tr><td><strong>Total</strong></td><td class="text-right"><strong>$225.00</strong></td></tr>
+{% if inky %}</data-table>{% else %}</table>{% endif %}
+```
+
+The emails Total CMS ships are written this way: the account emails (password reset, verification, email change) and the Commerce emails. A body with no test is fine too: plain HTML looks the same on both kinds of site.
 
 #### Logo, color and footer
 
@@ -267,7 +292,7 @@ What a layout has to style is what a body is written with:
 - `a.button`, the button.
 - `table.details`, the detail rows, and `tr.total` inside it.
 - `p.code` and `div.code`, a code or a license key.
-- `p.note` and `div.note`, the fine print.
+- `p.note` and `div.note`, the fine print, and `small` and `.small`, which the emails Total CMS ships use for it.
 
 Leave a plain `table` unstyled: [Inky](#responsive-layouts-with-inky) lays an email out with tables.
 
@@ -415,7 +440,7 @@ Total CMS has a theme of its own, which holds the look of the Default layout. Ev
 
 The fonts are Inky's own: the system font of the reader's device for text, and a monospace font for a code box.
 
-A few things in the Default layout have no variable in Inky, so they are rules in the layout: the size of the logo, and less padding in the sheet in a narrow window. The markup is all Inky's tags (`<page>`, `<container>`, `<card>`, `<spacer>`), with no table written by hand. The layout that Inky builds has no rule for a mail body: write the body with Inky's components (`<button href>`, `<callout>`, `<code-box>`, `<divider>`, `<row>` and `<columns>`, and `class="small"` for small print), and the theme is their look. To change one of those, [make a layout of your own](#your-own-email-layout).
+A few things in the Default layout have no variable in Inky, so they are rules in the layout: the size of the logo, less padding in the sheet in a narrow window, and the [four classes](#the-email-layout) of a plain HTML body, which take the Accent Color. The markup is all Inky's tags (`<page>`, `<container>`, `<card>`, `<spacer>`), with no table written by hand. The layout that Inky builds has no rule for a mail body: write the body with Inky's components (`<button href>`, `<callout>`, `<code-box>`, `<divider>`, `<row>` and `<columns>`, and `class="small"` for small print), and the theme is their look. To change one of those, [make a layout of your own](#your-own-email-layout).
 
 ##### Your site's own theme
 

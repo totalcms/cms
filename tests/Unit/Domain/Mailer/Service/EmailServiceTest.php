@@ -18,8 +18,6 @@ use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Mailer\Service\EmailTheme;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
-use TotalCMS\Domain\Mailer\Service\Inky2;
-use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Mailer\Service\MailerFetcher;
 use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
@@ -62,6 +60,7 @@ final class EmailServiceTest extends TestCase
 			$this->editionFeatures,
 			$this->activity,
 			$this->layoutSwitchedOff($loggerFactory),
+			fakeInkyRenderer($loggerFactory),
 			$loggerFactory
 		);
 	}
@@ -77,12 +76,7 @@ final class EmailServiceTest extends TestCase
 	{
 		$config = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 
-		$inky = new InkyRenderer(new class extends Inky2 {
-			public function installed(): bool
-			{
-				return false;
-			}
-		}, $loggerFactory);
+		$inky = fakeInkyRenderer($loggerFactory);
 		$twig = $this->createStub(TwigEngine::class);
 
 		return new EmailLayout(
@@ -546,7 +540,8 @@ final class EmailServiceTest extends TestCase
 		$vars                 = ['contact' => ['email' => 'ann@example.com', 'name' => 'Ann']];
 		$this->config->mailer = ['whitelist' => []];
 		$this->twigEngine->method('renderString')->willReturnCallback(static function (string $template, array $data) use ($vars): string {
-			self::assertSame($vars, $data);
+			// The extension's variables, and `inky`: whether Inky 2 builds the mail.
+			self::assertSame(['inky' => false] + $vars, $data);
 
 			return strtr($template, ['{{ contact.email }}' => 'ann@example.com', '{{ contact.name }}' => 'Ann']);
 		});
