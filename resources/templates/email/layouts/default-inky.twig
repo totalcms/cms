@@ -1,0 +1,104 @@
+{#
+	The Default email layout, for a site where Inky 2 builds the mail.
+	(Without Inky 2 a site gets default.twig, which is plain HTML.)
+
+	A layout gets these. Print all but `body` with |e.
+
+	  body            the mail's HTML, to print as it is
+	  subject         the subject line
+	  siteName        the site's name
+	  showName        Settings → Mailer → Show the Site Name
+	  logo            the address of the site's logo, or ''
+	  logoWidth       the width to show the logo at, or 0 when its size is not known
+	  logoHeight      the height to show the logo at: 36, or less for a very wide logo
+	  accent          Settings → Mailer → Accent Color, as #rrggbb
+	  accentText      dark or white, whichever reads on the accent
+	  accentTint      the accent, nearly white
+	  footer          the footer's lines, as plain text
+	  unsubscribeUrl  a bulk send's unsubscribe address, or ''
+
+	The look is the email theme's: Inky's variables, set in core's theme and
+	in the site's email template named `theme`. The style block below holds
+	only what Inky has no variable for.
+
+	A mail body for this layout is written with Inky's components. The
+	layout has no rule for a body.
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	{# A reader in dark mode gets the email dark, in the theme's $dark- colors. Take these two out for an email that stays light. #}
+	<meta name="color-scheme" content="light dark">
+	<meta name="supported-color-schemes" content="light dark">
+	<title>{{ subject|e }}</title>
+
+	<style>
+		{# The logo, with the site's name beside it. Inky makes an image a block: this one sits in the line. #}
+		img.mail-logo {
+			display: inline-block;
+			vertical-align: middle;
+			margin-right: 6px;
+			height: 36px;
+			width: auto;
+			max-width: 220px;
+			border-radius: 8px;
+		}
+		strong.mail-name {
+			vertical-align: middle;
+		}
+
+		{# A narrow window: less padding in the sheet. #}
+		@media (max-width: 620px) {
+			table.card.mail-sheet td.card-body {
+				padding: 28px 22px 24px !important;
+			}
+		}
+	</style>
+</head>
+<body>
+
+<page>
+
+	<spacer size="32"></spacer>
+
+	{# The logo and the site's name, side by side. #}
+	{% if logo or (showName and siteName) %}
+	<container>
+		{% if logo %}
+		<img src="{{ logo|e }}" class="mail-logo"{% if logoWidth %} width="{{ logoWidth }}"{% endif %} height="{{ logoHeight }}" alt="">
+		{% endif %}
+		{% if showName and siteName %}
+		<strong class="mail-name">{{ siteName|e }}</strong>
+		{% endif %}
+		<spacer size="16"></spacer>
+	</container>
+	{% endif %}
+
+	{# The sheet, with the mail in it. #}
+	<container>
+		<card class="mail-sheet">
+			{{ body }}
+		</card>
+	</container>
+
+	{# The footer. #}
+	<container>
+		<spacer size="20"></spacer>
+		<p class="small">
+			{% for line in footer %}
+			{{ line|e }}<br>
+			{% endfor %}
+			{% if unsubscribeUrl %}
+			<a href="{{ unsubscribeUrl|e }}">Unsubscribe</a>
+			{% endif %}
+		</p>
+	</container>
+
+	<spacer size="40"></spacer>
+
+</page>
+
+</body>
+</html>
