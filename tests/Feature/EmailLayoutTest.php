@@ -399,6 +399,16 @@ describe('the look', function (): void {
 			->toMatch('~<td style="[^"]*font-weight: bold[^"]*">Total</td>~');
 	});
 
+	// As Inky 2 does in the layout it builds. A cell grows to hold its longest
+	// word, so a long link or key made the whole mail wider than the window.
+	it('breaks a long word, keeps the words of detail rows whole and leaves an image its width', function (): void {
+		$html = ($this->layout)()->apply('<table class="details"><tr><td>Edition</td><td>Pro</td></tr></table><img src="https://site.test/a.png" width="40" alt="">');
+
+		expect(($this->style)($html, 'td class="container-inner"'))->toContain('word-break: break-word')
+			->and(($this->style)($html, 'table class="details"'))->toContain('word-break: normal')
+			->and(($this->style)($html, 'img src="https://site.test/a.png"'))->toContain('max-width: 100%')->not->toContain('width: auto');
+	});
+
 	it('puts a code on a tint of the accent', function (): void {
 		($this->set)(['layoutAccent' => '#F97318']);
 		$style = ($this->style)(($this->layout)()->apply('<p class="code">TCMS-7F2A-91C4</p>'), 'p class="code"');
@@ -1262,7 +1272,7 @@ describe('a mail built by Inky 2', function (): void {
 		$preview = $this->c->get(BuilderPreviewService::class)->render('email/letter.twig', '<html><head><style type="text/scss">$primary-color: #7c2d12;</style></head><body class="page"><main>{{ body }}</main></body></html>', '', '');
 
 		// The sample mail has Inky's components where Inky 2 runs: that is where a theme shows.
-		expect($preview)->toStartWith('<!-- built -->')->toContain('$primary-color: #7c2d12;', 'Thanks for your order', '<button href="https://example.com">View your order</button>', '<callout>', '<code-box size="small" align="left">', '<data-table>', '<columns small="12" large="6">')->not->toContain('class="details"', 'class="note"')->not->toContain('cms-twig-error')
+		expect($preview)->toStartWith('<!-- built -->')->toContain('$primary-color: #7c2d12;', 'Thanks for your order', '<button href="https://example.com">View your order</button>', '<callout>', '<code-box size="sm" align="left">', '<data-table>', '<columns small="12" large="6">')->not->toContain('class="details"', 'class="note"')->not->toContain('cms-twig-error')
 			->and($this->inky2->builds[0]['variables']['primary-color'])->toBe(EmailLayout::DEFAULT_ACCENT);
 
 		$this->inky2->fails   = new \RuntimeException('SCSS compilation failed: <Expected> expression.');
@@ -1481,7 +1491,7 @@ describe('the Default layout, built by the real Inky 2', function (): void {
 		$cell = fn (string $text): string => str_replace(' ', '', preg_match('~<td style="([^"]*)">\s*' . preg_quote($text, '~') . '~', $html, $found) === 1 ? $found[1] : '');
 
 		expect(($this->written)($html, 'a class="button"'))->toContain('display:inline-block', 'padding:12px22px', 'border-radius:8px', 'background:#14532d', 'color:#ffffff', 'text-decoration:none')
-			->and(($this->written)($html, 'table class="details"'))->toContain('width:100%')
+			->and(($this->written)($html, 'table class="details"'))->toContain('width:100%', 'word-break:normal')
 			->and($cell('Edition'))->toContain('padding:10px0', 'border-bottom:1pxsolid#e7e5e4')
 			->and($cell('Pro'))->toContain('text-align:right')
 			->and($cell('Total'))->toContain('font-weight:bold')

@@ -50,7 +50,6 @@
 		}
 		img {
 			display: block;
-			width: auto;
 			max-width: 100%;
 			height: auto;
 			outline: none;
@@ -98,6 +97,10 @@
 			width: 600px;
 			margin: 0 auto;
 			text-align: inherit;
+		}
+		{# A long word, such as a link or a key, breaks and does not make the mail wider. #}
+		td.container-inner {
+			word-break: break-word;
 		}
 		table.spacer {
 			width: 100%;
@@ -233,6 +236,7 @@
 		table.details {
 			width: 100%;
 			margin: 0 0 16px;
+			word-break: normal;
 		}
 		table.details td,
 		table.details th {

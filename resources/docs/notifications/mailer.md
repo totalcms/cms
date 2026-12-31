@@ -360,7 +360,7 @@ Inky 2 is the current Inky, a native engine that PHP calls through its FFI exten
 composer require "foundation/inky:^2.0@beta"
 ```
 
-Inky 2 has beta releases only for now, which is why the command names one and why Total CMS does not install the package for you. Total CMS needs `2.0.0-beta.14` or later, and Composer will not install an older one beside it.
+Inky 2 has beta releases only for now, which is why the command names one and why Total CMS does not install the package for you. Total CMS needs `2.0.0-beta.15` or later, and Composer will not install an older one beside it.
 
 Inky 2 also needs PHP to allow FFI:
 
