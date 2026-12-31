@@ -766,6 +766,32 @@ final class ObjectFilterTest extends TestCase
 		$this->assertSame(['late'], array_column($result, 'id'));
 	}
 
+	public function testOrderedOperatorsTakeARelativeDate(): void
+	{
+		// The cutoff is read as PHP reads a date, so it can be a word for one:
+		// `postdate:lt:tomorrow` is everything dated up to and including today,
+		// which is what a sitemap or a feed of published posts asks for. The
+		// docs promise this (apis/index-filter), so it is pinned here.
+		$objects = [
+			['id' => 'yesterday', 'postdate' => date('Y-m-d', strtotime('yesterday'))],
+			['id' => 'today',     'postdate' => date('Y-m-d')],
+			['id' => 'tonight',   'postdate' => date('Y-m-d') . 'T23:59:00'],
+			['id' => 'tomorrow',  'postdate' => date('Y-m-d', strtotime('tomorrow'))],
+			['id' => 'undated',   'postdate' => ''],
+		];
+		$ids = fn (string $include): array => array_column($this->filter->filterObjects($objects, ['include' => $include]), 'id');
+
+		$this->assertSame(['yesterday', 'today', 'tonight'], $ids('postdate:lt:tomorrow'));
+		$this->assertSame(['today', 'tonight', 'tomorrow'], $ids('postdate:gte:today'));
+		$this->assertSame(['today', 'tonight'], $ids('postdate:gte:today,postdate:lt:tomorrow'));
+		$this->assertSame(['yesterday', 'today', 'tonight'], $ids('postdate:gte:today -7 days,postdate:lt:tomorrow'));
+		$this->assertSame(['tomorrow'], $ids('postdate:gt:today +1 day -1 second'));
+
+		// As an exclude it removes what is still to come, and keeps the undated.
+		$kept = array_column($this->filter->filterObjects($objects, ['exclude' => 'postdate:gte:tomorrow']), 'id');
+		$this->assertSame(['yesterday', 'today', 'tonight', 'undated'], $kept);
+	}
+
 	public function testOrderedOperatorsStillRejectUnorderableValues(): void
 	{
 		// Neither numeric nor date on both sides → no defined order → no match.

@@ -161,7 +161,22 @@ The `include` and `exclude` settings — whether saved on the collection or pass
 
 # Only in-stock products
 /sitemap/products?include=instock&exclude=discontinued
+
+# Only posts dated today or earlier (scheduled posts stay out until their day)
+/sitemap/blog?include=postdate:lt:tomorrow
 ```
+
+### Scheduled Posts
+
+To keep a post out of the sitemap until its publish date, compare the date with a [relative date](docs/apis/index-filter#relative-dates) in the **Include Filter**:
+
+```
+postdate:lt:tomorrow
+```
+
+This lists every post dated today or earlier. `tomorrow` is the start of tomorrow in the site's timezone and is worked out each time the sitemap is requested, so a post appears on its day with nothing to update. Use `postdate:lt:now` when a post should wait for its time of day too. A post with no date is left out by either filter.
+
+This is the sitemap's form of the Twig `pastToday` operator, which belongs to `filterCollection` and is not a filter string operator.
 
 ### Filter Syntax Overview
 
@@ -169,6 +184,7 @@ The `include` and `exclude` settings — whether saved on the collection or pass
 - **Exclude**: `?exclude=property:value` — Object excluded if it matches ANY criteria
 - **Shorthand**: `?include=featured` — Defaults to `featured:true`
 - **Multiple**: Use commas to separate multiple filters
+- **Comparisons**: `?include=price:lte:500` or `?include=postdate:lt:tomorrow` — numbers, dates and relative dates
 
 For complete filtering documentation including boolean/string handling, multi-criteria, precedence, and PHP usage examples, see the [Index Filter Documentation](docs/apis/index-filter).
 

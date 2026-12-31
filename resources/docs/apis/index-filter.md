@@ -66,6 +66,49 @@ exclude=status:in:draft|archived          # status is none of a list
 
 The ordered operators (`lt`, `lte`, `gt`, `gte`) compare numbers numerically and dates chronologically — a bare `2026-07-26` cutoff works against full ISO-8601 stored values. Values that are neither both numbers nor both dates have no defined order and match nothing.
 
+#### Relative dates
+
+The cutoff of an ordered operator does not have to be a fixed date. It can be a word or a phrase for one, worked out each time the filter runs:
+
+```
+include=postdate:lt:tomorrow              # dated today or earlier
+include=postdate:lt:now                   # dated before this moment
+include=postdate:gte:today                # dated today or later
+include=postdate:gte:today,postdate:lt:tomorrow   # dated today
+include=postdate:gte:today -7 days        # dated in the last seven days, or later
+exclude=expires:lt:today                  # leave out what expired before today
+```
+
+| Cutoff | The moment it stands for |
+|---|---|
+| `now` | This second |
+| `today` | The start of today (midnight) |
+| `tomorrow` | The start of tomorrow |
+| `yesterday` | The start of yesterday |
+| `today -7 days`, `today +30 days` | Midnight that many days back or ahead |
+| `-7 days`, `+2 hours` | That far from this second |
+| `first day of this month`, `monday this week` | Any phrase PHP's [`strtotime()`](https://www.php.net/manual/en/datetime.formats.php) reads |
+
+Days start at midnight in the site's timezone: the `timezone` setting, which is the server's timezone unless you set it. `today` is a moment, not a whole day, so "published up to and including today" is `lt:tomorrow`: `lte:today` stops at midnight this morning and leaves out a post dated 9 am today.
+
+A few rules to know:
+
+- An object whose date is empty has nothing to compare, so it never matches an ordered include, and an ordered exclude never removes it.
+- A cutoff cannot hold a comma, which ends the clause. A colon is fine (`postdate:lt:2026-07-26T10:00`).
+- In a URL, write a space as `%20`: `?include=postdate:gte:today%20-7%20days`. In a saved filter, such as a collection's sitemap settings, type it as it is.
+
+These are the same checks the Twig [`filterCollection` operators](docs/twig/collection-filtering) make, written as a filter string:
+
+| Twig operator | Filter string |
+|---|---|
+| `past` | `date:lt:now` |
+| `pastToday` | `date:lt:tomorrow` |
+| `future` | `date:gt:now` |
+| `futureToday` | `date:gte:today` |
+| `today` | `date:gte:today,date:lt:tomorrow` |
+
+The Twig operator names themselves (`pastToday` and the rest) are not filter string operators: `postdate:pastToday` is read as "postdate equals pastToday" and matches nothing.
+
 List values for `in`/`notin` use `|` as the item separator, so `,` remains unambiguously a clause boundary.
 
 ### Search
