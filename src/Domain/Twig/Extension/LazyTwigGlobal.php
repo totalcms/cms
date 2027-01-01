@@ -61,7 +61,7 @@ class LazyTwigGlobal implements \Stringable
 			return (string)$instance;
 		}
 
-		return $instance::class . '@' . spl_object_hash($instance);
+		return $instance::class . '@' . spl_object_id($instance);
 	}
 
 	/**

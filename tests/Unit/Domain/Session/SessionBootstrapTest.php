@@ -59,10 +59,15 @@ function sessionBootstrapFolders(): array
 	return [$host, $ours];
 }
 
-/** Open a session the way a host page does: in its own folder, under a known id. */
+/**
+ * Open a session the way a host page does: in its own folder, under a known
+ * id. The file is there first, as it is for a visitor who has been before:
+ * where PHP refuses an id it has no file for, it would start another.
+ */
 function sessionBootstrapHostSession(string $folder, array $data): void
 {
 	session_save_path($folder);
+	touch("$folder/sess_hostsess1");
 	session_id('hostsess1');
 	session_start();
 	$_SESSION = $data;
