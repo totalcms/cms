@@ -72,7 +72,6 @@
     "opis/json-schema": "^2.3",
     "php-di/php-di": "^7.0",
     "phpmailer/phpmailer": "^7.0",
-    "selective/basepath": "^2",
     "selective/validation": "^2.0",
     "sentry/sentry": "^5.0",
     "slim/php-view": "^3.1",
