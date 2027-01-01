@@ -12,6 +12,11 @@ use TotalCMS\Domain\Session\Service\PhpSession;
 // is deleted on the way out: put each one back or a later test in this worker
 // starts its session somewhere that no longer exists.
 beforeEach(function (): void {
+	// A test earlier in this worker may have left its session open. Which files
+	// share a worker changes from run to run.
+	if (session_status() === PHP_SESSION_ACTIVE) {
+		session_write_close();
+	}
 	$this->before = [
 		'save_path'  => session_save_path(),
 		'name'       => session_name(),
