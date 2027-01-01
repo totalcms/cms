@@ -6,8 +6,6 @@ use Cake\Chronos\Chronos;
 use Embed\Embed;
 use League\Uri\Uri;
 use Psr\Log\LoggerInterface;
-use Selective\Validation\Exception\ValidationException;
-use Selective\Validation\Factory\CakeValidationFactory;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Payload\ImportEventPayload;
 use TotalCMS\Domain\Event\Payload\ObjectEventPayload;
@@ -24,7 +22,6 @@ readonly class UrlImporter
 
 	public function __construct(
 		private ObjectRepository $storage,
-		private CakeValidationFactory $validationFactory,
 		private EventDispatcher $eventDispatcher,
 		LoggerFactory $loggerFactory,
 	) {
@@ -79,20 +76,18 @@ readonly class UrlImporter
 		}
 	}
 
+	/**
+	 * Refused as the CSV and JSON importers refuse a file they cannot read,
+	 * which the error handler answers with a 400.
+	 */
 	private function validate(string $link): void
 	{
-		$validation = $this->validationFactory->createValidator();
-		$validation->notEmptyString('link', 'A link is required');
-		$validation->url('link', 'Invalid URL');
+		if (trim($link) === '') {
+			throw new \InvalidArgumentException('A link is required');
+		}
 
-		$data = [
-			'link' => $link,
-		];
-
-		$validationResult = $this->validationFactory->createValidationResult($validation->validate($data));
-
-		if ($validationResult->fails()) {
-			throw new ValidationException('Validation failed', $validationResult);
+		if (filter_var($link, FILTER_VALIDATE_URL) === false) {
+			throw new \InvalidArgumentException('Invalid URL');
 		}
 	}
 }

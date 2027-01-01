@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Middlewares\TrailingSlash;
-use Selective\Validation\Middleware\ValidationExceptionMiddleware;
 use Slim\App;
 use Slim\Middleware\ErrorMiddleware;
 use Slim\Middleware\MethodOverrideMiddleware;
@@ -39,7 +38,6 @@ return function (App $app): void {
 	$app->add(MaintenanceModeMiddleware::class);
 	$app->add(RobotsTagMiddleware::class);
 	$app->add(LicenseValidationMiddleware::class);
-	$app->add(ValidationExceptionMiddleware::class);
 	$app->add(NoCacheErrorMiddleware::class);
 	// Demo mode's read-only rule. Inside the routing layer, so it judges the
 	// method MethodOverrideMiddleware (outside) has already settled on, and it

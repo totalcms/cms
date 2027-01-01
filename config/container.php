@@ -18,9 +18,6 @@ use Psr\Http\Message\ServerRequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\UploadedFileFactoryInterface;
 use Psr\Http\Message\UriFactoryInterface;
-use Selective\Validation\Encoder\JsonEncoder;
-use Selective\Validation\Middleware\ValidationExceptionMiddleware;
-use Selective\Validation\Transformer\ErrorDetailsResultTransformer;
 use Slim\App;
 use Slim\Factory\AppFactory;
 use Slim\Interfaces\RouteParserInterface;
@@ -630,12 +627,6 @@ return [
 		$app = $container->get(App::class);
 
 		return new BasePathMiddleware($app);
-	},
-
-	ValidationExceptionMiddleware::class => function (ContainerInterface $container): ValidationExceptionMiddleware {
-		$factory = $container->get(ResponseFactoryInterface::class);
-
-		return new ValidationExceptionMiddleware($factory, new ErrorDetailsResultTransformer(), new JsonEncoder());
 	},
 
 	PreviewRouteMiddleware::class => function (ContainerInterface $container): PreviewRouteMiddleware {
