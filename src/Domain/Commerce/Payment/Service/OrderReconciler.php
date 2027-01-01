@@ -26,8 +26,6 @@ use TotalCMS\Factory\LoggerFactory;
  */
 final readonly class OrderReconciler
 {
-	private const string PENDING = 'pending';
-
 	public const string PAID    = 'paid';
 	public const string EXPIRED = 'expired';
 	public const string REVIEW  = 'review';
@@ -55,13 +53,9 @@ final readonly class OrderReconciler
 	public function run(int $olderThanMinutes = 10, bool $dryRun = false): array
 	{
 		$cutoff = time() - max(0, $olderThanMinutes) * 60;
-		$rows   = array_filter($this->orders->index(), static fn (array $row): bool => ($row['paymentStatus'] ?? '') === self::PENDING);
-
 		$report = [];
-		foreach ($rows as $row) {
-			// The index finds the candidates; the order's own file is the answer.
-			$order = $this->orders->find((string)$row['id']);
-			if (!$order instanceof OrderData || $order->paymentStatus() !== self::PENDING || $this->startedAt($order) > $cutoff) {
+		foreach ($this->orders->pending() as $order) {
+			if ($this->startedAt($order) > $cutoff) {
 				continue;
 			}
 

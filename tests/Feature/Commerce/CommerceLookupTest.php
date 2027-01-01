@@ -9,10 +9,12 @@ use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Commerce\Cart\Repository\CartRepository;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
+use TotalCMS\Domain\Commerce\Order\Service\OrderQuery;
 use TotalCMS\Domain\Commerce\Payment\Repository\TransactionLedger;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
 use TotalCMS\Domain\Commerce\Subscription\Repository\SubscriptionRepository;
+use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionQuery;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Exception\UniqueValueException;
@@ -109,6 +111,98 @@ it('lists a customer\'s subscriptions newest first, and no one else\'s', functio
 	expect($ids($subs->liveForCustomer('members', 'ann')))->toBe(['sub-new', 'sub-old']);
 	expect($subs->forCustomer('auth', 'ann'))->toBe([]);
 	expect($subs->forCustomer('members', 'Ann'))->toBe([]);
+});
+
+it('counts the orders and subscriptions marked as needing someone', function (): void {
+	$subs = $this->c->get(SubscriptionRepository::class);
+	expect($this->orders->countFlagged())->toBe(0)->and($subs->countFlagged())->toBe(0);
+
+	$this->orders->create(commerceDraft(), 'fake');
+	$marked = $this->orders->create(commerceDraft(), 'fake');
+	$this->orders->withLock($marked->id(), fn (OrderData $o): OrderData => $o->with(['needsAttention' => 'oversold']));
+	($this->subscription)('sub-fine', []);
+	($this->subscription)('sub-marked', ['needsAttention' => 'amount_mismatch']);
+
+	expect($this->orders->countFlagged())->toBe(1)
+		->and($subs->countFlagged())->toBe(1)
+		->and($this->c->get(OrderQuery::class)->attentionCount())->toBe(1)
+		->and($this->c->get(SubscriptionQuery::class)->attentionCount())->toBe(1);
+});
+
+it('picks the paid orders that are not delivered yet, by the clock and newest first', function (): void {
+	$now  = time();
+	$at   = static fn (int $time, string $zone): string => (new DateTimeImmutable('@' . $time))->setTimezone(new DateTimeZone($zone))->format(DATE_ATOM);
+	$make = function (array $fields): string {
+		$order = $this->orders->create(commerceDraft(), 'fake');
+		$this->orders->withLock($order->id(), fn (OrderData $o): OrderData => $o->with($fields + ['paymentStatus' => 'paid', 'fulfillmentStatus' => 'unfulfilled']));
+
+		return $order->id();
+	};
+	// Paid 1000 seconds ago, written in a zone whose text reads as later than the moment asked about.
+	$old      = $make(['paidAt' => $at($now - 1000, '+14:00')]);
+	// Paid 100 seconds ago, written in a zone whose text reads as much earlier.
+	$make(['paidAt' => $at($now - 100, '-12:00')]);
+	$partial  = $make(['paidAt' => $at($now - 5000, 'UTC'), 'fulfillmentStatus' => 'partial']);
+	$make(['paidAt' => $at($now - 5000, 'UTC'), 'fulfillmentStatus' => 'fulfilled']);
+	$make(['paidAt' => $at($now - 5000, 'UTC'), 'needsAttention' => 'oversold']);
+	$make(['paidAt' => '', 'paymentStatus' => 'pending']);
+	$newest   = $make(['paidAt' => $at($now - 2000, 'UTC')]);
+
+	$ids = fn (int $limit): array => array_column($this->orders->paidUndelivered($now - 900, $limit), 'id');
+
+	expect($ids(10))->toBe([$newest, $partial, $old])
+		->and($ids(2))->toBe([$newest, $partial]);
+});
+
+it('lists the orders that hold a payment made since a moment, by the clock', function (): void {
+	$now  = time();
+	$at   = static fn (int $time, string $zone): string => (new DateTimeImmutable('@' . $time))->setTimezone(new DateTimeZone($zone))->format(DATE_ATOM);
+	$make = function (string $status, string $paidAt): string {
+		$order = $this->orders->create(commerceDraft(), 'fake');
+		$this->orders->withLock($order->id(), fn (OrderData $o): OrderData => $o->with(['paymentStatus' => $status, 'paidAt' => $paidAt]));
+
+		return $order->id();
+	};
+	$since    = $now - 86400;
+	$paid     = $make('paid', $at($since + 60, '-12:00'));
+	$disputed = $make('disputed', $at($now - 10, 'UTC'));
+	$part     = $make('partially_refunded', $at($now - 20, '+14:00'));
+	$make('paid', $at($since - 60, '+14:00'));
+	$make('refunded', $at($now - 30, 'UTC'));
+	$make('pending', '');
+
+	$found = array_column($this->orders->paidSince($since), 'id');
+	sort($found);
+	$expected = [$paid, $disputed, $part];
+	sort($expected);
+
+	expect($found)->toBe($expected);
+});
+
+it('lists the orders of a subscription newest first, up to a limit, and the orders waiting to be paid', function (): void {
+	$make = function (array $fields): string {
+		$order = $this->orders->create(commerceDraft(), 'fake');
+		$this->orders->withLock($order->id(), fn (OrderData $o): OrderData => $o->with($fields));
+
+		return $order->id();
+	};
+	$first  = $make(['subscriptionId' => 'sub-a', 'paymentStatus' => 'paid']);
+	$other  = $make(['subscriptionId' => 'sub-b']);
+	$second = $make(['subscriptionId' => 'sub-a']);
+	$plain  = $make([]);
+	$ids    = static fn (array $orders): array => array_map(static fn (OrderData $o): string => $o->id(), $orders);
+
+	expect($ids($this->orders->forSubscription('sub-a', 10)))->toBe([$second, $first])
+		->and($ids($this->orders->forSubscription('sub-a', 1)))->toBe([$second])
+		->and($this->orders->forSubscription('SUB-A', 10))->toBe([])
+		// An order that belongs to no subscription is never "the orders of ''".
+		->and($this->orders->forSubscription('', 10))->toBe([]);
+
+	$pending = $ids($this->orders->pending());
+	sort($pending);
+	$expected = [$other, $second, $plain];
+	sort($expected);
+	expect($pending)->toBe($expected);
 });
 
 it('records the same provider event once, and lists an order\'s ledger lines oldest first', function (): void {

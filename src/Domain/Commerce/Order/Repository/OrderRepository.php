@@ -18,6 +18,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Storage\FileLock;
+use TotalCMS\Domain\Storage\Sqlite\Condition;
 
 /**
  * Where orders are kept.
@@ -26,6 +27,10 @@ use TotalCMS\Domain\Storage\FileLock;
  * of money, and a webhook in another process may have changed it a moment
  * ago. It is written as the store itself, and changed only under a lock on
  * that order ({@see withLock()}).
+ *
+ * @SuppressWarnings("PHPMD.TooManyPublicMethods") one method per way the
+ * store finds its orders: each is a question asked of the orders table, and
+ * the table's columns are named nowhere else
  */
 final readonly class OrderRepository
 {
@@ -184,6 +189,25 @@ final readonly class OrderRepository
 	}
 
 	/**
+	 * The orders that are waiting to be paid.
+	 *
+	 * @return list<OrderData>
+	 */
+	public function pending(): array
+	{
+		$found = [];
+		foreach ($this->ids(RowQuery::all()->where('paymentStatus', 'pending')) as $id) {
+			$order = $this->find($id);
+			// The table is a way to find candidates; the order itself is the answer.
+			if ($order instanceof OrderData && $order->paymentStatus() === 'pending') {
+				$found[] = $order;
+			}
+		}
+
+		return $found;
+	}
+
+	/**
 	 * The orders a cart started that are still waiting to be paid.
 	 *
 	 * @return list<OrderData>
@@ -194,16 +218,79 @@ final readonly class OrderRepository
 			return [];
 		}
 
+		return array_values(array_filter($this->pending(), static fn (OrderData $order): bool => $order->cartKey() === $cartKey));
+	}
+
+	/**
+	 * The orders paid, or held, for a subscription, newest first.
+	 *
+	 * @return list<OrderData>
+	 */
+	public function forSubscription(string $subscriptionId, int $limit): array
+	{
+		if ($subscriptionId === '') {
+			return [];
+		}
+
 		$found = [];
-		foreach ($this->ids(RowQuery::all()->where('paymentStatus', 'pending')) as $id) {
+		foreach ($this->ids(RowQuery::all()->where('subscriptionId', $subscriptionId)->orderBy('number', true)->limit(max(1, $limit))) as $id) {
 			$order = $this->find($id);
-			// The table is a way to find candidates; the order itself is the answer.
-			if ($order instanceof OrderData && $order->paymentStatus() === 'pending' && $order->cartKey() === $cartKey) {
+			if ($order instanceof OrderData && $order->subscriptionId() === $subscriptionId) {
 				$found[] = $order;
 			}
 		}
 
 		return $found;
+	}
+
+	/**
+	 * How many orders are marked as needing someone. Counted by the table:
+	 * no order is read.
+	 */
+	public function countFlagged(): int
+	{
+		// Text after '': a row with no value is not one.
+		return $this->index->find($this->collection(), RowQuery::all()->where('needsAttention', '', '>')->limit(0))->total;
+	}
+
+	/**
+	 * What the index holds about the newest orders that are paid, were paid
+	 * at or before a moment, are not yet delivered in full, and are not
+	 * marked as needing someone.
+	 *
+	 * @param int $paidBy a Unix time
+	 *
+	 * @return list<array<string,mixed>> newest first, $limit at most
+	 */
+	public function paidUndelivered(int $paidBy, int $limit): array
+	{
+		return $this->index->find(
+			$this->collection(),
+			RowQuery::all()
+				->where('paymentStatus', 'paid')
+				->where('fulfillmentStatus', ['unfulfilled', 'partial'], 'in')
+				->whereCondition(Condition::time('paidAt', '<=', $paidBy))
+				// A row with no value is unmarked too, which a comparison with '' cannot say.
+				->matching(['needsAttention'], static fn (array $row): bool => ($row['needsAttention'] ?? '') === '')
+				->orderBy('number', true)
+				->limit(max(1, $limit)),
+		)->rows;
+	}
+
+	/**
+	 * What the index holds about the orders that hold a payment made at or
+	 * after a moment: paid, partly refunded or disputed.
+	 *
+	 * @param int $since a Unix time
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public function paidSince(int $since): array
+	{
+		return $this->index->find(
+			$this->collection(),
+			RowQuery::all()->where('paymentStatus', OrderData::HOLDS_PAYMENT, 'in')->whereCondition(Condition::time('paidAt', '>=', $since)),
+		)->rows;
 	}
 
 	/**

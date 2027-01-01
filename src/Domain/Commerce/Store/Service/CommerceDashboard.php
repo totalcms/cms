@@ -49,16 +49,11 @@ final readonly class CommerceDashboard
 		$amount = 0;
 		$count  = 0;
 
-		foreach ($this->orders->index() as $row) {
-			$status = $row['paymentStatus'] ?? '';
-			$paidAt = is_string($row['paidAt'] ?? null) && $row['paidAt'] !== '' ? strtotime($row['paidAt']) : false;
-			if (!in_array($status, OrderData::HOLDS_PAYMENT, true) || $paidAt === false || $paidAt < $since) {
-				continue;
-			}
-
+		// The table picks the orders paid in that time: the rest are never read.
+		foreach ($this->orders->paidSince($since) as $row) {
 			$total = is_numeric($row['grandTotal'] ?? null) ? (int)$row['grandTotal'] : 0;
 			// The index does not hold what was refunded; a part refunded order is opened for it.
-			if ($status !== 'paid' && is_string($row['id'] ?? null)) {
+			if (($row['paymentStatus'] ?? '') !== 'paid' && is_string($row['id'] ?? null)) {
 				$total -= $this->orders->find($row['id'])?->refundedTotal() ?? 0;
 			}
 

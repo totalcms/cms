@@ -104,15 +104,8 @@ final readonly class CustomerSubscriptions
 	 */
 	public function view(SubscriptionData $subscription): array
 	{
-		$payments = array_values(array_filter($this->orders->index(), static fn (array $row): bool => ($row['subscriptionId'] ?? '') === $subscription->id()));
-		usort($payments, static fn (array $a, array $b): int => (int)($b['number'] ?? 0) <=> (int)($a['number'] ?? 0));
-
 		$orders = [];
-		foreach (array_slice($payments, 0, self::PAYMENTS_SHOWN) as $row) {
-			$order = $this->orders->find((string)$row['id']);
-			if (!$order instanceof OrderData) {
-				continue;
-			}
+		foreach ($this->orders->forSubscription($subscription->id(), self::PAYMENTS_SHOWN) as $order) {
 			$orders[] = [
 				'number'        => $order->number(),
 				'created'       => $order->created(),

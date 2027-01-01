@@ -12,9 +12,11 @@ use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
  * Finding orders for the admin: a page of them, filtered and searched, and
  * how many need someone.
  *
- * Everything is answered from the orders index, one read, so the list does
- * not open every order. Only the orders on the page shown are opened, and
- * the few that might have a download nobody delivered.
+ * A page is answered from the orders index, one read, so the list does not
+ * open every order. Only the orders on the page shown are opened, and the
+ * few that might have a download nobody delivered. How many need someone is
+ * asked of the orders table, which reads no index at all: the admin menu
+ * shows that number on every page.
  */
 final readonly class OrderQuery
 {
@@ -101,11 +103,9 @@ final readonly class OrderQuery
 	 */
 	public function attentionCount(): int
 	{
-		$rows    = $this->orders->index();
-		$flagged = array_filter($rows, static fn (array $row): bool => ($row['needsAttention'] ?? '') !== '');
-		$stale   = $this->staleIds(array_filter($rows, static fn (array $row): bool => ($row['needsAttention'] ?? '') === ''));
+		$stale = $this->staleIds($this->orders->paidUndelivered(time() - self::STALE_AFTER, self::STALE_CHECKED));
 
-		return count($flagged) + count($stale);
+		return $this->orders->countFlagged() + count($stale);
 	}
 
 	/** Why an order needs someone, or '' when it does not. */

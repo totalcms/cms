@@ -146,17 +146,9 @@ final readonly class SubscriptionPageView
 	 */
 	private function payments(SubscriptionData $subscription): array
 	{
-		$rows = array_values(array_filter($this->orders->index(), static fn (array $row): bool => ($row['subscriptionId'] ?? '') === $subscription->id()));
-		usort($rows, static fn (array $a, array $b): int => (int)($b['number'] ?? 0) <=> (int)($a['number'] ?? 0));
-
-		$payments = [];
-		foreach (array_slice($rows, 0, self::PAYMENTS_SHOWN) as $row) {
-			$order = $this->orders->find((string)$row['id']);
-			if ($order instanceof OrderData) {
-				$payments[] = ['order' => $order, 'payment' => $this->labels->payment($order->paymentStatus())];
-			}
-		}
-
-		return $payments;
+		return array_map(
+			fn (OrderData $order): array => ['order' => $order, 'payment' => $this->labels->payment($order->paymentStatus())],
+			$this->orders->forSubscription($subscription->id(), self::PAYMENTS_SHOWN),
+		);
 	}
 }

@@ -64,7 +64,7 @@ final readonly class SubscriptionQuery
 	/** How many subscriptions need someone: a payment that did not match, access that could not be given. */
 	public function attentionCount(): int
 	{
-		return count(array_filter($this->subscriptions->index(), static fn (array $row): bool => ($row['needsAttention'] ?? '') !== ''));
+		return $this->subscriptions->countFlagged();
 	}
 
 	/**

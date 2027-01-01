@@ -199,6 +199,16 @@ final readonly class SubscriptionRepository
 	}
 
 	/**
+	 * How many subscriptions are marked as needing someone. Counted by the
+	 * table: no subscription is read.
+	 */
+	public function countFlagged(): int
+	{
+		// Text after '': a row with no value is not one.
+		return $this->index->find($this->collection(), RowQuery::all()->where('needsAttention', '', '>')->limit(0))->total;
+	}
+
+	/**
 	 * The ids of the subscriptions a lookup matches. One indexed query on
 	 * the collection's table, however many subscriptions there are.
 	 *
