@@ -61,6 +61,18 @@ final class ConfigSessionPathTest extends TestCase
 		$this->assertSame('/srv/site/tcms-data/.system/sessions', $config->session['save_path']);
 	}
 
+	/**
+	 * An install whose pages open PHP's session before Total CMS loads keeps
+	 * its sessions where the pages keep theirs. '' is what the session factory
+	 * reads as "set nothing", which leaves PHP's own folder.
+	 */
+	public function testNullIsPhpsOwnFolder(): void
+	{
+		$config = $this->config('/srv/site/tcms-data', ['save_path' => null]);
+
+		$this->assertSame('', $config->session['save_path']);
+	}
+
 	public function testAnExplicitPathWins(): void
 	{
 		$config = $this->config('/srv/site/tcms-data', ['save_path' => '/var/sessions']);

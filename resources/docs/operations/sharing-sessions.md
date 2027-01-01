@@ -36,6 +36,12 @@ typical install that is something like:
 /home/example/public_html/tcms-data/.system/sessions
 ```
 
+There is one exception. A site published by Stacks, on a server where PHP has
+`session.use_strict_mode` on, keeps its sessions in PHP's own folder. Every
+Stacks page opens PHP's session there before Total CMS loads, so Total CMS
+uses the same folder and you have nothing to set up. See
+[PHP 8.6 and strict session IDs](#php-86-and-strict-session-ids).
+
 ## Point the other app at the same folder
 
 PHP decides where a session lives from `session.save_path` at the moment
@@ -78,16 +84,15 @@ so the line belongs in the editable block at the top of that file, beside its
 
 ### Move Total CMS instead
 
-If the other app cannot be changed, Total CMS can use PHP's default folder
-again:
+If the other app cannot be changed, Total CMS can use PHP's own folder
+again. Set the path to `null` in `tcms.php`:
 
 ```php
-$settings['session']['save_path'] = '/var/lib/php/sessions';
+$settings['session']['save_path'] = null;
 ```
 
-Use the path your host's `php -i` reports for `session.save_path`. This gives
-up the protection against neighbouring-site cleanup described above, so prefer
-one of the first two options when you can.
+This gives up the protection against neighbouring-site cleanup described
+above, so prefer one of the first two options when you can.
 
 ## What happens when the folders differ
 
@@ -112,6 +117,34 @@ apps are not sharing a store. Total CMS also says so in its log: whenever a
 page opened the session in a folder other than Total CMS's, it writes an
 info-level `Session relocated from the host's store` line naming both paths.
 A conflict inside one shared folder is routine and is logged at debug only.
+
+## PHP 8.6 and strict session IDs
+
+From PHP 8.6, `session.use_strict_mode` is on unless the server turns it off.
+With it on, PHP refuses a session ID that has no file in the folder it is
+looking in, and gives the visitor a new one.
+
+That turns two folders from a nuisance into a site nobody can sign in to. The
+page refuses the ID Total CMS issued, Total CMS refuses the ID the page
+issued, and the visitor gets a new session on every request.
+
+What you need to do depends on the site:
+
+| Site | What to do |
+|------|------------|
+| Published by Stacks | Nothing. Total CMS keeps its sessions in PHP's own folder, where the pages keep theirs. |
+| Total CMS alone (Site Builder, the admin, pages that only use the PHP API) | Nothing. There is only one folder. |
+| A page of your own that calls `session_start()` before it loads Total CMS | [Point it at Total CMS's folder](#point-the-other-app-at-the-same-folder), or set `save_path` to `null` as above. |
+
+When Total CMS finds the third case, it writes a warning to its log on every
+such page: `Session relocated from the host's store while PHP refuses unknown
+session ids`, with both folders.
+
+A Stacks site that keeps its sessions in PHP's own folder shares that folder
+with the other sites on the server, so a neighbouring site's cleanup can end
+an idle session early. To keep the private folder on such a site, set
+`save_path` to the full path of `tcms-data/.system/sessions` in `tcms.php` and
+point the pages at it with the `.user.ini` line above.
 
 ## Rules for shared data
 

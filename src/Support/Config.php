@@ -175,9 +175,7 @@ class Config
 		// directories and a redirect between them logged the user out. tmpdir
 		// and datadir are per-install already, so there is nothing left to
 		// scope by.
-		if (($this->session['save_path'] ?? '') === '') {
-			$this->session['save_path'] = $this->systemDir() . '/sessions';
-		}
+		$this->session['save_path'] = $this->sessionSavePath();
 		$this->auth               = $this->rawSettings['auth'];
 		$this->debug              = $this->rawSettings['debug'];
 		$this->notfound           = $this->rawSettings['notfound'];
@@ -282,6 +280,28 @@ class Config
 	public function demoEnabled(): bool
 	{
 		return ($this->demo['enable'] ?? false) === true;
+	}
+
+	/**
+	 * Where the session factory is to keep session files: the path the
+	 * settings give, or <datadir>/.system/sessions when they give none.
+	 *
+	 * null in the settings asks for PHP's own folder and leaves here as '',
+	 * which the factory reads as "set nothing". defaults.php gives null to an
+	 * install whose pages open PHP's session before Total CMS loads.
+	 */
+	private function sessionSavePath(): string
+	{
+		if (!array_key_exists('save_path', $this->session)) {
+			return $this->systemDir() . '/sessions';
+		}
+
+		$savePath = $this->session['save_path'];
+		if ($savePath === null) {
+			return '';
+		}
+
+		return is_string($savePath) && $savePath !== '' ? $savePath : $this->systemDir() . '/sessions';
 	}
 
 	public function systemDir(): string

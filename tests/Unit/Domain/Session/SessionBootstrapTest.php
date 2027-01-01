@@ -93,6 +93,7 @@ function sessionBootstrapSpyLogger(): AbstractLogger
 // exactly what CI showed when the file shared a worker with the CSRF tests.
 beforeEach(function (): void {
 	$this->savePathBefore = session_save_path();
+	$this->strictBefore   = (string)ini_get('session.use_strict_mode');
 });
 
 afterEach(function (): void {
@@ -101,6 +102,7 @@ afterEach(function (): void {
 	}
 	session_id('');
 	session_save_path((string)$this->savePathBefore);
+	ini_set('session.use_strict_mode', $this->strictBefore);
 	foreach ($this->folders ?? [] as $folder) {
 		exec('rm -rf ' . escapeshellarg($folder));
 	}
@@ -132,6 +134,7 @@ test('replace leaves the host file in place but empty, as destroying it used to 
 test('a session relocated out of the host folder is logged at info with both paths; one in the same folder stays at debug', function (): void {
 	[$host, $ours] = sessionBootstrapFolders();
 	$logger        = sessionBootstrapSpyLogger();
+	ini_set('session.use_strict_mode', '0');
 
 	sessionBootstrapHostSession($host, ['cart' => [1]]);
 	(new SessionBootstrap($logger))->resolveConflict('preserve', $ours);
@@ -148,3 +151,39 @@ test('a session relocated out of the host folder is logged at info with both pat
 	expect($logger->records)->toHaveCount(2)
 		->and($logger->records[1]['level'])->toBe('debug');
 });
+
+// ─── PHP that refuses a session id it has no file for ───────────────────────
+//
+// session.use_strict_mode, on by default from PHP 8.6. Two folders then give
+// the visitor a new id on every request, on the page and in Total CMS.
+
+test('a relocated session is a warning where PHP refuses unknown ids', function (): void {
+	[$host, $ours] = sessionBootstrapFolders();
+	$logger        = sessionBootstrapSpyLogger();
+	ini_set('session.use_strict_mode', '1');
+
+	sessionBootstrapHostSession($host, ['cart' => [1]]);
+	(new SessionBootstrap($logger))->resolveConflict('preserve', $ours);
+
+	expect($logger->records[0]['level'])->toBe('warning')
+		->and($logger->records[0]['message'])->toContain('session.use_strict_mode')
+		->and($logger->records[0]['context']['hostPath'])->toBe($host);
+
+	sessionBootstrapHostSession($host, ['cart' => [1]]);
+	(new SessionBootstrap($logger))->resolveConflict('preserve', $host);
+
+	expect($logger->records[1]['level'])->toBe('debug');
+});
+
+test('an install Stacks published keeps its sessions where its pages do, where PHP refuses unknown ids', function (string $path, bool $strict, bool $expected): void {
+	ini_set('session.use_strict_mode', $strict ? '1' : '0');
+
+	expect(SessionBootstrap::pagesOpenTheSession($path))->toBe($expected);
+})->with([
+	'Stacks 6, strict'          => ['/home/site/public_html/site-assets/stacks/tcms3/tcms/config', true, true],
+	'Stacks 5, strict'          => ['/home/site/public_html/rw_common/plugins/stacks/tcms/config', true, true],
+	'Stacks on Windows, strict' => ['C:\\sites\\example\\site-assets\\stacks\\tcms3\\tcms\\config', true, true],
+	'Stacks 6, not strict'      => ['/home/site/public_html/site-assets/stacks/tcms3/tcms/config', false, false],
+	'Composer install, strict'  => ['/home/site/vendor/totalcms/cms/config', true, false],
+	'zip install, strict'       => ['/home/site/public_html/tcms/config', true, false],
+]);

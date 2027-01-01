@@ -129,6 +129,10 @@ If that directory cannot be created or written to, Total CMS falls back to
 PHP's default rather than failing: a session directory it cannot write to would
 mean nobody can log in at all.
 
+A site published by Stacks uses PHP's default folder where PHP has
+`session.use_strict_mode` on, which is the default from PHP 8.6. See
+[PHP 8.6 and strict session IDs](docs/operations/sharing-sessions#php-86-and-strict-session-ids).
+
 To put sessions somewhere else — a data directory on network storage is the
 usual reason — set the path explicitly in `tcms.php`:
 

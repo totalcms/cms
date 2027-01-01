@@ -66,8 +66,8 @@ readonly class SessionBootstrap
 
 		$relocated = $savePath !== '' && $this->normalizePath($hostPath) !== $this->normalizePath($savePath);
 		$this->logger->log(
-			$relocated ? LogLevel::INFO : LogLevel::DEBUG,
-			$relocated ? 'Session relocated from the host\'s store; the host app will not see this page\'s writes' : 'Session conflict detected',
+			self::level($relocated),
+			self::message($relocated),
 			[
 				'strategy'     => $strategy,
 				'existingKeys' => array_keys($existing),
@@ -77,6 +77,54 @@ readonly class SessionBootstrap
 		);
 
 		return $carried;
+	}
+
+	/**
+	 * Whether this install's pages open PHP's session before Total CMS loads,
+	 * on a PHP that refuses a session id it has no file for. True for an
+	 * install Stacks published (known by its path, since an admin request has
+	 * no Stacks page in front of it) while session.use_strict_mode is on,
+	 * which it is by default from PHP 8.6.
+	 *
+	 * Such an install must keep its sessions in the folder its pages use: the
+	 * id one folder issued has no file in the other, so each side would give
+	 * the visitor a new id on every request.
+	 */
+	public static function pagesOpenTheSession(string $installPath): bool
+	{
+		$installPath = str_replace('\\', '/', $installPath);
+		$byStacks    = str_contains($installPath, '/site-assets/stacks/') || str_contains($installPath, '/rw_common/plugins/stacks/');
+
+		return $byStacks && self::refusesUnknownIds();
+	}
+
+	private static function refusesUnknownIds(): bool
+	{
+		return filter_var(ini_get('session.use_strict_mode'), FILTER_VALIDATE_BOOLEAN);
+	}
+
+	/**
+	 * Two folders under strict ids is a site nobody can stay signed in to, so
+	 * that one is a warning.
+	 */
+	private static function level(bool $relocated): string
+	{
+		if (!$relocated) {
+			return LogLevel::DEBUG;
+		}
+
+		return self::refusesUnknownIds() ? LogLevel::WARNING : LogLevel::INFO;
+	}
+
+	private static function message(bool $relocated): string
+	{
+		if (!$relocated) {
+			return 'Session conflict detected';
+		}
+
+		return self::refusesUnknownIds()
+			? 'Session relocated from the host\'s store while PHP refuses unknown session ids (session.use_strict_mode): the visitor gets a new session on every request until this page opens its session in Total CMS\'s folder'
+			: 'Session relocated from the host\'s store; the host app will not see this page\'s writes';
 	}
 
 	/**

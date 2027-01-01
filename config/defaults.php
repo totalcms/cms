@@ -1,6 +1,7 @@
 <?php
 
 use Monolog\Level;
+use TotalCMS\Domain\Session\Service\SessionBootstrap;
 use TotalCMS\Support\BasePath;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\PathResolver;
@@ -313,7 +314,14 @@ $settings['session'] = [
 	// site on the server, and its garbage collection runs on whichever
 	// vhost's gc_maxlifetime triggers it — often 24 minutes — so a neighbour
 	// reaps our session files regardless of the 24 hours set below.
-	'save_path'              => '',
+	//
+	// null is PHP's own folder. A page Stacks publishes opens PHP's session
+	// there before Total CMS loads, and where PHP refuses a session id it has
+	// no file for (session.use_strict_mode, on by default from PHP 8.6) two
+	// folders give the visitor a new id on every request: nobody stays signed
+	// in. So on such an install Total CMS keeps its sessions where the pages
+	// keep theirs.
+	'save_path'              => SessionBootstrap::pagesOpenTheSession(__DIR__) ? null : '',
 	'conflictStrategy'       => 'preserve', // How to handle existing sessions: 'preserve', 'replace'
 ];
 
