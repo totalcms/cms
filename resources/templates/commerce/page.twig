@@ -42,7 +42,6 @@
 		:focus-visible { outline: 2px solid var(--commerce-text); outline-offset: 2px; border-radius: 0.125rem; }
 
 		.commerce-page { width: min(40rem, 100% - 2rem); margin: 0 auto; padding-block: clamp(1rem, 5vw, 2.5rem) clamp(2rem, 8vw, 4rem); }
-		.commerce-page-wide { width: min(70rem, 100% - 2rem); }
 		.commerce-page-header { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; justify-content: space-between; min-height: 2rem; margin-bottom: 1rem; padding-inline: 0.25rem; }
 		.commerce-page-store { display: inline-flex; align-items: center; font-weight: 650; font-size: 1.0625rem; line-height: 1.25; text-decoration: none; }
 		.commerce-page-store img { display: block; width: auto; height: 2rem; max-width: 12rem; object-fit: contain; object-position: left center; }
@@ -89,7 +88,7 @@
 	</style>
 </head>
 <body>
-<div class="commerce-page{% block wide %}{% endblock %}">
+<div class="commerce-page">
 	<header class="commerce-page-header">
 		<a class="commerce-page-store" href="{{ store.url|e }}">
 			{%- if store.logo -%}

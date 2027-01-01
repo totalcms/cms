@@ -185,9 +185,9 @@ Total CMS has a built-in page for the form. To use your own, make a Site Builder
 {{ cms.commerce.embed(order, token) }}
 ```
 
-The form is drawn by the provider, in a frame of its own. Your page never holds a card number.
+The form is the provider's, and its fields sit in a frame of the provider's. Your page never holds a card number.
 
-Your page's styles do not reach inside that frame, and the form does not follow the browser's dark mode. The built-in page therefore does not follow it either: it takes the color the provider draws its form on, which is white unless the provider has a setting for it. Stripe has one, [**Checkout Background**](docs/extensions/stripe#matching-the-form-to-your-site). Your own page is given that color as `embed.background`, empty when none is set.
+Your page's styles do not reach inside that frame, and the form does not follow the browser's dark mode. The built-in page therefore does not follow it either: it takes the color the provider's form sits on, which is white unless the provider has a setting for it. Stripe has two, [**Checkout Background** and **Checkout Theme**](docs/extensions/stripe#matching-the-form-to-your-site). Your own page is given that color as `embed.background`, empty when none is set.
 
 The form's element says the color too, for a form that is swapped into a page already drawn, as the checkout form is when the buyer stays on your page. When a color is set, `.commerce-checkout-embed` has a `data-background` attribute and a `--commerce-checkout-bg` custom property, so one rule covers both places:
 
@@ -199,9 +199,9 @@ The form's element says the color too, for a form that is swapped into a page al
 }
 ```
 
-With no color set, neither is printed: the provider draws its form on a color of its own, which for Stripe is the branding of your Stripe account.
+With no color set, neither is printed. Stripe's form is then in its light theme, on whatever your page has under it.
 
-A form that lists the order itself, as Stripe's does, sets `embed.listsOrder`. The built-in page then leaves its own list of the order out, and gives the form the width to put the order beside the payment fields.
+The built-in page lists the order above the form. A provider's form shows what is owed and not always what is being bought, so print the order on a page of your own too.
 
 ### The built-in pages
 

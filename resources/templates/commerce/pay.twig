@@ -1,6 +1,6 @@
 {#
-	The built-in pay page for on-page checkout: the payment provider's form,
-	with the order above it when the form does not list the order itself. A
+	The built-in pay page for on-page checkout: the order, and the payment
+	provider's form under it. A
 	store can use a Site Builder page of its own instead (Settings → Commerce
 	→ Pay page), which is given the same variables except `store` and
 	`surface`, and prints the form with `cms.commerce.embed(order, token)`.
@@ -8,7 +8,7 @@
 	Autoescape is off in this app, so every value from the order is escaped.
 
 	order      the order, as its buyer may see it
-	embed      {moduleUrl, config, background, listsOrder} from the provider
+	embed      {moduleUrl, config, background} from the provider
 	token      the order's signed link
 	cancelUrl  where a buyer who changes their mind goes: back to the cart, with this order canceled
 	base       the path Total CMS is served under
@@ -18,14 +18,9 @@
 
 {% block title %}{{ t('commerce.pay.title', {number: order.number})|e }}{% endblock %}
 
-{# A form that lists the order puts the list beside the fields when it has the room. #}
-{% block wide %}{% if embed.listsOrder %} commerce-page-wide{% endif %}{% endblock %}
-
 {% block styles %}
 		.commerce-pay h1 { margin-bottom: 1.25rem; }
 		.commerce-pay table { margin-bottom: 1.5rem; }
-		.commerce-pay-lists-order { padding-inline: clamp(0.5rem, 3vw, 2.25rem); }
-		.commerce-pay-lists-order h1 { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--commerce-muted); }
 		.commerce-checkout-embed:not([data-embed-state='mounted'], [data-embed-state='failed']) { min-height: 24rem; }
 		.commerce-pay-loading { margin: 0; color: var(--commerce-muted); }
 		.commerce-pay-loading:has(+ [data-embed-state='mounted']), .commerce-pay-loading:has(+ [data-embed-state='failed']) { display: none; }
@@ -35,31 +30,29 @@
 {% block aside %}<a class="commerce-page-aside commerce-pay-back" href="{{ cancelUrl|e }}">{{ t('commerce.pay.back')|e }}</a>{% endblock %}
 
 {% block content %}
-<main class="commerce-page-card commerce-pay{% if embed.listsOrder %} commerce-pay-lists-order{% endif %}">
+<main class="commerce-page-card commerce-pay">
 	<h1>{{ t('commerce.label.order_number', {number: order.number})|e }}</h1>
-	{% if not embed.listsOrder %}
-		<table class="commerce-order-lines">
-			<tbody>
-				{% for line in order.lines %}
-					<tr>
-						<td>{{ line.title|e }}{% if line.qty > 1 %} <small>&times; {{ line.qty|e }}</small>{% endif %}</td>
-						<td>{{ (line.lineTotal - (line.discountTotal ?? 0))|money(order.currency) }}</td>
-					</tr>
-				{% endfor %}
-			</tbody>
-			<tfoot>
-				{% if order.shippingTotal > 0 %}
-					<tr><th scope="row">{{ t('commerce.label.shipping')|e }}</th><td>{{ order.shippingTotal|money(order.currency) }}</td></tr>
-				{% endif %}
-				{% if order.taxTotal > 0 and order.taxMode == 'exclusive' %}
-					<tr><th scope="row">{{ t('commerce.label.tax')|e }}</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
-				{% endif %}
-				<tr><th scope="row">{{ t('commerce.label.total')|e }}</th><td>{{ order.grandTotal|money(order.currency) }}</td></tr>
-			</tfoot>
-		</table>
-		{% if order.taxMode == 'provider' %}
-			<p class="commerce-pay-tax">{{ t('commerce.pay.tax_note')|e }}</p>
-		{% endif %}
+	<table class="commerce-order-lines">
+		<tbody>
+			{% for line in order.lines %}
+				<tr>
+					<td>{{ line.title|e }}{% if line.qty > 1 %} <small>&times; {{ line.qty|e }}</small>{% endif %}</td>
+					<td>{{ (line.lineTotal - (line.discountTotal ?? 0))|money(order.currency) }}</td>
+				</tr>
+			{% endfor %}
+		</tbody>
+		<tfoot>
+			{% if order.shippingTotal > 0 %}
+				<tr><th scope="row">{{ t('commerce.label.shipping')|e }}</th><td>{{ order.shippingTotal|money(order.currency) }}</td></tr>
+			{% endif %}
+			{% if order.taxTotal > 0 and order.taxMode == 'exclusive' %}
+				<tr><th scope="row">{{ t('commerce.label.tax')|e }}</th><td>{{ order.taxTotal|money(order.currency) }}</td></tr>
+			{% endif %}
+			<tr><th scope="row">{{ t('commerce.label.total')|e }}</th><td>{{ order.grandTotal|money(order.currency) }}</td></tr>
+		</tfoot>
+	</table>
+	{% if order.taxMode == 'provider' %}
+		<p class="commerce-pay-tax">{{ t('commerce.pay.tax_note')|e }}</p>
 	{% endif %}
 	<p class="commerce-pay-loading" role="status">{{ t('commerce.pay.loading')|e }}</p>
 	{% include 'commerce/checkout-embedded.twig' %}

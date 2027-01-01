@@ -215,8 +215,10 @@ describe('on a store that takes payment on its own page', function (): void {
 		$html = (string)get("/commerce/pay/{$order->id()}?t=" . rawurlencode($this->c->get(OrderAccess::class)->token($order)))->getBody();
 
 		expect($html)->toContain('--commerce-card: #161616;', '--commerce-behind: #0e0e0e;', '--commerce-text: #ececec;', 'color-scheme: dark;')
-			// Stripe's form lists the order itself: the page gives it room and does not list it twice.
-			->and($html)->toContain('commerce-page-wide')
-			->and($html)->not->toContain('prefers-color-scheme', 'class="commerce-order-lines"');
+			// Stripe's form shows the total and not the order: the page lists it.
+			->and($html)->toContain('class="commerce-order-lines"')
+			// The form is told the same color, its dark theme, and the button's.
+			->and(html_entity_decode($html))->toContain('"appearance":{"theme":"night","variables":{"colorBackground":"#161616","colorPrimary":"#e0733a"}}')
+			->and($html)->not->toContain('prefers-color-scheme');
 	});
 });

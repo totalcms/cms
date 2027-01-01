@@ -28,8 +28,6 @@ class FakeSubscriptionProvider extends FakePaymentProvider implements Subscripti
 	/** The color this provider draws its form on, as a store chose it; '' for none. */
 	public string $background = '';
 
-	public bool $listsOrder = false;
-
 	private bool $failNextCancel = false;
 
 	public function __construct(bool $signatureValid = true, private readonly bool $embedded = true, string $id = 'fake-sub')
@@ -54,7 +52,7 @@ class FakeSubscriptionProvider extends FakePaymentProvider implements Subscripti
 
 	public function embed(CheckoutSession $session): EmbeddedCheckout
 	{
-		return new EmbeddedCheckout('/fake/embed.js', ['clientSecret' => (string)$session->clientSecret], $this->background, $this->listsOrder);
+		return new EmbeddedCheckout('/fake/embed.js', ['clientSecret' => (string)$session->clientSecret], $this->background);
 	}
 
 	public function background(): string

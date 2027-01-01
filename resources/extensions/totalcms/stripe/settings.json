@@ -75,16 +75,41 @@
 			"$ref": "https://www.totalcms.co/schemas/properties/color.json",
 			"field": "color",
 			"label": "Checkout Background",
-			"help": "The background color of Stripe's payment form, on your site's page and on Stripe's own. Stripe draws its form in a frame your site's styles cannot reach, and it does not follow a browser's dark mode: a dark site sets a dark color here. Stripe picks light or dark text to suit, and the built-in Payment Page takes the same color. Clear it to use the branding of your Stripe account.",
+			"help": "The color Stripe's payment form is drawn on, on your site's page and on Stripe's own. Stripe's form does not follow a browser's dark mode: a dark site sets a dark color here, and the form on your page then uses Stripe's dark theme (see Checkout Theme). The built-in Payment Page takes the same color. Clear it for a light form on your page, and the branding of your Stripe account on Stripe's.",
 			"settings": {
 				"clearable": true
 			}
+		},
+		"checkoutTheme": {
+			"type": "string",
+			"field": "select",
+			"label": "Checkout Theme",
+			"help": "The look of Stripe's form when the buyer pays on your site's page. Automatic goes by the Checkout Background: a dark color gives Stripe's dark theme, any other color or none its light one. The form has no background of its own, so choose the theme that suits the page it sits on. Stripe's own page has no theme and uses the two colors.",
+			"default": "",
+			"options": [
+				{
+					"value": "",
+					"label": "Automatic"
+				},
+				{
+					"value": "stripe",
+					"label": "Light"
+				},
+				{
+					"value": "night",
+					"label": "Dark"
+				},
+				{
+					"value": "flat",
+					"label": "Flat (light)"
+				}
+			]
 		},
 		"checkoutButton": {
 			"$ref": "https://www.totalcms.co/schemas/properties/color.json",
 			"field": "color",
 			"label": "Checkout Button Color",
-			"help": "The color of the Pay button on Stripe's form. Clear it to use the branding of your Stripe account.",
+			"help": "The color of the Pay button on Stripe's form. Clear it for Stripe's own on your page, and the branding of your Stripe account on Stripe's.",
 			"settings": {
 				"clearable": true
 			}

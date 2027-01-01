@@ -8,6 +8,12 @@
  *   publishableKey  the store's publishable key (public by design)
  *   clientSecret    this one checkout's client secret
  *   scriptUrl       Stripe's own script, for the API version the store uses
+ *   appearance      the form's theme (light or dark) and the store's colors
+ *
+ * The form is Stripe's own (a Checkout Session with `ui_mode: form`): Stripe
+ * draws the ways to pay, the total and the Pay button, each card field in a
+ * frame of Stripe's, and sends the buyer back to the store when it is done.
+ * It has no background: it sits on the page's.
  *
  * Stripe's script is always loaded from js.stripe.com, as Stripe requires,
  * and never from anywhere else, whatever the config says.
@@ -62,15 +68,31 @@ function loadStripe(url) {
  * Draw Stripe's checkout in `el`.
  *
  * @param {Element} el
- * @param {{publishableKey: string, clientSecret: string, scriptUrl: string}} config
+ * @param {{publishableKey: string, clientSecret: string, scriptUrl: string, appearance?: object}} config
  */
 export async function mount(el, config) {
 	const Stripe   = await loadStripe(config.scriptUrl);
-	const checkout = await Stripe(config.publishableKey).createEmbeddedCheckoutPage({
+	const checkout = Stripe(config.publishableKey).initCheckoutFormSdk({
 		// The secret is already here: the store made the session before it
 		// printed this page, so there is nothing to fetch.
-		fetchClientSecret: async () => config.clientSecret,
+		clientSecret: config.clientSecret,
+		...(config.appearance ? { appearance: config.appearance } : {}),
 	});
 
-	checkout.mount(el);
+	const form = checkout.createForm();
+	form.mount(el);
+
+	// The Pay button is the form's own. Pressing it asks the page to confirm
+	// the payment, which needs the session's actions: a form that cannot
+	// have them could never be paid, so it is taken away again and the
+	// page says the form could not be loaded.
+	const loaded = await checkout.loadActions();
+	if (loaded.type !== 'success') {
+		form.destroy();
+		throw new Error(loaded.error?.message ?? "Stripe's checkout could not be loaded.");
+	}
+
+	// Stripe shows what went wrong with a payment in the form itself, and
+	// sends the buyer to the session's return address when it went right.
+	form.on('confirm', (event) => loaded.actions.confirm({ formConfirmEvent: event }));
 }

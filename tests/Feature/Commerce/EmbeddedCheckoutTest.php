@@ -128,7 +128,7 @@ it('gives a script what it needs to mount the form itself', function (): void {
 	$order = ($this->only)();
 	$json  = json_decode((string)$res->getBody(), true);
 
-	expect($json['embed'])->toBe(['moduleUrl' => '/fake/embed.js', 'config' => ['clientSecret' => 'secret_' . $order->id()], 'background' => '', 'listsOrder' => false])
+	expect($json['embed'])->toBe(['moduleUrl' => '/fake/embed.js', 'config' => ['clientSecret' => 'secret_' . $order->id()], 'background' => ''])
 		->and($json['payUrl'])->toContain("/commerce/pay/{$order->id()}?t=")
 		->and($json)->not->toHaveKey('redirectUrl');
 });
@@ -174,20 +174,12 @@ describe('the pay page', function (): void {
 			->and($html)->not->toContain('#ffffff', 'prefers-color-scheme');
 	});
 
-	it('lists the order above a form that does not list it', function (): void {
+	it('lists the order above the form', function (): void {
 		$html = (string)get(($this->pay)($this->order))->getBody();
 
 		expect($html)->toContain('class="commerce-order-lines"', 'Mug', '<div class="commerce-page">')
 			// One of a thing is not counted out.
-			->and($html)->not->toContain('&times;', 'commerce-page-wide');
-	});
-
-	it('leaves its own list out, and gives the form room, when the form lists the order itself', function (): void {
-		$this->embeds->listsOrder = true;
-		$html                     = (string)get(($this->pay)($this->order))->getBody();
-
-		expect($html)->toContain('<div class="commerce-page commerce-page-wide">', 'commerce-pay-lists-order', 'Order 1001', 'data-commerce-embed')
-			->and($html)->not->toContain('class="commerce-order-lines"');
+			->and($html)->not->toContain('&times;');
 	});
 
 	it('says whose store it is, and leads back to the cart from the top of the page', function (): void {

@@ -251,11 +251,12 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 		}
 
 		// Stripe's own page is told where to send the buyer after paying and
-		// after giving up. On the store's page there is one way back, and
-		// Stripe refuses the other two.
+		// after giving up, and the colors the store chose. On the store's
+		// page Stripe's form has one way back, and refuses the colors here:
+		// it takes them when it is mounted ({@see StripeBranding::appearance()}).
 		$where = $onPage
-			? ['ui_mode' => 'embedded_page', 'return_url' => $request->returnUrl]
-			: ['ui_mode' => 'hosted_page', 'success_url' => $request->successUrl, 'cancel_url' => $request->cancelUrl];
+			? ['ui_mode' => 'form', 'return_url' => $request->returnUrl]
+			: ['ui_mode' => 'hosted_page', 'success_url' => $request->successUrl, 'cancel_url' => $request->cancelUrl] + $this->branding->forSession();
 
 		// A subscription has no one payment to describe. What Stripe is told
 		// instead goes on the subscription, and from there onto every invoice.
@@ -268,7 +269,7 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 			'client_reference_id' => $request->orderId,
 			'metadata'            => $this->metadata($request),
 			'line_items'          => $this->items($request, $taxed),
-		] + $about + ($coupon !== '' ? ['discounts' => [['coupon' => $coupon]]] : []) + $this->buyer($request, $taxed) + ($taxed ? ['automatic_tax' => ['enabled' => true]] : []) + $this->branding->forSession() + $where, $idempotencyKey ?? $request->idempotencyKey);
+		] + $about + ($coupon !== '' ? ['discounts' => [['coupon' => $coupon]]] : []) + $this->buyer($request, $taxed) + ($taxed ? ['automatic_tax' => ['enabled' => true]] : []) + $where, $idempotencyKey ?? $request->idempotencyKey);
 
 		$id = $this->text($session, 'id');
 		if ($onPage) {
@@ -339,9 +340,10 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 	 * What the store's page mounts Stripe's form with. The publishable key
 	 * is public by design and the client secret is this one checkout's;
 	 * the secret key and the webhook secret never leave the server. The
-	 * page is also told the color the form is drawn on, when the store
-	 * chose one, so the built-in pay page can be the same color, and that
-	 * Stripe's form lists the order itself, so the page does not list it twice.
+	 * form is told its theme and colors, and the page the color the form
+	 * sits on, when the store chose one, so the built-in pay page can be
+	 * that color. Stripe's form shows what is owed and not what is being
+	 * bought: the pay page lists the order.
 	 */
 	#[\Override]
 	public function embed(CheckoutSession $session): EmbeddedCheckout
@@ -350,14 +352,15 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 			'publishableKey' => $this->publishableKey,
 			'clientSecret'   => (string)$session->clientSecret,
 			'scriptUrl'      => self::JS_URL,
-		], $this->background(), listsOrder: true);
+			'appearance'     => $this->branding->appearance(),
+		], $this->background());
 	}
 
-	/** The Checkout Background of the extension's settings, '' when the Stripe account's branding decides. */
+	/** The color the form on the store's page sits on: the Checkout Background of the extension's settings, '' when the store chose none and a light form. */
 	#[\Override]
 	public function background(): string
 	{
-		return $this->branding->background;
+		return $this->branding->surface();
 	}
 
 	/** Stripe needs nothing done when the buyer comes back: its webhook says how the payment went. */
