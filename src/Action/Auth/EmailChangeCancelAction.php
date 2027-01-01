@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Auth;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Auth\Account\Repository\PendingEmailChanges;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\SameOriginRedirect;

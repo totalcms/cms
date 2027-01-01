@@ -64,7 +64,7 @@ final readonly class BuilderEventsAction
 		// Release the session lock immediately. Sessions are per-file-locked by
 		// PHP — without this, every other request from the same browser would
 		// block waiting for this stream to finish. Use the bare PHP API rather
-		// than the Odan wrapper; SessionInterface doesn't expose `save()` and
+		// than PhpSession; SessionInterface doesn't expose `save()` and
 		// the underlying need is "release the lock now," which is exactly what
 		// session_write_close() does.
 		if (session_status() === PHP_SESSION_ACTIVE) {

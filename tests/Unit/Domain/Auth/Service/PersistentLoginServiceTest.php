@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Auth\Service;
 
-use Odan\Session\FlashInterface;
-use Odan\Session\SessionInterface;
-use Odan\Session\SessionManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\NullLogger;
 use TotalCMS\Domain\Auth\Login\Service\PersistentLoginService;
 use TotalCMS\Domain\Auth\Login\Service\SessionLogin;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
+use TotalCMS\Domain\Session\Contract\FlashInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
+use TotalCMS\Domain\Session\Contract\SessionManagerInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;

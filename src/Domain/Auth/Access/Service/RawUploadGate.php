@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Auth\Access\Service;
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Property\Data\CardData;
 use TotalCMS\Domain\Property\Data\DeckData;
@@ -12,6 +11,7 @@ use TotalCMS\Domain\Property\Data\DepotData;
 use TotalCMS\Domain\Property\Data\FileData;
 use TotalCMS\Domain\Property\Service\FileFetcher;
 use TotalCMS\Domain\Property\Service\PropertyFetcher;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionUser;
 
 /**

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Slim\Interfaces\RouteParserInterface;
 use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -12,6 +11,7 @@ use TotalCMS\Action\Auth\ResetPasswordAction;
 use TotalCMS\Action\Auth\ResetPasswordSubmitAction;
 use TotalCMS\Domain\Auth\Account\Service\PasswordResetService;
 use TotalCMS\Domain\Auth\Login\Service\AuthPages;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;

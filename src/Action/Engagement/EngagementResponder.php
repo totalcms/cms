@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Engagement;
 
-use Odan\Session\SessionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Engagement\Data\EngagementFlash;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\SameOriginRedirect;

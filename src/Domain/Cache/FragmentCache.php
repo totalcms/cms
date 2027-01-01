@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Cache;
 
-use Odan\Session\SessionInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 
 /**

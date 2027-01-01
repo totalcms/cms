@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Setup\Service;
 
-use Odan\Session\SessionInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Setup\Data\SetupState;
 use TotalCMS\Domain\Setup\Repository\SetupStateRepository;
 use TotalCMS\Infrastructure\Filesystem\PathUtils;

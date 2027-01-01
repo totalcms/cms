@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace TotalCMS\Renderer;
 
 use Nyholm\Psr7\Stream;
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Session\Service\PhpSession;
 
 /**
  * The two ways a file leaves the server: as an attachment download, or as

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Admin\Form;
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Admin\Form\Builder\ExportDeckForm;
 use TotalCMS\Domain\Admin\Form\Builder\FactoryForm;
 use TotalCMS\Domain\Admin\Form\Builder\ForgotPasswordForm;
@@ -23,6 +22,7 @@ use TotalCMS\Domain\Cache\Service\DevModeManager;
 use TotalCMS\Domain\JobQueue\Service\JobManager;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\Schema\Data\SchemaData;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 
 /**

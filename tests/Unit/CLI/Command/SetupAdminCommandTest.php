@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\CLI\Command;
 
 use DI\Container;
-use Odan\Session\MemorySession;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 use TotalCMS\CLI\Command\SetupAdminCommand;
 use TotalCMS\Domain\Auth\Login\Service\FirstLoginChecker;
+use TotalCMS\Domain\Session\Service\MemorySession;
 use TotalCMS\Domain\Setup\Repository\SetupStateRepository;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\TotalCMS;

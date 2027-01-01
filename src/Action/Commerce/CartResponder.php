@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Commerce;
 
-use Odan\Session\SessionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -18,6 +17,7 @@ use TotalCMS\Domain\Commerce\Pricing\Data\PricingContext;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;

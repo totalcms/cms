@@ -2,7 +2,6 @@
 
 namespace TotalCMS\Action\Auth;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpUnauthorizedException;
@@ -14,6 +13,7 @@ use TotalCMS\Domain\Auth\Login\Service\LoginService;
 use TotalCMS\Domain\Auth\Login\Service\PersistentLoginService;
 use TotalCMS\Domain\Auth\Login\Service\SessionLogin;
 use TotalCMS\Domain\OAuth\Service\OAuthLoginCollection;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Support\Config;

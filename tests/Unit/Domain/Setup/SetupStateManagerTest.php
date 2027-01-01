@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Setup;
 
-use Odan\Session\MemorySession;
-use Odan\Session\SessionInterface;
 use PHPUnit\Framework\TestCase;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
+use TotalCMS\Domain\Session\Service\MemorySession;
 use TotalCMS\Domain\Setup\Repository\SetupStateRepository;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\Support\Config;

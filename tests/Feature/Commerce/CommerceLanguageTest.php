@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Exception\CommerceException;
@@ -22,6 +21,7 @@ use TotalCMS\Domain\JobQueue\Repository\JobRepository;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 
 use function TotalCMS\Slim\Pest\get;

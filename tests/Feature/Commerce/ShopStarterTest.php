@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Tests\Fakes\ClosedCommerceGate;
 use TotalCMS\Domain\AccessGroup\Repository\AccessGroupRepository;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
@@ -30,6 +29,7 @@ use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
 use TotalCMS\Domain\Package\Theme\Service\ThemeContentImporter;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Settings\Services\SettingsSaver;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Template\Service\TemplateMigrationService;

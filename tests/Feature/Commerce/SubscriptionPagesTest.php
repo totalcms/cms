@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Tests\Fakes\ClosedCommerceGate;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
@@ -22,6 +21,7 @@ use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionAccess;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;

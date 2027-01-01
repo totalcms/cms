@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace TotalCMS\Middleware;
 
-use Odan\Session\SessionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Translation\TranslationService;
 
 /**

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\post;

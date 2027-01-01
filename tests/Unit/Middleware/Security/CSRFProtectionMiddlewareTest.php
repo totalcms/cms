@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Middleware\Security;
 
-use Odan\Session\PhpSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,6 +14,7 @@ use Slim\Psr7\Response;
 use TotalCMS\Domain\ApiKey\Data\ApiKeyData;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyAuthenticator;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Middleware\Security\CSRFProtectionMiddleware;
 
 /**

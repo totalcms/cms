@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Auth;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Auth\Login\Service\LastLoginUpdateService;
@@ -12,6 +11,7 @@ use TotalCMS\Domain\Auth\Login\Service\PasskeyService;
 use TotalCMS\Domain\Event\Data\CoreEvent;
 use TotalCMS\Domain\Event\Payload\UserEventPayload;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Renderer\JsonRenderer;
 

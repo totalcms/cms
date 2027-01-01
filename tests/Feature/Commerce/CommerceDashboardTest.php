@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Collection\Service\CollectionSaver;
@@ -12,6 +11,7 @@ use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceDashboard;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\Config;
 

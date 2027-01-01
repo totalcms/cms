@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Admin\Table;
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
@@ -13,6 +12,7 @@ use TotalCMS\Domain\Collection\Service\ObjectUrlBuilder;
 use TotalCMS\Domain\Query\Data\QueryResult;
 use TotalCMS\Domain\Schema\Data\SchemaData;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 

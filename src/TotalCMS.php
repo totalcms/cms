@@ -4,7 +4,6 @@ namespace TotalCMS;
 
 use DI\Container;
 use Monolog\Level;
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
@@ -58,6 +57,7 @@ use TotalCMS\Domain\Schema\Service\SchemaLinter;
 use TotalCMS\Domain\Schema\Service\SchemaLister;
 use TotalCMS\Domain\Schema\Service\SchemaRemover;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\Service\SessionBootstrap;
 use TotalCMS\Domain\Sitemap\Service\SitemapBuilder;
 use TotalCMS\Domain\Sync\Service\SyncService;

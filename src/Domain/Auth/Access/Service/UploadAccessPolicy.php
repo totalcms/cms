@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Auth\Access\Service;
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Schema\Service\SchemaFetcher;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionUser;
 
 /**

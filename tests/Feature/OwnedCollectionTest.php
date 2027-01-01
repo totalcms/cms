@@ -1,8 +1,8 @@
 <?php
 
 declare(strict_types=1);
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Admin\Form\FormServices;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 
 use function TotalCMS\Slim\Pest\deleteJson;

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Tests\Fakes\FixedPlanSubscriptionProvider;
 use TotalCMS\Domain\Collection\Service\SystemCollectionChecker;
 use TotalCMS\Domain\Commerce\Cart\Service\CartService;
@@ -23,6 +22,7 @@ use TotalCMS\Domain\Commerce\Subscription\Service\SubscriptionAccess;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Security\SignedToken;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\post;

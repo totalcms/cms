@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Auth\Access\Service;
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\AccessGroup\Data\AccessGroupData;
 use TotalCMS\Domain\AccessGroup\Service\AccessGroupLister;
 use TotalCMS\Domain\Auth\Access\Data\UserAuthority;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\OAuth\Data\OAuthUserRef;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\Config;
 

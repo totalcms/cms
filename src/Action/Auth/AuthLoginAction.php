@@ -2,12 +2,12 @@
 
 namespace TotalCMS\Action\Auth;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Routing\RouteContext;
 use TotalCMS\Domain\Auth\Login\Service\AuthPages;
 use TotalCMS\Domain\Auth\Login\Service\FirstLoginChecker;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\SameOriginRedirect;

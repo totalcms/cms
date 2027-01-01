@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
 use Slim\Psr7\Factory\ResponseFactory;
@@ -21,6 +20,7 @@ use TotalCMS\Domain\Property\Service\PropertyFetcher;
 use TotalCMS\Domain\Property\Service\PropertyFile;
 use TotalCMS\Domain\Property\Service\PropertyFileKind;
 use TotalCMS\Domain\Property\Service\PropertyFileResolver;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\FileStreamRenderer;
 use TotalCMS\Renderer\TwigRenderer;

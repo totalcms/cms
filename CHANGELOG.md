@@ -110,6 +110,7 @@ All notable changes to Total CMS will be documented in this file.
 ### Removed
 
 - **`TotalCMS\Support\CurlHttpClient`.** Total CMS itself sends every request through `GuzzleHttpClient` and did not use this class. An extension that constructs it should take `HttpClientInterface` from the container, or construct `GuzzleHttpClient`: the `request()` call and its options are the same.
+- **The `odan/session` package.** Total CMS now has its own session classes, which behave as that package did, so nothing changes on a site. The package refused to install on PHP 8.6. An extension that names `Odan\Session\SessionInterface`, `PhpSession` or `MemorySession` needs the new names: `TotalCMS\Domain\Session\Contract\SessionInterface` (and `SessionManagerInterface`, `FlashInterface`) and `TotalCMS\Domain\Session\Service\PhpSession` (and `MemorySession`)
 
 ### Fixed
 

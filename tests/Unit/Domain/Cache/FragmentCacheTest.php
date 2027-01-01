@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Cache\FragmentCache;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 
 /**

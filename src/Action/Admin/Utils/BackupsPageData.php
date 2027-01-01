@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Admin\Utils;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\BackupRestoreAction;
 use TotalCMS\Domain\Backup\Service\BackupAccess;
 use TotalCMS\Domain\Backup\Service\FileBackupStore;
 use TotalCMS\Domain\Backup\Service\ObjectHistory;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Support\Config;
 
 /**

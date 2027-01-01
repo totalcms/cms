@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Commerce\Cart\Repository;
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Commerce\Cart\Data\CartItem;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 
 /**

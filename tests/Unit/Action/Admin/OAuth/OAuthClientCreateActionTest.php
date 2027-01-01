@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Admin\OAuth;
 
-use Odan\Session\PhpSession;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,6 +14,7 @@ use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
 use TotalCMS\Domain\OAuth\Service\OAuthActivityLogger;
 use TotalCMS\Domain\OAuth\Service\OAuthClientCreator;
 use TotalCMS\Domain\OAuth\Service\OAuthScopeRegistry;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Renderer\JsonRenderer;
 

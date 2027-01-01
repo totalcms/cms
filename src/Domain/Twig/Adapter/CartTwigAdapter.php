@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Twig\Adapter;
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Commerce\Cart\Data\CartLineView;
 use TotalCMS\Domain\Commerce\Cart\Data\CartView;
 use TotalCMS\Domain\Commerce\Cart\Repository\CartStore;
@@ -24,6 +23,7 @@ use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
 use TotalCMS\Domain\Commerce\Store\Service\CurrentCustomer;
 use TotalCMS\Domain\Commerce\Store\Service\MoneyFilter;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;
 

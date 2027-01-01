@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\AbstractLogger;
 use Slim\App;
@@ -11,6 +10,7 @@ use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Cache\Service\DevModeManager;
 use TotalCMS\Domain\OAuth\Service\OAuthActivityLogger;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\Config;
 

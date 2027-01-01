@@ -2,9 +2,9 @@
 
 namespace TotalCMS\Domain\Auth\Access\Service;
 
-use Odan\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Session\SessionUser;
 use TotalCMS\Factory\LogChannel;

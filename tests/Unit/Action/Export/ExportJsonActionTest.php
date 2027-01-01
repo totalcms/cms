@@ -2,8 +2,6 @@
 
 namespace Tests\Unit\Action\Export;
 
-use Odan\Session\FlashInterface;
-use Odan\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -13,6 +11,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
 use TotalCMS\Action\Export\ExportJsonAction;
 use TotalCMS\Domain\Object\Service\ObjectExporter;
+use TotalCMS\Domain\Session\Contract\FlashInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 
 #[AllowMockObjectsWithoutExpectations]
 final class ExportJsonActionTest extends TestCase

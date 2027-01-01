@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Auth\Login\Service;
 
-use Odan\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Account\Service\RegistrationCollections;
 use TotalCMS\Domain\Auth\Login\Exception\ImpersonationException;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Session\SessionUser;
 use TotalCMS\Factory\LogChannel;

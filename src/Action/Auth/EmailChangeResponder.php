@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Auth;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Routing\RouteContext;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;

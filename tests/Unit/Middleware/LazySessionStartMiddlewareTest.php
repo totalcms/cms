@@ -2,8 +2,6 @@
 
 namespace Tests\Unit\Middleware;
 
-use Odan\Session\Exception\SessionException;
-use Odan\Session\SessionManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -12,6 +10,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use TotalCMS\Domain\Session\Contract\SessionManagerInterface;
+use TotalCMS\Domain\Session\Exception\SessionException;
 use TotalCMS\Middleware\LazySessionStartMiddleware;
 
 #[AllowMockObjectsWithoutExpectations]

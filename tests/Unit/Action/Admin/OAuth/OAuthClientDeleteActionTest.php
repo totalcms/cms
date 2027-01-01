@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Admin\OAuth;
 
-use Odan\Session\PhpSession;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -17,6 +16,7 @@ use TotalCMS\Domain\OAuth\Data\OAuthGrantData;
 use TotalCMS\Domain\OAuth\Repository\OAuthClientRepository;
 use TotalCMS\Domain\OAuth\Repository\OAuthGrantRepository;
 use TotalCMS\Domain\OAuth\Service\OAuthActivityLogger;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Renderer\JsonRenderer;
 
 final class OAuthClientDeleteActionTest extends TestCase

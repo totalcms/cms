@@ -1,8 +1,8 @@
 <?php
 
 declare(strict_types=1);
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Security\BotProtection;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\Config;
 

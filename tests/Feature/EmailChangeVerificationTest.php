@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Psr\Container\ContainerInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use TotalCMS\Domain\Auth\Account\Service\EmailChangeHold;
 use TotalCMS\Domain\Auth\Account\Service\PasswordResetService;
 use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Twig\Adapter\AuthTwigAdapter;
 use TotalCMS\Support\Config;

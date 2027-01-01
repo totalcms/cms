@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Auth\Actor\Service;
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
 use TotalCMS\Domain\OAuth\Data\OAuthUserRef;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\Config;
 

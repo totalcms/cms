@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Slim\Interfaces\RouteParserInterface;
 use Slim\Psr7\Factory\ResponseFactory;
@@ -13,6 +12,7 @@ use TotalCMS\Action\Auth\ResendVerificationAction;
 use TotalCMS\Action\Auth\ResendVerificationSubmitAction;
 use TotalCMS\Domain\Auth\Account\Service\AuthMailer;
 use TotalCMS\Domain\Auth\Account\Service\EmailVerificationService;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;

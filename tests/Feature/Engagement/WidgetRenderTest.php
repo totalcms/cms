@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Engagement\Data\EngagementFlash;
 use TotalCMS\Domain\Engagement\Data\EngagementKind;
 use TotalCMS\Domain\Engagement\Service\ReviewWriter;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Service\TwigEngine;

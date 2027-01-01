@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\NullLogger;
@@ -15,6 +14,7 @@ use Slim\Routing\RoutingResults;
 use Tests\Fakes\StubLicenseValidator;
 use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Service\LicenseValidator;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Middleware\License\LicenseValidationMiddleware;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Odan\Session\SessionInterface;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\Service\SessionBootstrap;
 use TotalCMS\Support\ContainerFactory;
 

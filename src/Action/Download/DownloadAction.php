@@ -2,7 +2,6 @@
 
 namespace TotalCMS\Action\Download;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpNotFoundException;
@@ -16,6 +15,7 @@ use TotalCMS\Domain\Event\Service\EventDispatcher;
 use TotalCMS\Domain\Property\Service\PropertyFile;
 use TotalCMS\Domain\Property\Service\PropertyFileResolver;
 use TotalCMS\Domain\Security\Encryption\Cipher;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\FileStreamRenderer;
 use TotalCMS\Renderer\TwigRenderer;

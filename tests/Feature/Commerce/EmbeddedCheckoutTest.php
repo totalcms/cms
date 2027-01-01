@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Monolog\Level;
-use Odan\Session\PhpSession;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;

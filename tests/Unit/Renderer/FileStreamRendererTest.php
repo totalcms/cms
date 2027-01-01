@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Renderer;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use Odan\Session\PhpSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Renderer\FileStreamRenderer;
 
 // The byte-range logic (206 / 416 / full) and the two response shapes

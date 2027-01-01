@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace TotalCMS\Middleware;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use Odan\Session\SessionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -15,6 +14,7 @@ use Slim\App;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 
 /**

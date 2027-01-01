@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Twig\Adapter;
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Access\Service\AccessControlService;
 use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Auth\Access\Service\FileAccessManager;
@@ -15,6 +14,7 @@ use TotalCMS\Domain\Collection\Service\CollectionLister;
 use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Session\SessionUser;
 use TotalCMS\Domain\Translation\TranslationService;

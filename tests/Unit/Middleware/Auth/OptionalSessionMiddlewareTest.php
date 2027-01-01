@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -13,6 +12,7 @@ use TotalCMS\Domain\Auth\Access\Service\AccessManager;
 use TotalCMS\Domain\Auth\Login\Service\PersistentLoginService;
 use TotalCMS\Domain\Auth\Login\Service\SessionActivityTracker;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Middleware\Auth\OptionalSessionMiddleware;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\Config;

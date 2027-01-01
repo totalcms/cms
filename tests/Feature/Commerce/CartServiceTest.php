@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\MemorySession;
 use TotalCMS\Domain\Commerce\Cart\Data\CartItem;
 use TotalCMS\Domain\Commerce\Cart\Repository\CartRepository;
 use TotalCMS\Domain\Commerce\Cart\Repository\CartStore;
@@ -20,6 +19,7 @@ use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
+use TotalCMS\Domain\Session\Service\MemorySession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;

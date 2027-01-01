@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Auth\Service;
 
-use Odan\Session\MemorySession;
-use Odan\Session\SessionInterface;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Login\Service\SessionLogin;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
+use TotalCMS\Domain\Session\Service\MemorySession;
 use TotalCMS\Domain\Session\SessionKeys;
 
 final class SessionLoginTest extends TestCase

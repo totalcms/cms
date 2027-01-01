@@ -2,7 +2,7 @@
 
 ## Final Class Dependencies
 
-The `TotalCMSTwigAdapter` class has a dependency on `Odan\Session\PhpSession` which is a final class and cannot be mocked using traditional PHPUnit tools.
+The `TotalCMSTwigAdapter` class has a dependency on `TotalCMS\Domain\Session\Service\PhpSession` which is a final class and cannot be mocked using traditional PHPUnit tools.
 
 ## Practical Solution
 

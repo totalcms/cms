@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Setup;
 
-use Odan\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -15,6 +14,7 @@ use Psr\Http\Message\UriInterface;
 use TotalCMS\Action\Setup\LicenseSetupAction;
 use TotalCMS\Domain\License\Data\LicenseData;
 use TotalCMS\Domain\License\Service\LicenseValidator;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\Renderer\TwigRenderer;
 

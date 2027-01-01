@@ -2,7 +2,6 @@
 
 namespace TotalCMS\Domain\Auth\Access\Service;
 
-use Odan\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Auth\Access\Data\FileDecision;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
@@ -12,6 +11,7 @@ use TotalCMS\Domain\Property\Data\DepotData;
 use TotalCMS\Domain\Property\Data\FileData;
 use TotalCMS\Domain\Property\Service\FileFetcher;
 use TotalCMS\Domain\Property\Service\PropertyFetcher;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionUser;
 use TotalCMS\Factory\LogChannel;
 use TotalCMS\Factory\LoggerFactory;

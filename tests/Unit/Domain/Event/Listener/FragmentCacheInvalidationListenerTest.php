@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Cache\CacheManager;
 use TotalCMS\Domain\Cache\FragmentCache;
 use TotalCMS\Domain\Event\Listener\FragmentCacheInvalidationListener;
 use TotalCMS\Domain\Event\Payload\ObjectEventPayload;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 
 test('listener bumps the affected collection tag version on a content change', function (): void {
 	$stored = [];

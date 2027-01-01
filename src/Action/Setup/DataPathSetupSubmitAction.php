@@ -2,9 +2,9 @@
 
 namespace TotalCMS\Action\Setup;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Setup\Service\DataPathInstaller;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\Domain\Translation\TranslationService;

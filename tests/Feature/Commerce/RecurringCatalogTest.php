@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Commerce\Cart\Service\CartService;
@@ -13,6 +12,7 @@ use TotalCMS\Domain\Commerce\Exception\CommerceException;
 use TotalCMS\Domain\Commerce\Payment\Data\Recurrence;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingContextFactory;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Twig\Adapter\CommerceTwigAdapter;
 
 /*

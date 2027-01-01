@@ -2,10 +2,10 @@
 
 namespace Tests\Security;
 
-use Odan\Session\PhpSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 
 /**
  * Test CSRF Token Manager functionality.

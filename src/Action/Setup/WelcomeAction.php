@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Setup;
 
-use Odan\Session\SessionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\TwigRenderer;
 

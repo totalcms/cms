@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\RewriteRules\Service;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\UriInterface;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\RewriteRules\Data\InstallResult;
 use TotalCMS\Domain\RewriteRules\Data\RewriteBlock;
+use TotalCMS\Domain\Session\Service\PhpSession;
 
 /**
  * One submit of a Rewrite Rules button, from the admin page or the wizard:

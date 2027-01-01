@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Engagement\Data\EngagementFlash;
 use TotalCMS\Domain\Engagement\Data\EngagementKind;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Twig\Adapter\RatingTwigAdapter;
 
 /**

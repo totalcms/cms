@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Session\Service;
 
-use Odan\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 
 /**
  * What the PHP API does before PhpSession starts when the host page already

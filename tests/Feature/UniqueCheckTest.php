@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
-use Odan\Session\PhpSession;
 use Slim\Exception\HttpForbiddenException;
 use TotalCMS\Action\Property\PropertyUniqueCheckAction;
 use TotalCMS\Domain\Admin\TotalFormFactory;
@@ -14,6 +13,7 @@ use TotalCMS\Domain\Collection\Service\CollectionSaver;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 use TotalCMS\Domain\Object\Service\UniqueValueChecker;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Middleware\Security\UniqueCheckRateLimitMiddleware;
 use TotalCMS\Support\Config;
 

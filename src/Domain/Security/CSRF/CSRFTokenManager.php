@@ -2,7 +2,7 @@
 
 namespace TotalCMS\Domain\Security\CSRF;
 
-use Odan\Session\PhpSession;
+use TotalCMS\Domain\Session\Service\PhpSession;
 
 /**
  * CSRF Token Manager for generating and validating anti-forgery tokens.

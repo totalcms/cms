@@ -12,8 +12,6 @@ use Mcp\Server\Session\SessionStoreInterface as McpSessionStoreInterface;
 use Mcp\Server\Subscription\NotificationBusInterface;
 use Monolog\Level;
 use Nyholm\Psr7\Factory\Psr17Factory;
-use Odan\Session\PhpSession;
-use Odan\Session\SessionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
@@ -280,6 +278,8 @@ use TotalCMS\Domain\Seo\Service\JsonLdBuilder;
 use TotalCMS\Domain\Seo\Service\MetaBuilder;
 use TotalCMS\Domain\Seo\Service\SeoContextFactory;
 use TotalCMS\Domain\Seo\Service\SocialImageBuilder;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\Service\SessionBootstrap;
 use TotalCMS\Domain\Settings\Services\SettingsSaver;
 use TotalCMS\Domain\Setup\Service\ServerConfigAdvisor;
@@ -436,16 +436,16 @@ return [
 			ini_set('session.gc_maxlifetime', (string)$sessionConfig['gc_maxlifetime']);
 		}
 
-		// Set the odan/session 'lifetime' option to match cookie_lifetime.
-		// Without this, odan/session defaults to 7200s (2 hours) for the session
+		// Set PhpSession's 'lifetime' option to match cookie_lifetime.
+		// Without this, PhpSession defaults to 7200s (2 hours) for the session
 		// cookie, causing premature session expiry regardless of gc_maxlifetime.
 		if (isset($sessionConfig['cookie_lifetime']) && !isset($sessionConfig['lifetime'])) {
 			$sessionConfig['lifetime'] = (int)$sessionConfig['cookie_lifetime'];
 		}
 
-		// The same goes for secure and httponly: start() passes odan's own
+		// The same goes for secure and httponly: start() passes PhpSession's own
 		// options to session_set_cookie_params(), which overrides the
-		// session.cookie_* ini values. Unmapped, `secure` stayed at odan's
+		// session.cookie_* ini values. Unmapped, `secure` stayed at the
 		// default false and the session cookie went out without Secure on
 		// every HTTPS site (security scan, 2026-10-30).
 		if (isset($sessionConfig['cookie_secure']) && !isset($sessionConfig['secure'])) {

@@ -3,10 +3,10 @@
 namespace TotalCMS\Action\Export;
 
 use Nyholm\Psr7\Stream;
-use Odan\Session\SessionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Object\Service\ObjectExporter;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 
 /**
  * A collection export as a file download: the include/exclude query (with

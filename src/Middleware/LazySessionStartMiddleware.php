@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace TotalCMS\Middleware;
 
-use Odan\Session\Exception\SessionException;
-use Odan\Session\SessionManagerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use TotalCMS\Domain\Session\Contract\SessionManagerInterface;
+use TotalCMS\Domain\Session\Exception\SessionException;
 use TotalCMS\Support\BasePath;
 
 /**
- * Drop-in replacement for Odan\Session\Middleware\SessionStartMiddleware that
+ * Starts the session for the request and saves it afterwards, but
  * skips starting the PHP session on the image-serving hot path.
  *
  * PHP's default (files) session handler holds an exclusive flock on the session
@@ -54,7 +54,7 @@ final readonly class LazySessionStartMiddleware implements MiddlewareInterface
 
 	/**
 	 * PHP refuses a session id that is too long or holds characters outside
-	 * `[a-zA-Z0-9,-]`: session_start() fails and odan throws, and every page
+	 * `[a-zA-Z0-9,-]`: session_start() fails and PhpSession throws, and every page
 	 * that starts a session answered a blank 500 until the visitor cleared the
 	 * cookie (security scan, 2026-10-30 — Schemathesis sent fuzzed cookies). A
 	 * cookie like that names no session we could have issued, so it is treated

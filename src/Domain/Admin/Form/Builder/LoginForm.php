@@ -2,9 +2,9 @@
 
 namespace TotalCMS\Domain\Admin\Form\Builder;
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Rendering\Utilities\HTMLUtils;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 
 /**

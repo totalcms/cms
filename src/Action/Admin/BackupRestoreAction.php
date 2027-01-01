@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Admin;
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpForbiddenException;
@@ -15,6 +14,7 @@ use TotalCMS\Domain\Backup\Service\BackupAccess;
 use TotalCMS\Domain\Backup\Service\BackupStore;
 use TotalCMS\Domain\Backup\Service\ObjectHistory;
 use TotalCMS\Domain\Backup\Service\ObjectRestorer;
+use TotalCMS\Domain\Session\Service\PhpSession;
 
 /**
  * POST /admin/utils/backups/restore.

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Setup;
 
-use Odan\Session\FlashInterface;
-use Odan\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -16,6 +14,8 @@ use TotalCMS\Action\Setup\AccountSetupSubmitAction;
 use TotalCMS\Domain\Auth\Login\Service\FirstLoginChecker;
 use TotalCMS\Domain\Auth\Login\Service\LoginService;
 use TotalCMS\Domain\Auth\Login\Service\SessionLogin;
+use TotalCMS\Domain\Session\Contract\FlashInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Setup\Service\SetupStateManager;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\RedirectRenderer;

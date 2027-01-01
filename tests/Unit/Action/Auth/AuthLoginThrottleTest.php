@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
 use Slim\Interfaces\RouteParserInterface;
@@ -18,6 +17,7 @@ use TotalCMS\Domain\Auth\Login\Service\PersistentLoginService;
 use TotalCMS\Domain\Auth\Login\Service\SessionLogin;
 use TotalCMS\Domain\OAuth\Service\OAuthActivityLogger;
 use TotalCMS\Domain\OAuth\Service\OAuthLoginCollection;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Support\Config;
 

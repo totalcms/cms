@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Engagement\Service;
 
-use Odan\Session\SessionInterface;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Engagement\Data\EngagementFlash;
 use TotalCMS\Domain\Engagement\Data\EngagementKind;
@@ -13,6 +12,7 @@ use TotalCMS\Domain\Engagement\Exception\EngagementRefused;
 use TotalCMS\Domain\Engagement\Exception\Refusal;
 use TotalCMS\Domain\Security\BotProtection;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
 use TotalCMS\Support\Config;
 

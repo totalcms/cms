@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\ApiKey\Service\ApiKeyCreator;
 use TotalCMS\Domain\Engagement\Data\EngagementFlash;
 use TotalCMS\Domain\Engagement\Data\EngagementKind;
@@ -12,6 +11,7 @@ use TotalCMS\Domain\License\Data\EditionFeature;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Security\BotProtection;
 use TotalCMS\Domain\Security\BotSubmissionGate;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Support\Config;
 
 use function TotalCMS\Slim\Pest\deleteJson;

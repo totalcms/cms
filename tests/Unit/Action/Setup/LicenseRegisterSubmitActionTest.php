@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Action\Setup;
 
-use Odan\Session\FlashInterface;
-use Odan\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -15,6 +13,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Setup\LicenseRegisterSubmitAction;
 use TotalCMS\Domain\License\Exception\LicenseException;
 use TotalCMS\Domain\License\Service\LicenseValidator;
+use TotalCMS\Domain\Session\Contract\FlashInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Renderer\RedirectRenderer;
 

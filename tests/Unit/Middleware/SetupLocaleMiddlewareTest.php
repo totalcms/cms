@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Middleware;
 
-use Odan\Session\SessionInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Middleware\SetupLocaleMiddleware;
 

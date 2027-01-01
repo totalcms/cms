@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Commerce;
 
-use Odan\Session\SessionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Commerce\Cart\Repository\CartStore;
@@ -16,6 +15,7 @@ use TotalCMS\Domain\Commerce\Payment\Data\EmbeddedCheckout;
 use TotalCMS\Domain\Commerce\Pricing\Service\PricingContextFactory;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceText;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Middleware\RequestLocaleMiddleware;
 use TotalCMS\Renderer\JsonRenderer;

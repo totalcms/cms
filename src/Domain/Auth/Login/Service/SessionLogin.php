@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace TotalCMS\Domain\Auth\Login\Service;
 
-use Odan\Session\SessionInterface;
-use Odan\Session\SessionManagerInterface;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
+use TotalCMS\Domain\Session\Contract\SessionManagerInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 
 /**

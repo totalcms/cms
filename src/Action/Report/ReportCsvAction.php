@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace TotalCMS\Action\Report;
 
 use Nyholm\Psr7\Stream;
-use Odan\Session\SessionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpBadRequestException;
 use TotalCMS\Domain\Report\Service\ReportExporter;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 
 /**
  * Export a collection report as CSV with selected fields and deck expansion.

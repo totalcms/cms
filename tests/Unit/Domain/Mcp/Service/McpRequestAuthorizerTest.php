@@ -6,7 +6,6 @@ namespace Tests\Unit\Domain\Mcp\Service;
 
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
-use Odan\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -33,6 +32,7 @@ use TotalCMS\Domain\Mcp\Server\Service\McpUrlBuilder;
 use TotalCMS\Domain\OAuth\Service\OAuthActivityLogger;
 use TotalCMS\Domain\OAuth\Service\OAuthScopeEvaluator;
 use TotalCMS\Domain\OAuth\Service\OAuthScopeRegistry;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Renderer\JsonRenderer;
 use TotalCMS\Support\Config;
 

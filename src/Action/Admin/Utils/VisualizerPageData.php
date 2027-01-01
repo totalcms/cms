@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TotalCMS\Action\Admin\Utils;
 
-use Odan\Session\SessionInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
+use TotalCMS\Domain\Session\Contract\SessionInterface;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Domain\Visualizer\Service\VisualizerService;
 

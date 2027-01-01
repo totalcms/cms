@@ -2,7 +2,6 @@
 
 namespace TotalCMS\Domain\Admin;
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Admin\Form\AdminForms;
 use TotalCMS\Domain\Admin\Form\Builder\CollectionForm;
 use TotalCMS\Domain\Admin\Form\Builder\DeckItemForm;
@@ -30,6 +29,7 @@ use TotalCMS\Domain\Mailer\Service\EmailLayout;
 use TotalCMS\Domain\Mailer\Service\EmailTheme;
 use TotalCMS\Domain\Mailer\Service\InkyRenderer;
 use TotalCMS\Domain\Schema\Service\SchemaFactory;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Settings\Repository\SettingsRepository;
 use TotalCMS\Domain\Settings\Services\SettingsFetcher;
 use TotalCMS\Domain\Settings\Services\SettingsSchemaFetcher;

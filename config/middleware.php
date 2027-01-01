@@ -111,7 +111,7 @@ return function (App $app): void {
 	// would see an empty session — which is what caused the /admin → builder
 	// page redirect loop.
 	//
-	// LazySessionStartMiddleware behaves like odan's SessionStartMiddleware but
+	// LazySessionStartMiddleware starts and saves the session around the request, but
 	// skips starting the session on the `/imageworks/*` image hot path, where
 	// the per-request session file lock would otherwise serialize the parallel
 	// image requests on an image-heavy page.

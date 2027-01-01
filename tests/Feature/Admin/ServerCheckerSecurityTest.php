@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Security\Data\SecurityContext;
 use TotalCMS\Domain\Security\Data\SecurityFinding;
 use TotalCMS\Domain\Security\Data\SecurityReport;
 use TotalCMS\Domain\Security\Data\Severity;
 use TotalCMS\Domain\Security\Service\SecurityAuditor;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;

@@ -3,14 +3,14 @@
 namespace TotalCMS\Domain\Twig\Extension;
 
 use Faker\Generator;
-use Odan\Session\FlashInterface;
-use Odan\Session\PhpSession;
 use TotalCMS\Domain\Collection\Utilities\ManualSorter;
 use TotalCMS\Domain\Commerce\Store\Service\MoneyFilter;
 use TotalCMS\Domain\Factory\Service\FakerFactory;
 use TotalCMS\Domain\Locale\CountryNames;
 use TotalCMS\Domain\Locale\PostalAddress;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
+use TotalCMS\Domain\Session\Contract\FlashInterface;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Twig\Adapter\BarcodeTwigAdapter;
 use TotalCMS\Domain\Twig\Adapter\QRCodeTwigAdapter;

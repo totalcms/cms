@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use DI\Container;
-use Odan\Session\PhpSession;
 use Tests\Fakes\RecordingHttpClient;
 use TotalCMS\Bundled\S3Uploads\Field\S3Field;
 use TotalCMS\Bundled\S3Uploads\S3\S3Client;
@@ -15,6 +14,7 @@ use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Session\Service\PhpSession;
 use TotalCMS\Domain\Session\SessionKeys;
 use TotalCMS\Support\HttpClientInterface;
 use TotalCMS\Support\HttpResponse;
