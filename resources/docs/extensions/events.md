@@ -157,7 +157,7 @@ $context->addEventListener('import.created', function (array $payload): void {
 });
 ```
 
-Fired by: `ObjectImporter` (used by CSV, JSON, RSS, WordPress, URL, Alloy, Total CMS 1 imports), `JumpStartImporter`, `UrlImporter`.
+Fired by: `ObjectImporter` (used by CSV, JSON, RSS, WordPress, Alloy, Total CMS 1 imports), `JumpStartImporter`.
 
 ### `import.updated`
 

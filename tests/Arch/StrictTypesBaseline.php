@@ -174,7 +174,6 @@ return [
 	'TotalCMS\\Domain\\Import\\JsonImporter',
 	'TotalCMS\\Domain\\Import\\RssImporter',
 	'TotalCMS\\Domain\\Import\\TotalCmsOneImporter',
-	'TotalCMS\\Domain\\Import\\UrlImporter',
 	'TotalCMS\\Domain\\Import\\WordpressImporter',
 	'TotalCMS\\Domain\\Index\\Repository\\IndexRepository',
 	'TotalCMS\\Domain\\Index\\Service\\IndexBuilder',

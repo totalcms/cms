@@ -31,7 +31,7 @@ use TotalCMS\Support\RemoteFileDownloader;
 
 /*
  * ObjectImporter is the object WRITE path behind the job queue, JumpStart,
- * and every CMS importer (Total CMS 1, Alloy, WordPress, CSV, JSON, RSS, URL).
+ * and every CMS importer (Total CMS 1, Alloy, WordPress, CSV, JSON, RSS).
  * A fault here does not throw a 500 in someone's face — it silently writes the
  * wrong bytes into a customer's collection, or leaves the event dispatcher
  * suspended so every later `object.*` listener (search indexing, automations,

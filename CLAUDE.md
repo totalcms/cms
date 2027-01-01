@@ -146,7 +146,7 @@ local run for code CI then failed, so the local gate now always recomputes.
   - **`/src/Domain/Search/`** - Search provider abstraction, indexing jobs, reindex listeners
   - **`/src/Domain/XmlRpc/`** - WordPress-compatible XML-RPC publishing endpoint (off by default)
   - **`/src/Domain/JumpStart/`** - JumpStart data import/export system
-  - **`/src/Domain/Import/`** - CMS import systems (Alloy, Total CMS 1, Wordpress, CSV, JSON, RSS, URL)
+  - **`/src/Domain/Import/`** - CMS import systems (Alloy, Total CMS 1, Wordpress, CSV, JSON, RSS)
   - **`/src/Domain/Factory/`** - Factory system for generating test data using Faker
   - **`/src/Domain/ImageWorks/`** - Image processing with watermarking, font management, and caching
   - **`/src/Domain/Twig/`** - Twig templating system with adapters, extensions, and custom functions
@@ -196,7 +196,7 @@ local run for code CI then failed, so the local gate now always recomputes.
 - **Twig Playground**: Admin tool for testing and prototyping Twig templates with autosave
 - **RSS & Sitemap Builders**: User-facing utilities for generating RSS feeds and sitemaps from collections
 - **JumpStart System**: Data import/export with streaming support for large datasets; also powers starter-kit content seeding
-- **Import Systems**: Migration from other platforms (Total CMS 1, Alloy CMS, Wordpress, CSV, JSON, RSS, URL) via job queue
+- **Import Systems**: Migration from other platforms (Total CMS 1, Alloy CMS, Wordpress, CSV, JSON, RSS) via job queue
 - **ImageWorks System**: Image processing with text/image watermarking, custom font support, EXIF metadata
 - **Twig Integration**: Custom filters/functions, `{% cmsgrid %}` tag, markdown processing, barcode extension
 - **Admin Interface**: Form builder with 20+ field types, JavaScript components

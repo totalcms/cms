@@ -71,7 +71,6 @@ enum LogChannel: string
 	case JumpStartImporter   = 'jumpstart-importer';
 	case RssImporter         = 'rss-importer';
 	case TotalCmsOneImporter = 'totalcms-one-importer';
-	case UrlImporter         = 'url-importer';
 	case WordpressImporter   = 'wordpress-importer';
 
 	// ------------------------------------------------------------ Jobs
@@ -160,7 +159,6 @@ enum LogChannel: string
 			self::JumpStartImporter,
 			self::RssImporter,
 			self::TotalCmsOneImporter,
-			self::UrlImporter,
 			self::WordpressImporter => LogFile::Importer,
 
 			self::Automations,
