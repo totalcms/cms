@@ -236,14 +236,14 @@ describe('an email template of Site Builder', function (): void {
 	it('is given the mail and the settings of the layout', function (): void {
 		($this->emailTemplate)('vars', '<!doctype html><html><body><p id="vars">' . implode('|', [
 			'{{ subject|e }}', '{{ siteName|e }}', '{{ showName ? "name" : "no name" }}', '[{{ logo }}]', '{{ accent }}', '{{ accentText }}', '{{ accentTint }}',
-			'{{ footer|join(" / ")|e }}', '{{ unsubscribeUrl|e }}', '{{ preheader|e }}',
+			'{{ footer|join(" / ")|e }}', '{{ unsubscribeUrl|e }}', '{{ preheader|e }}', '{{ footerNote }}',
 		]) . '</p><div id="body">{{ body }}</div></body></html>');
 		($this->set)(['layoutAccent' => '#1e3a8a', 'layoutShowName' => false, 'layoutFooter' => "Line <one>\nLine two"]);
 
-		$html = ($this->layout)()->apply('<p>Body</p>', 'email/vars', ['subject' => 'Hi <you>', 'preheader' => 'Fish & chips', 'unsubscribeUrl' => 'https://shop.example/u?a=1&b=2']);
+		$html = ($this->layout)()->apply('<p>Body</p>', 'email/vars', ['subject' => 'Hi <you>', 'preheader' => 'Fish & chips', 'footerNote' => 'Why <b>you</b> get this', 'unsubscribeUrl' => 'https://shop.example/u?a=1&b=2']);
 
 		expect($html)->toContain('<p id="vars">Hi &lt;you&gt;|Larkspur &amp; Co|no name|[]|#1e3a8a|#ffffff|', '<div id="body"><p>Body</p></div>')
-			->toMatch('~\|#[0-9a-f]{6}\|Line &lt;one&gt; / Line two\|https://shop\.example/u\?a=1&amp;b=2\|Fish &amp; chips</p>~');
+			->toMatch('~\|#[0-9a-f]{6}\|Line &lt;one&gt; / Line two\|https://shop\.example/u\?a=1&amp;b=2\|Fish &amp; chips\|Why <b>you</b> get this</p>~');
 	});
 
 	it('has its style block written onto the tags, and keeps a media query in the block', function (): void {
@@ -325,7 +325,7 @@ describe('an email template of Site Builder', function (): void {
 		$sample = ($this->layout)()->sampleVariables();
 
 		expect($sample['body'])->toContain('<h1>', '<h2>', '<h3>', 'class="button"', 'class="details"', 'class="total"', 'class="code"', 'class="note"', '<ul>', '<hr>')
-			->and($sample)->toHaveKeys(['subject', 'preheader', 'siteName', 'showName', 'logo', 'accent', 'accentText', 'accentTint', 'footer', 'unsubscribeUrl']);
+			->and($sample)->toHaveKeys(['subject', 'preheader', 'footerNote', 'siteName', 'showName', 'logo', 'accent', 'accentText', 'accentTint', 'footer', 'unsubscribeUrl']);
 
 		$preview = $this->c->get(BuilderPreviewService::class)->render('email/letter.twig', '<main>{{ siteName|e }}: {{ body }}</main>', '', '');
 
@@ -637,6 +637,56 @@ describe('the sender', function (): void {
 		$email = $this->c->get(EmailSender::class)->prepare(['bodyHtml' => SHELL_BODY, 'preheader' => 'One step left.']);
 
 		expect($email['bodyHtml'])->toMatch('~<div class="preheader" style="[^"]*display: none[^"]*">One step left\.</div>~');
+	});
+});
+
+/*
+ * The footer note is one mail's own line for under the sheet, such as why
+ * the reader gets the mail. A mail is handed one (a mailer template's
+ * Footer Note field, or the sender's `footerNote`), and the layout prints
+ * it above the site's footer lines. It is HTML, as the body is: the line
+ * usually links to where the mail is turned off.
+ */
+describe('the footer note', function (): void {
+	it('is under the sheet, above the site\'s footer lines, with its link kept', function (): void {
+		$html = ($this->layout)()->apply(SHELL_BODY, null, ['subject' => 'Hello', 'footerNote' => 'Turn these off in <a href="https://shop.example/profile">your profile</a>.']);
+
+		$note = strpos($html, 'Turn these off in');
+		expect($html)->toMatch('~<p class="small"[^>]*>Turn these off in <a href="https://shop\.example/profile"[^>]*>your profile</a>\.</p>~')
+			->and($note)->toBeGreaterThan(strpos($html, 'Body'))
+			->and($note)->toBeLessThan(strpos($html, 'Larkspur &amp; Co', $note));
+	});
+
+	it('is not there for a mail that has none', function (): void {
+		$with    = ($this->layout)()->apply(SHELL_BODY, null, ['subject' => 'Hello', 'footerNote' => 'A note.']);
+		$without = ($this->layout)()->apply(SHELL_BODY, null, ['subject' => 'Hello']);
+
+		expect(substr_count($with, 'class="small"'))->toBe(substr_count($without, 'class="small"') + 1);
+	});
+
+	it('is a mailer template\'s Footer Note, with its Twig rendered', function (): void {
+		($this->template)('<h1>Hello</h1>', ['footerNote' => ' You get these because {{ data.name }} asked. ']);
+
+		expect(($this->sendTemplate)()['bodyHtml'])->toMatch('~<p class="small"[^>]*>You get these because Jane asked\.</p>~');
+	});
+
+	it('is left out of a mail whose template has no layout', function (): void {
+		($this->template)('<h1>Hello</h1>', ['footerNote' => 'A note.', 'layout' => 'none']);
+
+		expect(($this->sendTemplate)()['bodyHtml'])->not->toContain('A note.');
+	});
+
+	it('is the sender\'s footerNote, for mail an extension sends', function (): void {
+		$email = $this->c->get(EmailSender::class)->prepare(['bodyHtml' => SHELL_BODY, 'footerNote' => 'Sent by the bookings extension.']);
+
+		expect($email['bodyHtml'])->toContain('Sent by the bookings extension.');
+	});
+
+	it('keeps the layout from printing a second unsubscribe link when the note has it', function (): void {
+		$url  = 'https://shop.example/u/1';
+		$html = ($this->layout)()->apply(SHELL_BODY, null, ['subject' => 'Hello', 'unsubscribeUrl' => $url, 'footerNote' => '<a href="' . $url . '">Stop these emails</a>']);
+
+		expect(substr_count($html, $url))->toBe(1);
 	});
 });
 
@@ -963,6 +1013,14 @@ describe('a mail built by Inky 2', function (): void {
 	});
 
 	// The preheader is Inky's own tag here: Inky hides it and puts it first in the body.
+	it('prints the footer note it is handed under the sheet, as HTML', function (): void {
+		($this->layout)()->compose(SHELL_BODY, 'default', ['subject' => 'Hello', 'footerNote' => 'Turn these off in <a href="https://shop.example/profile">your profile</a>.']);
+		($this->layout)()->compose(SHELL_BODY, 'default', ['subject' => 'Hello']);
+
+		expect($this->inky2->builds[0]['html'])->toMatch('~</card>.*<p class="small">Turn these off in <a href="https://shop\.example/profile">your profile</a>\.</p>\s*<p class="small">~s')
+			->and(substr_count($this->inky2->builds[1]['html'], '<p class="small">'))->toBe(1);
+	});
+
 	it('writes the preheader it is handed as Inky\'s tag', function (): void {
 		($this->layout)()->compose(SHELL_BODY, 'default', ['subject' => 'Hello', 'preheader' => 'Fish & chips']);
 		($this->layout)()->compose(SHELL_BODY, 'default', ['subject' => 'Hello']);

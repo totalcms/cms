@@ -14,8 +14,10 @@
         'section-divider-2 .'
         'layout .'
         'subject subject'
+        'preheader preheader'
         'bodyHtml bodyHtml'
         'bodyText bodyText'
+        'footerNote footerNote'
         'buttons buttons'
 		'bulk bulk';
 	grid-template-columns: repeat(2, 1fr);

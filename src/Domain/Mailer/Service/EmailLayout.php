@@ -353,6 +353,7 @@ class EmailLayout
 	private function variables(string $body, array $context): array
 	{
 		$logo = $this->logo();
+		$note = $this->text($context['footerNote'] ?? '');
 
 		return [
 			...$this->theme->variables(),
@@ -364,7 +365,9 @@ class EmailLayout
 			'logoWidth'      => $logo['width'],
 			'logoHeight'     => $logo['height'],
 			'footer'         => $this->footer(),
-			'unsubscribeUrl' => $this->unsubscribeUrl($body, $this->text($context['unsubscribeUrl'] ?? '')),
+			// The mail's own line for under the sheet: HTML, as the body is.
+			'footerNote'     => $note,
+			'unsubscribeUrl' => $this->unsubscribeUrl($body . $note, $this->text($context['unsubscribeUrl'] ?? '')),
 		];
 	}
 

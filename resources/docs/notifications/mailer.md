@@ -100,6 +100,7 @@ Go to **Mailer** in the admin sidebar and click **+ New Email**. Templates are g
 | Preheader | | The line an inbox shows after the subject. Twig: `Thank you, {{ data.name }}. Your receipt is inside.` [The email layout](#the-email-layout) adds it, hidden, at the start of the email, so a template with the layout **None** has none |
 | Body (HTML) | ✓ | The email body, in Twig |
 | Body (Plain Text) | | Optional plain-text version for mail clients that don't show HTML |
+| Footer Note | | A line of this email's own for under the email, such as why the reader gets it. Twig and HTML, so it can link to where the email is turned off: `You get these because updates are on in <a href="{{ data.profileUrl|e }}">your profile</a>.` Escape a value with `|e`, as in the body. [The email layout](#the-email-layout) prints it above the site's footer lines, so a template with the layout **None** has none |
 
 The template's **ID** is what you reference everywhere else — in form actions, auth settings, automations, and code.
 
@@ -286,9 +287,10 @@ A layout is given these variables:
 | `accentText` | Dark or white, whichever reads better on the accent: the text color of a button |
 | `accentTint` | The accent, nearly white: a background for a code |
 | `footer` | The footer's lines, a list of plain text |
+| `footerNote` | This email's own line for under the sheet: the template's **Footer Note**, or an empty string. HTML, to print as it is |
 | `unsubscribeUrl` | The unsubscribe address of a [Bulk Send](#bulk-send), or an empty string. Empty too when the body already has the link |
 
-Escape everything but `body` with `|e`: nothing is escaped for you. `cms` works in a layout as it does in any template.
+Escape everything but `body` and `footerNote` with `|e`: nothing is escaped for you. `cms` works in a layout as it does in any template.
 
 Both Default layouts print the preheader. In your own layout, print it first in the `<body>`. Where [Inky 2](#responsive-layouts-with-inky) builds the email, its tag hides the line for you:
 
@@ -300,6 +302,12 @@ Without Inky 2, hide it yourself:
 
 ```twig
 {% if preheader %}<div style="display: none; max-height: 0; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; mso-hide: all;">{{ preheader|e }}</div>{% endif %}
+```
+
+Both Default layouts print the footer note above the site's footer lines. In your own layout, print it where the footer is. It is written by whoever writes the template, as the body is, so it is not escaped:
+
+```twig
+{% if footerNote %}<p class="footer">{{ footerNote }}</p>{% endif %}
 ```
 
 What a layout has to style is what a body is written with:
@@ -334,7 +342,7 @@ The plain-text body is never changed.
 
 #### From an extension or your own PHP
 
-Mail sent with `EmailSender::send()` is put in the site's layout, so an extension writes the same fragment and uses the same classes. In the email array, `'layout' => false` sends a body exactly as written, `'layout' => 'email/brand'` names one of the site's own layouts, `'preheader'` is the line an inbox shows after the subject, and `'unsubscribeUrl'` puts that link in the footer.
+Mail sent with `EmailSender::send()` is put in the site's layout, so an extension writes the same fragment and uses the same classes. In the email array, `'layout' => false` sends a body exactly as written, `'layout' => 'email/brand'` names one of the site's own layouts, `'preheader'` is the line an inbox shows after the subject, `'footerNote'` is a line of HTML for under the sheet, and `'unsubscribeUrl'` puts that link in the footer.
 
 ```php
 $sender->send([

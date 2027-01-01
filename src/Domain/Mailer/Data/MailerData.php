@@ -43,6 +43,7 @@ readonly class MailerData
 		public bool $requireBotProtection = false,
 		public string $layout = self::LAYOUT_NONE,
 		public string $preheader = '',
+		public string $footerNote = '',
 	) {
 	}
 
@@ -74,6 +75,7 @@ readonly class MailerData
 			requireBotProtection: filter_var($data['requireBotProtection'] ?? false, FILTER_VALIDATE_BOOLEAN),
 			layout: self::layoutOf($data['layout'] ?? null),
 			preheader: is_string($data['preheader'] ?? null) ? $data['preheader'] : '',
+			footerNote: is_string($data['footerNote'] ?? null) ? $data['footerNote'] : '',
 		);
 	}
 
@@ -115,6 +117,7 @@ readonly class MailerData
 			'preheader'            => $this->preheader,
 			'bodyHtml'             => $this->bodyHtml,
 			'bodyText'             => $this->bodyText,
+			'footerNote'           => $this->footerNote,
 			'bulkCollection'       => $this->bulkCollection,
 			'bulkInclude'          => $this->bulkInclude,
 			'bulkExclude'          => $this->bulkExclude,

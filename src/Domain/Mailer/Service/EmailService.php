@@ -203,7 +203,8 @@ readonly class EmailService
 	/**
 	 * A template's rendered HTML body as it is sent: the Inky step, then
 	 * the layout the template's Layout field chose. The layout is given the
-	 * template's preheader, the line an inbox shows after the subject.
+	 * template's preheader, the line an inbox shows after the subject, and
+	 * its footer note, a line of the mail's own for under the sheet.
 	 *
 	 * @param array<string,mixed> $twigData
 	 */
@@ -212,6 +213,7 @@ readonly class EmailService
 		return $this->layout->compose($html, $mailer->layout, [
 			'subject'        => $subject,
 			'preheader'      => trim($this->processTwig($mailer->preheader, $twigData)),
+			'footerNote'     => trim($this->processTwig($mailer->footerNote, $twigData)),
 			'unsubscribeUrl' => $twigData['unsubscribeUrl'] ?? '',
 		]);
 	}

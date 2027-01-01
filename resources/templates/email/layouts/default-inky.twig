@@ -2,7 +2,7 @@
 	The Default email layout, for a site where Inky 2 builds the mail.
 	(Without Inky 2 a site gets default.twig, which is plain HTML.)
 
-	A layout gets these. Print all but `body` with |e.
+	A layout gets these. Print all but `body` and `footerNote` with |e.
 
 	  body            the mail's HTML, to print as it is
 	  subject         the subject line
@@ -16,6 +16,7 @@
 	  accentText      dark or white, whichever reads on the accent
 	  accentTint      the accent, nearly white
 	  footer          the footer's lines, as plain text
+	  footerNote      a line of this mail's own for under the sheet, as HTML, or ''
 	  unsubscribeUrl  a bulk send's unsubscribe address, or ''
 
 	The look is the email theme's: Inky's variables, set in core's theme and
@@ -174,6 +175,9 @@
 	{# The footer. #}
 	<container>
 		<spacer height="20"></spacer>
+		{% if footerNote %}
+		<p class="small">{{ footerNote }}</p>
+		{% endif %}
 		<p class="small">
 			{% for line in footer %}
 			{{ line|e }}<br>

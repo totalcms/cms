@@ -3,7 +3,7 @@
 	carries all of its own CSS. It is the page Inky builds from
 	default-inky.twig, so the two look the same.
 
-	A layout gets these. Print all but `body` with |e.
+	A layout gets these. Print all but `body` and `footerNote` with |e.
 
 	  body            the mail's HTML, to print as it is
 	  subject         the subject line
@@ -17,6 +17,7 @@
 	  accentText      dark or white, whichever reads on the accent
 	  accentTint      the accent, nearly white
 	  footer          the footer's lines, as plain text
+	  footerNote      a line of this mail's own for under the sheet, as HTML, or ''
 	  unsubscribeUrl  a bulk send's unsubscribe address, or ''
 
 	The style block is written onto the tags when the mail is sent, since
@@ -432,6 +433,9 @@
 	<tr>
 	<td class="container-inner">
 		<table role="presentation" class="spacer" cellpadding="0" cellspacing="0" aria-hidden="true"><tr><td height="20" style="font-size: 20px; line-height: 20px;">&nbsp;</td></tr></table>
+		{% if footerNote %}
+		<p class="small">{{ footerNote }}</p>
+		{% endif %}
 		<p class="small">
 			{% for line in footer %}
 			{{ line|e }}<br>

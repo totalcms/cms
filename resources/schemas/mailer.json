@@ -155,6 +155,13 @@
 				"rows": 10
 			}
 		},
+		"footerNote": {
+			"type"        : "string",
+			"label"       : "Footer Note",
+			"field"       : "text",
+			"placeholder" : "You get these because updates are on in <a href=\"{{ data.profileUrl|e }}\">your profile</a>.",
+			"help"        : "A line for under the email, such as why the reader gets it (supports twig, and HTML for a link: escape a value with |e, as in the body). The email layout prints it above the site's footer lines. Leave empty for none"
+		},
 		"layout": {
 			"type"    : "string",
 			"label"   : "Layout",

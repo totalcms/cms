@@ -102,6 +102,7 @@ final readonly class PresetForms
 		$content .= $form->field('preheader');
 		$content .= $form->field('bodyHtml');
 		$content .= $form->field('bodyText');
+		$content .= $form->field('footerNote');
 
 		$bulkSection = '';
 
