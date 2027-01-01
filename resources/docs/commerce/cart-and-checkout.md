@@ -189,6 +189,18 @@ The form is drawn by the provider, in a frame of its own. Your page never holds 
 
 Your page's styles do not reach inside that frame, and the form does not follow the browser's dark mode. The built-in page therefore does not follow it either: it takes the color the provider draws its form on, which is white unless the provider has a setting for it. Stripe has one, [**Checkout Background**](docs/extensions/stripe#matching-the-form-to-your-site). Your own page is given that color as `embed.background`, empty when none is set.
 
+The form's element says the color too, for a form that is swapped into a page already drawn, as the checkout form is when the buyer stays on your page. When a color is set, `.commerce-checkout-embed` has a `data-background` attribute and a `--commerce-checkout-bg` custom property, so one rule covers both places:
+
+```css
+.commerce-checkout-embed[data-background] {
+	background: var(--commerce-checkout-bg);
+	padding: 1rem;
+	border-radius: 0.5rem;
+}
+```
+
+With no color set, neither is printed: the provider draws its form on a color of its own, which for Stripe is the branding of your Stripe account.
+
 A form that lists the order itself, as Stripe's does, sets `embed.listsOrder`. The built-in page then leaves its own list of the order out, and gives the form the width to put the order beside the payment fields.
 
 ### The built-in pages

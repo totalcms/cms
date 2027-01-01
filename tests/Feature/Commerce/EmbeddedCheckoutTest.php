@@ -109,7 +109,18 @@ it('swaps in the mount fragment for HTMX with no redirect header', function (): 
 		->and($res->getHeaderLine('HX-Retarget'))->toBe('#commerce-checkout-form')
 		->and($res->getHeaderLine('HX-Reswap'))->toBe('outerHTML')
 		->and($html)->toContain('id="commerce-checkout"', 'data-commerce-embed', 'data-module="/fake/embed.js"')
-		->and(html_entity_decode($html))->toContain('"clientSecret":"secret_' . $order->id() . '"');
+		->and(html_entity_decode($html))->toContain('"clientSecret":"secret_' . $order->id() . '"')
+		// The provider named no color for its form, so the element names none.
+		->and($html)->not->toContain('data-background', '--commerce-checkout-bg');
+});
+
+// The page the form is swapped into was rendered before the provider was
+// asked, so the element itself says the color the form is drawn on.
+it('says the color the provider draws its form on, on the element swapped into the page', function (): void {
+	$this->embeds->background = '#0b1d3a';
+	$html                     = (string)($this->buy)('embeds', ['HX-Request' => 'true'])->getBody();
+
+	expect($html)->toContain('data-background="#0b1d3a"', 'style="--commerce-checkout-bg: #0b1d3a"');
 });
 
 it('gives a script what it needs to mount the form itself', function (): void {
