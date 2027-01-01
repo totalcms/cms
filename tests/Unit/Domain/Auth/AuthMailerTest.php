@@ -58,7 +58,7 @@ final class AuthMailerTest extends TestCase
 			->with('email/password-reset.twig', ['name' => 'Joe', 'inky' => false, 'resetUrl' => 'https://example.com/cms/admin/reset-password/tok?collection=members', 'expiryMinutes' => 45])
 			->willReturn('<p>reset</p>');
 		$this->emailSender->expects($this->once())->method('send')
-			->with(['to' => 'a@b.c', 'toName' => 'Joe', 'subject' => 'Password Reset Request', 'bodyHtml' => '<p>reset</p>'])
+			->with(['to' => 'a@b.c', 'toName' => 'Joe', 'subject' => 'Password Reset Request', 'preheader' => 'Use the link inside to set a new password.', 'bodyHtml' => '<p>reset</p>'])
 			->willReturn(OperationResult::success('sent'));
 
 		$this->assertTrue($this->mailer()->sendPasswordReset('a@b.c', 'tok', 'members')->success);
@@ -104,7 +104,7 @@ final class AuthMailerTest extends TestCase
 			->with('email/verify-email.twig', ['name' => 'New User', 'inky' => false, 'verifyUrl' => 'https://example.com/cms/admin/verify-email/v1', 'expiryMinutes' => 60])
 			->willReturn('<p>verify</p>');
 		$this->emailSender->expects($this->once())->method('send')
-			->with($this->callback(fn (array $m): bool => $m['subject'] === 'Verify Your Email' && $m['toName'] === 'New User'))
+			->with($this->callback(fn (array $m): bool => $m['subject'] === 'Verify Your Email' && $m['toName'] === 'New User' && str_starts_with($m['preheader'], 'One step left')))
 			->willReturn(OperationResult::success('sent'));
 
 		$this->mailer()->sendVerification('n@b.c', 'v1', 'members', 'New User');

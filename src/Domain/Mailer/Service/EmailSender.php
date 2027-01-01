@@ -84,6 +84,7 @@ readonly class EmailSender
 		$layout                = $emailData['layout'] ?? null;
 		$emailData['bodyHtml'] = $this->layout->apply($html, is_bool($layout) || is_string($layout) ? $layout : null, [
 			'subject'        => $emailData['subject'] ?? '',
+			'preheader'      => $emailData['preheader'] ?? '',
 			'unsubscribeUrl' => $emailData['unsubscribeUrl'] ?? '',
 		]);
 

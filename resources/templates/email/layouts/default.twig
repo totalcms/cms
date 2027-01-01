@@ -7,6 +7,7 @@
 
 	  body            the mail's HTML, to print as it is
 	  subject         the subject line
+	  preheader       the line an inbox shows after the subject, or ''
 	  siteName        the site's name
 	  showName        Settings → Mailer → Show the Site Name
 	  logo            the address of the site's logo, or ''
@@ -219,6 +220,19 @@
 			margin-bottom: 0;
 		}
 
+		{# The preheader: read by the inbox, not seen in the mail. #}
+		div.preheader {
+			display: none;
+			max-width: 0;
+			max-height: 0;
+			overflow: hidden;
+			opacity: 0;
+			color: transparent;
+			font-size: 1px;
+			line-height: 1px;
+			mso-hide: all;
+		}
+
 		{# A button: a link with the class button, and Inky's button in a mail Inky could not build. #}
 		table.button {
 			margin: 0 0 16px;
@@ -366,6 +380,12 @@
 	</style>
 </head>
 <body>
+
+{# The line an inbox shows after the subject: hidden in the mail. The second block fills the rest of that line, so the mail's first words do not follow it. #}
+{% if preheader %}
+<div class="preheader">{{ preheader|e }}</div>
+<div class="preheader">{% for i in 1..134 %}&#847;&zwnj;&nbsp;{% endfor %}</div>
+{% endif %}
 
 {# The page. #}
 <table role="presentation" class="body" cellpadding="0" cellspacing="0">

@@ -384,7 +384,7 @@ test('an email nobody edited gets the body this version ships', function (): voi
 
 	expect($mailer->bodyHtml)->toContain('<a class="button"')
 		->and($mailer->subject)->toBe('Payment problem')
-		->and(implode(' ', $report->notes))->toContain('commerce-payment-failed', 'now has the new one')
+		->and(implode(' ', $report->notes))->toContain('commerce-payment-failed', 'as this version ships it')
 		->and($report->errors)->toBe([]);
 
 	// Up to date now: a second run has nothing to say about it.
@@ -414,6 +414,34 @@ test('an email nobody edited gets the layout with the body, and keeps one its ow
 	'the owner said None' => ['none', 'none'],
 	'a named template'   => ['email/shop', 'email/shop'],
 ]);
+
+// The preheader came after the emails did: an email nobody edited gets the
+// one this version ships, and one its owner wrote is kept.
+test('an email nobody edited gets the preheader this version ships, where it has none', function (?string $had, string $has): void {
+	commerceInstall();
+	$file   = cmsDataDir() . 'mailer/commerce-receipt.json';
+	$stored = json_decode((string)file_get_contents($file), true);
+	if ($had === null) {
+		unset($stored['preheader']);
+	} else {
+		$stored['preheader'] = $had;
+	}
+	file_put_contents($file, json_encode($stored));
+	$this->c->get(ObjectFetcher::class)->clearCollectionCache('mailer');
+
+	commerceInstall();
+
+	expect($this->c->get(MailerFetcher::class)->fetchMailer('commerce-receipt')->preheader)->toBe($has);
+})->with([
+	'none stored'   => [null, 'Thank you for your order. Here is your receipt.'],
+	'the owner\'s' => ['Your coffee is on its way.', 'Your coffee is on its way.'],
+]);
+
+test('every shipped email has a preheader', function (string $id): void {
+	commerceInstall();
+
+	expect($this->c->get(MailerFetcher::class)->fetchMailer($id)->preheader)->not->toBe('');
+})->with(['commerce-receipt', 'commerce-refund', 'commerce-account', 'commerce-payment-failed']);
 
 test('an email the site rewrote is left alone', function (): void {
 	commerceInstall();

@@ -27,6 +27,15 @@ use TotalCMS\Support\OperationResult;
  */
 readonly class AuthMailer
 {
+	/** The line an inbox shows after the subject, for each built-in template. The email layout adds it. */
+	private const array PREHEADERS = [
+		'email/password-reset.twig'       => 'Use the link inside to set a new password.',
+		'email/verify-email.twig'         => 'One step left: verify your email address to activate your account.',
+		'email/confirm-email-change.twig' => 'Confirm this address to finish changing your email.',
+		'email/email-change-notice.twig'  => 'If this was not you, cancel the change with the link inside.',
+		'email/password-changed.twig'     => 'If this was not you, set a new password now.',
+	];
+
 	public function __construct(
 		private EmailService $emailService,
 		private EmailSender $emailSender,
@@ -176,10 +185,11 @@ readonly class AuthMailer
 			$htmlBody = $this->twigEngine->render($template, ['name' => $name, 'inky' => $this->inky->runs()] + $vars);
 
 			return $this->emailSender->send([
-				'to'       => $email,
-				'toName'   => $name,
-				'subject'  => $subject,
-				'bodyHtml' => $htmlBody,
+				'to'        => $email,
+				'toName'    => $name,
+				'subject'   => $subject,
+				'preheader' => self::PREHEADERS[$template] ?? '',
+				'bodyHtml'  => $htmlBody,
 			]);
 		} catch (\Exception $e) {
 			return OperationResult::failure($failurePrefix . ': ' . $e->getMessage());

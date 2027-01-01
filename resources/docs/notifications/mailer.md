@@ -97,6 +97,7 @@ Go to **Mailer** in the admin sidebar and click **+ New Email**. Templates are g
 | CC Emails / BCC Emails | | One address per line. Each line is rendered with Twig, and empty results are dropped |
 | Layout | | The page around the HTML body. **None** sends the body exactly as written. **Site Settings Default** uses [the layout](#the-email-layout) chosen in Settings → Mailer. The rest are [your own email layouts](#your-own-email-layout). A new template starts on Site Settings Default |
 | Subject | ✓ | Twig: `New message from {{ data.name }}` |
+| Preheader | | The line an inbox shows after the subject. Twig: `Thank you, {{ data.name }}. Your receipt is inside.` [The email layout](#the-email-layout) adds it, hidden, at the start of the email, so a template with the layout **None** has none |
 | Body (HTML) | ✓ | The email body, in Twig |
 | Body (Plain Text) | | Optional plain-text version for mail clients that don't show HTML |
 
@@ -275,6 +276,7 @@ A layout is given these variables:
 |---|---|
 | `body` | The email's HTML, already rendered. Print it as it is: `{{ body }}` |
 | `subject` | The subject line |
+| `preheader` | The line an inbox shows after the subject: the template's **Preheader**, or an empty string |
 | `siteName` | The site's name |
 | `showName` | **Show the Site Name**, true or false |
 | `logo` | The address of the site's logo (a PNG, 72 pixels high, to show at 36), or an empty string |
@@ -287,6 +289,18 @@ A layout is given these variables:
 | `unsubscribeUrl` | The unsubscribe address of a [Bulk Send](#bulk-send), or an empty string. Empty too when the body already has the link |
 
 Escape everything but `body` with `|e`: nothing is escaped for you. `cms` works in a layout as it does in any template.
+
+Both Default layouts print the preheader. In your own layout, print it first in the `<body>`. Where [Inky 2](#responsive-layouts-with-inky) builds the email, its tag hides the line for you:
+
+```twig
+{% if preheader %}<preheader>{{ preheader|e }}</preheader>{% endif %}
+```
+
+Without Inky 2, hide it yourself:
+
+```twig
+{% if preheader %}<div style="display: none; max-height: 0; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; mso-hide: all;">{{ preheader|e }}</div>{% endif %}
+```
 
 What a layout has to style is what a body is written with:
 
@@ -320,7 +334,7 @@ The plain-text body is never changed.
 
 #### From an extension or your own PHP
 
-Mail sent with `EmailSender::send()` is put in the site's layout, so an extension writes the same fragment and uses the same classes. In the email array, `'layout' => false` sends a body exactly as written, `'layout' => 'email/brand'` names one of the site's own layouts, and `'unsubscribeUrl'` puts that link in the footer.
+Mail sent with `EmailSender::send()` is put in the site's layout, so an extension writes the same fragment and uses the same classes. In the email array, `'layout' => false` sends a body exactly as written, `'layout' => 'email/brand'` names one of the site's own layouts, `'preheader'` is the line an inbox shows after the subject, and `'unsubscribeUrl'` puts that link in the footer.
 
 ```php
 $sender->send([

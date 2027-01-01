@@ -99,6 +99,7 @@ final readonly class PresetForms
 		$content .= $form->field('layout', ['default' => MailerData::LAYOUT_SITE]);
 		// Subject, Body HTML, Body Text (full width)
 		$content .= $form->field('subject');
+		$content .= $form->field('preheader');
 		$content .= $form->field('bodyHtml');
 		$content .= $form->field('bodyText');
 

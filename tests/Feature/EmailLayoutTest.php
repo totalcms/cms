@@ -236,14 +236,14 @@ describe('an email template of Site Builder', function (): void {
 	it('is given the mail and the settings of the layout', function (): void {
 		($this->emailTemplate)('vars', '<!doctype html><html><body><p id="vars">' . implode('|', [
 			'{{ subject|e }}', '{{ siteName|e }}', '{{ showName ? "name" : "no name" }}', '[{{ logo }}]', '{{ accent }}', '{{ accentText }}', '{{ accentTint }}',
-			'{{ footer|join(" / ")|e }}', '{{ unsubscribeUrl|e }}',
+			'{{ footer|join(" / ")|e }}', '{{ unsubscribeUrl|e }}', '{{ preheader|e }}',
 		]) . '</p><div id="body">{{ body }}</div></body></html>');
 		($this->set)(['layoutAccent' => '#1e3a8a', 'layoutShowName' => false, 'layoutFooter' => "Line <one>\nLine two"]);
 
-		$html = ($this->layout)()->apply('<p>Body</p>', 'email/vars', ['subject' => 'Hi <you>', 'unsubscribeUrl' => 'https://shop.example/u?a=1&b=2']);
+		$html = ($this->layout)()->apply('<p>Body</p>', 'email/vars', ['subject' => 'Hi <you>', 'preheader' => 'Fish & chips', 'unsubscribeUrl' => 'https://shop.example/u?a=1&b=2']);
 
 		expect($html)->toContain('<p id="vars">Hi &lt;you&gt;|Larkspur &amp; Co|no name|[]|#1e3a8a|#ffffff|', '<div id="body"><p>Body</p></div>')
-			->toMatch('~\|#[0-9a-f]{6}\|Line &lt;one&gt; / Line two\|https://shop\.example/u\?a=1&amp;b=2</p>~');
+			->toMatch('~\|#[0-9a-f]{6}\|Line &lt;one&gt; / Line two\|https://shop\.example/u\?a=1&amp;b=2\|Fish &amp; chips</p>~');
 	});
 
 	it('has its style block written onto the tags, and keeps a media query in the block', function (): void {
@@ -325,7 +325,7 @@ describe('an email template of Site Builder', function (): void {
 		$sample = ($this->layout)()->sampleVariables();
 
 		expect($sample['body'])->toContain('<h1>', '<h2>', '<h3>', 'class="button"', 'class="details"', 'class="total"', 'class="code"', 'class="note"', '<ul>', '<hr>')
-			->and($sample)->toHaveKeys(['subject', 'siteName', 'showName', 'logo', 'accent', 'accentText', 'accentTint', 'footer', 'unsubscribeUrl']);
+			->and($sample)->toHaveKeys(['subject', 'preheader', 'siteName', 'showName', 'logo', 'accent', 'accentText', 'accentTint', 'footer', 'unsubscribeUrl']);
 
 		$preview = $this->c->get(BuilderPreviewService::class)->render('email/letter.twig', '<main>{{ siteName|e }}: {{ body }}</main>', '', '');
 
@@ -632,6 +632,45 @@ describe('the sender', function (): void {
 
 		expect($email['bodyHtml'])->toContain('href="https://shop.example/u/1"');
 	});
+
+	it('hands the preheader on to the layout', function (): void {
+		$email = $this->c->get(EmailSender::class)->prepare(['bodyHtml' => SHELL_BODY, 'preheader' => 'One step left.']);
+
+		expect($email['bodyHtml'])->toMatch('~<div class="preheader" style="[^"]*display: none[^"]*">One step left\.</div>~');
+	});
+});
+
+/*
+ * The preheader is the line an inbox shows after the subject. A mail is
+ * handed one (a mailer template's Preheader field, or the sender's
+ * `preheader`), and the layout prints it: hidden, and first in the body.
+ */
+describe('the preheader', function (): void {
+	it('is first in the body and hidden, with a block after it that fills the rest of the line', function (): void {
+		$html = ($this->layout)()->apply(SHELL_BODY, null, ['subject' => 'Hello', 'preheader' => 'Fish & chips <today>']);
+
+		expect($html)->toMatch('~<body[^>]*>\s*<div class="preheader" style="([^"]*)">Fish &amp; chips &lt;today&gt;</div>\s*<div class="preheader" style="[^"]*">[^<]+</div>\s*<table role="presentation" class="body"~')
+			->and(($this->style)($html, 'div class="preheader"'))->toContain('display: none', 'max-height: 0', 'overflow: hidden', 'opacity: 0', 'mso-hide: all');
+	});
+
+	it('is not there for a mail that has none', function (): void {
+		expect(($this->layout)()->apply(SHELL_BODY, null, ['subject' => 'Hello']))->not->toContain('class="preheader"');
+	});
+
+	it('is a mailer template\'s Preheader, with its Twig rendered', function (): void {
+		($this->template)('<h1>Hello {{ data.name|e }}</h1>', ['preheader' => ' A note for {{ data.name }}. ']);
+
+		expect(($this->sendTemplate)()['bodyHtml'])->toMatch('~<div class="preheader" style="[^"]*">A note for Jane\.</div>~');
+	});
+
+	it('is left out of a mail whose template has none, or has no layout', function (?string $preheader, string $layout): void {
+		($this->template)('<h1>Hello</h1>', ['preheader' => $preheader, 'layout' => $layout]);
+
+		expect(($this->sendTemplate)()['bodyHtml'])->not->toContain('preheader', 'A note');
+	})->with([
+		'no preheader' => [null, 'default'],
+		'no layout'    => ['A note.', 'none'],
+	]);
 });
 
 describe('a mail sent from a template', function (): void {
@@ -921,6 +960,15 @@ describe('a mail built by Inky 2', function (): void {
 			->and($this->inky2->builds[0]['html'])->toStartWith('<!DOCTYPE html>')->toContain('<title>Hello</title>', '<p>Before</p><callout>Note</callout>', '<card class="mail-sheet">')
 			->and($html)->toBe('<!-- built -->' . $this->inky2->builds[0]['html'])
 			->and($html)->not->toContain('markup only');
+	});
+
+	// The preheader is Inky's own tag here: Inky hides it and puts it first in the body.
+	it('writes the preheader it is handed as Inky\'s tag', function (): void {
+		($this->layout)()->compose(SHELL_BODY, 'default', ['subject' => 'Hello', 'preheader' => 'Fish & chips']);
+		($this->layout)()->compose(SHELL_BODY, 'default', ['subject' => 'Hello']);
+
+		expect($this->inky2->builds[0]['html'])->toContain('<preheader>Fish &amp; chips</preheader>')
+			->and($this->inky2->builds[1]['html'])->not->toContain('<preheader');
 	});
 
 	// Inky writes the styles onto the tags, the layout's with its own: the
@@ -1420,6 +1468,13 @@ describe('the Default layout, built by the real Inky 2', function (): void {
 
 			return str_replace(' ', '', $found[1] ?? '');
 		};
+	});
+
+	it('puts the preheader first in the body, hidden', function (): void {
+		$html = ($this->layout)()->compose(SHELL_BODY, 'default', ['subject' => 'Hello', 'preheader' => 'Fish & chips']);
+
+		expect($html)->toMatch('~<body[^>]*>\s*<div class="preheader" style="[^"]*display: ?none[^"]*">Fish &amp; chips</div>~')
+			->not->toContain('<preheader');
 	});
 
 	// The page, the sheet and the text get their look from the email theme,

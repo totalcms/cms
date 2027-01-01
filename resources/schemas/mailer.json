@@ -125,6 +125,13 @@
 				"required": true
 			}
 		},
+		"preheader": {
+			"type"        : "string",
+			"label"       : "Preheader",
+			"field"       : "text",
+			"placeholder" : "Thank you for your order. Here is your receipt.",
+			"help"        : "The line an inbox shows after the subject (supports twig). The email layout adds it, hidden, at the start of the email. Leave empty for none"
+		},
 		"bodyHtml": {
 			"$ref"        : "https://www.totalcms.co/schemas/properties/code.json",
 			"label"       : "Body (HTML)",

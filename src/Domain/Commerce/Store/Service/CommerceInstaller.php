@@ -214,7 +214,8 @@ final readonly class CommerceInstaller
 	 * The shipped body is a fragment, written to go in the site's email
 	 * layout. An email saved before a template had a Layout has none stored,
 	 * which means None, so it is given the shipped one with the body. A
-	 * layout the owner chose is kept.
+	 * layout the owner chose is kept. The preheader is filled the same way,
+	 * where none is stored.
 	 *
 	 * @param array{created: list<string>, existing: list<string>, errors: list<string>, notes: list<string>} $done
 	 */
@@ -228,17 +229,28 @@ final readonly class CommerceInstaller
 			$stored   = $this->objectFetcher->fetchObject(self::MAILER_COLLECTION, $id)->toArray();
 			$template = $this->shippedMailer($id);
 			$body     = is_string($stored['bodyHtml'] ?? null) ? $stored['bodyHtml'] : '';
-			if (!in_array(self::bodyHash($body), self::SHIPPED_BODIES[$id] ?? [], true) || !is_string($template['bodyHtml'] ?? null)) {
+			if (!is_string($template['bodyHtml'] ?? null)) {
+				return;
+			}
+			$shipped = [...(self::SHIPPED_BODIES[$id] ?? []), self::bodyHash($template['bodyHtml'])];
+			if (!in_array(self::bodyHash($body), $shipped, true)) {
 				return;
 			}
 
-			$update = ['bodyHtml' => $template['bodyHtml']] + $stored;
-			if (($stored['layout'] ?? '') === '' && is_string($template['layout'] ?? null)) {
-				$update['layout'] = $template['layout'];
+			$update             = $stored;
+			$update['bodyHtml'] = $template['bodyHtml'];
+			// A field added after the email was installed: filled only where the stored one is empty.
+			foreach (['layout', 'preheader'] as $field) {
+				if (($stored[$field] ?? '') === '' && is_string($template[$field] ?? null)) {
+					$update[$field] = $template[$field];
+				}
+			}
+			if ($update === $stored) {
+				return;
 			}
 
 			$this->objectUpdater->updateObject(self::MAILER_COLLECTION, $id, $update);
-			$done['notes'][] = sprintf('The email "%s" still had the body an earlier version shipped, so it now has the new one. An email you have edited is never changed.', $id);
+			$done['notes'][] = sprintf('The email "%s" was as an earlier version shipped it, so it now is as this version ships it. An email you have edited is never changed.', $id);
 		} catch (\Throwable $e) {
 			$done['errors'][] = sprintf('The email "%s" could not be brought up to date: %s', $id, $e->getMessage());
 		}

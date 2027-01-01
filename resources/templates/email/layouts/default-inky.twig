@@ -6,6 +6,7 @@
 
 	  body            the mail's HTML, to print as it is
 	  subject         the subject line
+	  preheader       the line an inbox shows after the subject, or ''
 	  siteName        the site's name
 	  showName        Settings → Mailer → Show the Site Name
 	  logo            the address of the site's logo, or ''
@@ -142,6 +143,9 @@
 	</style>
 </head>
 <body>
+
+{# The line an inbox shows after the subject. Inky hides it and puts it first. #}
+{% if preheader %}<preheader>{{ preheader|e }}</preheader>{% endif %}
 
 <page>
 

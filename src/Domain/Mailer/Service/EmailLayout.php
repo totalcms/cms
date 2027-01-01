@@ -358,6 +358,7 @@ class EmailLayout
 			...$this->theme->variables(),
 			'body'           => $body,
 			'subject'        => $this->text($context['subject'] ?? ''),
+			'preheader'      => $this->text($context['preheader'] ?? ''),
 			'showName'       => $this->showName(),
 			'logo'           => $logo['url'],
 			'logoWidth'      => $logo['width'],

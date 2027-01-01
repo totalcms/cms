@@ -42,6 +42,7 @@ readonly class MailerData
 		public string $bulkExclude,
 		public bool $requireBotProtection = false,
 		public string $layout = self::LAYOUT_NONE,
+		public string $preheader = '',
 	) {
 	}
 
@@ -72,6 +73,7 @@ readonly class MailerData
 			bulkExclude: $data['bulkExclude'] ?? '',
 			requireBotProtection: filter_var($data['requireBotProtection'] ?? false, FILTER_VALIDATE_BOOLEAN),
 			layout: self::layoutOf($data['layout'] ?? null),
+			preheader: is_string($data['preheader'] ?? null) ? $data['preheader'] : '',
 		);
 	}
 
@@ -110,6 +112,7 @@ readonly class MailerData
 			'cc'                   => $this->cc,
 			'bcc'                  => $this->bcc,
 			'subject'              => $this->subject,
+			'preheader'            => $this->preheader,
 			'bodyHtml'             => $this->bodyHtml,
 			'bodyText'             => $this->bodyText,
 			'bulkCollection'       => $this->bulkCollection,
