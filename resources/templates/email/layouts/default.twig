@@ -219,8 +219,12 @@
 			margin-bottom: 0;
 		}
 
-		{# A button: a link with the class button. #}
-		a.button {
+		{# A button: a link with the class button, and Inky's button in a mail Inky could not build. #}
+		table.button {
+			margin: 0 0 16px;
+		}
+		a.button,
+		table.button a {
 			display: inline-block;
 			padding: 12px 22px;
 			border: 2px solid {{ accent }};
@@ -232,16 +236,27 @@
 			text-decoration: none;
 		}
 
-		{# Lines of details, such as a receipt. The last cell of a line is on the right. #}
+		{# Lines of details, such as a receipt. The last cell of a line is on the right. Inky's data table too, in a mail Inky could not build. #}
 		table.details {
 			width: 100%;
 			margin: 0 0 16px;
 			word-break: normal;
 		}
+		table.data-table {
+			width: 100%;
+			word-break: normal;
+		}
 		table.details td,
-		table.details th {
+		table.details th,
+		table.data-table td,
+		table.data-table th {
 			padding: 10px 0;
 			border-bottom: 1px solid #e7e5e4;
+		}
+		table.data-table td.text-right,
+		table.data-table th.text-right {
+			padding-left: 16px;
+			text-align: right;
 		}
 		table.details td:last-child,
 		table.details th:last-child {
@@ -254,7 +269,8 @@
 			text-align: left;
 		}
 		table.details th,
-		table.details tr.total td {
+		table.details tr.total td,
+		table.data-table th {
 			font-weight: bold;
 		}
 
@@ -324,7 +340,8 @@
 			a {
 				color: #f5f5f4 !important;
 			}
-			a.button {
+			a.button,
+			table.button a {
 				color: {{ accentText }} !important;
 			}
 			table.card {
@@ -335,7 +352,9 @@
 				border-top-color: #44403c !important;
 			}
 			table.details td,
-			table.details th {
+			table.details th,
+			table.data-table td,
+			table.data-table th {
 				border-bottom-color: #44403c !important;
 			}
 			p.code,

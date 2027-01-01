@@ -517,7 +517,7 @@ Only Inky 2 reads Sass, and Inky takes it out: no email is sent with Sass in it.
 
 Inky refuses a whole email for one mistake in its Sass, such as a value left empty. Total CMS then builds the email again with the default theme alone: it goes out with Inky's look and the site's Accent Color, and without what your theme or the block set. The same happens when Twig cannot render your theme. The email log has the error, with the line. You do not have to send an email to find out:
 
-When Inky cannot build an email at all, the email is still sent: in the HTML version of the Default layout, or in your own layout, with the styles written onto the tags by Total CMS and Inky's tags in the body made into plain tables.
+When Inky cannot build an email at all, the email is still sent: in the HTML version of the Default layout, or in your own layout, with the styles written onto the tags by Total CMS and Inky's tags in the body made into plain tables. In the HTML Default, Inky's `<button>` and `<data-table>` keep the look of the layout's own button and details table; other Inky components are plain.
 
 - **Site Builder** shows the theme, and an email layout, as the mail that is sent. The error, or a warning of Inky's, is shown above it.
 - The **Preview** of [Bulk Send](#preview) shows the same above the email.

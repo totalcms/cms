@@ -409,6 +409,23 @@ describe('the look', function (): void {
 			->and(($this->style)($html, 'img src="https://site.test/a.png"'))->toContain('max-width: 100%')->not->toContain('width: auto');
 	});
 
+	// A mail Inky 2 cannot build is sent in this layout with Inky's tags made
+	// into bare tables. The email theme, which only Inky 2 reads, is not
+	// there, so its button and its data table get the look of a.button and
+	// table.details: such a mail is not a bare link and a table without rules.
+	it('styles the tables Inky leaves of a button and a data table', function (): void {
+		$html = ($this->layout)()->apply('<table class="button"><tbody><tr><td><table><tbody><tr><td><a href="https://example.com/a">Go</a></td></tr></tbody></table></td></tr></tbody></table>'
+			. '<table class="data-table"><tbody><tr><td>Edition</td><td class="text-right">Pro</td></tr><tr><th>Total</th><th class="text-right">$225.00</th></tr></tbody></table>');
+
+		expect(($this->style)($html, 'a href="https://example.com/a"'))->toContain('display: inline-block', 'padding: 12px 22px', 'border-radius: 8px', 'background: #2563eb', 'color: #ffffff', 'text-decoration: none')
+			->and(($this->style)($html, 'table class="button"'))->toContain('margin: 0 0 16px')
+			->and(($this->style)($html, 'table class="data-table"'))->toContain('width: 100%', 'word-break: normal')
+			->and($html)
+			->toMatch('~<td style="[^"]*padding: 10px 0[^"]*border-bottom: 1px solid #e7e5e4[^"]*">Edition</td>~')
+			->toMatch('~<td class="text-right" style="[^"]*text-align: right[^"]*">Pro</td>~')
+			->toMatch('~<th style="[^"]*font-weight: bold[^"]*">Total</th>~');
+	});
+
 	it('puts a code on a tint of the accent', function (): void {
 		($this->set)(['layoutAccent' => '#F97318']);
 		$style = ($this->style)(($this->layout)()->apply('<p class="code">TCMS-7F2A-91C4</p>'), 'p class="code"');
@@ -429,15 +446,6 @@ describe('the look', function (): void {
 
 		expect(($this->style)($html, 'th class="columns"'))->toContain('padding: 0', 'vertical-align: top', 'text-align: left', 'font-family:')->not->toContain('border:', 'border-bottom', 'background')
 			->and(($this->style)($html, 'table class="row"'))->toContain('border-collapse: collapse')->not->toContain('width', 'border:', 'background');
-	});
-
-	// Inky's button is a table that only Inky 2 makes, and its look is the
-	// email theme, which only Inky 2 reads. The layout has no rule for it.
-	it('leaves the button Inky makes to the email theme', function (): void {
-		$html = ($this->layout)()->apply('<table class="button"><tr><td><table><tr><td class="inner"><a href="#">Go</a></td></tr></table></td></tr></table>');
-
-		expect(($this->style)($html, 'td class="inner"'))->not->toContain('border-radius')
-			->and(($this->style)($html, 'a href="#"'))->not->toContain('padding')->not->toContain('background');
 	});
 
 	// The theme is Sass, for Inky 2. A mail it did not build has none of it:
