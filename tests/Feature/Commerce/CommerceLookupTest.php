@@ -10,6 +10,9 @@ use TotalCMS\Domain\Commerce\Cart\Repository\CartRepository;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Commerce\Payment\Repository\TransactionLedger;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
+use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
+use TotalCMS\Domain\Commerce\Subscription\Repository\SubscriptionRepository;
 use TotalCMS\Domain\Index\Repository\IndexRepository;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Object\Exception\UniqueValueException;
@@ -30,6 +33,13 @@ beforeEach(function (): void {
 	$this->c      = $this->app->getContainer();
 	$this->orders = $this->c->get(OrderRepository::class);
 	$this->c->get(ActorContext::class)->set(Actor::anonymous());
+
+	// A subscription as the store keeps it, written as the store writes it.
+	$this->subscription = function (string $id, array $fields): void {
+		$collection = $this->c->get(CommerceSettings::class)->collection('subscriptions');
+		$data       = $fields + ['id' => $id, 'status' => SubscriptionData::ACTIVE, 'provider' => 'fake', 'created' => date(DATE_ATOM)];
+		$this->c->get(ActorContext::class)->runAs(Actor::system(), fn () => $this->c->get(ObjectSaver::class)->saveObject($collection, $data));
+	};
 });
 
 it('finds an order by its payment reference exactly, case and all', function (): void {
@@ -73,6 +83,32 @@ it('lists a customer\'s orders newest first, and no one else\'s', function (): v
 	expect($this->orders->forCustomer('auth', 'ann'))->toBe([]);
 	expect($this->orders->forCustomer('members', 'Ann'))->toBe([]);
 	expect($other->id())->not->toBeIn($found);
+});
+
+it('finds a subscription by its provider reference exactly, case and all', function (): void {
+	$subs = $this->c->get(SubscriptionRepository::class);
+	($this->subscription)('sub-a', ['providerSubscriptionRef' => 'sub_ABC']);
+	($this->subscription)('sub-b', ['providerSubscriptionRef' => 'sub_XYZ']);
+
+	expect($subs->findByProviderRef('fake', 'sub_abc'))->toBeNull();
+	expect($subs->findByProviderRef('fake', 'sub_AB'))->toBeNull();
+	expect($subs->findByProviderRef('stripe', 'sub_ABC'))->toBeNull();
+	expect($subs->findByProviderRef('fake', 'sub_ABC')?->id())->toBe('sub-a');
+});
+
+it('lists a customer\'s subscriptions newest first, and no one else\'s', function (): void {
+	$subs = $this->c->get(SubscriptionRepository::class);
+	$mine = ['customerCollection' => 'members', 'customerId' => 'ann'];
+	($this->subscription)('sub-old', $mine + ['created' => '2026-01-01T00:00:00+00:00']);
+	($this->subscription)('sub-bob', ['customerCollection' => 'members', 'customerId' => 'bob']);
+	($this->subscription)('sub-new', $mine + ['created' => '2026-06-01T00:00:00+00:00']);
+	($this->subscription)('sub-ended', $mine + ['status' => SubscriptionData::CANCELED, 'created' => '2026-03-01T00:00:00+00:00']);
+	$ids = static fn (array $found): array => array_map(static fn (SubscriptionData $s): string => $s->id(), $found);
+
+	expect($ids($subs->forCustomer('members', 'ann')))->toBe(['sub-new', 'sub-ended', 'sub-old']);
+	expect($ids($subs->liveForCustomer('members', 'ann')))->toBe(['sub-new', 'sub-old']);
+	expect($subs->forCustomer('auth', 'ann'))->toBe([]);
+	expect($subs->forCustomer('members', 'Ann'))->toBe([]);
 });
 
 it('records the same provider event once, and lists an order\'s ledger lines oldest first', function (): void {

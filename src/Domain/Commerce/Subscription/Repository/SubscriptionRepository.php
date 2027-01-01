@@ -12,6 +12,7 @@ use TotalCMS\Domain\Commerce\Order\Data\OrderLineDraft;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionData;
 use TotalCMS\Domain\Commerce\Subscription\Data\SubscriptionDraft;
+use TotalCMS\Domain\Index\Data\RowQuery;
 use TotalCMS\Domain\Index\Service\IndexReader;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -106,7 +107,7 @@ final readonly class SubscriptionRepository
 			return null;
 		}
 
-		foreach ($this->idsWhere(static fn (array $row): bool => ($row['providerSubscriptionRef'] ?? '') === $providerSubscriptionRef) as $id) {
+		foreach ($this->ids(RowQuery::all()->where('providerSubscriptionRef', $providerSubscriptionRef)) as $id) {
 			$subscription = $this->find($id);
 			// The index finds the candidates; the record is the answer.
 			if ($subscription instanceof SubscriptionData && $subscription->provider() === $provider && $subscription->providerSubscriptionRef() === $providerSubscriptionRef) {
@@ -158,7 +159,7 @@ final readonly class SubscriptionRepository
 		}
 
 		$found = [];
-		foreach ($this->idsWhere(static fn (array $row): bool => ($row['customerId'] ?? '') === $customerId) as $id) {
+		foreach ($this->ids(RowQuery::all()->where('customerId', $customerId)) as $id) {
 			$subscription = $this->find($id);
 			// The index does not hold the collection, and two auth collections may share a user id.
 			if ($subscription instanceof SubscriptionData && $subscription->customerId() === $customerId && $subscription->customerCollection() === $collection) {
@@ -198,16 +199,17 @@ final readonly class SubscriptionRepository
 	}
 
 	/**
-	 * @param \Closure(array<string,mixed>): bool $matches
+	 * The ids of the subscriptions a lookup matches. One indexed query on
+	 * the collection's table, however many subscriptions there are.
 	 *
 	 * @return list<string>
 	 */
-	private function idsWhere(\Closure $matches): array
+	private function ids(RowQuery $query): array
 	{
 		$ids = [];
-		foreach ($this->index() as $row) {
-			if ($matches($row)) {
-				$ids[] = (string)$row['id'];
+		foreach ($this->index->find($this->collection(), $query)->rows as $row) {
+			if (is_string($row['id'] ?? null)) {
+				$ids[] = $row['id'];
 			}
 		}
 
