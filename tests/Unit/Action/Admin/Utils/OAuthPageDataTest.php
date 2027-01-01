@@ -168,7 +168,7 @@ final class OAuthPageDataTest extends TestCase
 			scopes: ['cms:read'],
 			refreshTokenHash: 'h1',
 			issuedAt: '2026-01-01T00:00:00Z',
-			expiresAt: '2027-01-01T00:00:00Z',
+			expiresAt: '2099-01-01T00:00:00Z',
 		));
 		$this->oauthGrantRepository->save(new OAuthGrantData(
 			id: 'new',
