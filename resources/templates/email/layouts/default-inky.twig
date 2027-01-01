@@ -145,7 +145,7 @@
 
 <page>
 
-	<spacer size="32"></spacer>
+	<spacer height="32"></spacer>
 
 	{# The logo and the site's name, side by side. #}
 	{% if logo or (showName and siteName) %}
@@ -156,7 +156,7 @@
 		{% if showName and siteName %}
 		<strong class="mail-name">{{ siteName|e }}</strong>
 		{% endif %}
-		<spacer size="16"></spacer>
+		<spacer height="16"></spacer>
 	</container>
 	{% endif %}
 
@@ -169,7 +169,7 @@
 
 	{# The footer. #}
 	<container>
-		<spacer size="20"></spacer>
+		<spacer height="20"></spacer>
 		<p class="small">
 			{% for line in footer %}
 			{{ line|e }}<br>
@@ -180,7 +180,7 @@
 		</p>
 	</container>
 
-	<spacer size="40"></spacer>
+	<spacer height="40"></spacer>
 
 </page>
 

@@ -925,7 +925,7 @@ describe('a mail built by Inky 2', function (): void {
 		$page = $this->inky2->builds[0]['html'];
 
 		expect($layout->template('default'))->toBe(EmailLayout::BUILT_IN_INKY_TEMPLATE)
-			->and($page)->toContain('<page>', '<container>', '<card class="mail-sheet">', '<spacer size="32">')
+			->and($page)->toContain('<page>', '<container>', '<card class="mail-sheet">', '<spacer height="32">')
 			// Every table is one Inky writes.
 			->not->toContain('<table')
 			// The page, the column and the text are the theme's.

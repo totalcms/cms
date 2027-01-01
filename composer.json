@@ -117,10 +117,10 @@
     "totalcms/slim-test": "^5.1"
   },
   "suggest": {
-    "foundation/inky": "Inky 2 for email layouts (2.0.0-beta.15 or later): the mailer uses it when it is installed and PHP's FFI lets it run, and sends HTML as it is written otherwise. Beta releases only, so the site requires it itself."
+    "foundation/inky": "Inky 2 for email layouts (2.0.0-beta.16 or later): the mailer uses it when it is installed and PHP's FFI lets it run, and sends HTML as it is written otherwise. Beta releases only, so the site requires it itself."
   },
   "conflict": {
-    "foundation/inky": "<2.0.0-beta.15"
+    "foundation/inky": "<2.0.0-beta.16"
   },
   "config": {
     "process-timeout": 0,
