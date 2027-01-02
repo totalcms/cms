@@ -26,7 +26,7 @@ class BuilderInitCommand extends BaseCommand
 		$this
 			->setName('builder:init')
 			->setDescription('Initialize a Site Builder project from a starter template')
-			->addArgument('starter', InputArgument::OPTIONAL, 'Starter name (business, blog, portfolio, shop, minimal), or the id of an installed theme (vendor/name)')
+			->addArgument('starter', InputArgument::OPTIONAL, 'Starter name (business, blog, portfolio, shop, minimal)')
 			->addOption('list', 'l', InputOption::VALUE_NONE, 'List available starters')
 			->addOption('force', 'f', InputOption::VALUE_NONE, 'Overwrite existing templates')
 			->addOption('frontend', null, InputOption::VALUE_NONE, 'Also install and build the Vite asset pipeline (equivalent to running tcms builder:frontend)')
@@ -174,19 +174,7 @@ class BuilderInitCommand extends BaseCommand
 		$output->writeln('');
 
 		foreach ($starters as $starter) {
-			if (!$starter->isInstalledTheme()) {
-				$output->writeln('  <comment>' . str_pad($starter->name, 12) . '</comment> ' . $starter->description);
-			}
-		}
-
-		$themes = array_filter($starters, static fn ($starter): bool => $starter->isInstalledTheme());
-		if ($themes !== []) {
-			$output->writeln('');
-			$output->writeln('<info>Themes installed on this site:</info>');
-			$output->writeln('');
-			foreach ($themes as $theme) {
-				$output->writeln('  <comment>' . str_pad($theme->id, 24) . '</comment> ' . OutputFormatter::escape(trim($theme->name . '. ' . $theme->description)));
-			}
+			$output->writeln('  <comment>' . str_pad($starter->name, 12) . '</comment> ' . $starter->description);
 		}
 
 		$output->writeln('');

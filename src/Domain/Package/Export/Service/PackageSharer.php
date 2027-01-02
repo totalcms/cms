@@ -27,8 +27,8 @@ use TotalCMS\Domain\Schema\Service\SchemaFetcher;
 
 /**
  * Pack collections somebody built into a JumpStart package they can hand to
- * anyone: the same zip the admin's JumpStart page and `tcms jumpstart:import
- * --add-only` take.
+ * anyone: the same zip the admin's JumpStart page and `tcms package:install`
+ * take.
  *
  * The collections are picked; their schemas follow, with the schemas those
  * inherit from and the ones their cards and decks are made of. Content goes

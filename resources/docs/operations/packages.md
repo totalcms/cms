@@ -91,17 +91,19 @@ shasum -a 256 coffee-shop.zip
 
 ## Packages on the Command Line
 
-Each kind has its own command. All three take a file or an https address with `--sha256`, show what the file would add, and ask before they change anything.
+`tcms package:install` installs a theme or a JumpStart somebody else made. An extension has its own command. Both take a file or an https address with `--sha256`, show what the file would add, and ask before they change anything.
 
 ```bash
-tcms jumpstart:import coffee-shop.zip --add-only              # a JumpStart somebody else made
-tcms jumpstart:import coffee-shop.zip --add-only --dry-run    # show what it would add, import nothing
-tcms jumpstart:import https://packages.example.com/coffee-shop.zip --sha256=3f2a… --add-only
-tcms theme:install aurora.zip                                 # a theme
+tcms package:install coffee-shop.zip                          # a JumpStart somebody else made
+tcms package:install aurora.zip                               # a theme
+tcms package:install coffee-shop.zip --dry-run                # show what it would add, install nothing
+tcms package:install https://packages.example.com/coffee-shop.zip --sha256=3f2a…
 tcms extension:install acme-reviews.zip                       # an extension
 ```
 
-`--add-only` is what holds a JumpStart to the rules above: it only adds, it creates no users, and what runs code needs `--trust` or a yes at the prompt. Without `--add-only`, `jumpstart:import` is the plain import for your own exports, which replaces schemas and templates and creates users. See the [CLI reference](extensions/cli) for every option.
+`package:install` holds the file to the rules above: it only adds, it creates no users, and what runs code needs `--trust` or a yes at the prompt. `--dry-run` prints the plan the install then runs, so what it shows is what happens.
+
+Your own export is not a package. `tcms jumpstart:import` is the plain import for it: it replaces schemas and templates and creates users. See the [CLI reference](extensions/cli) for every option.
 
 ## Share What You Built
 
@@ -246,7 +248,7 @@ The review counts the images and files for each collection, with their size.
 
 ## Themes
 
-A theme is a [starter](site-builder/starters) that comes from outside Total CMS. It is a starter folder, zipped:
+A theme is a package that builds a site: templates, assets, pages and sample content. It has the layout of a [starter](site-builder/starters) folder, zipped:
 
 ```
 aurora.zip
@@ -270,7 +272,7 @@ aurora.zip
 }
 ```
 
-The manifest has the fields of a [JumpStart package's](#make-a-jumpstart-package), with one difference: a theme's `id` is required. It is the name you build a site from.
+The manifest has the fields of a [JumpStart package's](#make-a-jumpstart-package), with one difference: a theme's `id` is required. It is the name your site records the theme under.
 
 | In the zip | What it is |
 |------------|------------|
@@ -278,7 +280,7 @@ The manifest has the fields of a [JumpStart package's](#make-a-jumpstart-package
 | `assets/` | CSS, JavaScript, images, fonts and media. |
 | `jumpstart.json` | Optional. The pages, and any schemas, collections and sample content. See [Starter Data](site-builder/starters#starter-data-jumpstartjson). |
 | `files/` | Optional. The images the sample content uses, with a [`files` list](#images-and-files) in the JumpStart. |
-| `README.md`, `screenshot.png` | Optional. Kept with the theme. |
+| `README.md`, `screenshot.png` | Optional. For the person who opens the zip, and for a store listing. They are not copied to the site. |
 
 Anything else in the zip is left out, and the review says how many files that is. A template folder gives only its `.twig` files, and `assets/` only web file types. The reason is where assets end up: in your site's document root, where a script would run on the server.
 
@@ -287,29 +289,37 @@ Anything else in the zip is left out, and the review says how many files that is
 Choose the zip on the JumpStart page, follow a link from the store, or run:
 
 ```bash
-tcms theme:install aurora.zip
-tcms theme:install https://packages.example.com/aurora.zip --sha256=3f2a…
+tcms package:install aurora.zip
+tcms package:install aurora.zip --dry-run
+tcms package:install https://packages.example.com/aurora.zip --sha256=3f2a…
 ```
 
-The review shows the number of templates and assets, and what building a site from it will add.
+Installing a theme builds your site from it, in one step:
 
-A theme always asks for your trust. Its templates and its JavaScript are code: they run on your site, and in your visitors' browsers, once you build from it. Install a theme only from an author you trust. On the command line that is a yes at the prompt, or `--trust` where there is no terminal.
+1. Its templates are copied into Site Builder.
+2. Its assets are copied into the assets folder of your document root.
+3. Its pages, schemas, collections and sample content are added.
 
-Installing stores the theme in `tcms-data/themes/{vendor}/{name}`. Installing a newer version replaces the stored copy. A site you already built from the older one is not changed.
+The review shows all of it before anything is written: how many templates and assets are new, which ones your site already has, and what the sample content adds.
 
-### Build a Site from a Theme
+A theme only adds. A template or an asset your site already has under the same name is kept as it is, and so is a page, a schema, a collection or an object. A theme creates no users. To take the theme's templates and assets in place of your own, pass `--replace` on the command line. Sample content still only adds.
 
 ```bash
-tcms builder:init --list          # the starters, then the themes you installed
-tcms builder:init acme/aurora
+tcms package:install aurora.zip --replace
 ```
 
-`builder:init` does what it does for a [starter](site-builder/starters): it copies the templates and assets, then adds the pages and sample content. For a theme the sample content follows the rules of a package. It only adds, and it creates no users.
+A theme always asks for your trust. Its templates and its JavaScript are code: they run on your site, and in your visitors' browsers. Install a theme only from an author you trust. On the command line that is a yes at the prompt, or `--trust` where there is no terminal.
 
-It is for a new site. If the site already has page templates, `builder:init` stops and says so. `--force` overwrites templates of the same name.
+### A Theme Is a One-Time Import
+
+Total CMS keeps no copy of the theme. Once it is installed, the templates, assets and content are your site's own: edit them as you would anything else. There is nothing to remove later, and a newer version of the theme does not change what you have edited.
+
+Installing a newer version works like the first install. It adds the templates and assets that are new, and keeps the ones your site already has unless you pass `--replace`.
+
+`tcms builder:init` is for the starters that ship with Total CMS. It does not list or install themes.
 
 ## What Is Installed
 
-Total CMS keeps a list of installed packages in `tcms-data/.system/packages.json`: the kind, id, name and version of each, when it was installed, and the link and SHA-256 it came from. The JumpStart page shows it under **Installed packages**.
+A package is a one-time import: nothing of the file is kept. What Total CMS keeps is a list of installed packages in `tcms-data/.system/packages.json`: the kind, id, name and version of each, when it was installed, and the link and SHA-256 it came from. The JumpStart page shows it under **Installed packages**.
 
 A plain JumpStart file you chose yourself, with no package id, is an import like any other and is not listed.

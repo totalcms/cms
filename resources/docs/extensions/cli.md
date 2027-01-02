@@ -801,15 +801,12 @@ tcms jumpstart:import my-site.json
 tcms jumpstart:import my-site.zip
 tcms jumpstart:import my-site.json --dry-run            # show what it would do, change nothing
 tcms jumpstart:import my-site.json --json
-tcms jumpstart:import coffee-shop.zip --add-only        # a file somebody else made
-tcms jumpstart:import https://packages.example.com/coffee-shop.zip --sha256=3f2a… --add-only
-tcms jumpstart:import automation-kit.zip --add-only --trust
+tcms jumpstart:import https://backups.example.com/my-site.zip --sha256=3f2a…
 ```
 
-There are two ways to import, for two kinds of file:
+This is the import for your own export. It runs with a shell's trust: schemas and templates the site has are replaced by the file's, a built-in collection takes the file's settings, users are created, and automations and templates are imported. Objects, custom collections and access groups the site already has are kept. A user account with no password in the file (an export never carries one) gets a random password, and its owner sets their own with Forgot Password.
 
-- **Plain**, for your own export. It runs with a shell's trust: schemas and templates the site has are replaced by the file's, a built-in collection takes the file's settings, users are created, and automations and templates are imported. Objects, custom collections and access groups the site already has are kept. A user account with no password in the file (an export never carries one) gets a random password, and its owner sets their own with Forgot Password.
-- **`--add-only`**, for a file somebody else made. It is held to the rules of a [package](operations/packages): a schema, collection, template, access group or object the site already has is kept as it is, and no users are created. The command shows what the file would add, then asks. A file that holds automations, Twig templates, access groups or a collection people sign in to is imported only after a separate yes: answer the prompt, or pass `--trust`. `--force` alone does not say yes to those.
+For a file somebody else made, use [`package:install`](#packageinstall): it only adds, it creates no users, and it asks first.
 
 | Argument | Required | Description |
 |----------|----------|-------------|
@@ -817,43 +814,51 @@ There are two ways to import, for two kinds of file:
 
 | Option | Description |
 |--------|-------------|
-| `--add-only` | Only add, keep what the site has, create no users, and ask first |
-| `--dry-run` | Show what the import would do and change nothing. Works with and without `--add-only`. It prints the plan the import runs, so what it shows is what happens |
+| `--dry-run` | Show what the import would do and change nothing. It prints the plan the import runs, so what it shows is what happens |
 | `--sha256` | The SHA-256 of the file at the address. Required for an address |
-| `--trust` | With `--add-only`: also import what runs code or decides who gets in |
-| `--force, -f` | With `--add-only`: import without the confirmation prompt |
 
-A zip's files are put on the objects the import creates. A plain import, and its dry run, hold a zip to no file count or size; `--add-only` holds it to a package's limits.
+A zip's files are put on the objects the import creates. The import, and its dry run, hold a zip to no file count or size.
 
 An address needs `--sha256`. The file is downloaded, checked against it, imported and deleted. Unlike the admin's JumpStart page, the command takes any public address.
 
 ---
 
-## Theme Commands
+## Package Commands
 
-### `theme:install`
+### `package:install`
 
-Store a [theme](docs/operations/packages#themes) on this site, from a zip or an https address. Nothing on the site changes: `tcms builder:init <theme>` builds a site from it afterwards.
+Install a [package](docs/operations/packages) somebody else made: a theme or a JumpStart, from a file or an https address. One step: the command shows what the package would add, asks, and writes it to the site. Nothing of the file is kept.
 
 ```bash
-tcms theme:install aurora.zip
-tcms theme:install aurora.zip --dry-run
-tcms theme:install https://packages.example.com/aurora.zip --sha256=3f2a…
-tcms theme:install aurora.zip --trust                   # where there is no terminal to ask
+tcms package:install coffee-shop.zip                    # a JumpStart: schemas, collections, sample content
+tcms package:install aurora.zip                         # a theme: templates, assets, pages, sample content
+tcms package:install aurora.zip --dry-run               # show the plan, change nothing
+tcms package:install https://packages.example.com/aurora.zip --sha256=3f2a…
+tcms package:install aurora.zip --trust                 # where there is no terminal to ask
+tcms package:install aurora.zip --replace               # take the theme's templates and assets in place of the site's
 ```
 
-A theme's templates and scripts are code, so the command shows what the theme holds and asks whether you trust its author. `--force` alone does not say yes to that; pass `--trust`.
+A package is held to these rules:
+
+- **It only adds.** A schema, collection, template, asset, access group or object the site already has is kept as it is.
+- **It creates no users.**
+- **Code needs a separate yes.** A theme's templates and scripts, automations, Twig templates, access groups and a collection people sign in to are installed only after you say you trust the author: answer the prompt, or pass `--trust`. `--force` alone does not say yes to those.
+
+A theme builds the site: its templates go into Site Builder, its assets into the assets folder of the document root, and its pages and sample content are added. `--replace` lets the theme's templates and assets take the place of the ones the site has; sample content still only adds.
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `source` | Yes | Path to the theme zip, or its https address |
+| `source` | Yes | Path to the package (a zip, or a JumpStart `.json` file), or its https address |
 
 | Option | Description |
 |--------|-------------|
+| `--dry-run` | Show what the package would add and change nothing. It prints the plan the install runs |
 | `--sha256` | The SHA-256 of the file at the address. Required for an address |
-| `--trust` | Say yes to the theme's code without the prompt |
-| `--dry-run` | Show what the theme holds and store nothing |
+| `--trust` | Say yes to what runs code or decides who gets in, without the prompt |
+| `--replace` | For a theme: replace the templates and assets the site already has with the theme's |
 | `--force, -f` | Skip the confirmation prompt |
+
+A package may bring 2,000 files and 500 MB. An extension is not installed here: use [`extension:install`](#extensioninstall).
 
 ## Sync Commands
 
@@ -1373,7 +1378,7 @@ The zip is the extension folder zipped (a single top-level folder holding `exten
 
 An id owned by a bundled, Composer or project extension is refused with the owner named.
 
-The zip may be an https address, given with `--sha256`. The file is downloaded, checked against the SHA-256, installed and deleted. `theme:install` and `jumpstart:import --add-only` do the same for a theme and a JumpStart.
+The zip may be an https address, given with `--sha256`. The file is downloaded, checked against the SHA-256, installed and deleted. `package:install` does the same for a theme and a JumpStart.
 
 | Argument | Required | Description |
 |----------|----------|-------------|

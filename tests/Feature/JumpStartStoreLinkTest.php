@@ -108,27 +108,28 @@ test('a download that does not match its SHA-256 is refused', function (): void 
 	expect((string)$response->getBody())->toContain('SHA-256 does not match');
 });
 
-test('a theme is stored after the tick, and the page says how to build from it', function (): void {
+test('a theme builds the site after the tick, and the page says what it added', function (): void {
 	signInAs($this->app, 'admin-user-test-com', 'auth');
 	$url         = 'https://totalcms.co/store/aurora.zip';
-	$this->bytes = (string)file_get_contents(themePackage(['id' => 'acme/admin-theme', 'name' => 'Admin Theme']));
-	$themeDir    = rtrim(cmsDataDir(), '/') . '/themes/acme/admin-theme';
+	$this->bytes = (string)file_get_contents(themePackage(['id' => 'acme/admin-theme', 'name' => 'Admin Theme'], ['pages/admin-theme.twig' => 'page']));
+	$page        = rtrim(cmsDataDir(), '/') . '/builder/pages/admin-theme.twig';
 
 	$html = (string)post(STORE_LINK, ['step' => 'review', 'url' => $url, 'sha256' => hash('sha256', $this->bytes)])->getBody();
 
-	expect($html)->toContain('Import Admin Theme?')->toContain('Theme · version 1.0.0')->toContain('templates and scripts are code')->toContain('Installing a theme only stores it');
+	expect($html)->toContain('Import Admin Theme?')->toContain('Theme · version 1.0.0')->toContain('templates and scripts are code')->toContain('A theme only adds');
 
-	// Without the tick the theme is shown again, and not stored.
+	// Without the tick the theme is shown again, and nothing is written.
 	$again = (string)post(STORE_LINK, ['step' => 'install', 'token' => stagedToken($html), 'url' => $url])->getBody();
 	expect($again)->toContain('Tick the box');
-	expect(is_dir($themeDir))->toBeFalse();
+	expect(is_file($page))->toBeFalse();
 
 	$done = (string)post(STORE_LINK, ['step' => 'install', 'token' => stagedToken($again), 'url' => $url, 'trust' => '1'])->getBody();
 
-	expect($done)->toContain('Imported Admin Theme')->toContain('tcms builder:init acme/admin-theme')->toContain('Nothing on your site has changed');
-	expect(is_file($themeDir . '/pages/home.twig'))->toBeTrue();
+	expect($done)->toContain('Imported Admin Theme')->toContain('Templates added')->not->toContain('builder:init');
+	expect(is_file($page))->toBeTrue();
+	expect(is_dir(rtrim(cmsDataDir(), '/') . '/themes'))->toBeFalse();
 	expect((string)get(STORE_LINK)->getBody())->toContain('<td>Theme</td>');
-	recursiveDelete(rtrim(cmsDataDir(), '/') . '/themes');
+	@unlink($page);
 });
 
 test('review shows what the package adds, and install adds the package that was shown', function (): void {

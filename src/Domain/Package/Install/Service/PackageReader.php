@@ -14,8 +14,8 @@ use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageContents;
 use TotalCMS\Domain\Package\Install\Data\PackageKind;
 use TotalCMS\Domain\Package\Install\Data\PackageManifest;
+use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
 use TotalCMS\Domain\Package\Theme\Data\ThemePlan;
-use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
 use TotalCMS\Domain\Package\Theme\Service\ThemeArchive;
 use TotalCMS\Infrastructure\Filesystem\UnsafeZipException;
 use TotalCMS\Infrastructure\Filesystem\UntrustedZip;
@@ -48,7 +48,7 @@ readonly class PackageReader
 	public function __construct(
 		private ExtensionInstaller $extensions,
 		private ThemeArchive $themes,
-		private ThemeLibrary $library,
+		private InstalledPackages $installed,
 	) {
 	}
 
@@ -121,17 +121,18 @@ readonly class PackageReader
 		$definition = in_array($prefix . JumpStartFile::DEFINITION, $names, true) ? $this->definition($zip, $prefix) : null;
 		$manifest   = PackageManifest::fromArray(PackageKind::Theme, $this->manifest($zip, $prefix));
 		if ($manifest->id === '') {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This theme\'s manifest.json has no id. A theme needs one like vendor/name: it is the name you build a site from.');
+			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This theme\'s manifest.json has no id. A theme needs one like vendor/name: it is the name this site records the theme under.');
 		}
 
 		$counted  = $this->themes->inspect($path, $prefix);
-		$existing = $this->library->version($manifest->id);
+		$record   = $this->installed->get($manifest->id);
+		$existing = $record === null ? null : (is_scalar($record['version'] ?? null) ? (string)$record['version'] : '');
 
 		return new PackageContents(
 			$manifest,
 			$definition,
 			files: new ZipFileSource($path, $prefix),
-			theme: new ThemePlan($prefix, $counted->templates, $counted->assets, $counted->assetBytes, $counted->leftOut, $existing !== null, $existing),
+			theme: new ThemePlan($prefix, $counted->templates, $counted->assets, $counted->assetBytes, $counted->leftOut, $existing !== null, $existing, $counted->templateFiles, $counted->assetFiles),
 		);
 	}
 

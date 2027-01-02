@@ -31,8 +31,8 @@ use TotalCMS\Domain\Package\Export\Service\PackageSharer;
  * With --share it is a package anyone can install: the collections named,
  * the schemas behind them and, with --content, their objects, images and
  * files, without anything that belongs to this site alone (users, access
- * settings, secrets, templates). It is the file `tcms jumpstart:import
- * --add-only` and the admin's JumpStart page take.
+ * settings, secrets, templates). It is the file `tcms package:install` and
+ * the admin's JumpStart page take.
  */
 class JumpStartExportCommand extends BaseCommand
 {
@@ -282,6 +282,6 @@ class JumpStartExportCommand extends BaseCommand
 		}
 		$output->writeln('  SHA-256: ' . hash_file('sha256', $target));
 		$output->writeln('');
-		$output->writeln('Anyone can import it under Utilities → JumpStart, or with: tcms jumpstart:import ' . basename($target) . ' --add-only');
+		$output->writeln('Anyone can import it under Utilities → JumpStart, or with: tcms package:install ' . basename($target));
 	}
 }

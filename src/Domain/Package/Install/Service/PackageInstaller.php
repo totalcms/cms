@@ -30,8 +30,11 @@ use TotalCMS\Infrastructure\Filesystem\FileUtils;
  * An extension goes to the extension installer and arrives switched off. A
  * JumpStart goes to the JumpStart importer, after JumpStartPackagePlanner has
  * taken out what the site already has and what a package may not bring. A
- * theme is stored, and nothing more: `tcms builder:init` builds a site from
- * it, and plans its sample content again against the site as it is then.
+ * theme builds the site: ThemeInstaller copies its templates and assets in
+ * and adds its pages and sample content.
+ *
+ * Every package is a one-time import. Nothing of the file is kept but what
+ * it wrote to the site and a line in the list of installed packages.
  */
 readonly class PackageInstaller
 {
@@ -49,14 +52,16 @@ readonly class PackageInstaller
 	/**
 	 * What installing the file would do. Nothing is written.
 	 *
-	 * @param ImportChoices|null $choices what the operator chose for a JumpStart of their own;
-	 *                                    null holds the file to a package's rules
+	 * @param ImportChoices|null $choices      what the operator chose for a JumpStart of their own;
+	 *                                         null holds the file to a package's rules
+	 * @param bool               $replaceFiles for a theme: its templates and assets take the place of
+	 *                                         the ones the site already has. Without it they are kept
 	 *
 	 * @throws PackageException
 	 */
-	public function preview(string $path, ?ImportChoices $choices = null): PackagePreview
+	public function preview(string $path, ?ImportChoices $choices = null, bool $replaceFiles = false): PackagePreview
 	{
-		return $this->plan($this->reader->read($path), $choices)['preview'];
+		return $this->plan($this->reader->read($path), $choices, ImportTrust::None, $replaceFiles)['preview'];
 	}
 
 	/**
@@ -64,14 +69,15 @@ readonly class PackageInstaller
 	 * @param ImportTrust        $trust   Code when the operator has seen the preview's trust list and said
 	 *                                    yes to it, which only a super admin or the command line may say;
 	 *                                    None until then
-	 * @param ImportChoices|null $choices the choices the preview was shown with (JumpStart only)
+	 * @param ImportChoices|null $choices      the choices the preview was shown with (JumpStart only)
+	 * @param bool               $replaceFiles what the preview was shown with (theme only)
 	 *
 	 * @throws PackageException
 	 */
-	public function install(string $path, string $url = '', ImportTrust $trust = ImportTrust::None, ?ImportChoices $choices = null): PackageInstallResult
+	public function install(string $path, string $url = '', ImportTrust $trust = ImportTrust::None, ?ImportChoices $choices = null, bool $replaceFiles = false): PackageInstallResult
 	{
 		$contents = $this->reader->read($path, $trust);
-		$planned  = $this->plan($contents, $choices, $trust);
+		$planned  = $this->plan($contents, $choices, $trust, $replaceFiles);
 		$preview  = $planned['preview'];
 		$sha256   = (string)hash_file('sha256', $path);
 
@@ -93,7 +99,7 @@ readonly class PackageInstaller
 		}
 
 		if ($contents->theme instanceof ThemePlan) {
-			$result = new PackageInstallResult($contents->manifest, theme: $this->themes->install($path, $contents->manifest, $contents->theme));
+			$result = new PackageInstallResult($contents->manifest, theme: $this->themes->install($path, $contents->manifest, $contents->theme, $replaceFiles));
 			$this->installed->record($contents->manifest, $url, $sha256);
 
 			return $result;
@@ -154,7 +160,7 @@ readonly class PackageInstaller
 	{
 		$contents = $this->reader->read($path, ImportTrust::WholeSite);
 		if ($contents->kind() !== PackageKind::JumpStart) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This file is not a JumpStart. Use tcms theme:install for a theme, or tcms extension:install for an extension.');
+			throw PackageException::of(PackageException::INVALID_PACKAGE, 'This file is not a JumpStart. Use tcms package:install for a theme, or tcms extension:install for an extension.');
 		}
 
 		return ['contents' => $contents] + $this->plan($contents, new ImportChoices(replace: true, users: true), ImportTrust::WholeSite);
@@ -162,11 +168,11 @@ readonly class PackageInstaller
 
 	/**
 	 * The choices are for a JumpStart only. A theme's sample content is
-	 * planned as a package's: it is added later, by `tcms builder:init`.
+	 * always planned as a package's: it only adds, and it creates no users.
 	 *
 	 * @return array{preview: PackagePreview, definition: array<string,mixed>}
 	 */
-	private function plan(PackageContents $contents, ?ImportChoices $choices = null, ImportTrust $trust = ImportTrust::None): array
+	private function plan(PackageContents $contents, ?ImportChoices $choices = null, ImportTrust $trust = ImportTrust::None, bool $replaceFiles = false): array
 	{
 		if ($contents->plan instanceof InstallPlan) {
 			return ['preview' => $this->extensionPreview($contents, $contents->plan), 'definition' => []];
@@ -181,7 +187,7 @@ readonly class PackageInstaller
 
 		if ($contents->theme instanceof ThemePlan) {
 			return [
-				'preview'    => $this->themePreview($contents, $contents->theme, $planned['definition'], $preview->trust, $warnings),
+				'preview'    => $this->themePreview($contents, $contents->theme, $planned['definition'], $preview->trust, $warnings, $replaceFiles),
 				'definition' => [],
 			];
 		}
@@ -193,31 +199,48 @@ readonly class PackageInstaller
 	}
 
 	/**
-	 * A theme's review says what is stored now, and in one line what building
-	 * a site from it will add. That line is counted from the sample content
-	 * as planned against the site today; `tcms builder:init` plans it again.
+	 * A theme's review says what the install writes: the templates and the
+	 * assets it adds, the ones the site already has (kept, or replaced when
+	 * asked), and its sample content as planned against the site today. The
+	 * install works from the same lists, so the two cannot differ.
 	 *
 	 * @param array<string,mixed> $definition the theme's sample content, planned
 	 * @param list<string>        $trust      what in the sample content needs trust
 	 * @param list<string>        $warnings
 	 */
-	private function themePreview(PackageContents $contents, ThemePlan $theme, array $definition, array $trust, array $warnings): PackagePreview
+	private function themePreview(PackageContents $contents, ThemePlan $theme, array $definition, array $trust, array $warnings, bool $replaceFiles): PackagePreview
 	{
-		$id    = $contents->manifest->id;
-		$row   = static fn (string $type, string $state, string $note, string $name = ''): array => ['type' => $type, 'id' => $name, 'state' => $state, 'note' => $note];
-		$items = [
-			$theme->installed
-				? $row('theme', PackagePreview::STATE_UPDATE, sprintf('Replaces version %s. A site already built from it is not changed.', $theme->existingVersion !== '' ? $theme->existingVersion : '?'), $id)
-				: $row('theme', PackagePreview::STATE_NEW, sprintf('Stored on this site. Nothing changes until you build a site from it: tcms builder:init %s', $id), $id),
-			$row('templates', PackagePreview::STATE_NEW, sprintf('%d Twig %s', $theme->templates, $theme->templates === 1 ? 'template' : 'templates')),
-		];
-		if ($theme->assets > 0) {
-			$items[] = $row('assets', PackagePreview::STATE_NEW, sprintf('%d %s, %s', $theme->assets, $theme->assets === 1 ? 'file' : 'files', FileUtils::formatBytes($theme->assetBytes)));
+		$id       = $contents->manifest->id;
+		$row      = static fn (string $type, string $state, string $note, string $name = ''): array => ['type' => $type, 'id' => $name, 'state' => $state, 'note' => $note];
+		$existing = $this->themes->existing($theme);
+		$there    = $replaceFiles ? PackagePreview::STATE_UPDATE : PackagePreview::STATE_EXISTS;
+		$count    = static fn (int $number, string $one, string $many): string => $number === 1 ? "1 {$one}" : "{$number} {$many}";
+
+		$items = [$row('theme', $theme->installed ? PackagePreview::STATE_UPDATE : PackagePreview::STATE_NEW, $this->themeNote($theme, $replaceFiles), $id)];
+
+		$newTemplates = $theme->templates - count($existing['templates']);
+		if ($newTemplates > 0) {
+			$items[] = $row('templates', PackagePreview::STATE_NEW, $count($newTemplates, 'Twig template', 'Twig templates'));
+		}
+		if ($existing['templates'] !== []) {
+			$items[] = $row('templates', $there, $count(count($existing['templates']), 'template', 'templates') . ' this site already has: ' . $this->names($existing['templates']));
+		}
+
+		if (!$existing['assetsFolder'] && $theme->assets > 0) {
+			$items[] = $row('assets', PackagePreview::STATE_REFUSED, $count($theme->assets, 'file', 'files') . ' left out: this site has no document root set to copy them to.');
+		} else {
+			$newAssets = array_diff_key($theme->assetFiles, array_flip($existing['assets']));
+			if ($newAssets !== []) {
+				$items[] = $row('assets', PackagePreview::STATE_NEW, sprintf('%s, %s', $count(count($newAssets), 'file', 'files'), FileUtils::formatBytes(array_sum($newAssets))));
+			}
+			if ($existing['assets'] !== []) {
+				$items[] = $row('assets', $there, $count(count($existing['assets']), 'file', 'files') . ' this site already has: ' . $this->names($existing['assets']));
+			}
 		}
 
 		$content = $this->contentSummary($definition);
 		if ($content !== '') {
-			$items[] = $row('sample content', PackagePreview::STATE_NEW, "Added when you build a site from it: {$content}. A theme cannot create users.");
+			$items[] = $row('sample content', PackagePreview::STATE_NEW, "{$content}. A theme cannot create users.");
 		}
 		if ($theme->leftOut > 0) {
 			$items[] = $row('other files', PackagePreview::STATE_REFUSED, sprintf('%d left out: a theme holds templates, assets and sample content only.', $theme->leftOut));
@@ -226,9 +249,33 @@ readonly class PackageInstaller
 		return new PackagePreview(
 			$contents->manifest,
 			$items,
-			['A theme\'s templates and scripts are code. They run on this site, and in your visitors\' browsers, once you build a site from it.', ...$trust],
+			['A theme\'s templates and scripts are code. They run on this site, and in your visitors\' browsers.', ...$trust],
 			$warnings,
 		);
+	}
+
+	private function themeNote(ThemePlan $theme, bool $replaceFiles): string
+	{
+		$files = $replaceFiles
+			? 'A template or an asset this site already has is replaced by the theme\'s.'
+			: 'A template or an asset this site already has is kept.';
+
+		return $theme->installed
+			? sprintf('This site installed version %s of it before. %s', $theme->existingVersion !== null && $theme->existingVersion !== '' ? $theme->existingVersion : '?', $files)
+			: 'Builds this site from it: its templates, assets, pages and sample content are added. ' . $files;
+	}
+
+	/**
+	 * The first few names, and how many more there are.
+	 *
+	 * @param list<string> $names
+	 */
+	private function names(array $names): string
+	{
+		$shown = array_slice($names, 0, 3);
+		$more  = count($names) - count($shown);
+
+		return implode(', ', $shown) . ($more > 0 ? " and {$more} more" : '');
 	}
 
 	/** @param array<string,mixed> $definition */

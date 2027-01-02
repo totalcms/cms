@@ -331,17 +331,22 @@ The two differ in small ways. The API reports a custom collection the site alrea
 
 A JumpStart zip (see below) is imported the same way: choose it on the JumpStart page, post it to the same endpoint as a file upload, or run `tcms jumpstart:import site.zip`.
 
-The command line can also show what a file would do, and can hold a file to the rules the admin starts from:
+The command line can also show what a file would do:
 
 ```bash
 tcms jumpstart:import site.json --dry-run       # what the import would add, replace and keep; changes nothing
-tcms jumpstart:import kit.zip --add-only        # for a file somebody else made
-tcms jumpstart:import https://packages.example.com/kit.zip --sha256=3f2a… --add-only
 ```
 
 `--dry-run` prints the plan the import then runs, so the two cannot differ: the same rows, and the same file with no limit on its size.
 
-`--add-only` only adds: what the site has is kept, no users are created, the command shows the file and asks first, and what runs code needs `--trust` or a yes at the prompt. A file at an https address needs its SHA-256, and is deleted once it has been imported.
+`tcms jumpstart:import` is for your own export. A file somebody else made is a [package](operations/packages), and has its own command:
+
+```bash
+tcms package:install kit.zip
+tcms package:install https://packages.example.com/kit.zip --sha256=3f2a…
+```
+
+`package:install` only adds: what the site has is kept, no users are created, the command shows the file and asks first, and what runs code needs `--trust` or a yes at the prompt. A file at an https address needs its SHA-256, and is deleted once it has been installed.
 
 ### Exporting Your Data
 

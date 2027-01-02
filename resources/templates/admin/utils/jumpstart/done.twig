@@ -7,10 +7,16 @@
 	<div class="jump-review">
 		<article class="dash-card">
 			{% if result.theme %}
-			<p>The theme is stored on this site. Nothing on your site has changed.</p>
-			<p>To build a site from it, run this in your project folder:</p>
-			<pre class="jump-code"><code>tcms builder:init {{ result.theme.id|e }}</code></pre>
-			<p class="jump-help">It copies the theme's templates and assets and adds its pages and sample content. It stops if the site already has page templates.</p>
+			<table class="jump-table">
+				<tbody>
+					<tr><td>Templates added</td><td>{{ result.theme.templates }}</td></tr>
+					{% if result.theme.templatesKept %}<tr><td>Templates kept, because your site already had them</td><td>{{ result.theme.templatesKept }}</td></tr>{% endif %}
+					<tr><td>Assets added</td><td>{{ result.theme.assets }}</td></tr>
+					{% if result.theme.assetsKept %}<tr><td>Assets kept, because your site already had them</td><td>{{ result.theme.assetsKept }}</td></tr>{% endif %}
+					{% if result.theme.contentImported is not null %}<tr><td>Pages and sample content</td><td>{{ result.theme.contentImported ? 'Added' : 'Not added' }}</td></tr>{% endif %}
+				</tbody>
+			</table>
+			<p class="jump-help">Your pages are under <a href="{{ cms.dashboard }}/builder">Site Builder</a>.</p>
 			{% elseif result.summary is not empty %}
 			<table class="jump-table">
 				<tbody>

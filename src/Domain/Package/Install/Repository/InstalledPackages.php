@@ -12,9 +12,11 @@ use TotalCMS\Domain\Storage\CorruptPolicy;
  * The packages this site has installed, in `tcms-data/.system/packages.json`:
  * what each one is, its version, and the address and SHA-256 it came from.
  *
- * Nothing reads the list to decide anything yet. It is kept from the first
- * install so that a later version can say which packages have an update, and
- * so an operator can see where a schema or an extension came from.
+ * A package is a one-time import: nothing of the file is kept, so this list
+ * is the only record that it was installed. The review of a theme reads it
+ * to say which version the site installed before. It is also kept so that a
+ * later version can say which packages have an update, and so an operator
+ * can see where a schema, a template or an extension came from.
  *
  * A package with an id (`vendor/name`) has one entry, replaced when a newer
  * version is installed. One without is listed under its SHA-256.

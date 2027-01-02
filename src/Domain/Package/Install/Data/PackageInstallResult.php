@@ -8,7 +8,7 @@ use TotalCMS\Domain\Extension\Service\Install\InstallResult;
 use TotalCMS\Domain\Package\Theme\Data\ThemeInstallResult;
 use TotalCMS\Support\OperationResult;
 
-/** What installing a package did: the extension installer's result, the JumpStart importer's report, or where a theme was stored. */
+/** What installing a package did: the extension installer's result, the JumpStart importer's report, or what a theme wrote to the site. */
 final readonly class PackageInstallResult
 {
 	public function __construct(
@@ -19,9 +19,13 @@ final readonly class PackageInstallResult
 	) {
 	}
 
-	/** A JumpStart import that finished with errors is not a success; an extension that installed is. */
+	/** A JumpStart import that finished with errors is not a success, nor is a theme whose sample content failed; an extension that installed is. */
 	public function succeeded(): bool
 	{
+		if ($this->theme instanceof ThemeInstallResult) {
+			return $this->theme->succeeded();
+		}
+
 		return !$this->import instanceof OperationResult || $this->import->success;
 	}
 

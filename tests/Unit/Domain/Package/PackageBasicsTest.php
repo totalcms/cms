@@ -6,10 +6,10 @@ use TotalCMS\Domain\Extension\Service\Install\ExtensionInstaller;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageKind;
 use TotalCMS\Domain\Package\Install\Data\PackageManifest;
+use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
 use TotalCMS\Domain\Package\Install\Service\PackageDownloader;
 use TotalCMS\Domain\Package\Install\Service\PackageHosts;
 use TotalCMS\Domain\Package\Install\Service\PackageReader;
-use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
 use TotalCMS\Domain\Package\Theme\Service\ThemeArchive;
 use TotalCMS\Domain\Security\Upload\FileUploadValidator;
 use TotalCMS\Support\Config;
@@ -149,13 +149,14 @@ describe('PackageDownloader', function (): void {
 describe('PackageReader', function (): void {
 	beforeEach(function (): void {
 		// No extension zip is read in these tests but one; that one stubs plan().
-		$config          = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
-		$config->datadir = tcmsTestTempDir('tcms-package');
-		$this->library   = new ThemeLibrary($config);
-		$this->reader    = new PackageReader(
+		// The site has installed no package, unless a test says which.
+		$this->installed = [];
+		$installed       = $this->createStub(InstalledPackages::class);
+		$installed->method('get')->willReturnCallback(fn (string $id): ?array => $this->installed[$id] ?? null);
+		$this->reader = new PackageReader(
 			(new ReflectionClass(ExtensionInstaller::class))->newInstanceWithoutConstructor(),
 			new ThemeArchive(new FileUploadValidator()),
-			$this->library,
+			$installed,
 		);
 	});
 
@@ -228,17 +229,17 @@ describe('PackageReader', function (): void {
 		expect($contents->definition)->toBe(['objects' => []]);
 		expect($contents->files?->size('files/hero.jpg'))->toBe(3);
 		expect($contents->theme)->toMatchObject(['prefix' => '', 'templates' => 3, 'assets' => 1, 'assetBytes' => 6, 'leftOut' => 2, 'installed' => false, 'existingVersion' => null]);
+		expect($contents->theme->templateFiles)->toEqualCanonicalizing(['layouts/default.twig', 'pages/home.twig', 'macros/buttons.twig']);
+		expect($contents->theme->assetFiles)->toBe(['css/site.css' => 6]);
 	});
 
-	it('says which version of the theme the site already has', function (): void {
-		$dir = $this->library->path('acme/aurora');
-		mkdir($dir, 0755, true);
-		file_put_contents($dir . '/manifest.json', json_encode(['id' => 'acme/aurora', 'version' => '0.9.0']));
+	it('says which version of the theme the site installed before', function (): void {
+		$this->installed = ['acme/aurora' => ['kind' => 'theme', 'id' => 'acme/aurora', 'version' => '0.9.0']];
 
 		$theme = $this->reader->read(themePackage([], [], 'aurora/'))->theme;
 
 		expect($theme)->toMatchObject(['prefix' => 'aurora/', 'installed' => true, 'existingVersion' => '0.9.0']);
-		expect($this->library->all())->toBe(['acme/aurora' => $dir]);
+		expect($theme->templateFiles)->toEqualCanonicalizing(['layouts/default.twig', 'pages/home.twig']);
 	});
 
 	it('reads templates without a layouts or pages folder as a JumpStart, not a theme', function (): void {

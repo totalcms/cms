@@ -266,13 +266,18 @@ readonly class AdminJumpStartAction
 	/** @return array<string,mixed> */
 	private function resultData(PackageInstallResult $result): array
 	{
-		$data = $result->import->data ?? [];
+		$data   = $result->import->data ?? [];
+		$errors = is_array($data['errors'] ?? null) ? $data['errors'] : [];
+		// A theme's templates and assets are written either way; what can fail is its pages and sample content.
+		if ($result->theme !== null && $result->theme->contentError !== '') {
+			$errors[] = $result->theme->contentError;
+		}
 
 		return [
 			'package' => $result->manifest->toArray(),
 			'success' => $result->succeeded(),
 			'summary' => is_array($data['summary'] ?? null) ? $data['summary'] : [],
-			'errors'  => is_array($data['errors'] ?? null) ? $data['errors'] : [],
+			'errors'  => $errors,
 			'theme'   => $result->theme?->toArray(),
 		];
 	}

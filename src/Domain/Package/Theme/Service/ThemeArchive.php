@@ -22,9 +22,9 @@ use TotalCMS\Infrastructure\Filesystem\UntrustedZip;
  *
  * Only those are unpacked, and only by kind: a template folder gives up its
  * `.twig` files, `assets/` the file types on ASSET_EXTENSIONS. The reason is
- * where they end up. `tcms builder:init` copies a theme's assets into the
- * site's document root, where a `.php` file or an `.htaccess` would run on
- * the server. Whatever else the zip holds is counted and left out.
+ * where they end up. Installing a theme copies its assets into the site's
+ * document root, where a `.php` file or an `.htaccess` would run on the
+ * server. Whatever else the zip holds is counted and left out.
  *
  * Nothing trusts an entry name. The checks are UntrustedZip's, the ones an
  * extension zip gets: each name is checked before a byte is written, and
@@ -66,7 +66,7 @@ final readonly class ThemeArchive
 	}
 
 	/**
-	 * Count what the zip holds, and refuse one that is unsafe or too large.
+	 * Count and name what the zip holds, and refuse one that is unsafe or too large.
 	 *
 	 * @throws PackageException
 	 */
@@ -75,8 +75,10 @@ final readonly class ThemeArchive
 		$zip = $this->open($zipPath);
 
 		try {
-			$count = ['template' => 0, 'asset' => 0, 'file' => 0, 'root' => 0, 'out' => 0];
-			$bytes = ['asset' => 0, 'all' => 0];
+			$count     = ['template' => 0, 'asset' => 0, 'file' => 0, 'root' => 0, 'out' => 0];
+			$bytes     = ['asset' => 0, 'all' => 0];
+			$templates = [];
+			$assets    = [];
 			foreach ($zip->entries(self::MAX_ENTRIES) as $entry) {
 				$kind = $this->kindOf($entry['name'], $prefix);
 				if ($kind === null) {
@@ -88,6 +90,14 @@ final readonly class ThemeArchive
 					continue;
 				}
 
+				$relative = substr($entry['name'], strlen($prefix));
+				if ($kind === 'template') {
+					$templates[] = $relative;
+				}
+				if ($kind === 'asset') {
+					$assets[substr($relative, strlen('assets/'))] = $entry['size'];
+				}
+
 				$bytes['all'] += $entry['size'];
 				$bytes['asset'] += $kind === 'asset' ? $entry['size'] : 0;
 				if ($bytes['all'] > self::MAX_BYTES) {
@@ -95,7 +105,7 @@ final readonly class ThemeArchive
 				}
 			}
 
-			return new ThemePlan($prefix, $count['template'], $count['asset'], $bytes['asset'], $count['out']);
+			return new ThemePlan($prefix, $count['template'], $count['asset'], $bytes['asset'], $count['out'], templateFiles: $templates, assetFiles: $assets);
 		} catch (UnsafeZipException $e) {
 			throw self::refusal($e);
 		} finally {

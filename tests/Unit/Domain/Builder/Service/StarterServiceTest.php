@@ -13,11 +13,11 @@ use TotalCMS\Domain\Builder\Data\StarterManifest;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Builder\Service\BuilderInstaller;
 use TotalCMS\Domain\Builder\Service\BuilderOrderService;
+use TotalCMS\Domain\Builder\Service\BuilderTemplatePaths;
 use TotalCMS\Domain\Builder\Service\StarterService;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceStarterSetup;
 use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
-use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
 use TotalCMS\Domain\Package\Theme\Service\ThemeContentImporter;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Template\Service\TemplateMigrationService;
@@ -77,19 +77,22 @@ final class StarterServiceTest extends TestCase
 			$this->jumpStart,
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
-			$this->themeLibrary(),
 			$this->createStub(ThemeContentImporter::class),
+			$this->templatePaths(),
 			$loggerFactory,
 		);
 	}
 
-	/** The themes installed on the test's own site: none, unless a test stores one under themes/. */
-	private function themeLibrary(): ThemeLibrary
+	/** Where the test's own site keeps its templates: scaffolding asks it which files are already there. */
+	private function templatePaths(): BuilderTemplatePaths
 	{
 		$config          = (new \ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->env     = 'prod';
+		$config->root    = $this->tmpRoot;
 		$config->datadir = $this->tmpRoot . '/tcms-data';
+		$config->builder = [];
 
-		return new ThemeLibrary($config);
+		return new BuilderTemplatePaths($config);
 	}
 
 	protected function tearDown(): void
@@ -205,8 +208,8 @@ final class StarterServiceTest extends TestCase
 			$this->jumpStart,
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
-			$this->themeLibrary(),
 			$this->createStub(ThemeContentImporter::class),
+			$this->templatePaths(),
 			$loggerFactory,
 		);
 
@@ -462,8 +465,8 @@ final class StarterServiceTest extends TestCase
 			$this->jumpStart,
 			$this->pageOrder,
 			$this->createStub(CommerceStarterSetup::class),
-			$this->themeLibrary(),
 			$this->createStub(ThemeContentImporter::class),
+			$this->templatePaths(),
 			$loggerFactory,
 		);
 

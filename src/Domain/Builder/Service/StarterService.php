@@ -9,9 +9,7 @@ use TotalCMS\Domain\Builder\Data\StarterManifest;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceStarterSetup;
 use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\JumpStart\Service\JumpStartImporter;
-use TotalCMS\Domain\Package\Install\Data\PackageKind;
 use TotalCMS\Domain\Package\Install\Data\PackageManifest;
-use TotalCMS\Domain\Package\Theme\Repository\ThemeLibrary;
 use TotalCMS\Domain\Package\Theme\Service\ThemeContentImporter;
 use TotalCMS\Domain\Template\Service\TemplateLister;
 use TotalCMS\Domain\Template\Service\TemplateMigrationService;
@@ -33,26 +31,20 @@ readonly class StarterService
 		private JumpStartImporter $jumpStartImporter,
 		private BuilderOrderService $pageOrder,
 		private CommerceStarterSetup $commerce,
-		private ThemeLibrary $themes,
 		private ThemeContentImporter $themeContent,
+		private BuilderTemplatePaths $templatePaths,
 		LoggerFactory $loggerFactory,
 	) {
 		$this->logger = $loggerFactory->channelLogger(LogChannel::Builder);
 	}
 
 	/**
-	 * List what a site can be built from: the starters that ship with Total
-	 * CMS, then the themes installed on this site.
+	 * The starters that ship with Total CMS. A theme from outside is not
+	 * listed: it is a package, installed once with `tcms package:install`.
 	 *
 	 * @return list<StarterManifest>
 	 */
 	public function listStarters(): array
-	{
-		return [...$this->bundledStarters(), ...$this->installedThemes()];
-	}
-
-	/** @return list<StarterManifest> */
-	private function bundledStarters(): array
 	{
 		$startersDir = $this->startersDir();
 		$entries     = is_dir($startersDir) ? scandir($startersDir) : false;
@@ -72,20 +64,6 @@ readonly class StarterService
 		}
 
 		return $starters;
-	}
-
-	/** @return list<StarterManifest> */
-	private function installedThemes(): array
-	{
-		$themes = [];
-		foreach ($this->themes->all() as $id => $dir) {
-			$manifest = $this->readManifest($dir, $id);
-			if ($manifest instanceof StarterManifest) {
-				$themes[] = $manifest;
-			}
-		}
-
-		return $themes;
 	}
 
 	/**
@@ -116,6 +94,58 @@ readonly class StarterService
 			return OperationResult::failure('Templates already exist. Use --force to overwrite.');
 		}
 
+		return $this->build($manifest, $starterName, $force, $frontend);
+	}
+
+	/**
+	 * Build the site from a theme package that was unpacked into $directory.
+	 * Unlike a starter, a theme is not held to a new site: a template or an
+	 * asset the site already has is kept, unless $replace. Its sample
+	 * content is held to a package's rules: it only adds, and it creates no
+	 * users.
+	 */
+	public function buildFromPackage(PackageManifest $package, string $directory, bool $replace = false): OperationResult
+	{
+		$manifest = new StarterManifest(
+			['name' => $package->name, 'description' => $package->description, 'version' => $package->version, 'requires' => $package->requires],
+			$directory,
+		);
+
+		return $this->build($manifest, $package->id, $replace, false, $package);
+	}
+
+	/**
+	 * Which of these files the site already has, where a build would write
+	 * them. Scaffolding keeps such a file unless it is told to overwrite.
+	 *
+	 * @param list<string> $templates as a starter names them: `layouts/default.twig`
+	 * @param list<string> $assets    relative to the starter's `assets/` folder
+	 *
+	 * @return array{templates: list<string>, assets: list<string>, assetsFolder: bool} `assetsFolder` is
+	 *                                                                               false when the site has no document root to copy assets to
+	 */
+	public function existingFiles(array $templates, array $assets): array
+	{
+		$assetsDir = $this->docrootAssetsDir();
+
+		return [
+			'templates' => array_values(array_filter(
+				$templates,
+				fn (string $template): bool => is_file($this->templatePaths->writePath($template)),
+			)),
+			'assets' => $assetsDir === null ? [] : array_values(array_filter(
+				$assets,
+				static fn (string $asset): bool => file_exists($assetsDir . '/' . $asset),
+			)),
+			'assetsFolder' => $assetsDir !== null,
+		];
+	}
+
+	/**
+	 * @param PackageManifest|null $package the theme package the files came from; null for a starter that ships with Total CMS
+	 */
+	private function build(StarterManifest $manifest, string $starterName, bool $force, bool $frontend, ?PackageManifest $package = null): OperationResult
+	{
 		// A starter for a store needs the store: its collections, and the
 		// settings its pages rely on. A site without Commerce is told why,
 		// and nothing is copied.
@@ -140,7 +170,7 @@ readonly class StarterService
 		// Import the starter's jumpstart.json — pages + any demo content — then
 		// put the pages in the order the file lists them. The nav and the
 		// admin sidebar both follow that order.
-		$jumpStart = $this->importJumpStart($manifest);
+		$jumpStart = $this->importJumpStart($manifest, $package);
 		if ($jumpStart !== null && $jumpStart['ok']) {
 			$this->applyPageOrder($manifest);
 		}
@@ -176,27 +206,14 @@ readonly class StarterService
 	 * lowercase folder names (e.g. "blog"). Returns null if no starter
 	 * matches.
 	 *
-	 * An installed theme is named by its id (`vendor/name`). A starter that
-	 * ships with Total CMS is found first, so a theme cannot take the place
-	 * of `blog` by calling itself Blog; a theme's display name is tried last.
+	 * A name with a slash in it names no starter: the starters are the
+	 * folders Total CMS ships, one level deep.
 	 */
 	private function loadManifest(string $starterName): ?StarterManifest
 	{
-		$themes = $this->themes->all();
-		$id     = strtolower($starterName);
-		if (isset($themes[$id])) {
-			return $this->readManifest($themes[$id], $id);
-		}
-
 		$dir = str_contains($starterName, '/') ? null : $this->resolveStarterDir($starterName);
-		if ($dir !== null) {
-			return $this->readManifest($dir);
-		}
 
-		return array_find(
-			$this->installedThemes(),
-			static fn (StarterManifest $theme): bool => strtolower($theme->name) === $id,
-		);
+		return $dir !== null ? $this->readManifest($dir) : null;
 	}
 
 	/**
@@ -248,7 +265,7 @@ readonly class StarterService
 	 * Read and parse the manifest.json inside a known starter directory.
 	 * Returns null if the manifest is missing or invalid.
 	 */
-	private function readManifest(string $starterDir, string $themeId = ''): ?StarterManifest
+	private function readManifest(string $starterDir): ?StarterManifest
 	{
 		$manifestPath = $starterDir . '/manifest.json';
 
@@ -266,7 +283,7 @@ readonly class StarterService
 			return null;
 		}
 
-		return new StarterManifest($data, $starterDir, $themeId);
+		return new StarterManifest($data, $starterDir);
 	}
 
 	/**
@@ -344,7 +361,7 @@ readonly class StarterService
 	 *
 	 * @return array{ok:bool,error?:string}|null
 	 */
-	private function importJumpStart(StarterManifest $manifest): ?array
+	private function importJumpStart(StarterManifest $manifest, ?PackageManifest $package): ?array
 	{
 		$path = $manifest->directory . '/jumpstart.json';
 		if (!file_exists($path)) {
@@ -352,10 +369,12 @@ readonly class StarterService
 		}
 
 		try {
-			// Builder scaffolding runs from the CLI (`tcms builder:init`), so
-			// starters may seed system collections.
-			$result = $manifest->isInstalledTheme()
-				? $this->importThemeContent($manifest)
+			// A starter that ships with Total CMS is scaffolded from the CLI
+			// (`tcms builder:init`), so it may seed system collections. A
+			// theme's sample content is a package's: ThemeContentImporter
+			// holds it to those rules.
+			$result = $package instanceof PackageManifest
+				? $this->themeContent->import($package, $manifest->directory)
 				: $this->jumpStartImporter->importFromFile($path, ImportTrust::Code);
 		} catch (\Throwable $e) {
 			$this->logger->warning('Starter jumpstart import threw', [
@@ -376,15 +395,6 @@ readonly class StarterService
 		return $result->success
 			? ['ok' => true]
 			: ['ok' => false, 'error' => $result->message];
-	}
-
-	/** A theme's sample content is a package's: {@see ThemeContentImporter} holds it to those rules. */
-	private function importThemeContent(StarterManifest $manifest): OperationResult
-	{
-		return $this->themeContent->import(
-			new PackageManifest(PackageKind::Theme, $manifest->name, $manifest->version, $manifest->description, $manifest->id, $manifest->requires),
-			$manifest->directory,
-		);
 	}
 
 	/**

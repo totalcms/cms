@@ -325,14 +325,13 @@ To let people look around the finished site before they install it, put a copy o
 
 ## Themes from Outside Total CMS
 
-A theme is a starter somebody else made, packed as a zip. Install it from **Utilities → JumpStart** or with `tcms theme:install`, and `tcms builder:init --list` then shows it under the bundled starters:
+A theme is a package somebody else made: templates, assets, pages and sample content in a zip. Install it from **Utilities → JumpStart** or with one command:
 
 ```bash
-tcms theme:install aurora.zip
-tcms builder:init acme/aurora
+tcms package:install aurora.zip
 ```
 
-A theme is named by its id, `vendor/name`. See [Packages](docs/operations/packages#themes) for what a theme zip holds and how to make one.
+Installing a theme builds your site from it, the way `builder:init` does from a starter. A theme only adds: a template, an asset or a page your site already has is kept. It is a one-time import, so the theme is not listed by `tcms builder:init --list`. See [Packages](docs/operations/packages#themes) for what a theme zip holds and how to make one.
 
 ## Creating Custom Starters
 

@@ -7,29 +7,24 @@ namespace TotalCMS\CLI\Command;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use TotalCMS\Domain\Package\Exception\PackageException;
-use TotalCMS\Domain\Package\Install\Data\PackageKind;
 use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Support\OperationResult;
 
 /**
- * Import a JumpStart: a .json file, a zip with its images and files, or
- * either at an https address (with --sha256).
+ * Import a JumpStart of your own: a .json file, a zip with its images and
+ * files, or either at an https address (with --sha256).
  *
- * Two ways to import, for two kinds of file:
+ * It runs with a shell's trust: schemas and templates the site has are
+ * replaced by the file's, users are created, and what runs code
+ * (automations, templates) is imported.
  *
- *  - Plain, for your own export. It runs with a shell's trust: schemas and
- *    templates the site has are replaced by the file's, users are created,
- *    and what runs code (automations, templates) is imported.
- *  - `--add-only`, for a file somebody else made. It is held to a package's
- *    rules: it only adds, it creates no users, it is shown first, and what
- *    runs code needs a yes (the prompt, or --trust).
+ * A file somebody else made is a package, and `tcms package:install` is the
+ * command for it: it only adds, it creates no users, and it asks first.
  *
- * `--dry-run` shows what either would do and changes nothing. Each way has
- * one plan, which the dry run prints and the import runs, so the two cannot
- * differ.
+ * `--dry-run` shows what the import would do and changes nothing. It prints
+ * the plan the import runs, so the two cannot differ.
  */
 class JumpStartImportCommand extends PackageCommand
 {
@@ -39,20 +34,15 @@ class JumpStartImportCommand extends PackageCommand
 		parent::configure();
 		$this
 			->setName('jumpstart:import')
-			->setDescription('Import a JumpStart file')
+			->setDescription('Import a JumpStart file of your own (for a file somebody else made, use package:install)')
 			->addArgument('file', InputArgument::REQUIRED, 'Path to a JumpStart JSON file or zip, or its https address')
-			->addOption('add-only', null, InputOption::VALUE_NONE, 'For a file somebody else made: only add, keep what the site has, create no users, and ask first')
-			->addPackageOptions();
+			->addSourceOptions();
 	}
 
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$source = (string)$input->getArgument('file');
-
-		if ($input->getOption('add-only')) {
-			return $this->installPackage($input, $output, $source, PackageKind::JumpStart);
-		}
 
 		try {
 			$path = $this->fetch($input, $source);

@@ -13,14 +13,14 @@ use TotalCMS\Domain\Package\Plan\Service\JumpStartPackagePlanner;
 use TotalCMS\Support\OperationResult;
 
 /**
- * Add an installed theme's sample content to the site, when a site is built
- * from the theme (`tcms builder:init`).
+ * Add a theme's pages and sample content to the site, as the theme is
+ * installed.
  *
  * A theme came from outside Total CMS, so its sample content is held to
  * the rules of a package: it only adds, and it creates no users. What
- * runs code (an automation, say) was named when the theme was installed,
- * and the operator said yes to it there; building from it is the second
- * yes. The images under the theme's `files/` go on the objects it adds.
+ * runs code (an automation, say) was named in the review, and the operator
+ * said yes to it there. The images under the theme's `files/` go on the
+ * objects it adds.
  */
 readonly class ThemeContentImporter
 {
@@ -32,7 +32,7 @@ readonly class ThemeContentImporter
 
 	/**
 	 * @param PackageManifest $theme     the theme, as a package
-	 * @param string          $directory the installed theme's folder, holding its `jumpstart.json`
+	 * @param string          $directory the folder the theme was unpacked into, holding its `jumpstart.json`
 	 */
 	public function import(PackageManifest $theme, string $directory): OperationResult
 	{
