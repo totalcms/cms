@@ -1,22 +1,13 @@
 {# The review step of an import: what the file would do, row by row. Nothing
    has been written yet. The whole step is one form, so the choices, the
    ticked rows and the yes to what needs trust are sent together. #}
-{% set kinds = {'extension': 'Extension', 'theme': 'Theme', 'jumpstart': 'JumpStart'} %}
-{% set isJumpStart = preview.package.kind == 'jumpstart' %}
-{% set source = source|default('') %}
-{% set labels = {} %}
-{% for item in preview.items %}
-	{% if item.key is defined %}{% set labels = labels|merge({(item.key): item.type ~ ' ' ~ item.id}) %}{% endif %}
-{% endfor %}
-{% set tickable = preview.items|filter(item => item.key is defined)|length %}
-
 <div class="jump-import">
 	<header>
 		<div>
 			<h1>Import {{ preview.package.name|e }}?</h1>
 			<p class="jump-sub">
-				{{ kinds[preview.package.kind]|default('JumpStart') }}{% if preview.package.version %} · version {{ preview.package.version|e }}{% endif %}{% if preview.package.id %} · <code>{{ preview.package.id|e }}</code>{% endif %}
-				· {{ source ? 'from ' ~ (host|default('a link')) : 'from a file you chose' }} · nothing has been changed yet
+				JumpStart{% if preview.package.version %} · version {{ preview.package.version|e }}{% endif %}{% if preview.package.id %} · <code>{{ preview.package.id|e }}</code>{% endif %}
+				· from a file you chose · nothing has been changed yet
 			</p>
 		</div>
 	</header>
@@ -37,8 +28,6 @@
 		<div class="warning-box" role="status"><div>{{ warning|e }}</div></div>
 		{% endfor %}
 
-		{# The two choices are for a file you chose yourself. A package from a link only adds. #}
-		{% if isJumpStart and not source %}
 		<article class="dash-card">
 			<h2 class="jump-h2">How to import it</h2>
 			<p class="jump-help">As it stands, this import only adds. What your site already has is kept, and no users are created.</p>
@@ -59,57 +48,8 @@
 			{# Sends the form back to this step: the rows below are worked out again under the new choices. #}
 			<button type="submit" name="step" value="review" formnovalidate class="jump-refresh" data-refresh-button>Update the list</button>
 		</article>
-		{% endif %}
 
-		<article class="dash-card">
-			<h2 class="jump-h2">What this import does</h2>
-			{% if preview.items is empty %}
-			<p>Nothing. This site already has everything in the file.</p>
-			{% else %}
-			<table class="jump-table">
-				<thead>
-					<tr>
-						<th class="jump-tick">{% if tickable > 1 %}<input type="checkbox" data-all checked aria-label="Tick or untick every row">{% endif %}</th>
-						<th></th><th>What</th><th>Name</th><th>Note</th>
-					</tr>
-				</thead>
-				<tbody>
-				{% for item in preview.items %}
-					{% set blocked = item.blocked|default('') %}
-					<tr{% if item.key is defined and not item.selected %} class="jump-off"{% endif %}>
-						<td class="jump-tick">
-							{% if item.key is defined %}
-							<input type="hidden" name="rows[]" value="{{ item.key|e }}">
-							<input type="checkbox" name="keep[]" value="{{ item.key|e }}" data-needs="{{ item.needs|join(' ')|e }}" aria-label="Import {{ item.type|e }} {{ item.id|e }}"
-								{{ item.selected ? 'checked' }} {{ blocked ? 'disabled' }}>
-							{% endif %}
-						</td>
-						<td>
-							{% if item.state == 'new' %}<span class="dash-badge sm success">Add</span>
-							{% elseif item.state == 'update' %}<span class="dash-badge sm accent">Replace</span>
-							{% elseif item.state == 'exists' %}<span class="dash-badge sm muted">Keep yours</span>
-							{% else %}<span class="dash-badge sm warning">Left out</span>{% endif %}
-						</td>
-						<td>{{ item.type|e }}</td>
-						<td class="jump-name">{% if item.id %}<code>{{ item.id|e }}</code>{% endif %}</td>
-						<td>
-							{{ item.note|e }}
-							{% if item.needs|default([]) is not empty %}
-							<span class="jump-needs" data-needs-note {{ blocked ? '' : 'hidden' }}>Not imported: it needs the {{ labels[item.needs|first]|default('row above')|e }}, which is left out.</span>
-							{% endif %}
-						</td>
-					</tr>
-				{% endfor %}
-				</tbody>
-			</table>
-			{% if tickable > 0 %}
-			<p class="jump-help">Untick a row to leave it out. What needs it is left out with it: a collection cannot be added without its schema, or objects without their collection.</p>
-			{% endif %}
-			{% if preview.package.kind == 'theme' %}
-			<p class="jump-help">A theme only adds. A template, an asset, a page or an object your site already has is kept as it is.</p>
-			{% endif %}
-			{% endif %}
-		</article>
+		{% include 'admin/utils/jumpstart/rows.twig' %}
 
 		{% if preview.trust is not empty %}
 		<article class="dash-card">
@@ -117,9 +57,6 @@
 			<ul class="jump-list">
 				{% for line in preview.trust %}<li>{{ line|e }}</li>{% endfor %}
 			</ul>
-			{% if not preview.needsTrust %}
-			<p class="jump-help">An extension arrives switched off. You see what it uses, and any source code worth a look, before you enable it.</p>
-			{% endif %}
 		</article>
 		{% endif %}
 
@@ -133,62 +70,4 @@
 	</form>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-	const form = document.querySelector('.jump-review');
-	if (!form) return;
-
-	// A change of choice changes what every row means, so the list is worked out again on the server.
-	const refresh = form.querySelector('[data-refresh-button]');
-	if (refresh) {
-		refresh.hidden = true;
-		form.querySelectorAll('[data-refresh]').forEach(function (box) {
-			box.addEventListener('change', function () { refresh.hidden = false; refresh.click(); });
-		});
-	}
-
-	// A row that needs an unticked row cannot be imported: untick it, lock it, and say why.
-	const boxes = Array.from(form.querySelectorAll('input[name="keep[]"]'));
-	const byKey = new Map(boxes.map(function (box) { return [box.value, box]; }));
-	const all   = form.querySelector('[data-all]');
-
-	function sync() {
-		let changed = true;
-		while (changed) {
-			changed = false;
-			boxes.forEach(function (box) {
-				const blocked = (box.dataset.needs || '').split(' ').filter(Boolean).some(function (key) {
-					const needed = byKey.get(key);
-					return needed && !needed.checked;
-				});
-				if (blocked && !box.disabled) {
-					box.dataset.was = box.checked ? '1' : '0';
-					box.checked     = false;
-					box.disabled    = true;
-					changed         = true;
-				} else if (!blocked && box.disabled) {
-					box.disabled = false;
-					box.checked  = box.dataset.was !== '0';
-					changed      = true;
-				}
-			});
-		}
-		boxes.forEach(function (box) {
-			const row  = box.closest('tr');
-			const note = row.querySelector('[data-needs-note]');
-			row.classList.toggle('jump-off', !box.checked);
-			if (note) note.hidden = !box.disabled;
-		});
-		if (all) all.checked = boxes.every(function (box) { return box.checked || box.disabled; });
-	}
-
-	boxes.forEach(function (box) { box.addEventListener('change', sync); });
-	if (all) {
-		all.addEventListener('change', function () {
-			boxes.forEach(function (box) { if (!box.disabled) box.checked = all.checked; });
-			sync();
-		});
-	}
-	sync();
-});
-</script>
+{% include 'admin/utils/jumpstart/rows-script.twig' %}

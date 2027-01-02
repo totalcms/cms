@@ -187,7 +187,7 @@ readonly class PackageInstaller
 
 		if ($contents->theme instanceof ThemePlan) {
 			return [
-				'preview'    => $this->themePreview($contents, $contents->theme, $planned['definition'], $preview->trust, $warnings, $replaceFiles),
+				'preview'    => $this->themePreview($contents, $contents->theme, $planned['definition'], $preview, $warnings, $replaceFiles),
 				'definition' => [],
 			];
 		}
@@ -205,18 +205,59 @@ readonly class PackageInstaller
 	 * install works from the same lists, so the two cannot differ.
 	 *
 	 * @param array<string,mixed> $definition the theme's sample content, planned
-	 * @param list<string>        $trust      what in the sample content needs trust
+	 * @param PackagePreview      $content    the plan of that content: what needs trust, and the
+	 *                                        rows for what the site already has or may not take
 	 * @param list<string>        $warnings
 	 */
-	private function themePreview(PackageContents $contents, ThemePlan $theme, array $definition, array $trust, array $warnings, bool $replaceFiles): PackagePreview
+	private function themePreview(PackageContents $contents, ThemePlan $theme, array $definition, PackagePreview $content, array $warnings, bool $replaceFiles): PackagePreview
 	{
 		$id       = $contents->manifest->id;
 		$row      = static fn (string $type, string $state, string $note, string $name = ''): array => ['type' => $type, 'id' => $name, 'state' => $state, 'note' => $note];
 		$existing = $this->themes->existing($theme);
-		$there    = $replaceFiles ? PackagePreview::STATE_UPDATE : PackagePreview::STATE_EXISTS;
-		$count    = static fn (int $number, string $one, string $many): string => $number === 1 ? "1 {$one}" : "{$number} {$many}";
 
 		$items = [$row('theme', $theme->installed ? PackagePreview::STATE_UPDATE : PackagePreview::STATE_NEW, $this->themeNote($theme, $replaceFiles), $id)];
+
+		array_push($items, ...$this->fileRows($theme, $existing, $replaceFiles));
+
+		$summary = $this->contentSummary($definition);
+		if ($summary !== '') {
+			$items[] = $row('sample content', PackagePreview::STATE_NEW, "{$summary}. A theme cannot create users.");
+		}
+		// What the site already has, or may not take, is named row by row: a
+		// page or an object with the same id is kept whatever is chosen.
+		foreach ($content->items as $item) {
+			if (in_array($item['state'], [PackagePreview::STATE_EXISTS, PackagePreview::STATE_REFUSED], true)) {
+				$items[] = $row($item['type'], $item['state'], $item['note'], $item['id']);
+			}
+		}
+		if ($theme->leftOut > 0) {
+			$items[] = $row('other files', PackagePreview::STATE_REFUSED, sprintf('%d left out: a theme holds templates, assets and sample content only.', $theme->leftOut));
+		}
+
+		return new PackagePreview(
+			$contents->manifest,
+			$items,
+			['A theme\'s templates and scripts are code. They run on this site, and in your visitors\' browsers.', ...$content->trust],
+			$warnings,
+			['templates' => $existing['templates'], 'assets' => $existing['assets']],
+			$replaceFiles,
+		);
+	}
+
+	/**
+	 * The rows for a theme's templates and assets: how many are new, and
+	 * the ones the site already has, kept or replaced.
+	 *
+	 * @param array{templates: list<string>, assets: list<string>, assetsFolder: bool} $existing
+	 *
+	 * @return list<array{type: string, id: string, state: string, note: string}>
+	 */
+	private function fileRows(ThemePlan $theme, array $existing, bool $replaceFiles): array
+	{
+		$row   = static fn (string $type, string $state, string $note): array => ['type' => $type, 'id' => '', 'state' => $state, 'note' => $note];
+		$there = $replaceFiles ? PackagePreview::STATE_UPDATE : PackagePreview::STATE_EXISTS;
+		$count = static fn (int $number, string $one, string $many): string => $number === 1 ? "1 {$one}" : "{$number} {$many}";
+		$items = [];
 
 		$newTemplates = $theme->templates - count($existing['templates']);
 		if ($newTemplates > 0) {
@@ -238,20 +279,7 @@ readonly class PackageInstaller
 			}
 		}
 
-		$content = $this->contentSummary($definition);
-		if ($content !== '') {
-			$items[] = $row('sample content', PackagePreview::STATE_NEW, "{$content}. A theme cannot create users.");
-		}
-		if ($theme->leftOut > 0) {
-			$items[] = $row('other files', PackagePreview::STATE_REFUSED, sprintf('%d left out: a theme holds templates, assets and sample content only.', $theme->leftOut));
-		}
-
-		return new PackagePreview(
-			$contents->manifest,
-			$items,
-			['A theme\'s templates and scripts are code. They run on this site, and in your visitors\' browsers.', ...$trust],
-			$warnings,
-		);
+		return $items;
 	}
 
 	private function themeNote(ThemePlan $theme, bool $replaceFiles): string

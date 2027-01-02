@@ -819,7 +819,7 @@ For a file somebody else made, use [`package:install`](#packageinstall): it only
 
 A zip's files are put on the objects the import creates. The import, and its dry run, hold a zip to no file count or size.
 
-An address needs `--sha256`. The file is downloaded, checked against it, imported and deleted. Unlike the admin's JumpStart page, the command takes any public address.
+An address needs `--sha256`. The file is downloaded, checked against it, imported and deleted. Unlike the admin's Package Installer, the command takes any public address.
 
 ---
 

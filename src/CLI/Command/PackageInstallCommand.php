@@ -139,8 +139,8 @@ class PackageInstallCommand extends PackageCommand
 	private function reportTheme(PackageInstallResult $result, ThemeInstallResult $theme, OutputInterface $output): int
 	{
 		$output->writeln(sprintf('<info>Installed the theme %s.</info>', $theme->id));
-		$output->writeln(sprintf('  templates: %d written, %d kept', $theme->templates, $theme->templatesKept));
-		$output->writeln(sprintf('  assets: %d written, %d kept', $theme->assets, $theme->assetsKept));
+		$output->writeln(sprintf('  templates: %d written, %d kept', $theme->templates, $theme->templatesKept()));
+		$output->writeln(sprintf('  assets: %d written, %d kept', $theme->assets, $theme->assetsKept()));
 		if ($theme->contentImported === true) {
 			$output->writeln('  pages and sample content: imported');
 		}

@@ -1,0 +1,65 @@
+{# The Package Installer. The link, review and result steps take the whole page; AdminPackageInstallAction sets `step`. #}
+{% set step = step|default('form') %}
+{% set action = cms.dashboard ~ '/utils/package-install' %}
+{% include 'admin/utils/jumpstart/styles.twig' %}
+
+{% if step == 'review' %}
+{% include 'admin/utils/package-install/review.twig' %}
+{% elseif step == 'done' %}
+{% include 'admin/utils/package-install/done.twig' %}
+{% elseif step == 'link' %}
+{% include 'admin/utils/package-install/link.twig' %}
+{% else %}
+
+<h1>{{ t('packages.title') }}</h1>
+
+<section style="display:grid;align-content:start;gap:3rem">
+
+	<div>
+		<p>{{ t('packages.desc') }} See the
+		<a href="docs/operations/packages">{{ t('packages.docs_link') }}</a> for more information.</p>
+		<p>{{ t('packages.rules') }} <a href="utils/jumpstart">{{ t('packages.own_export') }}</a></p>
+	</div>
+
+	<div>
+		<h3>{{ t('packages.install_title') }}</h3>
+		{% if error|default('') %}
+		<div class="warning-box" role="alert"><div>{{ error|e }}</div></div>
+		{% endif %}
+		{# A plain form: the file goes to the review step, and nothing is installed until you say so there. #}
+		<form method="post" action="{{ action|e }}" enctype="multipart/form-data" class="jump-file">
+			{{ csrf_field() }}
+			<input type="hidden" name="step" value="review">
+			<label for="package-file">{{ t('packages.file') }}</label>
+			<input type="file" id="package-file" name="package" accept=".zip,.json,application/zip,application/json" required>
+			<p class="jump-help">{{ t('packages.file_help') }}{% if uploadLimit|default('') %} {{ t('jumpstart.import_upload_limit', {limit: uploadLimit}) }}{% endif %}</p>
+			<div><button type="submit" class="dash-button">{{ t('packages.review') }}</button></div>
+		</form>
+	</div>
+
+	<div>
+		<h3>{{ t('packages.installed_title') }}</h3>
+		{% if installed|default([]) is empty %}
+		<p class="jump-help">{{ t('packages.installed_none') }}</p>
+		{% else %}
+		{% set kinds = {'extension': 'Extension', 'theme': 'Theme', 'jumpstart': 'JumpStart'} %}
+		<table class="jump-table">
+			<thead><tr><th>{{ t('packages.installed_package') }}</th><th>{{ t('packages.installed_kind') }}</th><th>{{ t('packages.installed_version') }}</th><th>{{ t('packages.installed_date') }}</th><th>{{ t('packages.installed_from') }}</th></tr></thead>
+			<tbody>
+			{% for key, package in installed %}
+				<tr>
+					<td>{{ package.name|default(key)|e }}{% if package.id|default('') %} <code>{{ package.id|e }}</code>{% endif %}</td>
+					<td>{{ kinds[package.kind|default('')]|default('Package') }}</td>
+					<td>{{ package.version|default('')|e }}</td>
+					<td>{{ package.installedAt|default('')|slice(0, 10)|e }}</td>
+					<td>{{ package.host|default('') ? package.host|e : t('packages.installed_file') }}</td>
+				</tr>
+			{% endfor %}
+			</tbody>
+		</table>
+		{% endif %}
+	</div>
+
+</section>
+
+{% endif %}

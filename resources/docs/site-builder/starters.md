@@ -325,7 +325,7 @@ To let people look around the finished site before they install it, put a copy o
 
 ## Themes from Outside Total CMS
 
-A theme is a package somebody else made: templates, assets, pages and sample content in a zip. Install it from **Utilities → JumpStart** or with one command:
+A theme is a package somebody else made: templates, assets, pages and sample content in a zip. Install it from **Utilities → Package Installer** or with one command:
 
 ```bash
 tcms package:install aurora.zip

@@ -17,7 +17,7 @@ CMS that can be shared, modified, and reused across different projects.
 and it carries images and files only for the collections where you ask for them. For a backup, see
 [Backups](operations/backups).
 
-> **A JumpStart somebody else made?** Import it on the same page. You see what it would add first, nothing you have is replaced, and it cannot create users. See [Packages](operations/packages) for store links, themes and sharing what you built.
+> **A JumpStart somebody else made?** Install it with the **Package Installer**, under Utilities. You see what it would add first, nothing you have is replaced, and it cannot create users. See [Packages](operations/packages).
 
 ## What JumpStart Can Be Used For
 
@@ -275,7 +275,7 @@ During import, certain field types are automatically filtered:
 #### In the admin
 
 1. Go to **[Admin Utils → JumpStart](/admin/utils/jumpstart)**. The page is for super admins.
-2. Choose a JumpStart `.json` file, or a JumpStart zip (see below). A [theme](operations/packages#themes) zip is taken here too.
+2. Choose a JumpStart `.json` file, or a JumpStart zip (see below). A theme or an extension is not taken here: it goes to the [Package Installer](operations/packages#install-a-package-in-the-admin).
 3. Select **Review Import**
 
 Nothing is imported yet. The next page lists what the file would do, one row for each schema, collection, access group and template, and one row for the objects of each collection:
@@ -298,7 +298,7 @@ When the import brings something that runs code or decides who gets in (template
 
 Select **Import**. The last page shows what was created and anything that could not be imported.
 
-A link from the store opens the same review, for a file Total CMS downloads and checks. It is not offered the two choices: a package that comes from a link only adds. See [Links from a Store](operations/packages#links-from-a-store).
+This page is for your own exports. A theme, an extension, a JumpStart somebody else made, or a link from the store goes to the [Package Installer](operations/packages#install-a-package-in-the-admin), which is not offered the two choices: a package only adds.
 
 #### From the API or the command line
 

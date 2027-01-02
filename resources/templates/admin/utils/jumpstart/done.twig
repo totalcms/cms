@@ -1,4 +1,4 @@
-{# What an import did. An extension never gets here: it goes to its own review page. #}
+{# What an import did. #}
 <div class="jump-import">
 	<header>
 		<h1>{{ result.success ? 'Imported' : 'Imported with errors:' }} {{ result.package.name|e }}</h1>
@@ -6,18 +6,7 @@
 
 	<div class="jump-review">
 		<article class="dash-card">
-			{% if result.theme %}
-			<table class="jump-table">
-				<tbody>
-					<tr><td>Templates added</td><td>{{ result.theme.templates }}</td></tr>
-					{% if result.theme.templatesKept %}<tr><td>Templates kept, because your site already had them</td><td>{{ result.theme.templatesKept }}</td></tr>{% endif %}
-					<tr><td>Assets added</td><td>{{ result.theme.assets }}</td></tr>
-					{% if result.theme.assetsKept %}<tr><td>Assets kept, because your site already had them</td><td>{{ result.theme.assetsKept }}</td></tr>{% endif %}
-					{% if result.theme.contentImported is not null %}<tr><td>Pages and sample content</td><td>{{ result.theme.contentImported ? 'Added' : 'Not added' }}</td></tr>{% endif %}
-				</tbody>
-			</table>
-			<p class="jump-help">Your pages are under <a href="{{ cms.dashboard }}/builder">Site Builder</a>.</p>
-			{% elseif result.summary is not empty %}
+			{% if result.summary is not empty %}
 			<table class="jump-table">
 				<tbody>
 				{% for key, value in result.summary %}

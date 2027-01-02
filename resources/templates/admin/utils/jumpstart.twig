@@ -7,8 +7,6 @@
 {% include 'admin/utils/jumpstart/review.twig' %}
 {% elseif step == 'done' %}
 {% include 'admin/utils/jumpstart/done.twig' %}
-{% elseif step == 'link' %}
-{% include 'admin/utils/jumpstart/link.twig' %}
 {% elseif step == 'exported' %}
 {% include 'admin/utils/jumpstart/exported.twig' %}
 {% else %}
@@ -45,26 +43,7 @@
 			<div><button type="submit" class="dash-button">{{ t('jumpstart.import_review') }}</button></div>
 		</form>
 
-		{% if installed|default([]) is not empty %}
-		{% set kinds = {'extension': 'Extension', 'theme': 'Theme', 'jumpstart': 'JumpStart'} %}
-		<details class="jump-more">
-			<summary>{{ t('jumpstart.installed_title') }} ({{ installed|length }})</summary>
-			<table class="jump-table">
-				<thead><tr><th>{{ t('jumpstart.installed_package') }}</th><th>{{ t('jumpstart.installed_kind') }}</th><th>{{ t('jumpstart.installed_version') }}</th><th>{{ t('jumpstart.installed_date') }}</th><th>{{ t('jumpstart.installed_from') }}</th></tr></thead>
-				<tbody>
-				{% for key, package in installed %}
-					<tr>
-						<td>{{ package.name|default(key)|e }}{% if package.id|default('') %} <code>{{ package.id|e }}</code>{% endif %}</td>
-						<td>{{ kinds[package.kind|default('')]|default('Package') }}</td>
-						<td>{{ package.version|default('')|e }}</td>
-						<td>{{ package.installedAt|default('')|slice(0, 10)|e }}</td>
-						<td>{{ package.host|default('') ? package.host|e : t('jumpstart.installed_file') }}</td>
-					</tr>
-				{% endfor %}
-				</tbody>
-			</table>
-		</details>
-		{% endif %}
+		<p class="jump-help">{{ t('jumpstart.import_package_note') }} <a href="utils/package-install">{{ t('packages.open') }}</a></p>
 	</div>
 
 	<div>

@@ -1,0 +1,61 @@
+{# The review form's behaviour: a changed choice sends the form back to the
+   review step, and a row that needs an unticked row is locked. #}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	const form = document.querySelector('.jump-review');
+	if (!form) return;
+
+	// A change of choice changes what every row means, so the list is worked out again on the server.
+	const refresh = form.querySelector('[data-refresh-button]');
+	if (refresh) {
+		refresh.hidden = true;
+		form.querySelectorAll('[data-refresh]').forEach(function (box) {
+			box.addEventListener('change', function () { refresh.hidden = false; refresh.click(); });
+		});
+	}
+
+	// A row that needs an unticked row cannot be imported: untick it, lock it, and say why.
+	const boxes = Array.from(form.querySelectorAll('input[name="keep[]"]'));
+	const byKey = new Map(boxes.map(function (box) { return [box.value, box]; }));
+	const all   = form.querySelector('[data-all]');
+
+	function sync() {
+		let changed = true;
+		while (changed) {
+			changed = false;
+			boxes.forEach(function (box) {
+				const blocked = (box.dataset.needs || '').split(' ').filter(Boolean).some(function (key) {
+					const needed = byKey.get(key);
+					return needed && !needed.checked;
+				});
+				if (blocked && !box.disabled) {
+					box.dataset.was = box.checked ? '1' : '0';
+					box.checked     = false;
+					box.disabled    = true;
+					changed         = true;
+				} else if (!blocked && box.disabled) {
+					box.disabled = false;
+					box.checked  = box.dataset.was !== '0';
+					changed      = true;
+				}
+			});
+		}
+		boxes.forEach(function (box) {
+			const row  = box.closest('tr');
+			const note = row.querySelector('[data-needs-note]');
+			row.classList.toggle('jump-off', !box.checked);
+			if (note) note.hidden = !box.disabled;
+		});
+		if (all) all.checked = boxes.every(function (box) { return box.checked || box.disabled; });
+	}
+
+	boxes.forEach(function (box) { box.addEventListener('change', sync); });
+	if (all) {
+		all.addEventListener('change', function () {
+			boxes.forEach(function (box) { if (!box.disabled) box.checked = all.checked; });
+			sync();
+		});
+	}
+	sync();
+});
+</script>

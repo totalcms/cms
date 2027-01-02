@@ -73,13 +73,14 @@ readonly class ThemeInstaller
 		return new ThemeInstallResult(
 			$manifest->id,
 			(int)$built->data['filesCopied'],
-			$replace ? 0 : count($existing['templates']),
+			count($existing['templates']),
 			(int)$built->data['assetsCopied'],
-			$replace ? 0 : count($existing['assets']),
+			count($existing['assets']),
 			is_array($content) ? (bool)$content['ok'] : null,
 			is_array($content) ? (string)($content['error'] ?? '') : '',
 			$plan->installed,
 			$plan->existingVersion,
+			$replace,
 		);
 	}
 }

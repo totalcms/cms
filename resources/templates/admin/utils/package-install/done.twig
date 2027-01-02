@@ -1,0 +1,50 @@
+{# What installing a package did. An extension never gets here: it goes to its own review page. #}
+<div class="jump-import">
+	<header>
+		<h1>{{ result.success ? 'Installed' : 'Installed with errors:' }} {{ result.package.name|e }}</h1>
+	</header>
+
+	<div class="jump-review">
+		<article class="dash-card">
+			{% if result.theme %}
+			{% set theme = result.theme %}
+			<table class="jump-table">
+				<tbody>
+					<tr><td>Templates added</td><td>{{ theme.templates - theme.templatesReplaced }}</td></tr>
+					{% if theme.templatesReplaced %}<tr><td>Templates replaced</td><td>{{ theme.templatesReplaced }}</td></tr>{% endif %}
+					{% if theme.templatesKept %}<tr><td>Templates kept, because your site already had them</td><td>{{ theme.templatesKept }}</td></tr>{% endif %}
+					<tr><td>Assets added</td><td>{{ theme.assets - theme.assetsReplaced }}</td></tr>
+					{% if theme.assetsReplaced %}<tr><td>Assets replaced</td><td>{{ theme.assetsReplaced }}</td></tr>{% endif %}
+					{% if theme.assetsKept %}<tr><td>Assets kept, because your site already had them</td><td>{{ theme.assetsKept }}</td></tr>{% endif %}
+					{% if theme.contentImported is not null %}<tr><td>Pages and sample content</td><td>{{ theme.contentImported ? 'Added' : 'Not added' }}</td></tr>{% endif %}
+				</tbody>
+			</table>
+			<p class="jump-help">Your pages are under <a href="{{ cms.dashboard }}/builder">Site Builder</a>.</p>
+			{% elseif result.summary is not empty %}
+			<table class="jump-table">
+				<tbody>
+				{% for key, value in result.summary %}
+					<tr><td>{{ key|replace({'_': ' '})|capitalize|e }}</td><td>{{ value|e }}</td></tr>
+				{% endfor %}
+				</tbody>
+			</table>
+			{% else %}
+			<p>Nothing was added: this site already had everything in the package.</p>
+			{% endif %}
+		</article>
+
+		{% if result.errors is not empty %}
+		<div class="warning-box" role="alert">
+			<div>
+				<strong>Some parts could not be installed.</strong>
+				<ul class="jump-list">{% for line in result.errors %}<li>{{ line|e }}</li>{% endfor %}</ul>
+			</div>
+		</div>
+		{% endif %}
+
+		<footer class="jump-actions">
+			<a class="dash-button" href="{{ cms.dashboard }}">Go to the Dashboard</a>
+			<a href="{{ action|e }}">Back to the Package Installer</a>
+		</footer>
+	</div>
+</div>

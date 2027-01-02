@@ -91,7 +91,8 @@ window.TCMS_QUICK_NAV = [
 {% endif %}
 {% endfor %}
 {% if cms.auth.isAdmin() %}
-{"label":"JumpStart Data","section":"Utilities","path":"utils/jumpstart","keywords":"Setup Import Export Share Package Theme Store"},
+{"label":"JumpStart Data","section":"Utilities","path":"utils/jumpstart","keywords":"Setup Import Export Share"},
+{"label":"Package Installer","section":"Utilities","path":"utils/package-install","keywords":"Install Package Theme JumpStart Extension Store Import"},
 {% endif %}
 {% if cms.auth.isAdmin() and cms.edition.can('access_groups') %}
 {% if cms.auth.canAccessUtil('access-groups', 'read') %}

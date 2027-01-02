@@ -1,0 +1,54 @@
+{# The rows of a review: what the file would do, one line per thing. Shared by
+   the JumpStart page and the Package Installer. A row with a tick box can be
+   left out; what needs it is left out with it. #}
+{% set labels = {} %}
+{% for item in preview.items %}
+	{% if item.key is defined %}{% set labels = labels|merge({(item.key): item.type ~ ' ' ~ item.id}) %}{% endif %}
+{% endfor %}
+{% set tickable = preview.items|filter(item => item.key is defined)|length %}
+		<article class="dash-card">
+			<h2 class="jump-h2">{{ rowsTitle|default('What this import does') }}</h2>
+			{% if preview.items is empty %}
+			<p>Nothing. This site already has everything in the file.</p>
+			{% else %}
+			<table class="jump-table">
+				<thead>
+					<tr>
+						<th class="jump-tick">{% if tickable > 1 %}<input type="checkbox" data-all checked aria-label="Tick or untick every row">{% endif %}</th>
+						<th></th><th>What</th><th>Name</th><th>Note</th>
+					</tr>
+				</thead>
+				<tbody>
+				{% for item in preview.items %}
+					{% set blocked = item.blocked|default('') %}
+					<tr{% if item.key is defined and not item.selected %} class="jump-off"{% endif %}>
+						<td class="jump-tick">
+							{% if item.key is defined %}
+							<input type="hidden" name="rows[]" value="{{ item.key|e }}">
+							<input type="checkbox" name="keep[]" value="{{ item.key|e }}" data-needs="{{ item.needs|join(' ')|e }}" aria-label="Import {{ item.type|e }} {{ item.id|e }}"
+								{{ item.selected ? 'checked' }} {{ blocked ? 'disabled' }}>
+							{% endif %}
+						</td>
+						<td>
+							{% if item.state == 'new' %}<span class="dash-badge sm success">Add</span>
+							{% elseif item.state == 'update' %}<span class="dash-badge sm accent">Replace</span>
+							{% elseif item.state == 'exists' %}<span class="dash-badge sm muted">Keep yours</span>
+							{% else %}<span class="dash-badge sm warning">Left out</span>{% endif %}
+						</td>
+						<td>{{ item.type|e }}</td>
+						<td class="jump-name">{% if item.id %}<code>{{ item.id|e }}</code>{% endif %}</td>
+						<td>
+							{{ item.note|e }}
+							{% if item.needs|default([]) is not empty %}
+							<span class="jump-needs" data-needs-note {{ blocked ? '' : 'hidden' }}>Not imported: it needs the {{ labels[item.needs|first]|default('row above')|e }}, which is left out.</span>
+							{% endif %}
+						</td>
+					</tr>
+				{% endfor %}
+				</tbody>
+			</table>
+			{% if tickable > 0 %}
+			<p class="jump-help">Untick a row to leave it out. What needs it is left out with it: a collection cannot be added without its schema, or objects without their collection.</p>
+			{% endif %}
+			{% endif %}
+		</article>

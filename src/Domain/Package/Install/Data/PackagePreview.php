@@ -20,6 +20,10 @@ namespace TotalCMS\Domain\Package\Install\Data;
  * `selected`, the keys of the rows it `needs`, and, when one of those is
  * left out, the key that `blocked` it.
  *
+ * `existing` names the files of a theme the site already has, and
+ * `replacesFiles` says whether the install takes the theme's in their place.
+ * The install works from the same lists.
+ *
  * @phpstan-type PreviewItem array{type: string, id: string, state: string, note: string, key?: string, selected?: bool, needs?: list<string>, blocked?: string}
  */
 final readonly class PackagePreview
@@ -33,12 +37,15 @@ final readonly class PackagePreview
 	 * @param list<PreviewItem> $items
 	 * @param list<string>      $trust
 	 * @param list<string>      $warnings
+	 * @param array{templates: list<string>, assets: list<string>} $existing
 	 */
 	public function __construct(
 		public PackageManifest $manifest,
 		public array $items = [],
 		public array $trust = [],
 		public array $warnings = [],
+		public array $existing = ['templates' => [], 'assets' => []],
+		public bool $replacesFiles = false,
 	) {
 	}
 
@@ -69,15 +76,23 @@ final readonly class PackagePreview
 		return array_any($this->items, static fn (array $item): bool => isset($item['key']));
 	}
 
+	/** Whether the site already has any of the theme's templates or assets. */
+	public function hasExistingFiles(): bool
+	{
+		return $this->existing['templates'] !== [] || $this->existing['assets'] !== [];
+	}
+
 	/** @return array<string,mixed> */
 	public function toArray(): array
 	{
 		return [
-			'package'    => $this->manifest->toArray(),
-			'items'      => $this->items,
-			'trust'      => $this->trust,
-			'needsTrust' => $this->needsTrust(),
-			'warnings'   => $this->warnings,
+			'package'       => $this->manifest->toArray(),
+			'items'         => $this->items,
+			'trust'         => $this->trust,
+			'needsTrust'    => $this->needsTrust(),
+			'warnings'      => $this->warnings,
+			'existing'      => $this->existing,
+			'replacesFiles' => $this->replacesFiles,
 		];
 	}
 }

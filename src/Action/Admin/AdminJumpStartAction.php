@@ -6,43 +6,42 @@ namespace TotalCMS\Action\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Message\UploadedFileInterface;
 use Slim\Interfaces\RouteParserInterface;
 use TotalCMS\Action\Admin\Utils\JumpStartPageData;
+use TotalCMS\Action\Admin\Utils\UploadedPackage;
 use TotalCMS\Domain\Extension\Service\Install\UploadLimit;
 use TotalCMS\Domain\JumpStart\Data\ImportTrust;
 use TotalCMS\Domain\Package\Exception\PackageException;
 use TotalCMS\Domain\Package\Install\Data\PackageInstallResult;
-use TotalCMS\Domain\Package\Install\Repository\InstalledPackages;
+use TotalCMS\Domain\Package\Install\Data\PackageKind;
+use TotalCMS\Domain\Package\Install\Data\PackagePreview;
 use TotalCMS\Domain\Package\Install\Repository\PackageStaging;
-use TotalCMS\Domain\Package\Install\Service\PackageDownloader;
-use TotalCMS\Domain\Package\Install\Service\PackageHosts;
 use TotalCMS\Domain\Package\Install\Service\PackageInstaller;
 use TotalCMS\Domain\Package\Plan\Data\ImportChoices;
 use TotalCMS\Renderer\TwigRenderer;
 
 /**
- * GET|POST /admin/utils/jumpstart: the JumpStart page. Super admins only:
- * the route is pinned ahead of the utilities catch-all, so an access group
- * that is granted utility pages never reaches it.
+ * GET|POST /admin/utils/jumpstart: the JumpStart page, for a site's own
+ * export and import. Super admins only: the route is pinned ahead of the
+ * utilities catch-all, so an access group that is granted utility pages
+ * never reaches it.
  *
  * An import is never applied straight from the file:
  *
- *  1. GET shows the page: choose a file to import, or export. With `?url=`
- *     and `&sha256=` (a link from the store) it shows where the package
- *     would come from, and downloads nothing until asked.
- *  2. POST `step=review` takes the file, or downloads the store's, and
- *     shows what it would do, row by row. Nothing is written to the site.
- *     The same step, sent again with the token of the waiting file, shows
- *     it under other choices.
+ *  1. GET shows the page: choose a file to import, or export.
+ *  2. POST `step=review` takes the file and shows what it would do, row by
+ *     row. Nothing is written to the site. The same step, sent again with
+ *     the token of the waiting file, shows it under other choices.
  *  3. POST `step=install` imports the file that was shown, with the choices
  *     and the rows that were ticked.
  *
  * The file starts out held to a package's rules: it only adds, and it
  * creates no users. Replacing what the site has and creating the users in
- * the file are two choices on the review step, both off until ticked, and
- * offered for a file you chose yourself only: a package that came from a
- * link is always held to a package's rules.
+ * the file are two choices on the review step, both off until ticked.
+ *
+ * A theme, an extension, or anything that comes from a link is not this
+ * page's: the Package Installer takes those, and a link that still names
+ * this page is sent on to it.
  */
 readonly class AdminJumpStartAction
 {
@@ -52,9 +51,7 @@ readonly class AdminJumpStartAction
 		private TwigRenderer $twigRenderer,
 		private PackageInstaller $installer,
 		private PackageStaging $staging,
-		private PackageDownloader $downloader,
-		private PackageHosts $hosts,
-		private InstalledPackages $installed,
+		private UploadedPackage $uploads,
 		private JumpStartPageData $pageData,
 		private RouteParserInterface $routeParser,
 	) {
@@ -64,9 +61,14 @@ readonly class AdminJumpStartAction
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
 	{
 		if ($request->getMethod() !== 'POST') {
-			$url = $this->text($request->getQueryParams(), 'url');
+			// A store link made before the Package Installer had its own page.
+			if ($this->text($request->getQueryParams(), 'url') !== '') {
+				return $response
+					->withHeader('Location', $this->routeParser->urlFor('admin-package-install', [], $request->getQueryParams()))
+					->withStatus(302);
+			}
 
-			return $url !== '' ? $this->link($request, $response, $url) : $this->form($request, $response);
+			return $this->form($request, $response);
 		}
 
 		$body = $request->getParsedBody();
@@ -93,20 +95,12 @@ readonly class AdminJumpStartAction
 			return $this->showReview($request, $response, $token, ImportChoices::fromForm($body));
 		}
 
-		$url  = $this->text($body, 'url');
 		$file = $request->getUploadedFiles()['jumpstart'] ?? null;
-		if ($file instanceof UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE) {
-			$path = $this->receive($file);
-			$url  = '';
-		} elseif ($url !== '') {
-			$path = $this->downloader->fetch($url, $this->text($body, 'sha256'), allowedHostsOnly: true);
-		} else {
+		if (!UploadedPackage::sent($file)) {
 			throw PackageException::of(PackageException::INVALID_PACKAGE, 'Choose a JumpStart file to import.');
 		}
 
-		// Where the file came from is kept with it: the next step reads it
-		// from there, not from the form.
-		$token = $this->staging->stage($path, $url);
+		$token = $this->staging->stage($this->uploads->receive($file, 'tcms jumpstart:import'));
 
 		try {
 			return $this->showReview($request, $response, $token, ImportChoices::fromForm($body));
@@ -119,42 +113,49 @@ readonly class AdminJumpStartAction
 	}
 
 	/**
-	 * @param ImportChoices $asked what the form chose; a file from a link is held to a package's rules whatever it says
+	 * @param ImportChoices $asked what the form chose
 	 *
 	 * @throws PackageException
 	 */
 	private function showReview(ServerRequestInterface $request, ResponseInterface $response, string $token, ImportChoices $asked, string $error = ''): ResponseInterface
 	{
-		$url     = $this->staging->origin($token);
-		$choices = $asked->forOrigin($url);
-		$preview = $this->installer->preview($this->staging->path($token), $choices);
+		$choices = $this->choicesFor($token, $asked);
+		$preview = $this->jumpStart($this->installer->preview($this->staging->path($token), $choices));
 
 		return $this->twigRenderer->template($response->withStatus($error === '' ? 200 : 400), self::TEMPLATE, $this->page($request) + [
 			'step'    => 'review',
 			'preview' => $preview->toArray(),
 			'token'   => $token,
 			'choices' => ['replace' => $choices->replace, 'users' => $choices->users],
-			'source'  => $url,
-			'host'    => PackageHosts::host($url),
 			'error'   => $error,
 		]);
 	}
 
 	/**
-	 * A link from the store: say where the package would come from and wait.
-	 * Following a link must not make this site download anything.
+	 * The choices a waiting file may have. This page stages no file with an
+	 * address, but a token is only a name: one the Package Installer staged
+	 * from a link stays held to a package's rules here too.
+	 *
+	 * @throws PackageException
 	 */
-	private function link(ServerRequestInterface $request, ResponseInterface $response, string $url): ResponseInterface
+	private function choicesFor(string $token, ImportChoices $asked): ImportChoices
 	{
-		return $this->twigRenderer->template($response, self::TEMPLATE, $this->page($request) + [
-			'step'        => 'link',
-			'source'      => $url,
-			'sha256'      => $this->text($request->getQueryParams(), 'sha256'),
-			'host'        => PackageHosts::host($url),
-			'hostAllowed' => $this->hosts->allows($url),
-			'addedHosts'  => $this->hosts->added(),
-			'store'       => PackageHosts::STORE,
-		]);
+		return $asked->forOrigin($this->staging->origin($token));
+	}
+
+	/**
+	 * @throws PackageException when the file is a theme or an extension
+	 */
+	private function jumpStart(PackagePreview $preview): PackagePreview
+	{
+		if ($preview->manifest->kind !== PackageKind::JumpStart) {
+			throw PackageException::of(PackageException::INVALID_PACKAGE, sprintf(
+				'This file is %s, not a JumpStart. Install it under Utilities, Package Installer.',
+				$preview->manifest->kind === PackageKind::Extension ? 'an extension' : 'a theme',
+			));
+		}
+
+		return $preview;
 	}
 
 	/**
@@ -164,15 +165,15 @@ readonly class AdminJumpStartAction
 	 */
 	private function install(ServerRequestInterface $request, ResponseInterface $response, array $body): ResponseInterface
 	{
-		$token = $this->text($body, 'token');
-		$asked = ImportChoices::fromForm($body);
-		// Where the file came from, as it was recorded when it was downloaded:
-		// it decides what the file may do, and it is the address the site
-		// remembers the package by.
-		$url = $this->staging->origin($token);
+		$token   = $this->text($body, 'token');
+		$asked   = ImportChoices::fromForm($body);
+		$choices = $this->choicesFor($token, $asked);
+		$path    = $this->staging->path($token);
+		// The same check the review made: a token names a file, not a kind.
+		$this->jumpStart($this->installer->preview($path, $choices));
 
 		try {
-			$result = $this->installer->install($this->staging->path($token), $url, $this->text($body, 'trust') === '1' ? ImportTrust::Code : ImportTrust::None, $asked->forOrigin($url));
+			$result = $this->installer->install($path, $this->staging->origin($token), $this->text($body, 'trust') === '1' ? ImportTrust::Code : ImportTrust::None, $choices);
 		} catch (PackageException $e) {
 			if ($e->codeName !== PackageException::CONTAINS_CODE) {
 				throw $e;
@@ -183,41 +184,10 @@ readonly class AdminJumpStartAction
 		}
 		$this->staging->discard($token);
 
-		if ($result->extension !== null) {
-			$target = $result->extension->isUpdate
-				? $this->routeParser->urlFor('admin-extensions')
-				: $this->routeParser->urlFor('admin-extension-review', ['extension' => $result->extension->id], ['installed' => '1']);
-
-			return $response->withHeader('Location', $target)->withStatus(302);
-		}
-
 		return $this->twigRenderer->template($response, self::TEMPLATE, $this->page($request) + [
 			'step'   => 'done',
 			'result' => $this->resultData($result),
 		]);
-	}
-
-	/**
-	 * @throws PackageException
-	 */
-	private function receive(UploadedFileInterface $file): string
-	{
-		if ($file->getError() === UPLOAD_ERR_INI_SIZE || $file->getError() === UPLOAD_ERR_FORM_SIZE) {
-			$limit = UploadLimit::describe();
-
-			throw PackageException::of(PackageException::INVALID_PACKAGE, sprintf(
-				'The file exceeds this server\'s upload limit%s. Copy it to the server and run "tcms jumpstart:import" there, which has no limit.',
-				$limit !== '' ? " of {$limit}" : '',
-			));
-		}
-		if ($file->getError() !== UPLOAD_ERR_OK) {
-			throw PackageException::of(PackageException::INVALID_PACKAGE, 'The upload failed. Try again, or import the file with "tcms jumpstart:import".');
-		}
-
-		$path = $this->staging->incomingPath();
-		$file->moveTo($path);
-
-		return $path;
 	}
 
 	private function form(ServerRequestInterface $request, ResponseInterface $response, string $error = '', int $status = 200): ResponseInterface
@@ -233,19 +203,7 @@ readonly class AdminJumpStartAction
 			'error'       => $error,
 			'uploadLimit' => UploadLimit::describe(),
 			'export'      => $export,
-			'installed'   => $this->installedList(),
 		]);
-	}
-
-	/** @return array<string,array<string,mixed>> what packages.json records, each with the host it came from */
-	private function installedList(): array
-	{
-		$list = [];
-		foreach ($this->installed->all() as $key => $entry) {
-			$list[$key] = $entry + ['host' => PackageHosts::host(is_string($entry['url'] ?? null) ? $entry['url'] : '')];
-		}
-
-		return $list;
 	}
 
 	/** @return array<string,mixed> */
@@ -266,19 +224,13 @@ readonly class AdminJumpStartAction
 	/** @return array<string,mixed> */
 	private function resultData(PackageInstallResult $result): array
 	{
-		$data   = $result->import->data ?? [];
-		$errors = is_array($data['errors'] ?? null) ? $data['errors'] : [];
-		// A theme's templates and assets are written either way; what can fail is its pages and sample content.
-		if ($result->theme !== null && $result->theme->contentError !== '') {
-			$errors[] = $result->theme->contentError;
-		}
+		$data = $result->import->data ?? [];
 
 		return [
 			'package' => $result->manifest->toArray(),
 			'success' => $result->succeeded(),
 			'summary' => is_array($data['summary'] ?? null) ? $data['summary'] : [],
-			'errors'  => $errors,
-			'theme'   => $result->theme?->toArray(),
+			'errors'  => is_array($data['errors'] ?? null) ? $data['errors'] : [],
 		];
 	}
 

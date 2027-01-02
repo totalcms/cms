@@ -76,6 +76,9 @@ test('every named route is mapped in OperationDetector or explicitly exempt', fu
 		'admin-jumpstart-export',
 		'admin-jumpstart-objects',
 		'admin-jumpstart-submit',
+		// Package Installer: super admins only (AdminOnlyMiddleware).
+		'admin-package-install',
+		'admin-package-install-submit',
 		// Overlay designer: the actions check read access to the previewed record (MediaToolAccess).
 		'admin-overlay-preview',
 		'admin-overlay-preview-options',

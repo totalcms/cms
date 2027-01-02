@@ -1,13 +1,13 @@
 ---
 title: "Packages"
-description: "A package is an extension, a theme or a JumpStart made elsewhere. Import one from a file or a store link on the JumpStart page, see what it would add first, share what you built as a package, and choose which hosts the admin may download from."
+description: "A package is an extension, a theme or a JumpStart made elsewhere. Install one from a file or a store link with the Package Installer, see what it would add first, share what you built as a package, and choose which hosts the admin may download from."
 related:
   - operations/jumpstart
   - site-builder/starters
   - extensions/overview
   - extensions/safety
   - extensions/cli
-updated: "2026-12-23"
+updated: "2027-01-02"
 ---
 
 # Packages
@@ -20,19 +20,21 @@ A package is something made elsewhere that you add to your site. There are three
 | **Theme** | Templates, assets and sample content to build a [Site Builder](site-builder/overview) site from | A zip with a `manifest.json` and Twig templates in `layouts/` or `pages/` |
 | **JumpStart** | Schemas, collections and sample content | A zip with a `jumpstart.json`, or the `.json` file on its own |
 
-A theme and a JumpStart are imported on the admin's **JumpStart** page, from a file or from a link the store gives you. Both show what they would add before anything is written. An extension is installed from **Extensions → Install Extension**, and a store link to one works too.
+All three are installed with the admin's **Package Installer**, from a file or from a link the store gives you. Each shows what it would add before anything is written. An extension can also be installed from **Extensions → Install Extension**.
 
-## Import a Package in the Admin
+The Package Installer is for what somebody else made. Your own export goes back in on the **JumpStart** page, which can replace what the site has and create users. See [Importing JumpStart Data](operations/jumpstart#importing-jumpstart-data).
 
-Open **Utilities**, then **JumpStart**. The page is at `/admin/utils/jumpstart` and is for super admins. Under **Import** it lists the packages this site has installed.
+## Install a Package in the Admin
 
-1. **Choose the file**, under **Import JumpStart Data**, and select **Review Import**. A link from a store skips this step.
-2. **Review it.** Total CMS checks the file and lists what it would add, one row at a time. Nothing is imported yet.
-3. **Import.** The file you reviewed is the file that is imported. A file from a link is not downloaded a second time.
+Open **Utilities**, then **Package Installer**. The page is at `/admin/utils/package-install` and is for super admins. It lists the packages this site has installed.
+
+1. **Choose the file**, under **Install a Package**, and select **Review Package**. A link from a store skips this step.
+2. **Review it.** Total CMS checks the file and lists what it would add, one row at a time. Nothing is installed yet.
+3. **Install.** The file you reviewed is the file that is installed. A file from a link is not downloaded a second time.
 
 An extension arrives switched off. You enable it from the Extensions page, after the usual [review](extensions/safety).
 
-A theme is only stored. Your pages, templates and content stay as they are until you [build a site from it](#themes).
+A theme builds your site from its templates, assets and sample content. See [Install a Theme](#install-a-theme).
 
 ### What the Review Shows
 
@@ -45,27 +47,29 @@ Each line is one thing in the package:
 | **Keep yours** | Your site already has one with that name. Yours stays as it is. |
 | **Left out** | A package may not bring this. It is skipped. |
 
-Untick a row to leave it out. As it arrives, a JumpStart only adds:
+Untick a row to leave it out. A package only adds:
 
 - **Nothing is replaced.** A schema, collection, template, access group or object you already have is kept, with its settings and its images.
 - **No users.** Objects for a collection people sign in to are left out, so a package cannot arrive with an account somebody else knows the password of.
-- **Code and access need a separate yes.** If the package holds automations, Twig templates, access groups or a collection people sign in to, the review names each one, and you tick a box to say you trust the author. Without the tick, nothing in the package is imported.
+- **Code and access need a separate yes.** If the package holds automations, Twig templates, access groups or a collection people sign in to, the review names each one, and you tick a box to say you trust the author. Without the tick, nothing in the package is installed.
 
-For a file you chose yourself, the review also offers two choices: to replace the schemas and templates your site has, and to create the users in the file. They are for your own exports, and are described under [Importing JumpStart Data](operations/jumpstart#importing-jumpstart-data). A package that came from a link is never offered them.
+The Package Installer never offers to replace a schema or to create users, whether the file came from a link or from your computer. Those two choices are on the JumpStart page, for your own exports: see [Importing JumpStart Data](operations/jumpstart#importing-jumpstart-data). The one thing a package can replace is a theme's own files, and only when you ask: see [When Your Site Already Has a Site](#when-your-site-already-has-a-site).
 
 ### Links from a Store
 
-A store page can open the JumpStart page with a package's link:
+A store page can open the Package Installer with a package's link:
 
 ```
-https://example.com/admin/utils/jumpstart?url=https://totalcms.co/…/coffee-shop.zip&sha256=…
+https://example.com/admin/utils/package-install?url=https://totalcms.co/…/coffee-shop.zip&sha256=…
 ```
 
-Opening that link downloads nothing. The page shows the link and its SHA-256 and waits for **Review Before Importing**. The review is the same one a file gets, and nothing is imported until you press **Import**.
+Opening that link downloads nothing. The page shows the link and its SHA-256 and waits for **Review Before Installing**. The review is the same one a file gets, and nothing is installed until you press **Install**.
+
+A link to `/admin/utils/jumpstart?url=…` is sent on to the Package Installer.
 
 ## Which Hosts the Admin Downloads From
 
-The JumpStart page downloads from `totalcms.co` and its subdomains, over https, and from nowhere else. This is what stops a link on some other website from walking a signed-in admin into installing a package its author chose.
+The Package Installer downloads from `totalcms.co` and its subdomains, over https, and from nowhere else. This is what stops a link on some other website from walking a signed-in admin into installing a package its author chose.
 
 To allow another host, such as your agency's own package server, name it in `tcms.php`:
 
@@ -286,7 +290,7 @@ Anything else in the zip is left out, and the review says how many files that is
 
 ### Install a Theme
 
-Choose the zip on the JumpStart page, follow a link from the store, or run:
+Choose the zip in the Package Installer, follow a link from the store, or run:
 
 ```bash
 tcms package:install aurora.zip
@@ -302,11 +306,27 @@ Installing a theme builds your site from it, in one step:
 
 The review shows all of it before anything is written: how many templates and assets are new, which ones your site already has, and what the sample content adds.
 
-A theme only adds. A template or an asset your site already has under the same name is kept as it is, and so is a page, a schema, a collection or an object. A theme creates no users. To take the theme's templates and assets in place of your own, pass `--replace` on the command line. Sample content still only adds.
+A theme only adds. A template or an asset your site already has under the same name is kept as it is, and so is a page, a schema, a collection or an object. A theme creates no users.
+
+### When Your Site Already Has a Site
+
+A theme is made for an empty site. On a site that already has pages and templates, the theme's home page, layout and anything else with a name you already use are left out, and the rest is added beside what you have. The result can be a mix of the two.
+
+The review tells you before anything is written:
+
+- A notice at the top says how many of the theme's templates and assets your site already has.
+- **Files this site already has** lists each one by name.
+- Every page, object, schema and collection that is kept has its own row, marked **Keep yours**.
+
+To take the theme's templates and assets in place of your own, tick **Replace the templates and assets this site already has**. The rows change from **Keep yours** to **Replace**, and a second box asks you to confirm the files in the list. Your versions are not kept, so back them up first if you may want them again.
+
+On the command line, the same choice is `--replace`:
 
 ```bash
 tcms package:install aurora.zip --replace
 ```
+
+Replacing covers templates and assets only. A page, an object, a schema or a collection your site already has is kept either way.
 
 A theme always asks for your trust. Its templates and its JavaScript are code: they run on your site, and in your visitors' browsers. Install a theme only from an author you trust. On the command line that is a yes at the prompt, or `--trust` where there is no terminal.
 
@@ -314,12 +334,12 @@ A theme always asks for your trust. Its templates and its JavaScript are code: t
 
 Total CMS keeps no copy of the theme. Once it is installed, the templates, assets and content are your site's own: edit them as you would anything else. There is nothing to remove later, and a newer version of the theme does not change what you have edited.
 
-Installing a newer version works like the first install. It adds the templates and assets that are new, and keeps the ones your site already has unless you pass `--replace`.
+Installing a newer version works like the first install. It adds the templates and assets that are new, and keeps the ones your site already has unless you choose to replace them.
 
 `tcms builder:init` is for the starters that ship with Total CMS. It does not list or install themes.
 
 ## What Is Installed
 
-A package is a one-time import: nothing of the file is kept. What Total CMS keeps is a list of installed packages in `tcms-data/.system/packages.json`: the kind, id, name and version of each, when it was installed, and the link and SHA-256 it came from. The JumpStart page shows it under **Installed packages**.
+A package is a one-time import: nothing of the file is kept. What Total CMS keeps is a list of installed packages in `tcms-data/.system/packages.json`: the kind, id, name and version of each, when it was installed, and the link and SHA-256 it came from. The Package Installer shows it under **Installed Packages**.
 
 A plain JumpStart file you chose yourself, with no package id, is an import like any other and is not listed.

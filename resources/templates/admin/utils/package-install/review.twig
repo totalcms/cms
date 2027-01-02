@@ -1,0 +1,119 @@
+{# The review step of a package: what installing it would do. Nothing has
+   been written yet. The whole step is one form, so the choice to replace
+   files, the ticked rows and the yes to what needs trust are sent together. #}
+{% set kinds = {'extension': 'Extension', 'theme': 'Theme', 'jumpstart': 'JumpStart'} %}
+{% set source = source|default('') %}
+{% set isTheme = preview.package.kind == 'theme' %}
+{% set isExtension = preview.package.kind == 'extension' %}
+{% set existing = preview.existing|default({'templates': [], 'assets': []}) %}
+{% set existingFiles = existing.templates|length + existing.assets|length %}
+{% set replaces = preview.replacesFiles|default(false) %}
+{# Pages, objects, schemas and collections the site already has: each is a row marked "Keep yours". #}
+{% set keptContent = preview.items|filter(item => item.state == 'exists' and item.type not in ['templates', 'assets'])|length %}
+
+<div class="jump-import">
+	<header>
+		<div>
+			<h1>Install {{ preview.package.name|e }}?</h1>
+			<p class="jump-sub">
+				{{ kinds[preview.package.kind]|default('Package') }}{% if preview.package.version %} · version {{ preview.package.version|e }}{% endif %}{% if preview.package.id %} · <code>{{ preview.package.id|e }}</code>{% endif %}
+				· {{ source ? 'from ' ~ (host|default('a link')) : 'from a file you chose' }} · nothing has been changed yet
+			</p>
+		</div>
+	</header>
+
+	<form method="post" action="{{ action|e }}" class="jump-review">
+		{{ csrf_field() }}
+		<input type="hidden" name="token" value="{{ token|e }}">
+
+		{% if error|default('') %}
+		<div class="warning-box" role="alert"><div>{{ error|e }}</div></div>
+		{% endif %}
+
+		{% if preview.package.description %}
+		<p class="jump-description">{{ preview.package.description|e }}</p>
+		{% endif %}
+
+		{% for warning in preview.warnings %}
+		<div class="warning-box" role="status"><div>{{ warning|e }}</div></div>
+		{% endfor %}
+
+		{# A theme on a site that is not empty: say so before anything else. #}
+		{% if isTheme and (existingFiles or keptContent) %}
+		<div class="warning-box" role="status">
+			<div>
+				<strong>This site already has some of what this theme brings.</strong>
+				{% if existingFiles %}
+				{{ existing.templates|length }} of its templates and {{ existing.assets|length }} of its assets have the same name as a file on this site.
+				{% endif %}
+				{% if keptContent %}
+				Some of its pages, objects, schemas or collections are already here too.
+				{% endif %}
+				A theme only adds, so what you have is kept and the rest is added beside it. The site you get can be a mix of both: check the rows marked <em>Keep yours</em> below.
+			</div>
+		</div>
+		{% endif %}
+
+		{% if isTheme and existingFiles %}
+		<article class="dash-card">
+			<h2 class="jump-h2">Files this site already has</h2>
+			<p class="jump-help">
+				{% if replaces %}
+				These files are replaced by the theme's. Your versions are not kept.
+				{% else %}
+				As it stands, these files are kept as they are and the theme's versions are left out.
+				{% endif %}
+			</p>
+			<details class="jump-more"{{ replaces ? ' open' }}>
+				<summary>{{ existingFiles }} {{ existingFiles == 1 ? 'file' : 'files' }}</summary>
+				<ul class="jump-list jump-mono">
+					{% for file in existing.templates %}<li>{{ file|e }}</li>{% endfor %}
+					{% for file in existing.assets %}<li>assets/{{ file|e }}</li>{% endfor %}
+				</ul>
+			</details>
+			<label class="jump-choice">
+				<input type="checkbox" name="replace_files" value="1" data-refresh {{ replaces ? 'checked' }}>
+				<span>
+					<strong>Replace the templates and assets this site already has</strong>
+					<small>The theme's version takes the place of yours. Pages, objects, schemas and collections that are already here are kept either way.</small>
+				</span>
+			</label>
+			{% if replaces %}
+			<label class="jump-choice">
+				<input type="checkbox" name="confirm_replace" value="1" required>
+				<span>
+					<strong>I have read the list, and {{ existingFiles == 1 ? 'this file' : 'these ' ~ existingFiles ~ ' files' }} can be overwritten</strong>
+					<small>This cannot be undone from here. Back the files up first if you may want them again.</small>
+				</span>
+			</label>
+			{% endif %}
+			{# Sends the form back to this step: the rows below are worked out again under the new choice. #}
+			<button type="submit" name="step" value="review" formnovalidate class="jump-refresh" data-refresh-button>Update the list</button>
+		</article>
+		{% endif %}
+
+		{% include 'admin/utils/jumpstart/rows.twig' with {rowsTitle: 'What installing it does'} %}
+
+		{% if preview.trust is not empty %}
+		<article class="dash-card">
+			<h2 class="jump-h2">Read before you install</h2>
+			<ul class="jump-list">
+				{% for line in preview.trust %}<li>{{ line|e }}</li>{% endfor %}
+			</ul>
+			{% if not preview.needsTrust %}
+			<p class="jump-help">An extension arrives switched off. You see what it uses, and any source code worth a look, before you enable it.</p>
+			{% endif %}
+		</article>
+		{% endif %}
+
+		{% if preview.needsTrust %}
+		<label class="jump-check"><input type="checkbox" name="trust" value="1" required> I have read what this file adds, and I trust where it came from.</label>
+		{% endif %}
+		<div class="jump-actions">
+			<button type="submit" name="step" value="install" class="dash-button">{{ isExtension ? 'Install Extension' : 'Install' }}</button>
+			<a href="{{ action|e }}">Cancel</a>
+		</div>
+	</form>
+</div>
+
+{% include 'admin/utils/jumpstart/rows-script.twig' %}

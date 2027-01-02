@@ -25,7 +25,7 @@
 {% endif %}
 
 {# Super admins only: its routes are pinned with AdminOnlyMiddleware. #}
-{% set jumpstartSub = cms.auth.isAdmin() ? [{ "title": "JumpStart Data", "path": "jumpstart" }] : [] %}
+{% set jumpstartSub = cms.auth.isAdmin() ? [{ "title": "JumpStart Data", "path": "jumpstart" }, { "title": "Package Installer", "path": "package-install" }] : [] %}
 
 {% set menu = [{
 	"title": "Setup",

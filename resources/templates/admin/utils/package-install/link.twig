@@ -13,10 +13,10 @@
 		<div class="warning-box" role="status">
 			<div>
 				<strong>This link points at {{ host ? host|e : 'an address this page cannot use' }}.</strong>
-				This page downloads packages from {{ store|e }} only{% if addedHosts is not empty %} and from the hosts you added ({{ addedHosts|join(', ')|e }}){% endif %}, so a link on another website cannot hand you a package of its own choosing. If you trust this host, add it to <code>packages.allowHosts</code> in <code>tcms.php</code>, or download the file yourself and choose it under Import on the JumpStart page.
+				This page downloads packages from {{ store|e }} only{% if addedHosts is not empty %} and from the hosts you added ({{ addedHosts|join(', ')|e }}){% endif %}, so a link on another website cannot hand you a package of its own choosing. If you trust this host, add it to <code>packages.allowHosts</code> in <code>tcms.php</code>, or download the file yourself and choose it on the Package Installer page.
 			</div>
 		</div>
-		<footer class="jump-actions"><a href="{{ action|e }}">Back to JumpStart</a></footer>
+		<footer class="jump-actions"><a href="{{ action|e }}">Back to the Package Installer</a></footer>
 		{% else %}
 		<form method="post" action="{{ action|e }}">
 			{{ csrf_field() }}
@@ -32,11 +32,11 @@
 						<tr><td>SHA-256</td><td>{% if sha256 %}<code>{{ sha256|e }}</code>{% else %}Missing. The link must carry the package's SHA-256.{% endif %}</td></tr>
 					</tbody>
 				</table>
-				<p class="jump-help">The file is downloaded and checked against the SHA-256. You then see what it would add, row by row, before anything is imported.</p>
+				<p class="jump-help">The file is downloaded and checked against the SHA-256. You then see what it would add, row by row, before anything is installed.</p>
 			</article>
 
 			<footer class="jump-actions">
-				<button type="submit" class="dash-button">Review Before Importing</button>
+				<button type="submit" class="dash-button">Review Before Installing</button>
 				<a href="{{ action|e }}">Cancel</a>
 			</footer>
 		</form>

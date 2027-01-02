@@ -193,6 +193,11 @@ describe('Utility and Management Views', function (): void {
 		assertNoAdminErrors($response, '/admin/utils/jumpstart');
 	});
 
+	it('loads package installer utility without errors', function (): void {
+		$response = get('/admin/utils/package-install');
+		assertNoAdminErrors($response, '/admin/utils/package-install');
+	});
+
 	it('loads project setup utility without errors', function (): void {
 		$response = get('/admin/utils/project-setup');
 		assertNoAdminErrors($response, '/admin/utils/project-setup');

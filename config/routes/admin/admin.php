@@ -22,6 +22,7 @@ use TotalCMS\Action\Admin\AdminJumpStartAction;
 use TotalCMS\Action\Admin\AdminJumpStartExportAction;
 use TotalCMS\Action\Admin\AdminMailerAction;
 use TotalCMS\Action\Admin\AdminMcpConnectionTestAction;
+use TotalCMS\Action\Admin\AdminPackageInstallAction;
 use TotalCMS\Action\Admin\AdminPlaygroundAction;
 use TotalCMS\Action\Admin\AdminSchemaAction;
 use TotalCMS\Action\Admin\AdminSettingsAction;
@@ -183,16 +184,22 @@ return function (App $app): void {
 		// Writes the site's .htaccess: super admins only, whoever has the page's grant.
 		$group->post('/utils/{page:rewrite-rules}/save', RewriteRulesSaveAction::class)->setName('admin-utils-rewrite-rules-save')->add(AdminOnlyMiddleware::class);
 
-		// JumpStart: an import is reviewed before it is applied, and can
-		// replace schemas and create users; a package from the store lands on
-		// the same review step. Super admins only: pinned ahead of the
-		// catch-all below, with AdminOnlyMiddleware, so a group granted
-		// utility pages never reaches it.
+		// JumpStart: a site's own export and import. An import is reviewed
+		// before it is applied, and can replace schemas and create users.
+		// Super admins only: pinned ahead of the catch-all below, with
+		// AdminOnlyMiddleware, so a group granted utility pages never
+		// reaches it.
 		$group->get('/utils/jumpstart', AdminJumpStartAction::class)->setName('admin-jumpstart')->add(AdminOnlyMiddleware::class);
 		$group->post('/utils/jumpstart', AdminJumpStartAction::class)->setName('admin-jumpstart-submit')->add(AdminOnlyMiddleware::class);
 		$group->post('/utils/jumpstart/export', AdminJumpStartExportAction::class)->setName('admin-jumpstart-export')->add(AdminOnlyMiddleware::class);
 		$group->get('/utils/jumpstart/export/{token}', AdminJumpStartExportAction::class)->setName('admin-jumpstart-download')->add(AdminOnlyMiddleware::class);
 		$group->get('/utils/jumpstart/objects/{collection}', AdminJumpStartExportAction::class)->setName('admin-jumpstart-objects')->add(AdminOnlyMiddleware::class);
+
+		// Package Installer: a theme, a JumpStart or an extension somebody
+		// else made, from a file or a store link. Reviewed before it is
+		// installed, and it only adds. Super admins only, as above.
+		$group->get('/utils/package-install', AdminPackageInstallAction::class)->setName('admin-package-install')->add(AdminOnlyMiddleware::class);
+		$group->post('/utils/package-install', AdminPackageInstallAction::class)->setName('admin-package-install-submit')->add(AdminOnlyMiddleware::class);
 
 		$group->get('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils')->add(UtilsAccessMiddleware::class);
 		$group->post('/utils[/{page}[/{action}]]', AdminUtilsAction::class)->setName('admin-utils-post')->add(UtilsAccessMiddleware::class);
