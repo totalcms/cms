@@ -212,7 +212,7 @@ The pay page, the order page, the subscription page and the page shown when a do
 
 They are meant to work as they come. For a different design, use a page of your own for the order and the payment form.
 
-On a page of your own, the block that says where the payment stands (`commerce/order-status-poll.twig`) carries the payment status as a class: `commerce-order-pending`, `commerce-order-paid`, `commerce-order-failed`, `commerce-order-expired`, `commerce-order-review`, `commerce-order-partially_refunded`, `commerce-order-refunded` or `commerce-order-disputed`. The block replaces itself each time it asks again, so a script that wants to know listens for HTMX's `htmx:afterSwap`.
+On a page of your own, the block that says where the payment stands (`commerce/order-status-poll.twig`) carries the payment status as a class: `commerce-order-pending`, `commerce-order-paid`, `commerce-order-failed`, `commerce-order-expired`, `commerce-order-review`, `commerce-order-partially_refunded`, `commerce-order-refunded` or `commerce-order-disputed`. The block replaces itself each time it asks again, so a script that wants to know listens for HTMX's `htmx:after:swap`.
 
 ## Carts and accounts
 
