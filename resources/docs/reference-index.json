@@ -5544,54 +5544,46 @@
             ],
             "options": [
                 {
-                    "name": "--add-only",
-                    "description": "Only add, keep what the site has, create no users, and ask first"
-                },
-                {
                     "name": "--dry-run",
-                    "description": "Show what the import would do and change nothing. Works with and without `--add-only`. It prints the plan the import runs, so what it shows is what happens"
+                    "description": "Show what the import would do and change nothing. It prints the plan the import runs, so what it shows is what happens"
                 },
                 {
                     "name": "--sha256",
                     "description": "The SHA-256 of the file at the address. Required for an address"
-                },
-                {
-                    "name": "--trust",
-                    "description": "With `--add-only`: also import what runs code or decides who gets in"
-                },
-                {
-                    "name": "--force, -f",
-                    "description": "With `--add-only`: import without the confirmation prompt"
                 }
             ],
             "examples": [
-                "tcms jumpstart:import my-site.json\ntcms jumpstart:import my-site.zip\ntcms jumpstart:import my-site.json --dry-run            # show what it would do, change nothing\ntcms jumpstart:import my-site.json --json\ntcms jumpstart:import coffee-shop.zip --add-only        # a file somebody else made\ntcms jumpstart:import https://packages.example.com/coffee-shop.zip --sha256=3f2a\u2026 --add-only\ntcms jumpstart:import automation-kit.zip --add-only --trust"
+                "tcms jumpstart:import my-site.json\ntcms jumpstart:import my-site.zip\ntcms jumpstart:import my-site.json --dry-run            # show what it would do, change nothing\ntcms jumpstart:import my-site.json --json\ntcms jumpstart:import https://backups.example.com/my-site.zip --sha256=3f2a\u2026"
             ],
             "url": "https://docs.totalcms.co/extensions/cli/",
             "since": "3.5.0"
         },
         {
-            "name": "theme:install",
-            "description": "Store a [theme](docs/operations/packages#themes) on this site, from a zip or an https address. Nothing on the site changes: `tcms builder:init <theme>` builds a site from it afterwards.",
+            "name": "package:install",
+            "description": "Install a [package](docs/operations/packages) somebody else made: a theme or a JumpStart, from a file or an https address. One step: the command shows what the package would add, asks, and writes it to the site. Nothing of the file is kept.",
             "arguments": [
                 {
                     "name": "source",
                     "required": true,
-                    "description": "Path to the theme zip, or its https address"
+                    "description": "Path to the package (a zip, or a JumpStart `.json` file), or its https address"
                 }
             ],
             "options": [
+                {
+                    "name": "--dry-run",
+                    "description": "Show what the package would add and change nothing. It prints the plan the install runs"
+                },
                 {
                     "name": "--sha256",
                     "description": "The SHA-256 of the file at the address. Required for an address"
                 },
                 {
                     "name": "--trust",
-                    "description": "Say yes to the theme's code without the prompt"
+                    "description": "Say yes to what runs code or decides who gets in, without the prompt"
                 },
                 {
-                    "name": "--dry-run",
-                    "description": "Show what the theme holds and store nothing"
+                    "name": "--replace",
+                    "description": "For a theme: replace the templates and assets the site already has with the theme's"
                 },
                 {
                     "name": "--force, -f",
@@ -5599,7 +5591,7 @@
                 }
             ],
             "examples": [
-                "tcms theme:install aurora.zip\ntcms theme:install aurora.zip --dry-run\ntcms theme:install https://packages.example.com/aurora.zip --sha256=3f2a\u2026\ntcms theme:install aurora.zip --trust                   # where there is no terminal to ask"
+                "tcms package:install coffee-shop.zip                    # a JumpStart: schemas, collections, sample content\ntcms package:install aurora.zip                         # a theme: templates, assets, pages, sample content\ntcms package:install aurora.zip --dry-run               # show the plan, change nothing\ntcms package:install https://packages.example.com/aurora.zip --sha256=3f2a\u2026\ntcms package:install aurora.zip --trust                 # where there is no terminal to ask\ntcms package:install aurora.zip --replace               # take the theme's templates and assets in place of the site's"
             ],
             "url": "https://docs.totalcms.co/extensions/cli/",
             "since": "3.5.0"
@@ -6185,12 +6177,12 @@
         },
         {
             "name": "builder:init",
-            "description": "Scaffold a new site from a bundled starter template, or from a [theme](docs/operations/packages#themes) installed on the site.",
+            "description": "Scaffold a new site from a bundled starter template. A [theme](docs/operations/packages#themes) somebody else made is installed with `tcms package:install`.",
             "arguments": [
                 {
                     "name": "starter",
                     "required": false,
-                    "description": "Starter template name, or the id of an installed theme (`vendor/name`). Omit to list the starters and the installed themes."
+                    "description": "Starter template name. Omit to list the starters."
                 }
             ],
             "options": [
@@ -6216,7 +6208,7 @@
                 }
             ],
             "examples": [
-                "tcms builder:init business\ntcms builder:init --list\ntcms builder:init blog --force\ntcms builder:init acme/aurora\ntcms builder:init --json",
+                "tcms builder:init business\ntcms builder:init --list\ntcms builder:init blog --force\ntcms builder:init --json",
                 "# See what's available\ntcms builder:init --list\n\n# Scaffold a business site\ntcms builder:init business\n\n# Visit your site \u2014 routing is automatic, no generation step needed"
             ],
             "url": "https://docs.totalcms.co/site-builder/cli/",
