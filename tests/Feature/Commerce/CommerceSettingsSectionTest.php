@@ -213,7 +213,7 @@ describe('the settings form', function (): void {
 		expect(($this->field)($name))->toContain('data-type="radio"', 'type="radio"', ...$labels);
 	})->with([
 		['checkoutMode', ["On the provider's page", 'On this site']],
-		['taxMode', ['No tax', 'Added to prices', 'Included in prices']],
+		['taxMode', ['No tax', 'Added at checkout', 'Included in prices']],
 		['shippingMode', ['No shipping', 'Flat rate', 'By zone']],
 	]);
 

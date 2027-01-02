@@ -41,7 +41,7 @@ function taxAt(string $country, string $region = ''): Address
 
 const CA_TEN = [['country' => 'US', 'region' => 'CA', 'rate' => '10', 'label' => 'CA sales tax']];
 
-describe('tax added to prices', function (): void {
+describe('tax added at checkout', function (): void {
 	it('is the rate on what the line costs, rounded half up', function (string $rate, int $lineTotal, int $tax): void {
 		$out = taxTable([['country' => 'US', 'rate' => $rate]])->calculate(['l1' => taxedLine('l1', $lineTotal)], 0, taxAt('US'), 'USD');
 

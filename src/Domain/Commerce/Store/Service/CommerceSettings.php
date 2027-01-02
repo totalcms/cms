@@ -173,7 +173,7 @@ final readonly class CommerceSettings
 		return is_string($prefix) ? $prefix : '#';
 	}
 
-	/** `none`, `exclusive` (tax is added to prices) or `inclusive` (prices include it). */
+	/** `none`, `exclusive` (tax is added at checkout) or `inclusive` (prices include it). */
 	public function taxMode(): string
 	{
 		return $this->oneOf('taxMode', ['none', 'exclusive', 'inclusive']);

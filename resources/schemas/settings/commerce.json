@@ -114,7 +114,7 @@
 			"type": "string",
 			"field": "radio",
 			"label": "Tax",
-			"help": "<strong>No tax</strong> charges none. <strong>Added to prices</strong> adds the tax at checkout. <strong>Included in prices</strong> treats your prices as already including it and shows the tax part on the order.",
+			"help": "<strong>No tax</strong> charges none. <strong>Added at checkout</strong> adds the tax on top of your prices. <strong>Included in prices</strong> treats your prices as already including it and shows the tax part on the order.",
 			"default": "none",
 			"options": [
 				{
@@ -123,7 +123,7 @@
 				},
 				{
 					"value": "exclusive",
-					"label": "Added to prices"
+					"label": "Added at checkout"
 				},
 				{
 					"value": "inclusive",

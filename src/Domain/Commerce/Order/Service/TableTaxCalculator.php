@@ -74,7 +74,7 @@ final readonly class TableTaxCalculator implements TaxCalculator
 	}
 
 	/**
-	 * The tax on an amount. Added to prices, it is the rate on the amount.
+	 * The tax on an amount. Added at checkout, it is the rate on the amount.
 	 * Already in prices, it is the part of the amount that is tax: what is
 	 * left when the price before tax is taken away.
 	 */

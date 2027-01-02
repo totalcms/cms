@@ -25,7 +25,7 @@ Open **Settings → Commerce** and set **Tax**:
 | Choice | What it does |
 |---|---|
 | **No tax** | No tax is charged. This is the default. |
-| **Added to prices** | Tax is added to the order at checkout. A $20.00 product taxed at 10% costs $22.00. |
+| **Added at checkout** | Your prices do not include the tax. It is added to the order at checkout. A $20.00 product taxed at 10% costs $22.00. |
 | **Included in prices** | Your prices already include the tax. A $20.00 product still costs $20.00, and the order says how much of it is tax. |
 
 ## Add your rates
@@ -96,7 +96,7 @@ Turn tax on as above, then set **Tax Worked Out By** to **The payment provider, 
 
 So the buyer first sees the tax on the payment form, not in the cart. The order page and the receipt show it once the order is paid.
 
-**Tax** still says how your prices stand to the tax. With **Added to prices**, Stripe adds its tax on top of your price. With **Included in prices**, Stripe charges your price and counts the tax as part of it.
+**Tax** still says how your prices stand to the tax. With **Added at checkout**, Stripe adds its tax on top of your price. With **Included in prices**, Stripe charges your price and counts the tax as part of it.
 
 ### What Stripe needs first
 

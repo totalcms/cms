@@ -27,7 +27,7 @@ use function TotalCMS\Slim\Pest\withHeader;
 /*
  * A store that leaves the tax to its payment provider (Stripe Tax).
  *
- * Two settings say so: Tax is on (added to prices here), and it is worked
+ * Two settings say so: Tax is on (added at checkout here), and it is worked
  * out by the provider when the provider can. The store then works out
  * everything but the tax and asks the provider for that much. The provider
  * finds out where the buyer is, adds the tax it works out, and says how
