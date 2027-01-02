@@ -238,7 +238,7 @@ The line is not shown to a signed-in customer, or while the setting is off. Styl
 
 ## Languages
 
-The store's own words come in seven languages: English (US and UK), German, Spanish, Italian, Dutch and Polish. That covers the cart, the checkout form, the built-in pages, what a buyer is told when the store refuses something ("Only 2 left in stock."), and the admin's orders and subscriptions pages. In any other language they are in English.
+The store's own words come in seven languages: English (US and UK), German, Spanish, Italian, Dutch and Polish. That covers the cart, the checkout form, the built-in pages, the emails the store installs, what a buyer is told when the store refuses something ("Only 2 left in stock."), and the admin's orders and subscriptions pages. In any other language they are in English.
 
 Which language a person reads is decided the way it is for the rest of Total CMS:
 
@@ -255,7 +255,7 @@ Which language a person reads is decided the way it is for the rest of Total CMS
 
 The labels you pass as options (`label`, `title`, `accountNote`) are yours and are printed as written. On a site in more than one language, leave them out to get the store's own words, or pass a different one per language.
 
-Three things stay as you wrote them, in any language: your products' names and descriptions, the names of your shipping rates and taxes, and the words of the emails the store sends, which are [mailers](docs/commerce/setup) of your own.
+Three things stay as you wrote them, in any language: your products' names and descriptions, the names of your shipping rates and taxes, and any words you write yourself in one of the store's emails, which are [mailers](docs/commerce/setup#the-words-of-the-emails) of your own.
 
 ### The language of an order
 
@@ -265,7 +265,7 @@ Everything the store later shows or sends that buyer about the order is written 
 
 - **The built-in pay, order and subscription pages**, and the page for a download that cannot be given. A buyer who checked out on your German pages reads "Zahlung eingegangen." after paying, on a site whose Locale is English.
 - **Your own order or pay page**, when you have set one: the store's words on it (`t()`, `cms.locale.date()`, the widgets) follow the order. Your own text is yours to switch, on `order.locale`.
-- **The emails**: the receipt, the refund notice, the new-account email and the failed-payment notice. Each is rendered in the order's language, so `t()` and `cms.locale.date()` in a mailer follow it, and `data.locale` says which it is:
+- **The emails**: the receipt, the refund notice, the new-account email and the failed-payment notice. Each is rendered in the order's language. The emails the store installs take every sentence from the store's own words with `t()`, so they need nothing from you. In an email you have written yourself, `t()` and `cms.locale.date()` follow the order too, and `data.locale` says which language it is:
 
   ```twig
   {% if data.locale starts with 'de' %}

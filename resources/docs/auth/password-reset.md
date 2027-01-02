@@ -58,7 +58,15 @@ Number of minutes before a password reset token expires. Default is 30 minutes.
 
 ## Default Email Template
 
-Total CMS includes a beautiful, responsive HTML email template for password reset emails. The default template includes:
+Total CMS includes a beautiful, responsive HTML email template for password reset emails. It comes in seven languages: English (US and UK), German, Spanish, Italian, Dutch and Polish, and English for any other. Which one a person gets is decided in this order:
+
+1. The **Preferred Language** of their account, when it has one.
+2. The language of the page they asked from, when that page set its own with `cms.locale.set()`.
+3. The language of the site (**Settings → General → Locale**). This is also what a member gets when somebody else caused the email, such as an admin who changes the member's password while reading the admin in another language.
+
+The same goes for the other built-in account emails: email verification, password changed, and the two of an [email change](docs/auth/email-changes). A mailer template of your own says what you wrote, and a `t()` in it follows the same language.
+
+The default template includes:
 
 - Professional styling with your site branding
 - Clear call-to-action button

@@ -8,10 +8,12 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Auth\Account\Service\AuthMailer;
+use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Auth\Login\Service\UserValidationService;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
 use TotalCMS\Domain\Mailer\Service\InkyRenderer;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Property\Data\StringData;
 use TotalCMS\Domain\Twig\Service\TwigEngine;
@@ -48,7 +50,7 @@ final class AuthMailerTest extends TestCase
 
 	private function mailer(): AuthMailer
 	{
-		return new AuthMailer($this->emailService, $this->emailSender, $this->twig, $this->users, $this->config, $this->inky);
+		return new AuthMailer($this->emailService, $this->emailSender, $this->twig, $this->users, $this->config, $this->inky, new TranslationService($this->config, dirname(__DIR__, 4) . '/resources/translations'), new ActorContext());
 	}
 
 	public function testResetUsesTheBuiltInTemplateWithTheUsersNameAndAnAbsoluteLink(): void

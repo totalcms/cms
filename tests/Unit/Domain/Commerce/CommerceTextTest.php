@@ -130,6 +130,19 @@ it('has, in the English catalog, every text a template or a class asks for by na
 		}
 	}
 
+	// The emails the store ships ask for their words the same way.
+	$mailers = glob($root . '/resources/commerce/mailers/*.json') ?: [];
+	expect(count($mailers))->toBeGreaterThan(3);
+	foreach ($mailers as $file) {
+		preg_match_all("/'(commerce\\.[a-z_.]+[a-z_])'(?!\\s*~)/", (string)file_get_contents($file), $names);
+		expect(count($names[1]))->toBeGreaterThan(5, basename($file) . ' takes its words from the catalog');
+		foreach ($names[1] as $name) {
+			if (!isset($catalog[$name])) {
+				$missing[] = $name . ' in ' . basename($file);
+			}
+		}
+	}
+
 	$classes = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/src', FilesystemIterator::SKIP_DOTS));
 	foreach ($classes as $file) {
 		$source = (string)file_get_contents($file->getPathname());

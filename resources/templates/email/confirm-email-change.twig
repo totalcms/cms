@@ -2,20 +2,21 @@
 	A fragment, not a page: the site's email layout (EmailLayout) puts the
 	logo and site name above it and the footer under it, and gives the
 	button and the notes their look. Autoescape is off here, so every value
-	is escaped by hand.
+	is escaped by hand. The words are Total CMS's own text (`auth_mail.*`),
+	in the language the site is speaking to this request.
 -#}
 {#- Whole hours read as hours (1440 is "24 hours"); anything else stays in minutes. -#}
 {% set expiryHours = expiryMinutes // 60 %}
-{% set expiry = expiryMinutes % 60 == 0 ? expiryHours ~ (expiryHours == 1 ? ' hour' : ' hours') : expiryMinutes ~ ' minutes' %}
-<h1>Confirm your new email</h1>
-<p>Hello{% if name %} {{ name|e }}{% endif %},</p>
-<p>You asked to change the email address of your account to <strong>{{ newEmail|e }}</strong>. Use the button below and confirm on the page that opens. Until you do, your account keeps its current address.</p>
+{% set expiry = expiryMinutes % 60 != 0 ? t('auth_mail.link_minutes', {count: expiryMinutes}) : (expiryHours == 1 ? t('auth_mail.link_hour') : t('auth_mail.link_hours', {count: expiryHours})) %}
+<h1>{{ t('auth_mail.confirm_change.title') }}</h1>
+<p>{{ name ? t('auth_mail.hello_name', {name: name|e}) : t('auth_mail.hello') }}</p>
+<p>{{ t('auth_mail.confirm_change.intro', {email: '<strong>' ~ newEmail|e ~ '</strong>'}) }}</p>
 {#- Inky's button where Inky 2 builds the mail, and a link with the class button where it does not. -#}
 {% if inky|default(false) %}
-<button href="{{ confirmUrl|e('html_attr') }}">Confirm new email</button>
+<button href="{{ confirmUrl|e('html_attr') }}">{{ t('auth_mail.confirm_change.button') }}</button>
 {% else %}
-<p><a class="button" href="{{ confirmUrl|e('html_attr') }}">Confirm new email</a></p>
+<p><a class="button" href="{{ confirmUrl|e('html_attr') }}">{{ t('auth_mail.confirm_change.button') }}</a></p>
 {% endif %}
-<p class="small">This link works for {{ expiry|e }}.</p>
-<p class="small">If the button does not work, copy this address into your browser:<br><a href="{{ confirmUrl|e('html_attr') }}">{{ confirmUrl|e }}</a></p>
-<p class="small">If you did not ask for this, someone entered your address by mistake. You can ignore this email: nothing changes unless the link is confirmed.</p>
+<p class="small">{{ expiry }}</p>
+<p class="small">{{ t('auth_mail.copy_link') }}<br><a href="{{ confirmUrl|e('html_attr') }}">{{ confirmUrl|e }}</a></p>
+<p class="small">{{ t('auth_mail.confirm_change.ignore') }}</p>

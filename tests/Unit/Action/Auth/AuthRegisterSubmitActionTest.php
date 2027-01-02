@@ -29,6 +29,7 @@ use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Collection\Service\OwnerPropertyResolver;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Mailer\Service\EmailService;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Domain\Object\Data\ObjectData;
 use TotalCMS\Domain\Object\Service\ObjectFactory;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
@@ -135,7 +136,7 @@ final class AuthRegisterSubmitActionTest extends TestCase
 			$this->actors,
 			$this->collectionFetcher,
 			$this->verificationService,
-			new AuthMailer($this->emailService, $this->emailSender, $this->twigEngine, $this->createStub(UserValidationService::class), $this->config, fakeInkyRenderer($this->createStub(LoggerFactory::class))),
+			new AuthMailer($this->emailService, $this->emailSender, $this->twigEngine, $this->createStub(UserValidationService::class), $this->config, fakeInkyRenderer($this->createStub(LoggerFactory::class)), new TranslationService($this->config, dirname(__DIR__, 4) . '/resources/translations'), new ActorContext()),
 			$this->config,
 			// RegistrationCollections is final, so it cannot be mocked: a real one
 			// over the same Config and fetcher mock. The gate and the groups then

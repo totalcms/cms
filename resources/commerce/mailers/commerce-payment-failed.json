@@ -2,12 +2,12 @@
 	"active": true,
 	"name": "Commerce: Failed Payment",
 	"category": "Commerce",
-	"description": "Sent once when a subscription's renewal payment fails. `data` is the subscription.",
+	"description": "Sent once when a subscription's renewal payment fails. `data` is the subscription. Its words are in the language the order was placed in, where Total CMS has that language; to use your own, write them in place of a `t()`.",
 	"fromName": "{{ cms.commerce.storeName() }}",
 	"to": "{{ data.email }}",
 	"layout": "default",
-	"subject": "Your payment for {{ data.lines|first.title }} did not go through",
-	"preheader": "Update your payment method to keep your subscription.",
-	"bodyHtml": "{#- Inky's components where Inky 2 builds the mail, and plain HTML where it does not. -#}\n{% set inky = inky|default(false) %}\n<h1>Your payment did not go through</h1>\n<p>We could not take the payment of <strong>{{ data.recurringTotal|money(data.currency) }}</strong> for {{ (data.lines|first).title|e }}.</p>\n<p>Please update your payment method to keep your subscription.</p>\n{% set link = cms.commerce.subscriptionUrl(data) %}\n{% if link %}\n{% if inky %}\n<button href=\"{{ link|e('html_attr') }}\">Update your payment method</button>\n{% else %}\n<p><a class=\"button\" href=\"{{ link|e('html_attr') }}\">Update your payment method</a></p>\n{% endif %}\n{% endif %}\n",
-	"bodyText": "Your payment did not go through\n\nWe could not take the payment of {{ data.recurringTotal|money(data.currency) }} for {{ (data.lines|first).title }}.\n\nPlease update your payment method to keep your subscription:\n{{ cms.commerce.subscriptionUrl(data) }}\n"
+	"subject": "{{ t('commerce.mail.payment_failed.subject', {title: (data.lines|first).title}) }}",
+	"preheader": "{{ t('commerce.mail.payment_failed.preheader') }}",
+	"bodyHtml": "{#- Inky's components where Inky 2 builds the mail, and plain HTML where it does not. -#}\n{#- The words come from Total CMS's own text, in the language of the order: each t('commerce.…') is one sentence or label. To use your own words, write them in place of a t(). -#}\n{% set inky = inky|default(false) %}\n<h1>{{ t('commerce.mail.payment_failed.title') }}</h1>\n<p>{{ t('commerce.mail.payment_failed.could_not', {amount: '<strong>' ~ data.recurringTotal|money(data.currency) ~ '</strong>', title: (data.lines|first).title|e}) }}</p>\n<p>{{ t('commerce.mail.payment_failed.update') }}</p>\n{% set link = cms.commerce.subscriptionUrl(data) %}\n{% if link %}\n{% if inky %}\n<button href=\"{{ link|e('html_attr') }}\">{{ t('commerce.mail.payment_failed.button') }}</button>\n{% else %}\n<p><a class=\"button\" href=\"{{ link|e('html_attr') }}\">{{ t('commerce.mail.payment_failed.button') }}</a></p>\n{% endif %}\n{% endif %}\n",
+	"bodyText": "{{ t('commerce.mail.payment_failed.title') }}\n\n{{ t('commerce.mail.payment_failed.could_not', {amount: data.recurringTotal|money(data.currency), title: (data.lines|first).title}) }}\n\n{{ t('commerce.mail.payment_failed.update') }}\n{{ cms.commerce.subscriptionUrl(data) }}\n"
 }

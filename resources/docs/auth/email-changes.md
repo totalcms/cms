@@ -142,7 +142,7 @@ This is the same for `PUT` and `PATCH` on the object. A save that does not chang
 
 ## The emails
 
-Both emails have built-in templates. To send your own design, create [mailer templates](docs/notifications/mailer) and pick them in **Settings → Auth** under **Email Changes**:
+Both emails have built-in templates, written in [the language of the account](docs/auth/password-reset#default-email-template): its Preferred Language, else the language of the page the change was made on, else the site's. To send your own design, create [mailer templates](docs/notifications/mailer) and pick them in **Settings → Auth** under **Email Changes**:
 
 | Setting | Config key | Sent to | Built-in template |
 |---|---|---|---|

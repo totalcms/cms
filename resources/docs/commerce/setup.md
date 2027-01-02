@@ -108,6 +108,19 @@ These are under **Settings → Commerce**.
 
 Receipts go out through your site's email settings. If email is not set up, no receipt is sent.
 
+### The words of the emails
+
+The four emails the store installs take their sentences from the store's own words, which come in [seven languages](docs/commerce/cart-and-checkout#languages). In a template each one is a `t()` call, in the subject, the preheader, the HTML body and the plain text:
+
+```twig
+<h1>{{ t('commerce.mail.receipt.title') }}</h1>
+<p>{{ t('commerce.mail.receipt.paid', {store: store|e}) }}</p>
+```
+
+An email is written in [the language of its order](docs/commerce/cart-and-checkout#the-language-of-an-order), so a buyer who checked out in German gets a German receipt.
+
+To change a sentence, write your own words in place of the `t()` call. That sentence then reads the same in every language. On a store that sells in more than one, switch your own words on `data.locale`.
+
 A receipt is put in the site's job queue when the order is paid, and the job runner sends it. A site with no job runner takes payments and never sends a receipt, so set one up before you sell: see [Cron URLs](docs/operations/cron-urls). On a local site, run `tcms jobs:process` by hand to send what is waiting.
 
 ## Business details
@@ -134,7 +147,7 @@ The footer stops printing the business details in two cases: you wrote your own 
 <p>{{ cms.commerce.businessName()|e }}{% for line in cms.commerce.businessAddress() %}<br>{{ line|e }}{% endfor %}</p>
 ```
 
-**A receipt template that is already installed.** The Commerce emails are your own copies once they are installed, and an update does not touch them. After an update, run `tcms commerce:install`: an email whose HTML body nobody has edited gets the body the new version ships, and the command says which ones it changed. An email you have edited is never changed. To bring an edited one up to date by hand, compare it with the file in `resources/commerce/mailers/` of the package.
+**A receipt template that is already installed.** The Commerce emails are your own copies once they are installed, and an update does not touch them. After an update, run `tcms commerce:install`: an email whose HTML body nobody has edited gets the body the new version ships, and the command says which ones it changed. Its subject, preheader and plain text follow, each only where it is still as an earlier version shipped it. An email you have edited is never changed. To bring an edited one up to date by hand, compare it with the file in `resources/commerce/mailers/` of the package.
 
 **On a page of your own**, such as an invoice, read the same three values:
 

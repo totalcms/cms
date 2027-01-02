@@ -2,20 +2,21 @@
 	A fragment, not a page: the site's email layout (EmailLayout) puts the
 	logo and site name above it and the footer under it, and gives the
 	button and the notes their look. Autoescape is off here, so every value
-	is escaped by hand.
+	is escaped by hand. The words are Total CMS's own text (`auth_mail.*`),
+	in the language the site is speaking to this request.
 -#}
 {#- Whole hours read as hours (1440 is "24 hours"); anything else stays in minutes. -#}
 {% set expiryHours = expiryMinutes // 60 %}
-{% set expiry = expiryMinutes % 60 == 0 ? expiryHours ~ (expiryHours == 1 ? ' hour' : ' hours') : expiryMinutes ~ ' minutes' %}
-<h1>Verify your email</h1>
-<p>Hello{% if name %} {{ name|e }}{% endif %},</p>
-<p>Thanks for signing up. Use the button below to verify your email address and activate your account.</p>
+{% set expiry = expiryMinutes % 60 != 0 ? t('auth_mail.link_minutes', {count: expiryMinutes}) : (expiryHours == 1 ? t('auth_mail.link_hour') : t('auth_mail.link_hours', {count: expiryHours})) %}
+<h1>{{ t('auth_mail.verify.title') }}</h1>
+<p>{{ name ? t('auth_mail.hello_name', {name: name|e}) : t('auth_mail.hello') }}</p>
+<p>{{ t('auth_mail.verify.intro') }}</p>
 {#- Inky's button where Inky 2 builds the mail, and a link with the class button where it does not. -#}
 {% if inky|default(false) %}
-<button href="{{ verifyUrl|e('html_attr') }}">Verify email</button>
+<button href="{{ verifyUrl|e('html_attr') }}">{{ t('auth_mail.verify.button') }}</button>
 {% else %}
-<p><a class="button" href="{{ verifyUrl|e('html_attr') }}">Verify email</a></p>
+<p><a class="button" href="{{ verifyUrl|e('html_attr') }}">{{ t('auth_mail.verify.button') }}</a></p>
 {% endif %}
-<p class="small">This link works for {{ expiry|e }}.</p>
-<p class="small">If the button does not work, copy this address into your browser:<br><a href="{{ verifyUrl|e('html_attr') }}">{{ verifyUrl|e }}</a></p>
-<p class="small">If you did not sign up, you can ignore this email. The account stays inactive.</p>
+<p class="small">{{ expiry }}</p>
+<p class="small">{{ t('auth_mail.copy_link') }}<br><a href="{{ verifyUrl|e('html_attr') }}">{{ verifyUrl|e }}</a></p>
+<p class="small">{{ t('auth_mail.verify.ignore') }}</p>

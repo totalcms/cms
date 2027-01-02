@@ -24,6 +24,7 @@ use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Schema\Service\SchemaSaver;
 use TotalCMS\Domain\Settings\Services\SettingsFetcher;
+use TotalCMS\Domain\Translation\TranslationService;
 use TotalCMS\Factory\LoggerFactory;
 use TotalCMS\Support\Config;
 use TotalCMS\Support\HttpClientInterface;
@@ -220,7 +221,8 @@ test('the receipt email is installed, addressed to the buyer', function (): void
 	commerceInstall();
 	$mailer = $this->c->get(MailerFetcher::class)->fetchMailer('commerce-receipt')->toArray();
 
-	expect($mailer['subject'])->toBe('Your order {{ data.number }} from {{ cms.commerce.storeName() }}')
+	// The words are Total CMS's own text, so the buyer reads them in the language of the order.
+	expect($mailer['subject'])->toBe("{{ t('commerce.mail.receipt.subject', {number: data.number, store: cms.commerce.storeName()}) }}")
 		->and($mailer['fromName'])->toBe('{{ cms.commerce.storeName() }}')
 		// Left empty for the owner to fill in under Mailer, as on any other email.
 		->and($mailer['replyTo'] ?? '')->toBe('')
@@ -287,6 +289,72 @@ test('a receipt sent through the mailer is addressed to the buyer and shows the 
 		->not->toContain('{{', '{%');
 });
 
+// The emails take their words from Total CMS's own text, so a buyer reads
+// them in the language of the order: the job that sends one names it
+// (BulkEmailJob), which is what inLocale() stands for here.
+test('each email is written in the language it is sent in', function (string $id, array $data, string $locale): void {
+	commerceInstall();
+	$sent   = [];
+	$sender = $this->createStub(EmailSender::class);
+	$sender->method('send')->willReturnCallback(function (array $email) use (&$sent): OperationResult {
+		$sent[] = $email;
+
+		return OperationResult::success('sent');
+	});
+	$this->c->set(EmailSender::class, $sender);
+	$this->c->get(Config::class)->siteName = 'Larkspur & Co';
+	$translator = $this->c->get(TranslationService::class);
+	$send       = fn (): OperationResult => $this->c->get(EmailService::class)->sendEmail($id, ['id' => 'order-1', 'number' => 1001, 'email' => 'buyer@example.com', 'currency' => 'USD'] + $data);
+
+	expect($send()->success)->toBeTrue()
+		->and($translator->inLocale($locale, $send)->success)->toBeTrue()
+		// The language is put back once the mail has gone.
+		->and($translator->getLocale())->toBe('en_US');
+
+	[$english, $theirs] = $sent;
+	// The layout has put the preheader in the HTML body by now.
+	foreach (['subject', 'bodyHtml', 'bodyText'] as $part) {
+		// A text the catalog lacks comes back as its own name, and a place nothing filled as {name}.
+		expect($theirs[$part])->not->toContain('commerce.mail.', 'commerce.label.', 'commerce.order.', '{{', '{%')
+			->not->toMatch('/\{[a-z]+\}/')
+			->not->toBe($english[$part], "{$id} {$part}");
+	}
+	expect($theirs['bodyHtml'])->toContain('Larkspur &amp; Co')->not->toContain('<AA>')
+		->and($theirs['to'])->toBe('buyer@example.com');
+})->with([
+	'the receipt' => ['commerce-receipt', [
+		'kind' => 'checkout', 'lines' => ['l1' => ['title' => 'Kiambu <AA>', 'qty' => 2, 'lineTotal' => 4400]], 'subtotal' => 4400, 'discountCode' => 'WELCOME10',
+		'discountTotal' => 440, 'shippingTotal' => 500, 'taxTotal' => 300, 'grandTotal' => 4760, 'paidAt' => '2026-11-23T11:51:27-08:00',
+	]],
+	'a renewal\'s receipt' => ['commerce-receipt', ['kind' => 'renewal', 'lines' => ['l1' => ['title' => 'Club <AA>', 'qty' => 1, 'lineTotal' => 900]], 'subtotal' => 900, 'grandTotal' => 900]],
+	'a refund in part'     => ['commerce-refund', ['grandTotal' => 4460, 'refundedTotal' => 1000, 'paymentStatus' => 'partially_refunded']],
+	'a refund in full'     => ['commerce-refund', ['grandTotal' => 4460, 'refundedTotal' => 4460, 'paymentStatus' => 'refunded']],
+	'the new account'      => ['commerce-account', []],
+	'the failed payment'   => ['commerce-payment-failed', ['lines' => ['l1' => ['title' => 'Club <AA>', 'qty' => 1]], 'recurringTotal' => 900]],
+])->with(['de_DE', 'es_ES', 'it_IT', 'nl_NL', 'pl_PL']);
+
+test('a German buyer reads the receipt in German, with the date written the German way', function (): void {
+	commerceInstall();
+	$sent   = [];
+	$sender = $this->createStub(EmailSender::class);
+	$sender->method('send')->willReturnCallback(function (array $email) use (&$sent): OperationResult {
+		$sent[] = $email;
+
+		return OperationResult::success('sent');
+	});
+	$this->c->set(EmailSender::class, $sender);
+	$this->c->get(Config::class)->siteName = 'Larkspur';
+
+	$this->c->get(TranslationService::class)->inLocale('de_DE', fn (): OperationResult => $this->c->get(EmailService::class)->sendEmail('commerce-receipt', [
+		'id' => 'order-1', 'number' => 1001, 'kind' => 'checkout', 'email' => 'kaeufer@example.com', 'currency' => 'EUR', 'lines' => ['l1' => ['title' => 'Becher', 'qty' => 1, 'lineTotal' => 1200]],
+		'subtotal' => 1200, 'shippingTotal' => 500, 'grandTotal' => 1700, 'paidAt' => '2026-11-23T11:51:27-08:00',
+	]));
+
+	expect($sent[0]['subject'])->toBe('Ihre Bestellung 1001 bei Larkspur')
+		->and($sent[0]['bodyHtml'])->toContain('Vielen Dank für Ihre Bestellung. Hier ist Ihr Beleg.', 'Vielen Dank für Ihre Bestellung</h1>', 'Larkspur hat Ihre Zahlung erhalten.', 'Bestellung <strong>1001</strong> vom 23. November 2026.', 'Zwischensumme', 'Versand', 'Gesamt')
+		->and($sent[0]['bodyText'])->toContain('Dies ist Ihr Beleg für die Bestellung 1001 vom 23. November 2026.', 'Zwischensumme: ', 'Gesamt: ');
+});
+
 test('the refund email says how much has gone back, and whether that is all of it', function (int $refunded, string $status, array $says, string $not): void {
 	commerceInstall();
 	$sent   = [];
@@ -325,7 +393,7 @@ test('the failed payment email is installed, with the link to fix the payment', 
 	commerceInstall();
 	$mailer = $this->c->get(MailerFetcher::class)->fetchMailer('commerce-payment-failed')->toArray();
 
-	expect($mailer['subject'])->toBe('Your payment for {{ data.lines|first.title }} did not go through')
+	expect($mailer['subject'])->toBe("{{ t('commerce.mail.payment_failed.subject', {title: (data.lines|first).title}) }}")
 		->and($mailer['to'])->toBe('{{ data.email }}')
 		->and($mailer['bodyHtml'])->toContain('cms.commerce.subscriptionUrl(data)')
 		->and($mailer['bodyText'])->toContain('cms.commerce.subscriptionUrl(data)');
@@ -367,6 +435,37 @@ test('a receipt prints the business name and address, and never the tax ID', fun
 		->and(rtrim($sent[1]['bodyText']))->toEndWith("Larkspur <Roastery> LLC\n12 Mill Lane\nPortland, OR 97201\nUSA")
 		->and($sent[1]['bodyText'])->not->toContain('DE123456789', '{{', '{%');
 });
+
+// The body the refund email shipped with while its words were English sentences in the template.
+const EARLIER_REFUND_BODY = <<<'TWIG'
+	{#- Inky's components where Inky 2 builds the mail, and plain HTML where it does not. -#}
+	{% set inky = inky|default(false) %}
+	{% set store = cms.commerce.storeName() %}
+	{% set full = data.paymentStatus == 'refunded' %}
+	<h1>Your refund</h1>
+	<p>{{ store|e }} has refunded {% if full %}your order <strong>{{ data.number|e }}</strong> in full{% else %}part of your order <strong>{{ data.number|e }}</strong>{% endif %}.</p>
+
+	{% if inky %}<data-table>{% else %}<table class="details" width="100%" cellpadding="6" cellspacing="0">{% endif %}
+		<tr>
+			<td>Order total</td>
+			<td align="right" class="text-right">{{ data.grandTotal|money(data.currency) }}</td>
+		</tr>
+		<tr class="total">
+			<td><strong>{% if full %}Refunded{% else %}Refunded so far{% endif %}</strong></td>
+			<td align="right" class="text-right"><strong>{{ data.refundedTotal|money(data.currency) }}</strong></td>
+		</tr>
+	{% if inky %}</data-table>{% else %}</table>{% endif %}
+
+	<p class="small">The money goes back to the payment method you paid with. Your bank can take a few days to show it.</p>
+	{% set orderUrl = cms.commerce.orderUrl(data) %}
+	{% if orderUrl %}
+	{% if inky %}
+	<button href="{{ orderUrl|e('html_attr') }}">View your order</button>
+	{% else %}
+	<p><a class="button" href="{{ orderUrl|e('html_attr') }}">View your order</a></p>
+	{% endif %}
+	{% endif %}
+	TWIG;
 
 // The body the failed payment email shipped with before it was written for the email layout.
 const EARLIER_FAILED_PAYMENT_BODY = "<h1>Your payment did not go through</h1>\n<p>We could not take the payment of {{ data.recurringTotal|money(data.currency) }} for {{ (data.lines|first).title|e }}.</p>\n<p>Please update your payment method to keep your subscription.</p>\n<p><a href=\"{{ cms.commerce.subscriptionUrl(data)|e('html_attr') }}\">Update your payment method</a></p>\n";
@@ -416,8 +515,9 @@ test('an email nobody edited gets the layout with the body, and keeps one its ow
 ]);
 
 // The preheader came after the emails did: an email nobody edited gets the
-// one this version ships, and one its owner wrote is kept.
-test('an email nobody edited gets the preheader this version ships, where it has none', function (?string $had, string $has): void {
+// one this version ships, and one its owner wrote is kept. The one an earlier
+// version shipped was an English sentence, and gives way too.
+test('an email nobody edited gets the preheader this version ships, where it has none or an earlier one', function (?string $had, string $has): void {
 	commerceInstall();
 	$file   = cmsDataDir() . 'mailer/commerce-receipt.json';
 	$stored = json_decode((string)file_get_contents($file), true);
@@ -433,9 +533,62 @@ test('an email nobody edited gets the preheader this version ships, where it has
 
 	expect($this->c->get(MailerFetcher::class)->fetchMailer('commerce-receipt')->preheader)->toBe($has);
 })->with([
-	'none stored'   => [null, 'Thank you for your order. Here is your receipt.'],
-	'the owner\'s' => ['Your coffee is on its way.', 'Your coffee is on its way.'],
+	'none stored'           => [null, "{{ t('commerce.mail.receipt.preheader') }}"],
+	'an earlier version\'s' => ['Thank you for your order. Here is your receipt.', "{{ t('commerce.mail.receipt.preheader') }}"],
+	'the owner\'s'          => ['Your coffee is on its way.', 'Your coffee is on its way.'],
 ]);
+
+// Until 3.7's emails took their words from Total CMS's own text, the subject
+// and the text body were English sentences. On a site that never edited the
+// email they follow the HTML body; what its owner rewrote stays.
+test('a subject and a text body still as an earlier version shipped them follow the HTML body', function (): void {
+	commerceInstall();
+	$file    = cmsDataDir() . 'mailer/commerce-refund.json';
+	$shipped = json_decode((string)file_get_contents($file), true);
+	$earlier = [
+		'subject'  => 'Your refund for order {{ data.number }} from {{ cms.commerce.storeName() }}',
+		'bodyHtml' => EARLIER_REFUND_BODY,
+	];
+	file_put_contents($file, json_encode($earlier + ['bodyText' => 'Our own words about your refund.'] + $shipped));
+	$this->c->get(ObjectFetcher::class)->clearCollectionCache('mailer');
+
+	commerceInstall();
+	$mailer = $this->c->get(MailerFetcher::class)->fetchMailer('commerce-refund');
+
+	expect($mailer->subject)->toBe($shipped['subject'])
+		->and($mailer->bodyHtml)->toBe($shipped['bodyHtml'])
+		->and($mailer->bodyText)->toBe('Our own words about your refund.');
+});
+
+test('a subject is left alone when the HTML body is the site\'s own', function (): void {
+	commerceInstall();
+	$file    = cmsDataDir() . 'mailer/commerce-refund.json';
+	$shipped = json_decode((string)file_get_contents($file), true);
+	$earlier = 'Your refund for order {{ data.number }} from {{ cms.commerce.storeName() }}';
+	file_put_contents($file, json_encode(['subject' => $earlier, 'bodyHtml' => '<p>We sent your money back.</p>'] + $shipped));
+	$this->c->get(ObjectFetcher::class)->clearCollectionCache('mailer');
+
+	commerceInstall();
+
+	expect($this->c->get(MailerFetcher::class)->fetchMailer('commerce-refund')->subject)->toBe($earlier);
+});
+
+test('every subject, preheader and text body an earlier version shipped is known', function (string $id): void {
+	// As for the HTML body below: the value in the last commit, when the
+	// shipped file differs from it, has to be in SHIPPED_WORDS.
+	$shipped   = json_decode((string)file_get_contents(dirname(__DIR__, 3) . "/resources/commerce/mailers/{$id}.json"), true);
+	$committed = shell_exec('git -C ' . escapeshellarg(dirname(__DIR__, 3)) . ' show ' . escapeshellarg("HEAD:resources/commerce/mailers/{$id}.json") . ' 2>/dev/null');
+	$before    = is_string($committed) ? (array)json_decode($committed, true) : [];
+	$known     = (new ReflectionClassConstant(CommerceInstaller::class, 'SHIPPED_WORDS'))->getValue()[$id];
+
+	expect(array_keys($known))->toBe(['subject', 'preheader', 'bodyText']);
+	foreach ($known as $field => $hashes) {
+		expect($hashes)->not->toContain(CommerceInstaller::bodyHash($shipped[$field]));
+		if (is_string($before[$field] ?? null) && CommerceInstaller::bodyHash($before[$field]) !== CommerceInstaller::bodyHash($shipped[$field])) {
+			expect($hashes)->toContain(CommerceInstaller::bodyHash($before[$field]));
+		}
+	}
+})->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account', 'commerce-refund']);
 
 test('every shipped email has a preheader', function (string $id): void {
 	commerceInstall();
@@ -512,10 +665,19 @@ test('everything a template prints from an order is escaped', function (string $
 	commerceInstall();
 	$html = $this->c->get(MailerFetcher::class)->fetchMailer($id)->toArray()['bodyHtml'];
 
+	// A sentence is Total CMS's own text, `t('key', {name: value})`: what
+	// is checked there is each value it is given.
 	preg_match_all('/\{\{(.*?)\}\}/s', $html, $prints);
 	foreach ($prints[1] as $expression) {
-		$safe = str_contains($expression, '|e') || str_contains($expression, '|money(') || str_contains($expression, '|url_encode');
-		expect($safe)->toBeTrue("unescaped in {$id}: {{{$expression}}}");
+		$values = [$expression];
+		if (preg_match('/^\s*(?:\w+ \? )?t\(/', $expression) === 1) {
+			preg_match_all('/\{([^{}]*)\}/', $expression, $given);
+			$values = array_merge(...array_map(static fn (string $hash): array => explode(',', $hash), $given[1]), ...[[]]);
+		}
+		foreach ($values as $value) {
+			$safe = str_contains($value, '|e') || str_contains($value, '|money(') || str_contains($value, '|url_encode');
+			expect($safe)->toBeTrue("unescaped in {$id}: {$value} of {{{$expression}}}");
+		}
 	}
 })->with(['commerce-receipt', 'commerce-payment-failed', 'commerce-account', 'commerce-refund']);
 

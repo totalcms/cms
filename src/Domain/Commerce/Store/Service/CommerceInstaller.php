@@ -58,10 +58,43 @@ final readonly class CommerceInstaller
 	 * the body before the last change is listed.
 	 */
 	private const array SHIPPED_BODIES = [
-		'commerce-receipt' => ['55b5f8ad0b6761262a0716c84f6cef291ec68e51', '8339674e6236cb994b3a92357353e356302c6020', '3427d400f66d0d00f1d517566ea88206d5f63d34', '6ee79b313ca45c2bc4d3e5c4818876f8d6d61587', '4e814cf5fe517cfade60aaf5adbebbe9dedef66d', '893dfd67031b449dc770cc577d753df351cf48ad', 'b5d61f9bcbd76af52ce478f31f4c7d41863e4530'],
-		'commerce-payment-failed' => ['a233e5c5e7419005b92549933a5277a35d3a7d6e', '34e1060f3ec0171338a46b61a64ad72d34a57d34', '039d53fb41b4e08736d51b50c8bdce3d84cfc6a2', 'c4625c31590ef8bd2fc4580c8b0e6b04d536917e'],
-		'commerce-account' => ['916a8b6d0e97f2c026b399231157fef64a0caf1b', '8d80cd23b429772f48a710dc86aaa19ce997d40e'],
-		'commerce-refund' => ['b48d6e0012636e0fffb9a5ef389d652ea418fa44'],
+		'commerce-receipt' => ['55b5f8ad0b6761262a0716c84f6cef291ec68e51', '8339674e6236cb994b3a92357353e356302c6020', '3427d400f66d0d00f1d517566ea88206d5f63d34', '6ee79b313ca45c2bc4d3e5c4818876f8d6d61587', '4e814cf5fe517cfade60aaf5adbebbe9dedef66d', '893dfd67031b449dc770cc577d753df351cf48ad', 'b5d61f9bcbd76af52ce478f31f4c7d41863e4530', 'e5f599ea568d36f77694890b5589a278c85e7db3'],
+		'commerce-payment-failed' => ['a233e5c5e7419005b92549933a5277a35d3a7d6e', '34e1060f3ec0171338a46b61a64ad72d34a57d34', '039d53fb41b4e08736d51b50c8bdce3d84cfc6a2', 'c4625c31590ef8bd2fc4580c8b0e6b04d536917e', '7fb534b66a05862654ce126867a4e1e0700e50cc'],
+		'commerce-account' => ['916a8b6d0e97f2c026b399231157fef64a0caf1b', '8d80cd23b429772f48a710dc86aaa19ce997d40e', '8a45790f688db6dcbecc3ef81237f4396f171162'],
+		'commerce-refund' => ['b48d6e0012636e0fffb9a5ef389d652ea418fa44', '4ea2f72c95bb72d9dd55b0e831c54941b3360af1'],
+	];
+
+	/**
+	 * The sha1 of every subject, preheader and text body an earlier version
+	 * shipped for each email, as {@see bodyHash()} takes it. Those were
+	 * English sentences; what ships now takes its words from Total CMS's own
+	 * text, in the language of the order. A field still as an earlier
+	 * version wrote it follows the HTML body when that is brought up to
+	 * date. When one of them changes in a shipped file, add the sha1 of the
+	 * value it replaces: tests/Feature/Commerce/CommerceInstallerTest.php
+	 * fails until it is listed.
+	 */
+	private const array SHIPPED_WORDS = [
+		'commerce-receipt' => [
+			'subject' => ['4b362d1ec6381195eb21d8aca3b3d56f98600c4a', '8eb06e42b37d94e043c167fa3058036bc57d30f2'],
+			'preheader' => ['c38aa12dd6135e8fb7b73d6c590fbaf44b8f4c56'],
+			'bodyText' => ['655be5e6b8d2dc1c96f4734cfcb8ae56cfbaf3ff', 'ff662a38a69c01c0b84b8aca147149c8fefaae12', '22b0e47d68d4956f383541af99eb6ce4c2173cd3', '4a7282664847b0c24b166a498ebb6273c62abbc8', '54649577f0e856008271cc70f7a0858dd562375e', '830be22cd780b95b4b6696708e25d653f6034181'],
+		],
+		'commerce-payment-failed' => [
+			'subject' => ['e4df79f12c80a12fd7238a659b9c2b261b2785e3', '1bf5c51592fccb04431fa2549bf6105a1745d582'],
+			'preheader' => ['00c597c5ac7a51ff1814739f35f8b6938fd71700'],
+			'bodyText' => ['dfbfc50dbe7dda04ee078647782bb30c370baff7', '290bd1024a815cde7f11d8f24d48f1bba57576f4'],
+		],
+		'commerce-account' => [
+			'subject' => ['d0c3f7bacd5aa14e46b65e16deca5e3720e562ad'],
+			'preheader' => ['42499ce6e6536f3ac0b12156d66384fe143203f7'],
+			'bodyText' => ['f7cc0ad7060de369658c54689a8a2b1bc91ac6ec'],
+		],
+		'commerce-refund' => [
+			'subject' => ['2bded7e997e8346aa573f9581da148b62194743e'],
+			'preheader' => ['8566d776b59152b8e487c77a41fadf426410d7f2'],
+			'bodyText' => ['b253c7d862ddcbc2002d04061a8259414e71f967'],
+		],
 	];
 
 	/**
@@ -206,10 +239,14 @@ final readonly class CommerceInstaller
 	}
 
 	/**
-	 * Give an email nobody edited the HTML body this version ships. Only
-	 * the HTML body is replaced: the subject, the sender and the text body
-	 * are left as they are stored. An edited email is the site's own and
-	 * stays as it is.
+	 * Give an email nobody edited the HTML body this version ships. An email
+	 * whose HTML body was edited is the site's own and stays as it is, all
+	 * of it.
+	 *
+	 * The subject, the preheader and the text body follow the HTML body,
+	 * each on its own: one still as an earlier version shipped it is given
+	 * this version's, and one the owner rewrote is kept. The sender and the
+	 * addresses are never touched.
 	 *
 	 * The shipped body is a fragment, written to go in the site's email
 	 * layout. An email saved before a template had a Layout has none stored,
@@ -242,6 +279,11 @@ final readonly class CommerceInstaller
 			// A field added after the email was installed: filled only where the stored one is empty.
 			foreach (['layout', 'preheader'] as $field) {
 				if (($stored[$field] ?? '') === '' && is_string($template[$field] ?? null)) {
+					$update[$field] = $template[$field];
+				}
+			}
+			foreach (self::SHIPPED_WORDS[$id] ?? [] as $field => $earlier) {
+				if (is_string($stored[$field] ?? null) && is_string($template[$field] ?? null) && in_array(self::bodyHash($stored[$field]), $earlier, true)) {
 					$update[$field] = $template[$field];
 				}
 			}
