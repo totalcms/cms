@@ -125,6 +125,8 @@ readonly class OperationDetector
 		'action-bulk-mailer-history',
 		'admin-settings',
 		'admin-settings-mcp-test',
+		'admin-settings-store',
+		'admin-settings-store-tax-check', // asks the payment provider; changes nothing
 		'collections-list',
 		'collection-fetch',
 		'collection-exists',
@@ -195,6 +197,7 @@ readonly class OperationDetector
 		'schema-update',
 		'template-update',
 		'admin-settings-save-section',
+		'admin-settings-store-install',
 		'collection-update',
 		'collection-patch',
 		'playground-update',

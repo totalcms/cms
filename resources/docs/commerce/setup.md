@@ -12,7 +12,7 @@ related:
 
 ## 1. Turn Commerce on
 
-Open **Settings → Commerce** and switch on **Enable Commerce**, the first setting on the page. Save.
+Open **Settings → Commerce** and switch on **Enable Commerce**, the first setting on the page. Save. Saving installs the store: step 2 says what that makes.
 
 Commerce is off on every site until you do this, so a site that does not sell anything has no store in its admin. While it is off there is no Orders page, no Store block on the dashboard, no product schema, and no cart or checkout.
 
@@ -20,19 +20,26 @@ You can turn it off again. That hides the store and closes the cart and checkout
 
 ## 2. Install the store
 
-Commerce needs its collections before it can do anything. Create them from the command line:
+Commerce needs its collections before it can do anything. Switching **Enable Commerce** on and saving makes them for you, so on most sites there is nothing to do here.
+
+The **Store Setup** box at the top of **Settings → Commerce** says whether the store is installed and what is still missing. It has one button:
+
+- **Install the Store** when something is missing. You see it on a site where Commerce was switched on in `config/tcms.php`, because no save ran there.
+- **Update the Store** once everything is there. Press it after you update Total CMS: it makes anything a new version added, and brings the emails you have not edited up to date. An update does not do this by itself, and an email you have edited is never changed.
+
+After either, the box lists what was created and what was already there. The command line does the same:
 
 ```bash
 tcms commerce:install
 ```
 
-This adds the `products`, `orders`, `transactions`, `carts`, `discounts` and `subscriptions` collections, and four email templates: `commerce-receipt`, `commerce-payment-failed`, `commerce-account` and `commerce-refund`. It is safe to run again: it adds what is missing and leaves the rest alone.
+The install adds the `products`, `orders`, `transactions`, `carts`, `discounts` and `subscriptions` collections, and four email templates: `commerce-receipt`, `commerce-payment-failed`, `commerce-account` and `commerce-refund`. It is safe to run again: it adds what is missing and leaves the rest alone.
 
-The four collections the store writes (`orders`, `transactions`, `carts`, `subscriptions`) are created as [SQLite collections](docs/collections/storage-format#the-sqlite-format). Creating one first checks that the data folder can hold a database; if it cannot, the command reports the reason for that collection. A collection of that name that already exists as JSON files is left as it is, and the command prints how to convert it.
+The four collections the store writes (`orders`, `transactions`, `carts`, `subscriptions`) are created as [SQLite collections](docs/collections/storage-format#the-sqlite-format). Creating one first checks that the data folder can hold a database; if it cannot, the install reports the reason for that collection. A collection of that name that already exists as JSON files is left as it is, and the install says how to convert it.
 
-The command refuses on a site without the Commerce add-on, and while Commerce is switched off. If it says the site's domain is not known, the license could not be checked: load any page of the site in a browser and run it again, or set `domain` in `config/tcms.php`. See [`tcms info`](docs/extensions/cli#info).
+The button and the command both refuse on a site without the Commerce add-on, and while Commerce is switched off. If the command says the site's domain is not known, the license could not be checked: load any page of the site in a browser and run it again, or set `domain` in `config/tcms.php`. See [`tcms info`](docs/extensions/cli#info).
 
-It also prints a note when **Receipt Email**, **Failed Payment Email**, **New Account Email** or **Refund Email** in **Settings → Commerce** names a template other than the one it installs. If you did not choose that template, change the setting: the store sends whatever is named there.
+The install also gives a note when **Receipt Email**, **Failed Payment Email**, **New Account Email** or **Refund Email** in **Settings → Commerce** names a template other than the one it installs. If you did not choose that template, change the setting: the store sends whatever is named there.
 
 ## 3. Choose your currency
 
@@ -147,7 +154,7 @@ The footer stops printing the business details in two cases: you wrote your own 
 <p>{{ cms.commerce.businessName()|e }}{% for line in cms.commerce.businessAddress() %}<br>{{ line|e }}{% endfor %}</p>
 ```
 
-**A receipt template that is already installed.** The Commerce emails are your own copies once they are installed, and an update does not touch them. After an update, run `tcms commerce:install`: an email whose HTML body nobody has edited gets the body the new version ships, and the command says which ones it changed. Its subject, preheader and plain text follow, each only where it is still as an earlier version shipped it. An email you have edited is never changed. To bring an edited one up to date by hand, compare it with the file in `resources/commerce/mailers/` of the package.
+**A receipt template that is already installed.** The Commerce emails are your own copies once they are installed, and an update does not touch them. After an update, press **Update the Store** in **Settings → Commerce** (or run `tcms commerce:install`): an email whose HTML body nobody has edited gets the body the new version ships, and the report says which ones it changed. Its subject, preheader and plain text follow, each only where it is still as an earlier version shipped it. An email you have edited is never changed. To bring an edited one up to date by hand, compare it with the file in `resources/commerce/mailers/` of the package.
 
 **On a page of your own**, such as an invoice, read the same three values:
 

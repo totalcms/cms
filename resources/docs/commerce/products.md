@@ -107,10 +107,10 @@ The store does this for the `products` collection it installs, and not for a col
 
 Open **Settings → Commerce** and find **Collections**, the last section on the page. Under **Products**, choose **Books** and save. The list offers every collection whose schema is built on `commerce-product-base`, so `books` is on it as soon as you have made it.
 
-When to run `tcms commerce:install`:
+Whether anything needs installing:
 
-- **Commerce not installed yet:** make the collection (step 2), choose it, then run `tcms commerce:install`. The install takes `books` as the products collection, because its schema is built on `commerce-product-base`, and does not make a `products` collection. It leaves the collection's settings as they are, its File Access Groups too.
-- **Commerce already installed:** choose the collection and save. Nothing needs to run again: the store reads the setting every time it looks for a product. The `products` collection the install made stays. Delete it if you do not need it.
+- **The store is installed** (switching **Enable Commerce** on did it): choose the collection and save. Nothing needs to run again: the store reads the setting every time it looks for a product. The `products` collection the install made stays. Delete it if you do not need it.
+- **The store is not installed yet** (the **Store Setup** box at the top of the page says so): make the collection (step 2), choose it and save, then press **Install the Store** or run `tcms commerce:install`. The install takes `books` as the products collection, because its schema is built on `commerce-product-base`, and does not make a `products` collection. It leaves the collection's settings as they are, its File Access Groups too.
 
 The other five choices in that section are where the store keeps its orders, transactions, carts, subscriptions and discount codes. Each offers the collections on that record's own schema. Most stores never change them. Change one before the first order: records already written stay in the collection they were written to.
 

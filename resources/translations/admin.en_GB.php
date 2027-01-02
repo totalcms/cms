@@ -2129,6 +2129,26 @@ return [
 	'commerce.orders'        => 'Orders',
 	'commerce.subscriptions' => 'Subscriptions',
 
+	// Commerce: the Store Setup card of Settings → Commerce
+	'commerce.setup.title'             => 'Store Setup',
+	'commerce.setup.badge_installed'   => 'installed',
+	'commerce.setup.badge_missing'     => 'incomplete',
+	'commerce.setup.badge_off'         => 'off',
+	'commerce.setup.badge_unavailable' => 'not available',
+	'commerce.setup.off'               => 'Commerce is switched off. Switch on Enable Commerce below and save: the collections and emails your store needs are made for you.',
+	'commerce.setup.missing'           => 'Still to be made: {list}.',
+	'commerce.setup.installed'         => 'The collections and emails your store needs are all here. After an update of Total CMS, Update the Store makes anything new and brings the emails you have not edited up to date. An email you have edited is never changed.',
+	'commerce.setup.install'           => 'Install the Store',
+	'commerce.setup.update'            => 'Update the Store',
+	'commerce.setup.working'           => 'Working…',
+	'commerce.setup.created'           => 'Created',
+	'commerce.setup.existing'          => 'Already there',
+	'commerce.setup.nothing'           => 'Nothing to do.',
+	'commerce.setup.tax_check'         => 'Check Tax Setup',
+	'commerce.setup.tax_help'          => 'Asks your payment provider whether it is ready to work out the tax on orders. It changes nothing.',
+	'commerce.setup.tax_ready'         => 'Ready: {provider} works out the tax on an order paid with {provider}.',
+	'commerce.setup.tax_not_ready'     => 'Not ready: until the above is done, a buyer can still pay, but is charged no tax.',
+
 	// Commerce: words the store's own pages and its admin pages share
 	'commerce.label.quantity'      => 'Quantity',
 	'commerce.label.update'        => 'Update',

@@ -107,13 +107,13 @@ Stripe Tax is set up in your Stripe account, not here. It needs two things:
 
 Your test mode has its own Stripe Tax settings and its own registrations. Set them up there too before you test.
 
-Check that Stripe is ready from the command line:
+Check that Stripe is ready: press **Check Tax Setup** in the **Store Setup** box at the top of **Settings → Commerce**. The command line does the same:
 
 ```bash
 tcms stripe:tax
 ```
 
-It asks Stripe, with the key of the mode the Stripe extension is in, and says what is missing. It changes nothing.
+Both ask Stripe, with the key of the mode the Stripe extension is in, and say what is missing. They change nothing.
 
 Run this check before you switch the setting on. If Stripe Tax is not ready, a buyer can still check out, but is charged no tax, and nothing on your site says so. The reason is in the commerce log.
 

@@ -2129,6 +2129,26 @@ return [
 	'commerce.orders'        => 'Bestellingen',
 	'commerce.subscriptions' => 'Abonnementen',
 
+	// Commerce: the Store Setup card of Settings → Commerce
+	'commerce.setup.title'             => 'Winkelinstallatie',
+	'commerce.setup.badge_installed'   => 'geïnstalleerd',
+	'commerce.setup.badge_missing'     => 'onvolledig',
+	'commerce.setup.badge_off'         => 'uit',
+	'commerce.setup.badge_unavailable' => 'niet beschikbaar',
+	'commerce.setup.off'               => 'Commerce staat uit. Zet hieronder \'Enable Commerce\' aan en sla op: de collecties en e-mails die uw winkel nodig heeft, worden voor u aangemaakt.',
+	'commerce.setup.missing'           => 'Nog aan te maken: {list}.',
+	'commerce.setup.installed'         => 'De collecties en e-mails die uw winkel nodig heeft, zijn er allemaal. Na een update van Total CMS maakt \'Winkel bijwerken\' aan wat nieuw is en werkt het de e-mails bij die u niet hebt bewerkt. Een e-mail die u hebt bewerkt, wordt nooit gewijzigd.',
+	'commerce.setup.install'           => 'Winkel installeren',
+	'commerce.setup.update'            => 'Winkel bijwerken',
+	'commerce.setup.working'           => 'Bezig…',
+	'commerce.setup.created'           => 'Aangemaakt',
+	'commerce.setup.existing'          => 'Al aanwezig',
+	'commerce.setup.nothing'           => 'Niets te doen.',
+	'commerce.setup.tax_check'         => 'Belastinginstelling controleren',
+	'commerce.setup.tax_help'          => 'Vraagt uw betaalprovider of die klaar is om de belasting op bestellingen te berekenen. Er wordt niets gewijzigd.',
+	'commerce.setup.tax_ready'         => 'Klaar: {provider} berekent de belasting op een bestelling die met {provider} is betaald.',
+	'commerce.setup.tax_not_ready'     => 'Niet klaar: totdat het bovenstaande is gedaan, kan een koper nog steeds betalen, maar wordt er geen belasting berekend.',
+
 	// Commerce: words the store's own pages and its admin pages share
 	'commerce.label.quantity'      => 'Aantal',
 	'commerce.label.update'        => 'Bijwerken',

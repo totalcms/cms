@@ -9,6 +9,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Action\Admin\AdminSettingsSaveSectionAction;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceInstaller;
+use TotalCMS\Domain\Commerce\Store\Service\StoreSetup;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Settings\Services\SettingsSaver;
@@ -46,7 +49,9 @@ final class AdminSettingsSaveSectionActionTest extends TestCase
 			$this->validator,
 			$this->emailSender,
 			$this->twigRenderer,
-			$this->editionFeatures
+			$this->editionFeatures,
+			// A site with no store: the gate is never Off here, so the installer is never reached.
+			new StoreSetup($this->createStub(CommerceGate::class), (new \ReflectionClass(CommerceInstaller::class))->newInstanceWithoutConstructor()),
 		);
 	}
 

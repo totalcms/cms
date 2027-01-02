@@ -1,0 +1,19 @@
+{#
+	What Check Tax Setup found, under the Store Setup card's buttons.
+
+	reports  list of TaxSetupReport, one for each payment provider that can be asked
+#}
+<div class="store-tax-results">
+	{% for report in reports %}
+	<div class="store-tax-report">
+		<p><strong>{{ report.provider|e }}</strong></p>
+		{% for line in report.lines %}
+		<p class="store-tax-line">
+			<span class="dash-badge {{ line.ok ? 'success' : 'warning' }}">{{ line.ok ? '✓' : '!' }}</span>
+			{{ line.text|e }}
+		</p>
+		{% endfor %}
+		<p>{{ report.ready ? t('commerce.setup.tax_ready', {provider: report.provider})|e : t('commerce.setup.tax_not_ready') }}</p>
+	</div>
+	{% endfor %}
+</div>

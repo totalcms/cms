@@ -2129,6 +2129,26 @@ return [
 	'commerce.orders'        => 'Bestellungen',
 	'commerce.subscriptions' => 'Abonnements',
 
+	// Commerce: the Store Setup card of Settings → Commerce
+	'commerce.setup.title'             => 'Shop-Einrichtung',
+	'commerce.setup.badge_installed'   => 'installiert',
+	'commerce.setup.badge_missing'     => 'unvollständig',
+	'commerce.setup.badge_off'         => 'aus',
+	'commerce.setup.badge_unavailable' => 'nicht verfügbar',
+	'commerce.setup.off'               => 'Commerce ist ausgeschaltet. Schalten Sie unten „Enable Commerce“ ein und speichern Sie: Die Sammlungen und E-Mails, die Ihr Shop braucht, werden für Sie angelegt.',
+	'commerce.setup.missing'           => 'Noch anzulegen: {list}.',
+	'commerce.setup.installed'         => 'Die Sammlungen und E-Mails, die Ihr Shop braucht, sind alle vorhanden. Nach einem Update von Total CMS legt „Shop aktualisieren“ Neues an und bringt die E-Mails, die Sie nicht bearbeitet haben, auf den aktuellen Stand. Eine E-Mail, die Sie bearbeitet haben, wird nie geändert.',
+	'commerce.setup.install'           => 'Shop installieren',
+	'commerce.setup.update'            => 'Shop aktualisieren',
+	'commerce.setup.working'           => 'Wird ausgeführt …',
+	'commerce.setup.created'           => 'Angelegt',
+	'commerce.setup.existing'          => 'Bereits vorhanden',
+	'commerce.setup.nothing'           => 'Nichts zu tun.',
+	'commerce.setup.tax_check'         => 'Steuereinrichtung prüfen',
+	'commerce.setup.tax_help'          => 'Fragt Ihren Zahlungsanbieter, ob er die Steuer auf Bestellungen berechnen kann. Es wird nichts geändert.',
+	'commerce.setup.tax_ready'         => 'Bereit: {provider} berechnet die Steuer für eine mit {provider} bezahlte Bestellung.',
+	'commerce.setup.tax_not_ready'     => 'Nicht bereit: Bis das oben Genannte erledigt ist, kann ein Käufer weiterhin bezahlen, ihm wird aber keine Steuer berechnet.',
+
 	// Commerce: words the store's own pages and its admin pages share
 	'commerce.label.quantity'      => 'Menge',
 	'commerce.label.update'        => 'Aktualisieren',

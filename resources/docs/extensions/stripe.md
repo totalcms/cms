@@ -212,22 +212,21 @@ Stripe can work out the tax on each order for you: the exact rate for the buyer'
 
 Stripe Tax is a paid Stripe service, and it is set up in your Stripe account: your head office address under **Tax**, and a registration for each place you collect tax under **Tax → Registrations**. Test mode has its own settings and registrations.
 
-Check it from the command line:
+Check it with **Check Tax Setup**, in the **Store Setup** box at the top of **Settings → Commerce**, or from the command line:
 
 ```bash
 tcms stripe:tax
 ```
 
 ```text
-Stripe Tax, checked with the test key
-  ✓ Stripe Tax is set up
+  ✓ Stripe Tax is set up (checked with the test key)
   ✓ Tax is collected in 2 places
   ✓ Settings → Commerce leaves the tax to the payment provider
 
 Ready: Stripe works out the tax on an order paid with Stripe.
 ```
 
-When something is missing it says what, and exits with an error. Until it is fixed a buyer can still pay, but is charged no tax.
+When something is missing it says what, and the command exits with an error. Until it is fixed a buyer can still pay, but is charged no tax.
 
 For an order that ships, Total CMS gives Stripe the shipping address by creating a customer in your Stripe account with that address. Stripe then taxes the order by where it is going.
 

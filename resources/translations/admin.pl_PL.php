@@ -2129,6 +2129,26 @@ return [
 	'commerce.orders'        => 'Zamówienia',
 	'commerce.subscriptions' => 'Subskrypcje',
 
+	// Commerce: the Store Setup card of Settings → Commerce
+	'commerce.setup.title'             => 'Konfiguracja sklepu',
+	'commerce.setup.badge_installed'   => 'zainstalowany',
+	'commerce.setup.badge_missing'     => 'niekompletny',
+	'commerce.setup.badge_off'         => 'wyłączony',
+	'commerce.setup.badge_unavailable' => 'niedostępny',
+	'commerce.setup.off'               => 'Commerce jest wyłączony. Włącz poniżej „Enable Commerce” i zapisz: kolekcje i e-maile potrzebne sklepowi zostaną utworzone za Ciebie.',
+	'commerce.setup.missing'           => 'Do utworzenia: {list}.',
+	'commerce.setup.installed'         => 'Kolekcje i e-maile potrzebne sklepowi są na miejscu. Po aktualizacji Total CMS „Zaktualizuj sklep” tworzy to, co nowe, i aktualizuje e-maile, których nie edytowano. E-mail, który edytowano, nigdy nie jest zmieniany.',
+	'commerce.setup.install'           => 'Zainstaluj sklep',
+	'commerce.setup.update'            => 'Zaktualizuj sklep',
+	'commerce.setup.working'           => 'Trwa…',
+	'commerce.setup.created'           => 'Utworzono',
+	'commerce.setup.existing'          => 'Już istnieje',
+	'commerce.setup.nothing'           => 'Nic do zrobienia.',
+	'commerce.setup.tax_check'         => 'Sprawdź konfigurację podatków',
+	'commerce.setup.tax_help'          => 'Pyta dostawcę płatności, czy jest gotowy do obliczania podatku od zamówień. Niczego nie zmienia.',
+	'commerce.setup.tax_ready'         => 'Gotowe: {provider} oblicza podatek od zamówienia opłaconego przez {provider}.',
+	'commerce.setup.tax_not_ready'     => 'Niegotowe: dopóki powyższe nie zostanie zrobione, kupujący nadal może zapłacić, ale nie zostanie mu naliczony podatek.',
+
 	// Commerce: words the store's own pages and its admin pages share
 	'commerce.label.quantity'      => 'Ilość',
 	'commerce.label.update'        => 'Zaktualizuj',

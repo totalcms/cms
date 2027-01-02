@@ -6,6 +6,8 @@ namespace TotalCMS\Action\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Commerce\Payment\Service\TaxSetupChecker;
+use TotalCMS\Domain\Commerce\Store\Service\StoreSetup;
 use TotalCMS\Renderer\TwigRenderer;
 use TotalCMS\Support\Config;
 
@@ -17,6 +19,8 @@ readonly class AdminSettingsAction
 	public function __construct(
 		private TwigRenderer $twigRenderer,
 		private Config $config,
+		private StoreSetup $store,
+		private TaxSetupChecker $taxSetup,
 	) {
 	}
 
@@ -79,6 +83,14 @@ readonly class AdminSettingsAction
 				'discovery'    => rtrim($this->config->url, '/') . $this->config->api . '/.well-known/mcp.json',
 				'apiKeyHeader' => 'X-API-Key',
 			];
+		}
+
+		// Commerce section: the Store Setup card above the form says whether
+		// the store's collections and emails are there, and installs them,
+		// for an owner with no command line.
+		if ($section === 'commerce') {
+			$context['store']    = $this->store->status();
+			$context['taxCheck'] = $this->taxSetup->available();
 		}
 
 		return $this->twigRenderer->template($response, 'admin/settings.twig', $context);

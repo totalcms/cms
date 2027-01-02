@@ -57,6 +57,8 @@ use TotalCMS\Action\Commerce\Admin\AdminOrderReceiptAction;
 use TotalCMS\Action\Commerce\Admin\AdminOrderRefulfillAction;
 use TotalCMS\Action\Commerce\Admin\AdminOrderRefundAction;
 use TotalCMS\Action\Commerce\Admin\AdminOrdersAction;
+use TotalCMS\Action\Commerce\Admin\AdminStoreSetupAction;
+use TotalCMS\Action\Commerce\Admin\AdminStoreTaxCheckAction;
 use TotalCMS\Action\Commerce\Admin\AdminSubscriptionAction;
 use TotalCMS\Action\Commerce\Admin\AdminSubscriptionCancelAction;
 use TotalCMS\Action\Commerce\Admin\AdminSubscriptionDismissAction;
@@ -242,6 +244,12 @@ return function (App $app): void {
 		// static segments in registration order, so this static path must be
 		// registered first or it would be swallowed by the {section} placeholder.
 		$group->post('/settings/mcp/connection-test', AdminMcpConnectionTestAction::class)->setName('admin-settings-mcp-test')->add(AdminOnlyMiddleware::class);
+		// The Store Setup card of Settings → Commerce. Each asks the Commerce
+		// gate itself: the page is there to switch Commerce on, so its routes
+		// cannot sit behind the store's own middleware.
+		$group->get('/settings/commerce/store', AdminStoreSetupAction::class)->setName('admin-settings-store')->add(AdminOnlyMiddleware::class);
+		$group->post('/settings/commerce/store', AdminStoreSetupAction::class)->setName('admin-settings-store-install')->add(AdminOnlyMiddleware::class);
+		$group->post('/settings/commerce/tax-check', AdminStoreTaxCheckAction::class)->setName('admin-settings-store-tax-check')->add(AdminOnlyMiddleware::class);
 		$group->post('/settings/{section}', AdminSettingsSaveSectionAction::class)->setName('admin-settings-save-section')->add(AdminOnlyMiddleware::class);
 
 		// Extension management

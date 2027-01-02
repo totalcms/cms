@@ -119,6 +119,41 @@ final readonly class CommerceInstaller
 	) {
 	}
 
+	/**
+	 * This installer, reading the store's settings from `$settings`. For the
+	 * request that has just saved them: every service it was given was built
+	 * on the settings as they were when the request began.
+	 */
+	public function withSettings(CommerceSettings $settings): self
+	{
+		return new self($settings, $this->collections, $this->collectionSaver, $this->objects, $this->mailers, $this->actors, $this->roles, $this->objectFetcher, $this->objectUpdater);
+	}
+
+	/**
+	 * What {@see install()} would make: the collections, by id, and the
+	 * emails, as `mailer/{id}`, that are not there. Empty on a store that
+	 * is installed.
+	 *
+	 * @return list<string>
+	 */
+	public function missing(): array
+	{
+		$missing = [];
+		foreach (array_keys(self::COLLECTIONS) as $role) {
+			$id = $this->settings->collection($role);
+			if (!$this->collections->fetchCollection($id) instanceof CollectionData) {
+				$missing[] = $id;
+			}
+		}
+		foreach (self::MAILERS as $mailer) {
+			if (!$this->mailers->exists($mailer)) {
+				$missing[] = self::MAILER_COLLECTION . '/' . $mailer;
+			}
+		}
+
+		return $missing;
+	}
+
 	public function install(): InstallReport
 	{
 		// Whoever runs it, the install is the site's own work.

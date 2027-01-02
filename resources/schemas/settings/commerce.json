@@ -9,7 +9,7 @@
 			"type": "boolean",
 			"field": "toggle",
 			"label": "Enable Commerce",
-			"help": "Turn the store on for this site. While it is off there is no Orders page, no Store block on the dashboard, and no cart or checkout. Turning it off later does not take anything away from a buyer: their download links keep working, and a subscriber can still cancel.",
+			"help": "Turn the store on for this site. Switching it on and saving makes the collections and emails the store needs, if they are not there yet. While it is off there is no Orders page, no Store block on the dashboard, and no cart or checkout. Turning it off later does not take anything away from a buyer: their download links keep working, and a subscriber can still cancel.",
 			"default": false
 		},
 		"currency": {
@@ -135,7 +135,7 @@
 			"type": "string",
 			"field": "radio",
 			"label": "Tax Worked Out By",
-			"help": "<strong>My tax rates</strong> uses the table below for every order. <strong>The payment provider, when it can</strong> leaves it to Stripe Tax for orders paid with Stripe: Stripe finds the exact rate for the buyer's address and adds it when they pay. That needs Stripe Tax set up in your Stripe account; run <code>tcms stripe:tax</code> to check. An order paid with a provider that cannot work out tax, such as PayPal, uses your tax rates.",
+			"help": "<strong>My tax rates</strong> uses the table below for every order. <strong>The payment provider, when it can</strong> leaves it to Stripe Tax for orders paid with Stripe: Stripe finds the exact rate for the buyer's address and adds it when they pay. That needs Stripe Tax set up in your Stripe account: Check Tax Setup, at the top of this page, says whether it is (<code>tcms stripe:tax</code> does the same). An order paid with a provider that cannot work out tax, such as PayPal, uses your tax rates.",
 			"default": "table",
 			"options": [
 				{

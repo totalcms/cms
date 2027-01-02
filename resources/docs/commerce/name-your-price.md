@@ -102,8 +102,8 @@ Add it with `tcms schema:import donation.json`. It has no fields of its own, and
 
 Make a collection with the schema `donation` and the ID `donations`. Then open **Settings → Commerce**, find **Collections**, and choose it under **Products**, as in [Make a product schema of your own](docs/commerce/products#make-a-product-schema-of-your-own), step 4.
 
-- **Commerce not installed yet:** make the collection, choose it, then run `tcms commerce:install`. The install takes `donations` as the products collection, because its schema is built on `commerce-product-base`. It does not make a `products` collection.
-- **Commerce already installed:** choose the collection and save. Nothing needs to run again: the store reads the setting every time it looks for a product. The `products` collection the install made stays. Delete it if you do not need it.
+- **The store is installed** (switching **Enable Commerce** on did it): choose the collection and save. Nothing needs to run again: the store reads the setting every time it looks for a product. The `products` collection the install made stays. Delete it if you do not need it.
+- **The store is not installed yet** (the **Store Setup** box at the top of the page says so): make the collection, choose it and save, then press **Install the Store** or run `tcms commerce:install`. The install takes `donations` as the products collection, because its schema is built on `commerce-product-base`. It does not make a `products` collection.
 
 A donation has no download, so it needs no File Access Group.
 

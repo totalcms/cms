@@ -4,6 +4,8 @@ namespace TotalCMS\Action\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Commerce\Store\Data\InstallReport;
+use TotalCMS\Domain\Commerce\Store\Service\StoreSetup;
 use TotalCMS\Domain\License\Service\EditionFeatureService;
 use TotalCMS\Domain\Mailer\Service\EmailSender;
 use TotalCMS\Domain\Settings\Services\SettingsSaver;
@@ -23,6 +25,7 @@ readonly class AdminSettingsSaveSectionAction
 		private EmailSender $emailSender,
 		private TwigRenderer $twigRenderer,
 		private EditionFeatureService $editionFeatureService,
+		private StoreSetup $store,
 	) {
 	}
 
@@ -62,14 +65,22 @@ readonly class AdminSettingsSaveSectionAction
 		// Remove CSRF tokens
 		unset($formData['csrf_token'], $formData['csrf_token_name']);
 
+		// Asked before the save: afterwards the answer would be about the new settings.
+		$storeWasOff = $section === 'commerce' && $this->store->switchedOff();
+
 		// Save the section (validation and processing happens in SettingsSaver)
 		$this->settingsSaver->saveSection($section, $formData);
+
+		// Switching Commerce on installs the store, so an owner with no
+		// command line has one thing to do. The Store Setup card on the page
+		// asks for itself again after a save and shows where the store stands.
+		$installed = $storeWasOff ? $this->store->switchedOn() : null;
 
 		return $this->renderer->json($response, [
 			'success' => true,
 			'message' => 'Settings saved successfully',
 			'section' => $section,
-		]);
+		] + ($installed instanceof InstallReport ? ['store' => $installed->toArray()] : []));
 	}
 
 	/**

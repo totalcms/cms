@@ -1,0 +1,69 @@
+{#
+	The Store Setup card of Settings → Commerce: what `tcms commerce:install`
+	and `tcms stripe:tax` do, for an owner with no command line.
+
+	It replaces itself: after Install or Update, and when the settings form
+	under it is saved, which is how it learns that Commerce was switched on.
+
+	Autoescape is off in this app, so what the installer reports is escaped.
+
+	store     StoreSetupStatus: the gate, and what is still to be made
+	report    InstallReport of the install this request ran, or nothing
+	taxCheck  whether a payment provider can be asked about its tax setup
+#}
+<div id="store-setup" class="cms-info store-setup"
+	hx-get="{{ cms.dashboard }}/settings/commerce/store"
+	hx-trigger="success from:form.totalform"
+	hx-swap="outerHTML">
+	<p class="store-setup-head">
+		<strong>{{ t('commerce.setup.title') }}</strong>
+		{% if store.installed %}
+			<span class="dash-badge success">{{ t('commerce.setup.badge_installed') }}</span>
+		{% elseif store.gate.value == 'allowed' %}
+			<span class="dash-badge warning">{{ t('commerce.setup.badge_missing') }}</span>
+		{% elseif store.gate.value == 'off' %}
+			<span class="dash-badge muted">{{ t('commerce.setup.badge_off') }}</span>
+		{% else %}
+			<span class="dash-badge muted">{{ t('commerce.setup.badge_unavailable') }}</span>
+		{% endif %}
+	</p>
+
+	{% if store.gate.value == 'off' %}
+		<p>{{ t('commerce.setup.off') }}</p>
+	{% elseif store.gate.value != 'allowed' %}
+		<p>{{ store.gate.refusal|e }}</p>
+	{% else %}
+		{% if store.installed %}
+			<p>{{ t('commerce.setup.installed') }}</p>
+		{% else %}
+			<p>{{ t('commerce.setup.missing', {list: store.missing|join(', ')})|e }}</p>
+		{% endif %}
+
+		{% if report %}
+		<div class="store-setup-report" role="status">
+			{% if report.created %}<p><strong>{{ t('commerce.setup.created') }}:</strong> {{ report.created|join(', ')|e }}</p>{% endif %}
+			{% if report.existing %}<p><strong>{{ t('commerce.setup.existing') }}:</strong> {{ report.existing|join(', ')|e }}</p>{% endif %}
+			{% for note in report.notes %}<p>{{ note|e }}</p>{% endfor %}
+			{% for error in report.errors %}<p class="store-setup-error">{{ error|e }}</p>{% endfor %}
+			{% if not report.created and not report.notes and not report.errors %}<p>{{ t('commerce.setup.nothing') }}</p>{% endif %}
+		</div>
+		{% endif %}
+
+		<p class="store-setup-actions">
+			<button type="button" class="dash-button small"
+				hx-post="{{ cms.dashboard }}/settings/commerce/store"
+				hx-target="#store-setup"
+				hx-swap="outerHTML"
+				hx-indicator="#store-setup-spinner">{{ store.installed ? t('commerce.setup.update') : t('commerce.setup.install') }}</button>
+			{% if taxCheck %}
+			<button type="button" class="dash-button small"
+				hx-post="{{ cms.dashboard }}/settings/commerce/tax-check"
+				hx-target="#store-tax-check"
+				hx-indicator="#store-setup-spinner"
+				title="{{ t('commerce.setup.tax_help')|e('html_attr') }}">{{ t('commerce.setup.tax_check') }}</button>
+			{% endif %}
+			<span id="store-setup-spinner" class="htmx-indicator">{{ t('commerce.setup.working') }}</span>
+		</p>
+		{% if taxCheck %}<div id="store-tax-check" aria-live="polite"></div>{% endif %}
+	{% endif %}
+</div>

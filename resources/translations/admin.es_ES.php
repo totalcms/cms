@@ -2129,6 +2129,26 @@ return [
 	'commerce.orders'        => 'Pedidos',
 	'commerce.subscriptions' => 'Suscripciones',
 
+	// Commerce: the Store Setup card of Settings → Commerce
+	'commerce.setup.title'             => 'Configuración de la tienda',
+	'commerce.setup.badge_installed'   => 'instalada',
+	'commerce.setup.badge_missing'     => 'incompleta',
+	'commerce.setup.badge_off'         => 'desactivada',
+	'commerce.setup.badge_unavailable' => 'no disponible',
+	'commerce.setup.off'               => 'Commerce está desactivado. Active «Enable Commerce» abajo y guarde: las colecciones y los correos que su tienda necesita se crean por usted.',
+	'commerce.setup.missing'           => 'Falta por crear: {list}.',
+	'commerce.setup.installed'         => 'Las colecciones y los correos que su tienda necesita están todos aquí. Tras una actualización de Total CMS, «Actualizar la tienda» crea lo nuevo y pone al día los correos que no ha editado. Un correo que ha editado nunca se cambia.',
+	'commerce.setup.install'           => 'Instalar la tienda',
+	'commerce.setup.update'            => 'Actualizar la tienda',
+	'commerce.setup.working'           => 'Trabajando…',
+	'commerce.setup.created'           => 'Creado',
+	'commerce.setup.existing'          => 'Ya existía',
+	'commerce.setup.nothing'           => 'No hay nada que hacer.',
+	'commerce.setup.tax_check'         => 'Comprobar la configuración de impuestos',
+	'commerce.setup.tax_help'          => 'Pregunta a su proveedor de pagos si está listo para calcular el impuesto de los pedidos. No cambia nada.',
+	'commerce.setup.tax_ready'         => 'Listo: {provider} calcula el impuesto de un pedido pagado con {provider}.',
+	'commerce.setup.tax_not_ready'     => 'No está listo: hasta que se haga lo anterior, un comprador puede pagar, pero no se le cobra ningún impuesto.',
+
 	// Commerce: words the store's own pages and its admin pages share
 	'commerce.label.quantity'      => 'Cantidad',
 	'commerce.label.update'        => 'Actualizar',
