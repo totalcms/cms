@@ -66,6 +66,27 @@ class DateData extends PropertyData implements \Stringable
 	}
 
 	/**
+	 * A stored date as the site's clock reads it. cleanDate() keeps the
+	 * offset a date was written with (`07:43+00:00` stays 07:43), which is
+	 * right for storing it and wrong for showing it beside dates written in
+	 * the site's time. Empty when the date does not parse.
+	 */
+	public static function inSiteTime(string $date, string $format = 'c'): string
+	{
+		if ($date === '') {
+			return '';
+		}
+
+		try {
+			$timezone = new \DateTimeZone(Config::init()->timezone);
+
+			return Chronos::parse($date, $timezone)->setTimezone($timezone)->format($format);
+		} catch (\Exception) {
+			return '';
+		}
+	}
+
+	/**
 	 * Convert a UTC datetime string (e.g. a SQLite CURRENT_TIMESTAMP value) to
 	 * the given timezone for display.
 	 *

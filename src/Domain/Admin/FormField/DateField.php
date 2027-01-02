@@ -11,6 +11,13 @@ class DateField extends FormField
 	protected string $defaultFieldType = 'date';
 	protected string $dateFormat       = 'Y-m-d';
 
+	/**
+	 * The date as the object holds it, to the second and with its offset.
+	 * The input shows less (a day, or a minute), so the form sends this back
+	 * for a date nobody changed: see date.js.
+	 */
+	private string $stored = '';
+
 	#[\Override]
 	public function init(): void
 	{
@@ -21,6 +28,11 @@ class DateField extends FormField
 			$this->readonly = true;
 		}
 
+		// A full date only: a day or a word ("now") has nothing the input would lose.
+		if (is_string($this->value) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/', $this->value) === 1 && DateData::cleanDate($this->value) !== '') {
+			$this->stored = $this->value;
+		}
+
 		// Handle smart defaults for date fields
 		if (!empty($this->default) && ($this->value === null || $this->value === '')) {
 			$this->value = DateData::cleanDate($this->default, $this->dateFormat);
@@ -28,8 +40,28 @@ class DateField extends FormField
 
 		// Process existing value with smart parsing
 		if (!empty($this->value)) {
-			$this->value = DateData::cleanDate($this->value, $this->dateFormat);
+			$this->value = $this->shown((string)$this->value);
 		}
+	}
+
+	/** What the input shows for a stored date: the day as it was written. */
+	protected function shown(string $date): string
+	{
+		return DateData::cleanDate($date, $this->dateFormat);
+	}
+
+	/**
+	 * @return array<string,?string>
+	 */
+	#[\Override]
+	protected function formFieldAttributes(): array
+	{
+		$attributes = parent::formFieldAttributes();
+		if ($this->stored !== '' && isset($attributes['value'])) {
+			$attributes['data-stored'] = $this->stored;
+		}
+
+		return $attributes;
 	}
 
 	/**
