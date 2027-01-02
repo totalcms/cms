@@ -7,6 +7,8 @@ use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Console\Tester\CommandTester;
+use Tests\Fakes\FakePaymentProvider;
+use Tests\Fakes\OpenCommerceGate;
 use Tests\Fakes\RecordingHttpClient;
 use Tests\Fakes\RecordingLogger;
 use TotalCMS\Bundled\Stripe\Command\TaxCommand;
@@ -23,7 +25,10 @@ use TotalCMS\Domain\Commerce\Payment\Data\CheckoutSession;
 use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
 use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
 use TotalCMS\Domain\Commerce\Payment\Data\RefundRequest;
+use TotalCMS\Domain\Commerce\Payment\Data\TaxSetupLine;
 use TotalCMS\Domain\Commerce\Payment\Exception\ProviderException;
+use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
+use TotalCMS\Domain\Commerce\Payment\Service\TaxSetupChecker;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Extension\Data\ExtensionManifest;
 use TotalCMS\Domain\Extension\ExtensionContext;
@@ -835,7 +840,10 @@ describe('tcms stripe:tax', function (): void {
 			$http             = new RecordingHttpClient(...$responses);
 			$config           = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
 			$config->commerce = $store + ['taxMode' => 'exclusive', 'taxBy' => 'provider'];
-			$tester           = new CommandTester(new TaxCommand(stripeProvider($http, $key), static fn (): CommerceSettings => new CommerceSettings($config)));
+			$settings         = new CommerceSettings($config);
+			$this->provider   = stripeProvider($http, $key);
+			$this->checker    = new TaxSetupChecker(new PaymentProviderRegistry($settings, new OpenCommerceGate()), $settings);
+			$tester           = new CommandTester(new TaxCommand($this->provider, fn (): TaxSetupChecker => $this->checker));
 			$tester->execute([]);
 			$this->http = $http;
 
@@ -899,6 +907,33 @@ describe('tcms stripe:tax', function (): void {
 		expect($tester->getStatusCode())->toBe(1)
 			->and($tester->getDisplay())->toContain('No Stripe secret key')
 			->and($this->http->requests)->toBe([]);
+	});
+
+	// Check Tax Setup in Settings → Commerce reads the same report.
+	it('gives the admin the lines the command prints, each marked as it should be or not', function (): void {
+		$http     = new RecordingHttpClient($this->active, ($this->registrations)(0));
+		$config   = (new ReflectionClass(Config::class))->newInstanceWithoutConstructor();
+		$config->commerce = ['taxMode' => 'exclusive', 'taxBy' => 'table'];
+		$settings = new CommerceSettings($config);
+		$registry = new PaymentProviderRegistry($settings, new OpenCommerceGate());
+		$checker  = new TaxSetupChecker($registry, $settings);
+
+		// No provider on the site can be asked: the button is not offered.
+		$registry->register(new FakePaymentProvider());
+		expect($checker->available())->toBeFalse()
+			->and($checker->run())->toBe([]);
+
+		$registry->register(stripeProvider($http));
+		$reports = $checker->run();
+
+		expect($checker->available())->toBeTrue()
+			->and($reports)->toHaveCount(1)
+			->and($reports[0]->provider)->toBe('Stripe')
+			->and($reports[0]->ready)->toBeFalse()
+			->and(array_map(static fn (TaxSetupLine $line): bool => $line->ok, $reports[0]->lines))->toBe([true, false, false])
+			->and($reports[0]->lines[0]->text)->toContain('Stripe Tax is set up', 'test key')
+			->and($reports[0]->lines[1]->text)->toContain('collected nowhere')
+			->and($reports[0]->lines[2]->text)->toContain('Tax Worked Out By', 'Stripe is not asked');
 	});
 });
 

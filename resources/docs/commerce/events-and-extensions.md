@@ -148,7 +148,7 @@ The product must have Fulfillment Data for this to work. It is what tells the st
 
 ## Extension points
 
-Every interface an extension implements is in one namespace, `TotalCMS\Domain\Commerce\Contract`: `PaymentProvider`, `SubscriptionProvider`, `EmbeddedCheckoutProvider`, `PriceResolver`, `TaxCalculator`, `ShippingCalculator`, `CheckoutValidator`, `DownloadSource` and `OrderBuildingHook`. The rest of the store is grouped by feature (`Order`, `Payment`, `Subscription`, `Cart`, `Download` and so on), each with its `Data`, `Repository` and `Service` classes.
+Every interface an extension implements is in one namespace, `TotalCMS\Domain\Commerce\Contract`: `PaymentProvider`, `SubscriptionProvider`, `EmbeddedCheckoutProvider`, `TaxSetupCheck`, `PriceResolver`, `TaxCalculator`, `ShippingCalculator`, `CheckoutValidator`, `DownloadSource` and `OrderBuildingHook`. The rest of the store is grouped by feature (`Order`, `Payment`, `Subscription`, `Cart`, `Download` and so on), each with its `Data`, `Repository` and `Service` classes.
 
 ### A payment provider
 
@@ -165,6 +165,8 @@ The bundled Stripe extension (`resources/extensions/totalcms/stripe`) is a compl
 A provider that can bill a subscription also implements `TotalCMS\Domain\Commerce\Contract\SubscriptionProvider`: it cancels a subscription when asked, says where one stands, and gives the address of a page where the buyer changes their card. It turns its own webhooks about a subscription into `SubscriptionEvent`s. Until a provider does, a cart with a subscription in it does not offer that provider.
 
 A provider whose form can be shown inside the store's own page also implements `TotalCMS\Domain\Commerce\Contract\EmbeddedCheckoutProvider`. `embed()` returns an `EmbeddedCheckout`: the address of a script module that mounts the form, the config that module is given (never a secret key), and `background`, the color the form sits on when the store chose one: the built-in pay page is drawn in it, and lists the order above your form. `background()` gives the same color without a checkout: the order page and the subscription page are drawn in it too. Return `''` when your form is white.
+
+A provider that works out the tax itself, and needs something set up in the owner's account before it can, also implements `TotalCMS\Domain\Commerce\Contract\TaxSetupCheck`. `taxSetup()` returns a list of `TaxSetupLine`s, each a sentence and whether that thing is as it should be. **Check Tax Setup** in **Settings → Commerce** prints them, and adds whether the store's own settings ask the provider for tax at all. The button is shown only when a provider on the site implements the interface. `taxSetup()` may call the provider, must change nothing, and must not throw: say that the provider could not be asked in a line of its own.
 
 A provider also says whether it can bill an amount the buyer named, in `ProviderCapabilities`. `recurringCustomAmounts` is `false` unless you set it. A subscription provider that bills from plans made ahead of time leaves it `false`, and a cart whose subscription is at a named amount is not offered that provider. Set it to `true` only when the provider bills each period from the amount the store sends it, as Stripe does. When no enabled provider can bill the line, the cart refuses it with `subscription_unavailable`. See [Name Your Price](docs/commerce/name-your-price#monthly-amounts).
 

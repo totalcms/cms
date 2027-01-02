@@ -6,6 +6,7 @@ namespace TotalCMS\Bundled\Stripe;
 
 use TotalCMS\Bundled\Stripe\Command\ListenCommand;
 use TotalCMS\Bundled\Stripe\Command\TaxCommand;
+use TotalCMS\Domain\Commerce\Payment\Service\TaxSetupChecker;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Extension\ExtensionContext;
 use TotalCMS\Domain\Extension\ExtensionInterface;
@@ -81,7 +82,7 @@ class Extension implements ExtensionInterface
 			static fn (): CommerceSettings => $context->get(CommerceSettings::class),
 			new StripeCli(),
 		));
-		$context->addCommand(new TaxCommand($provider, static fn (): CommerceSettings => $context->get(CommerceSettings::class)));
+		$context->addCommand(new TaxCommand($provider, static fn (): TaxSetupChecker => $context->get(TaxSetupChecker::class)));
 	}
 
 	#[\Override]

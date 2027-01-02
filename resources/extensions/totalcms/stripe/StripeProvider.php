@@ -8,6 +8,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use TotalCMS\Domain\Commerce\Contract\EmbeddedCheckoutProvider;
 use TotalCMS\Domain\Commerce\Contract\SubscriptionProvider;
+use TotalCMS\Domain\Commerce\Contract\TaxSetupCheck;
 use TotalCMS\Domain\Commerce\Order\Data\Address;
 use TotalCMS\Domain\Commerce\Payment\Data\CheckoutLineSummary;
 use TotalCMS\Domain\Commerce\Payment\Data\CheckoutRequest;
@@ -22,6 +23,7 @@ use TotalCMS\Domain\Commerce\Payment\Data\Recurrence;
 use TotalCMS\Domain\Commerce\Payment\Data\RefundRequest;
 use TotalCMS\Domain\Commerce\Payment\Data\RefundResult;
 use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEvent;
+use TotalCMS\Domain\Commerce\Payment\Data\TaxSetupLine;
 use TotalCMS\Domain\Commerce\Payment\Exception\ProviderException;
 use TotalCMS\Domain\Money\Money;
 use TotalCMS\Domain\Webhook\RawBody;
@@ -42,7 +44,7 @@ use TotalCMS\Domain\Webhook\WebhookVerifier;
  *                                                    the branches are Stripe's
  *                                                    event types
  */
-final readonly class StripeProvider implements EmbeddedCheckoutProvider, SubscriptionProvider
+final readonly class StripeProvider implements EmbeddedCheckoutProvider, SubscriptionProvider, TaxSetupCheck
 {
 	public const string ID = 'stripe';
 
@@ -53,6 +55,11 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 	private const int METADATA_KEYS  = 50;
 	private const int METADATA_KEY   = 40;
 	private const int METADATA_VALUE = 500;
+
+	/** What Stripe calls a missing tax setting, in words an owner knows. Any other is shown as Stripe names it. */
+	private const array TAX_SETTINGS = [
+		'head_office' => 'your head office address',
+	];
 
 	/** Stripe's tax code for something that is never taxed. */
 	private const string NOT_TAXABLE_CODE = 'txcd_00000000';
@@ -489,6 +496,37 @@ final readonly class StripeProvider implements EmbeddedCheckoutProvider, Subscri
 			'registrations' => is_array($registrations['data'] ?? null) ? count($registrations['data']) : 0,
 			'error'         => '',
 		];
+	}
+
+	/**
+	 * Whether Stripe Tax is ready on the account the site charges with, in
+	 * words: what Check Tax Setup in Settings → Commerce and
+	 * `tcms stripe:tax` both print.
+	 */
+	#[\Override]
+	public function taxSetup(): array
+	{
+		$mode = $this->keyMode();
+		if ($mode === '') {
+			return [new TaxSetupLine(false, 'No Stripe secret key is saved for the mode the extension is in, so Stripe cannot be asked.')];
+		}
+
+		$status = $this->taxStatus();
+		if ($status['error'] !== '') {
+			return [new TaxSetupLine(false, "Stripe could not be asked ({$status['error']}). Check the secret key, and that this server can reach api.stripe.com.")];
+		}
+
+		$needs = implode(', ', array_map(static fn (string $field): string => self::TAX_SETTINGS[$field] ?? $field, $status['missing']));
+		$lines = [$status['ready']
+			? new TaxSetupLine(true, "Stripe Tax is set up (checked with the {$mode} key)")
+			: new TaxSetupLine(false, "Stripe Tax is not set up yet (checked with the {$mode} key)." . ($needs !== '' ? " Stripe still needs: {$needs}." : '') . ' Finish it in the Stripe dashboard, under Tax.')];
+
+		$places  = $status['registrations'];
+		$lines[] = $places > 0
+			? new TaxSetupLine(true, "Tax is collected in {$places} " . ($places === 1 ? 'place' : 'places'))
+			: new TaxSetupLine(false, 'Tax is collected nowhere. Stripe works out tax only for places you are registered in, so every order would carry none. Add one in the Stripe dashboard, under Tax → Registrations.');
+
+		return $lines;
 	}
 
 	#[\Override]
