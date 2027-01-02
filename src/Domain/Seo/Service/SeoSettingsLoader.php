@@ -131,6 +131,20 @@ class SeoSettingsLoader
 	}
 
 	/**
+	 * The same image as an address on this site, with no host in it, for a
+	 * page the site itself serves. It then loads from wherever the page came
+	 * from, whatever the Base URL says: a copy of the site on another host,
+	 * or a site whose Base URL is not its own yet, still shows its logo.
+	 * `''` when the property holds no image.
+	 *
+	 * @param array<string,int|string> $transform
+	 */
+	public function imageSrc(string $property, array $transform): string
+	{
+		return $this->imagePath($this->record(), $property, $transform);
+	}
+
+	/**
 	 * The pixel size one image of the record was saved with, or null when
 	 * the property holds no image or its size is not known (an SVG has
 	 * none). For a use that has to say how big the image is where it

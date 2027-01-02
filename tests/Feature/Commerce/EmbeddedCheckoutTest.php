@@ -11,6 +11,7 @@ use Tests\Fakes\FakeSubscriptionProvider;
 use TotalCMS\Domain\Auth\Actor\Data\Actor;
 use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Builder\Service\BuilderInstaller;
+use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Commerce\Order\Service\OrderAccess;
@@ -23,7 +24,9 @@ use TotalCMS\Domain\Commerce\Store\Data\PageSurface;
 use TotalCMS\Domain\Commerce\Store\Service\BusinessDetails;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
 use TotalCMS\Domain\Index\Service\IndexReader;
+use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
+use TotalCMS\Domain\Object\Service\ObjectUpdater;
 use TotalCMS\Domain\Security\CSRF\CSRFTokenManager;
 use TotalCMS\Domain\Seo\Service\SeoSettingsLoader;
 use TotalCMS\Domain\Translation\TranslationService;
@@ -401,18 +404,40 @@ describe('what the built-in pages are drawn with', function (): void {
 
 	it('shows the Logo of the Site SEO settings, and the site\'s Icon when it has none', function (array $images, string $logo): void {
 		$seo = $this->createStub(SeoSettingsLoader::class);
-		$seo->method('imageUrl')->willReturnCallback(static fn (string $property): string => $images[$property] ?? '');
+		$seo->method('imageSrc')->willReturnCallback(static fn (string $property): string => $images[$property] ?? '');
 
 		expect((new BusinessDetails($this->c->get(CommerceSettings::class), $seo))->logo())->toBe($logo);
 	})->with([
-		'a logo and an icon' => [['organizationLogo' => 'https://site.test/logo.png', 'icon' => 'https://site.test/icon.png'], 'https://site.test/logo.png'],
-		'an icon alone'      => [['icon' => 'https://site.test/icon.png'], 'https://site.test/icon.png'],
+		'a logo and an icon' => [['organizationLogo' => '/imageworks/logo.png', 'icon' => '/imageworks/icon.png'], '/imageworks/logo.png'],
+		'an icon alone'      => [['icon' => '/imageworks/icon.png'], '/imageworks/icon.png'],
 		'neither'            => [[], ''],
 	]);
 
+	// The page is the site's own. A copy of the site on another host, or a
+	// Base URL that is not the site's yet, must not send the logo elsewhere.
+	it('loads the logo from the site the page is on, not from the Base URL of the SEO settings', function (): void {
+		$seo = [
+			'id'               => 'seo-site',
+			'baseUrl'          => 'https://somewhere-else.example',
+			'organizationLogo' => ['name' => 'logo.png', 'size' => 10, 'width' => 600, 'height' => 200, 'mime' => 'image/png'],
+		];
+		$this->c->get(ActorContext::class)->runAs(Actor::system(), function () use ($seo): void {
+			$this->c->get(CollectionFetcher::class)->fetchOrCreateReserved('seo-site');
+			$this->c->get(ObjectFetcher::class)->existsObject('seo-site', 'seo-site')
+				? $this->c->get(ObjectUpdater::class)->updateObject('seo-site', 'seo-site', $seo)
+				: $this->c->get(ObjectSaver::class)->saveObject('seo-site', $seo);
+		});
+
+		$logo = $this->c->get(BuiltInPage::class)->vars()['store']['logo'];
+
+		expect($logo)->toStartWith('/imageworks/seo-site/seo-site/organizationLogo.png?h=96')
+			->not->toContain('somewhere-else.example')
+			->and($this->c->get(SeoSettingsLoader::class)->imageUrl('organizationLogo', ['h' => 96]))->toStartWith('https://somewhere-else.example/');
+	});
+
 	it('prints the store\'s name when the SEO record cannot be read', function (): void {
 		$seo = $this->createStub(SeoSettingsLoader::class);
-		$seo->method('imageUrl')->willThrowException(new RuntimeException('no record'));
+		$seo->method('imageSrc')->willThrowException(new RuntimeException('no record'));
 
 		expect((new BusinessDetails($this->c->get(CommerceSettings::class), $seo))->logo())->toBe('');
 	});

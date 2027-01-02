@@ -46,15 +46,17 @@ readonly class BusinessDetails
 	}
 
 	/**
-	 * The store's logo as an absolute URL: the Logo of the Site SEO
+	 * The store's logo, for a page of the site: the Logo of the Site SEO
 	 * settings, else the site's Icon. The SEO settings are the one place a
-	 * site keeps its logo. '' when it has neither, or the record cannot be
-	 * read: a page then prints the store's name.
+	 * site keeps its logo. An address on this site with no host in it, so
+	 * the logo loads from wherever the page did, and not from the Base URL
+	 * of those settings. '' when the site has neither, or the record cannot
+	 * be read: a page then prints the store's name.
 	 */
 	public function logo(): string
 	{
 		try {
-			return $this->seo->imageUrl('organizationLogo', self::LOGO) ?: $this->seo->imageUrl('icon', self::LOGO);
+			return $this->seo->imageSrc('organizationLogo', self::LOGO) ?: $this->seo->imageSrc('icon', self::LOGO);
 		} catch (\Throwable) {
 			return '';
 		}
