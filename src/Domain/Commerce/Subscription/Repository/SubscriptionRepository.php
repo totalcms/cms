@@ -26,6 +26,9 @@ use TotalCMS\Domain\Storage\FileLock;
  */
 final readonly class SubscriptionRepository
 {
+	/** How many running subscriptions {@see live()} reads at a time. */
+	private const int PART = 500;
+
 	public function __construct(
 		private CommerceSettings $settings,
 		private ObjectFetcher $objects,
@@ -182,20 +185,54 @@ final readonly class SubscriptionRepository
 	}
 
 	/**
-	 * What the index holds about every subscription. One read, however many there are.
+	 * One page of the subscriptions that match, newest first, and how many
+	 * match in all. The table answers it: only the page's ids come back.
 	 *
-	 * @return list<array<string,mixed>>
+	 * @param string $status  the status to hold exactly, or '' for any
+	 * @param bool   $flagged only those marked as needing someone
+	 * @param string $needle  lower case; part of the subscriber's email
+	 *
+	 * @return array{ids: list<string>, total: int}
 	 */
-	public function index(): array
+	public function search(string $status, bool $flagged, string $needle, int $limit, int $offset): array
 	{
-		$rows = [];
-		foreach ($this->index->fetchIndex($this->collection())->objects as $row) {
-			if (is_string($row['id'] ?? null)) {
-				$rows[] = $row;
-			}
+		$query = RowQuery::all();
+		if ($status !== '') {
+			$query = $query->where('status', $status);
+		}
+		if ($flagged) {
+			// Text after '': a row with no value is not one.
+			$query = $query->where('needsAttention', '', '>');
+		}
+		if ($needle !== '') {
+			// Part of an email, in any case: more than a comparison says.
+			$query = $query->matching(['email'], static fn (array $row): bool => is_string($row['email'] ?? null) && str_contains(mb_strtolower($row['email']), $needle));
 		}
 
-		return $rows;
+		$found = $this->index->find($this->collection(), $query->orderBy('created', true)->limit(max(1, $limit), max(0, $offset)));
+
+		return ['ids' => self::idsOf($found->rows), 'total' => $found->total];
+	}
+
+	/**
+	 * What the index holds about each subscription that is running, in id
+	 * order. Read a part at a time, so adding them up holds a part of them
+	 * in memory and never all.
+	 *
+	 * @return \Generator<int,array<string,mixed>>
+	 */
+	public function live(): \Generator
+	{
+		$query  = RowQuery::all()->where('status', SubscriptionData::LIVE, 'in')->orderBy('id');
+		$offset = 0;
+		$total  = null;
+		do {
+			// The first part counts them; the others are told the count.
+			$found = $this->index->find($this->collection(), $query->limit(self::PART, $offset, $total));
+			$total = $found->total;
+			yield from $found->rows;
+			$offset += self::PART;
+		} while ($offset < $total);
 	}
 
 	/**
@@ -216,8 +253,18 @@ final readonly class SubscriptionRepository
 	 */
 	private function ids(RowQuery $query): array
 	{
+		return self::idsOf($this->index->find($this->collection(), $query)->rows);
+	}
+
+	/**
+	 * @param list<array<string,mixed>> $rows
+	 *
+	 * @return list<string>
+	 */
+	private static function idsOf(array $rows): array
+	{
 		$ids = [];
-		foreach ($this->index->find($this->collection(), $query)->rows as $row) {
+		foreach ($rows as $row) {
 			if (is_string($row['id'] ?? null)) {
 				$ids[] = $row['id'];
 			}

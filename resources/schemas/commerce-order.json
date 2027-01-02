@@ -6,7 +6,7 @@
 	"title": "Order",
 	"category": "Commerce",
 	"description": "An order built by the site. Every amount is a whole number of minor units of its currency. Only the commerce engine writes it.",
-	"formgrid": "id number\nkind status\npaymentStatus fulfillmentStatus\nneedsAttention currency\n--- Customer\nemail subscriptionId\ncustomerCollection customerId\nlocale .\nbillingAddress billingAddress\n--- Totals\nlines lines\nsubtotal discountTotal\nshippingTotal taxTotal\ngrandTotal refundedTotal\ntaxMode discountCode\ntaxLines taxLines\ndiscountLine discountLine\n--- Payment\nprovider providerSessionRef\nproviderPaymentRef providerClientSecret\naccessToken .\n--- Shipping\nshippingAddress shippingAddress\nshippingLine shippingLine\ntrackingNumber trackingUrl\n--- Fulfillment\nnotes notes\ntags tags\nattributes metadata\nflags .\n--- Dates\ncreated paidAt\nupdated .",
+	"formgrid": "id number\nkind status\npaymentStatus fulfillmentStatus\nneedsAttention currency\n--- Customer\nemail subscriptionId\ncustomerCollection customerId\nlocale .\nbillingAddress billingAddress\n--- Totals\nlines lines\nsubtotal discountTotal\nshippingTotal taxTotal\ngrandTotal refundedTotal\ntaxMode discountCode\ntaxLines taxLines\ndiscountLine discountLine\n--- Payment\nprovider providerSessionRef\nproviderPaymentRef providerClientSecret\naccessToken .\n--- Shipping\nshippingAddress shippingAddress\nshippingLine shippingLine\ntrackingNumber trackingUrl\n--- Fulfillment\nnotes notes\ntags tags\nattributes metadata\nflags downloadsDelivered\n--- Dates\ncreated paidAt\nupdated .",
 	"required": [
 		"id"
 	],
@@ -362,6 +362,14 @@
 			"field": "json",
 			"label": "Flags",
 			"help": "Marks for work already done, so it is never done twice: inventoryApplied, receiptQueued, downloadsIssued, paidDispatched. Also attentionDismissed: why the order had needed someone, who marked it as handled, and when.",
+			"serverOnly": true
+		},
+		"downloadsDelivered": {
+			"type": "boolean",
+			"field": "toggle",
+			"label": "Downloads Delivered",
+			"help": "On when no download of this order is waiting to be delivered, as it is for an order with no downloads. The store keeps it, so that it can find a paid order whose download nobody delivered without opening every order.",
+			"default": false,
 			"serverOnly": true
 		},
 		"accessToken": {

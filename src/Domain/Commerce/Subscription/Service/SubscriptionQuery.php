@@ -11,8 +11,9 @@ use TotalCMS\Domain\Commerce\Subscription\Repository\SubscriptionRepository;
  * Finds subscriptions for the admin: a filtered, searched page of them,
  * and what the running ones add up to.
  *
- * It reads the subscriptions' index, so a list of thousands opens only the
- * page of them being shown.
+ * Both are asked of the subscriptions table, so a list of thousands opens
+ * only the page of them being shown, and adding up the running ones opens
+ * none.
  */
 final readonly class SubscriptionQuery
 {
@@ -33,32 +34,24 @@ final readonly class SubscriptionQuery
 	 */
 	public function search(array $filters, int $page, int $perPage = 50): array
 	{
-		$rows = $this->subscriptions->index();
-
-		$status = $this->text($filters, 'status');
-		if ($status !== '') {
-			$rows = array_filter($rows, static fn (array $row): bool => ($row['status'] ?? '') === $status);
-		}
-		if (filter_var($filters['needsAttention'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-			$rows = array_filter($rows, static fn (array $row): bool => ($row['needsAttention'] ?? '') !== '');
-		}
-		$q = mb_strtolower($this->text($filters, 'q'));
-		if ($q !== '') {
-			$rows = array_filter($rows, static fn (array $row): bool => is_string($row['email'] ?? null) && str_contains(mb_strtolower($row['email']), $q));
-		}
-
-		usort($rows, static fn (array $a, array $b): int => strcmp((string)($b['created'] ?? ''), (string)($a['created'] ?? '')));
-
 		$perPage = max(1, $perPage);
-		$found   = [];
-		foreach (array_slice($rows, (max(1, $page) - 1) * $perPage, $perPage) as $row) {
-			$subscription = $this->subscriptions->find((string)$row['id']);
+		$page    = $this->subscriptions->search(
+			$this->text($filters, 'status'),
+			filter_var($filters['needsAttention'] ?? false, FILTER_VALIDATE_BOOLEAN),
+			mb_strtolower($this->text($filters, 'q')),
+			$perPage,
+			(max(1, $page) - 1) * $perPage,
+		);
+
+		$found = [];
+		foreach ($page['ids'] as $id) {
+			$subscription = $this->subscriptions->find($id);
 			if ($subscription instanceof SubscriptionData) {
 				$found[] = $subscription;
 			}
 		}
 
-		return ['subscriptions' => $found, 'total' => count($rows)];
+		return ['subscriptions' => $found, 'total' => $page['total']];
 	}
 
 	/** How many subscriptions need someone: a payment that did not match, access that could not be given. */
@@ -87,13 +80,9 @@ final readonly class SubscriptionQuery
 		$active   = 0;
 		$monthly  = 0;
 		$currency = '';
-		foreach ($this->subscriptions->index() as $row) {
-			if (!in_array($row['status'] ?? '', SubscriptionData::LIVE, true)) {
-				continue;
-			}
+		foreach ($this->subscriptions->live() as $row) {
 			$active++;
-			// A subscription's own record says how often it is billed; the index says the rest.
-			$every    = $this->subscriptions->find((string)$row['id'])?->intervalCount() ?? 1;
+			$every    = is_numeric($row['intervalCount'] ?? null) ? (int)$row['intervalCount'] : 1;
 			$monthly += $this->monthly(is_numeric($row['recurringTotal'] ?? null) ? (int)$row['recurringTotal'] : 0, is_string($row['interval'] ?? null) ? $row['interval'] : '', $every);
 			$currency = $currency !== '' ? $currency : (is_string($row['currency'] ?? null) ? $row['currency'] : '');
 		}

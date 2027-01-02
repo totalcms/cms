@@ -100,6 +100,7 @@ final readonly class OrderRepository
 		];
 
 		$orders = $this->collection();
+		$data   = self::stored($data);
 		$this->actors->runAs(Actor::system(), fn (): ObjectData => $this->saver->saveObject($orders, $data));
 
 		return $this->find($data['id']) ?? new OrderData($data);
@@ -136,6 +137,7 @@ final readonly class OrderRepository
 		];
 
 		$orders = $this->collection();
+		$data   = self::stored($data);
 		$this->actors->runAs(Actor::system(), fn (): ObjectData => $this->saver->saveObject($orders, $data));
 
 		return $this->find($id) ?? new OrderData($data);
@@ -182,10 +184,25 @@ final readonly class OrderRepository
 	public function save(OrderData $order): OrderData
 	{
 		$orders = $this->collection();
-		$data   = ['updated' => date(DATE_ATOM)] + $order->toArray();
+		$data   = self::stored(['updated' => date(DATE_ATOM)] + $order->toArray());
 		$this->actors->runAs(Actor::system(), fn (): ObjectData => $this->updater->updateObject($orders, $order->id(), $data));
 
 		return new OrderData($data);
+	}
+
+	/**
+	 * An order's data as it is written: with the one thing the orders table
+	 * is asked that no single value of the order says. Every write of an
+	 * order goes through here, so the copy is as new as the lines it is
+	 * worked out from.
+	 *
+	 * @param array<string,mixed> $data
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function stored(array $data): array
+	{
+		return ['downloadsDelivered' => (new OrderData($data))->downloadsDelivered()] + $data;
 	}
 
 	/**
@@ -255,8 +272,14 @@ final readonly class OrderRepository
 
 	/**
 	 * What the index holds about the newest orders that are paid, were paid
-	 * at or before a moment, are not yet delivered in full, and are not
-	 * marked as needing someone.
+	 * at or before a moment, are not yet delivered in full, may have a
+	 * download waiting, and are not marked as needing someone.
+	 *
+	 * "May have": an order says its downloads are delivered from the first
+	 * time this version writes it. One written before that, or by anything
+	 * but the store, does not say, and is returned for its lines to be read.
+	 * An order with nothing but a parcel to send says so, and is left out:
+	 * a store can have hundreds of those at any moment.
 	 *
 	 * @param int $paidBy a Unix time
 	 *
@@ -270,6 +293,8 @@ final readonly class OrderRepository
 				->where('paymentStatus', 'paid')
 				->where('fulfillmentStatus', ['unfulfilled', 'partial'], 'in')
 				->whereCondition(Condition::time('paidAt', '<=', $paidBy))
+				// Not "is false": a row with no value has not said.
+				->where('downloadsDelivered', true, '!=')
 				// A row with no value is unmarked too, which a comparison with '' cannot say.
 				->matching(['needsAttention'], static fn (array $row): bool => ($row['needsAttention'] ?? '') === '')
 				->orderBy('number', true)
@@ -291,6 +316,45 @@ final readonly class OrderRepository
 			$this->collection(),
 			RowQuery::all()->where('paymentStatus', OrderData::HOLDS_PAYMENT, 'in')->whereCondition(Condition::time('paidAt', '>=', $since)),
 		)->rows;
+	}
+
+	/**
+	 * One page of the orders that match, newest first, and how many match
+	 * in all. The table answers it: only the page's ids come back.
+	 *
+	 * @param array<string,string> $holding   property => the value an order must hold exactly
+	 * @param int|null             $placedFrom a Unix time: placed at or after it
+	 * @param int|null             $placedBefore a Unix time: placed before it
+	 * @param string               $needle    lower case; part of the order's number or of its email
+	 * @param list<string>|null    $flaggedOr only orders marked as needing someone, and these ids; null for any order
+	 *
+	 * @return array{ids: list<string>, total: int}
+	 */
+	public function search(array $holding, ?int $placedFrom, ?int $placedBefore, string $needle, ?array $flaggedOr, int $limit, int $offset): array
+	{
+		$query = RowQuery::all();
+		foreach ($holding as $property => $value) {
+			$query = $query->where($property, $value);
+		}
+		if ($placedFrom !== null) {
+			$query = $query->whereCondition(Condition::time('created', '>=', $placedFrom));
+		}
+		if ($placedBefore !== null) {
+			$query = $query->whereCondition(Condition::time('created', '<', $placedBefore));
+		}
+		if ($flaggedOr !== null) {
+			$also  = array_flip($flaggedOr);
+			$query = $query->matching(['id', 'needsAttention'], static fn (array $row): bool => ($row['needsAttention'] ?? '') !== '' || isset($also[(string)($row['id'] ?? '')]));
+		}
+		if ($needle !== '') {
+			// Part of a number or of an email, in any case: more than a comparison says.
+			$query = $query->matching(['number', 'email'], static fn (array $row): bool => str_contains(is_numeric($row['number'] ?? null) ? (string)(int)$row['number'] : '0', $needle)
+				|| (is_string($row['email'] ?? null) && str_contains(mb_strtolower($row['email']), $needle)));
+		}
+
+		$found = $this->index->find($this->collection(), $query->orderBy('number', true)->limit(max(1, $limit), max(0, $offset)));
+
+		return ['ids' => self::idsOf($found->rows), 'total' => $found->total];
 	}
 
 	/**
@@ -345,8 +409,18 @@ final readonly class OrderRepository
 	 */
 	private function ids(RowQuery $query): array
 	{
+		return self::idsOf($this->index->find($this->collection(), $query)->rows);
+	}
+
+	/**
+	 * @param list<array<string,mixed>> $rows
+	 *
+	 * @return list<string>
+	 */
+	private static function idsOf(array $rows): array
+	{
 		$ids = [];
-		foreach ($this->index->find($this->collection(), $query)->rows as $row) {
+		foreach ($rows as $row) {
 			if (is_string($row['id'] ?? null)) {
 				$ids[] = $row['id'];
 			}
@@ -357,7 +431,8 @@ final readonly class OrderRepository
 
 	/**
 	 * What the index holds about every order: its number, email, statuses,
-	 * total and dates. One read, however many orders there are.
+	 * total and dates, all of it in memory at once. Not for a page a person
+	 * opens: {@see search()} asks the table for the part it needs.
 	 *
 	 * @return list<array<string,mixed>>
 	 */

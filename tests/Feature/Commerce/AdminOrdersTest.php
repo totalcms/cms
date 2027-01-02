@@ -113,6 +113,27 @@ describe('finding orders', function (): void {
 			->and(array_map(static fn (OrderData $o): int => $o->number(), $this->query->search(['from' => $day('-3 days'), 'to' => $day('-3 days')], 1)['orders']))->toBe([1002])
 			->and($this->query->search(['from' => 'not a date'], 1)['total'])->toBe(3);
 	});
+
+	// A day is the server's day, from its first second to its last.
+	it('counts an order placed in the last second of a day in that day, and not in the next', function (): void {
+		$day  = date('Y-m-d', strtotime('-5 days'));
+		$next = date('Y-m-d', strtotime($day . ' +1 day'));
+		$this->orders->withLock($this->first->id(), static fn (OrderData $o): OrderData => $o->with(['created' => date(DATE_ATOM, (int)strtotime($day . ' 23:59:59'))]));
+		$this->orders->withLock($this->second->id(), static fn (OrderData $o): OrderData => $o->with(['created' => date(DATE_ATOM, (int)strtotime($next . ' 00:00:00'))]));
+		$numbers = fn (array $filters): array => array_map(static fn (OrderData $o): int => $o->number(), $this->query->search($filters, 1)['orders']);
+
+		expect($numbers(['from' => $day, 'to' => $day]))->toBe([1001])
+			->and($numbers(['from' => $next, 'to' => $next]))->toBe([1002])
+			->and($numbers(['to' => $day]))->toBe([1001])
+			->and($numbers(['from' => $next]))->toBe([1003, 1002]);
+	});
+
+	it('counts every order that matches, whichever page is asked for', function (): void {
+		$found = $this->query->search(['q' => 'example.com'], 2, 1);
+
+		expect($found['total'])->toBe(2)
+			->and(array_map(static fn (OrderData $o): int => $o->number(), $found['orders']))->toBe([1001]);
+	});
 });
 
 describe('orders that need someone', function (): void {

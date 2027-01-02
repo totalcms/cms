@@ -40,6 +40,9 @@ final readonly class OrderData
 	/** The payment statuses of an order that is paid and not in dispute: {@see paidUndisputed()}. */
 	private const array PAID_UNDISPUTED = ['paid', 'partially_refunded'];
 
+	/** The type of a line that is delivered as a download. */
+	private const string DIGITAL = 'digital';
+
 	/** @param array<string,mixed> $data the order as stored */
 	public function __construct(private array $data)
 	{
@@ -208,6 +211,18 @@ final readonly class OrderData
 	public function line(string $lineId): ?array
 	{
 		return $this->lines()[$lineId] ?? null;
+	}
+
+	/**
+	 * Whether no download of this order is still waiting to be delivered.
+	 * That is so for an order with no downloads at all. Worked out from the
+	 * lines, every time: what the order stores under the same name is a copy
+	 * the orders table is asked about (see OrderRepository::paidUndelivered()).
+	 */
+	public function downloadsDelivered(): bool
+	{
+		return !array_any($this->lines(), static fn (array $line): bool => ($line['type'] ?? '') === self::DIGITAL
+			&& !in_array($line['fulfillmentStatus'] ?? '', [OrderStateMachine::FULFILLED, OrderStateMachine::NOT_REQUIRED], true));
 	}
 
 	/** @return array<string,mixed> the checkout attributes the settings allowed */
@@ -524,7 +539,7 @@ final readonly class OrderData
 	 */
 	public function forBuyer(): array
 	{
-		return array_diff_key($this->data, array_flip(['accessToken', 'providerClientSecret', 'flags', 'metadata', 'notes', 'tags']));
+		return array_diff_key($this->data, array_flip(['accessToken', 'providerClientSecret', 'flags', 'metadata', 'notes', 'tags', 'downloadsDelivered']));
 	}
 
 	/** The order as a payment provider may see it: no secret, and nothing it could change. */

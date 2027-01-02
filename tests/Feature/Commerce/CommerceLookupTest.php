@@ -36,6 +36,18 @@ beforeEach(function (): void {
 	$this->orders = $this->c->get(OrderRepository::class);
 	$this->c->get(ActorContext::class)->set(Actor::anonymous());
 
+	// A paid order with a download nobody has delivered (or with none), written as the store writes it.
+	$this->paidOrder = function (array $fields, bool $download = true): string {
+		$order = $this->orders->create(commerceDraft(), 'fake');
+		$this->orders->withLock($order->id(), static fn (OrderData $o): OrderData => $o->with($fields + [
+			'paymentStatus'     => 'paid',
+			'fulfillmentStatus' => 'unfulfilled',
+			'lines'             => array_map(static fn (array $line): array => ['type' => $download ? 'digital' : 'physical'] + $line, $o->lines()),
+		]));
+
+		return $order->id();
+	};
+
 	// A subscription as the store keeps it, written as the store writes it.
 	$this->subscription = function (string $id, array $fields): void {
 		$collection = $this->c->get(CommerceSettings::class)->collection('subscriptions');
@@ -129,15 +141,10 @@ it('counts the orders and subscriptions marked as needing someone', function ():
 		->and($this->c->get(SubscriptionQuery::class)->attentionCount())->toBe(1);
 });
 
-it('picks the paid orders that are not delivered yet, by the clock and newest first', function (): void {
+it('picks the paid orders with a download not delivered yet, by the clock and newest first', function (): void {
 	$now  = time();
 	$at   = static fn (int $time, string $zone): string => (new DateTimeImmutable('@' . $time))->setTimezone(new DateTimeZone($zone))->format(DATE_ATOM);
-	$make = function (array $fields): string {
-		$order = $this->orders->create(commerceDraft(), 'fake');
-		$this->orders->withLock($order->id(), fn (OrderData $o): OrderData => $o->with($fields + ['paymentStatus' => 'paid', 'fulfillmentStatus' => 'unfulfilled']));
-
-		return $order->id();
-	};
+	$make = fn (array $fields): string => ($this->paidOrder)($fields);
 	// Paid 1000 seconds ago, written in a zone whose text reads as later than the moment asked about.
 	$old      = $make(['paidAt' => $at($now - 1000, '+14:00')]);
 	// Paid 100 seconds ago, written in a zone whose text reads as much earlier.
@@ -152,6 +159,33 @@ it('picks the paid orders that are not delivered yet, by the clock and newest fi
 
 	expect($ids(10))->toBe([$newest, $partial, $old])
 		->and($ids(2))->toBe([$newest, $partial]);
+});
+
+// A store that ships parcels has hundreds of paid orders waiting at any
+// moment. None of them is opened to learn it has no download.
+it('leaves out a paid order that is only waiting to be shipped, and one whose downloads all went out', function (): void {
+	$paid     = ['paidAt' => date(DATE_ATOM, time() - 5000)];
+	$parcel   = ($this->paidOrder)($paid, download: false);
+	$waiting  = ($this->paidOrder)($paid);
+	$sent     = ($this->paidOrder)($paid + ['fulfillmentStatus' => 'partial']);
+	$this->orders->withLock($sent, static fn (OrderData $o): OrderData => $o->with(['lines' => array_map(static fn (array $line): array => ['fulfillmentStatus' => 'fulfilled'] + $line, $o->lines())]));
+	$stored   = fn (string $id): mixed => $this->c->get(IndexRepository::class)->database('orders')->get($id)['downloadsDelivered'] ?? null;
+
+	expect(array_column($this->orders->paidUndelivered(time() - 900, 10), 'id'))->toBe([$waiting])
+		->and($stored($parcel))->toBeTrue()
+		->and($stored($waiting))->toBeFalse()
+		->and($stored($sent))->toBeTrue();
+});
+
+// An order written before orders said whether their downloads went out, or
+// by anything but the store, has not said. It is opened, as every one was.
+it('still picks an order that does not say whether its downloads were delivered', function (): void {
+	$parcel = ($this->paidOrder)(['paidAt' => date(DATE_ATOM, time() - 5000)], download: false);
+	$unsaid = array_diff_key($this->orders->find($parcel)->toArray(), ['downloadsDelivered' => true]);
+	$this->c->get(ActorContext::class)->runAs(Actor::system(), fn () => $this->c->get(ObjectUpdater::class)->updateObject('orders', $parcel, $unsaid));
+
+	expect(array_column($this->orders->paidUndelivered(time() - 900, 10), 'id'))->toBe([$parcel])
+		->and($this->c->get(OrderQuery::class)->attentionCount())->toBe(0);
 });
 
 it('lists the orders that hold a payment made since a moment, by the clock', function (): void {

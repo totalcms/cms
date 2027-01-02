@@ -76,7 +76,7 @@ beforeEach(function (): void {
 	// The buyer checks out, and the provider is asked for a subscription.
 	postJson('/commerce/cart/add', ['productId' => 'club', 'variantId' => '', 'qty' => 1]);
 	post('/commerce/checkout', ['provider' => 'fake-sub', 'email' => 'a@example.com'], ['Accept' => 'application/json']);
-	$this->subId  = (string)$this->subs->index()[0]['id'];
+	$this->subId  = $this->subs->search('', false, '', 1000, 0)['ids'][0];
 	$this->origin = $this->orders->find($this->subs->find($this->subId)->originOrderId());
 	$this->kept   = fn (): SubscriptionData => $this->subs->find($this->subId);
 

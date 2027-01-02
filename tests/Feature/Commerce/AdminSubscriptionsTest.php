@@ -76,9 +76,9 @@ beforeEach(function (): void {
 		}
 		post('/commerce/cart/clear');
 		postJson('/commerce/cart/add', ['productId' => $plan, 'variantId' => '', 'qty' => 1]);
-		$known = array_column($this->subs->index(), 'id');
+		$known = $this->subs->search('', false, '', 1000, 0)['ids'];
 		post('/commerce/checkout', ['provider' => 'fake-sub', 'email' => $email], ['Accept' => 'application/json']);
-		$id    = (string)array_values(array_diff(array_column($this->subs->index(), 'id'), $known))[0];
+		$id    = (string)array_values(array_diff($this->subs->search('', false, '', 1000, 0)['ids'], $known))[0];
 		$order = $this->orders->find($this->subs->find($id)->originOrderId());
 		($this->route)(new PaymentEvent('fake-sub', 'evt_' . $ref, PaymentEventType::Paid, $order->id(), Money::of($order->grandTotal(), 'USD'), 'pi_' . $ref, 'pi_' . $ref, [], $ref, 'cus_' . $ref));
 
@@ -154,6 +154,21 @@ describe('finding subscriptions', function (): void {
 
 		expect($before)->toBe(['active' => 2, 'monthly' => 2000, 'currency' => 'USD'])
 			->and($this->query->running())->toBe(['active' => 1, 'monthly' => 1000, 'currency' => 'USD']);
+	});
+
+	// How often one is billed is read with the rest, from the table: no subscription is opened to add them up.
+	it('adds up a subscription billed every few months as what it brings in one', function (): void {
+		$this->subs->withLock($this->bo->id(), static fn (SubscriptionData $s): SubscriptionData => $s->with(['interval' => 'month', 'intervalCount' => 3, 'recurringTotal' => 3000]));
+
+		expect($this->query->running())->toBe(['active' => 2, 'monthly' => 2000, 'currency' => 'USD']);
+	});
+
+	it('adds up nothing when nothing is running', function (): void {
+		foreach ([$this->pat, $this->bo] as $subscription) {
+			$this->subs->withLock($subscription->id(), static fn (SubscriptionData $s): SubscriptionData => $s->with(['status' => 'canceled']));
+		}
+
+		expect($this->query->running())->toBe(['active' => 0, 'monthly' => 0, 'currency' => '']);
 	});
 
 	it('counts a subscription that needs someone in the sidebar, with the orders that do', function (): void {

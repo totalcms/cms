@@ -78,11 +78,11 @@ beforeEach(function (): void {
 	if ($stock) {
 		postJson('/commerce/cart/add', ['productId' => 'club', 'variantId' => '', 'qty' => 1]);
 		post('/commerce/checkout', ['provider' => 'fake-sub', 'email' => 'pat@example.test'], ['Accept' => 'application/json']);
-		$first = $this->subs->find((string)$this->subs->index()[0]['id']);
+		$first = $this->subs->find($this->subs->search('', false, '', 1000, 0)['ids'][0]);
 		($this->route)(new PaymentEvent('fake-sub', 'evt_first', PaymentEventType::Paid, $first->originOrderId(), Money::of(1000, 'USD'), 'pi_first', 'pi_first', [], 'sub_1', 'cus_1'));
 		keepCommerceScene('subscription-pages');
 	}
-	$this->id    = (string)$this->subs->index()[0]['id'];
+	$this->id    = $this->subs->search('', false, '', 1000, 0)['ids'][0];
 	$this->order = $this->orders->find($this->subs->find($this->id)->originOrderId());
 
 	$this->kept    = fn (): SubscriptionData => $this->subs->find($this->id);

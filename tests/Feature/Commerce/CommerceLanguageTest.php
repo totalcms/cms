@@ -307,7 +307,7 @@ describe('an order keeps the language it was bought in', function (): void {
 		post('/commerce/cart/clear');
 		postJson('/commerce/cart/add', ['productId' => 'club', 'variantId' => '', 'qty' => 1]);
 		post('/commerce/checkout', ['provider' => 'fake-sub', 'email' => 'kaeufer@example.test'], ['Accept' => 'application/json', 'X-Locale' => 'de-DE']);
-		$kept   = $subs->find((string)$subs->index()[0]['id']);
+		$kept   = $subs->find($subs->search('', false, '', 1, 0)['ids'][0]);
 		$origin = $this->orders->find($kept->originOrderId());
 		$router = $this->c->get(ProviderEventRouter::class);
 		$router->route(new PaymentEvent('fake-sub', 'evt_first', PaymentEventType::Paid, $origin->id(), Money::of(1000, 'USD'), 'pi_first', 'pi_first', [], 'sub_1', 'cus_1'));

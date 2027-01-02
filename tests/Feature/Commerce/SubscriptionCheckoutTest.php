@@ -56,7 +56,7 @@ beforeEach(function (): void {
 	$this->add       = fn (string $productId, string $variantId = '', int $qty = 1) => postJson('/commerce/cart/add', ['productId' => $productId, 'variantId' => $variantId, 'qty' => $qty]);
 	$this->buy       = fn (string $provider = 'fake-sub', array $body = []) => post('/commerce/checkout', $body + ['provider' => $provider, 'email' => 'a@example.com', 'shippingAddress' => ['country' => 'US']], ['Accept' => 'application/json']);
 	$this->allOrders = fn (): array => array_values(array_filter(array_map(fn (array $row): ?OrderData => $this->orders->find((string)$row['id']), $this->orders->index())));
-	$this->allSubs   = fn (): array => array_values(array_filter(array_map(fn (array $row): ?SubscriptionData => $this->subs->find((string)$row['id']), $this->subs->index())));
+	$this->allSubs   = fn (): array => array_values(array_filter(array_map(fn (string $id): ?SubscriptionData => $this->subs->find($id), $this->subs->search('', false, '', 1000, 0)['ids'])));
 	$this->code      = fn ($response): string => (string)(json_decode((string)$response->getBody(), true)['error']['code'] ?? '');
 });
 

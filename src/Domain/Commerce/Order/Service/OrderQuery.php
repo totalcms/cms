@@ -12,11 +12,10 @@ use TotalCMS\Domain\Commerce\Store\Service\CommerceSettings;
  * Finding orders for the admin: a page of them, filtered and searched, and
  * how many need someone.
  *
- * A page is answered from the orders index, one read, so the list does not
- * open every order. Only the orders on the page shown are opened, and the
- * few that might have a download nobody delivered. How many need someone is
- * asked of the orders table, which reads no index at all: the admin menu
- * shows that number on every page.
+ * Both are asked of the orders table, so neither reads every order, nor
+ * what the index holds about every order: the admin menu shows how many need
+ * someone on every page. Only the orders on the page shown are opened, and
+ * the few that might have a download nobody delivered.
  */
 final readonly class OrderQuery
 {
@@ -28,12 +27,10 @@ final readonly class OrderQuery
 
 	/**
 	 * How many of the newest orders that might have a stuck download are
-	 * opened to find out. A store with more undelivered orders than this has
-	 * a problem the count already shows.
+	 * opened to find out. A store with more undelivered downloads than this
+	 * has a problem the count already shows.
 	 */
 	private const int STALE_CHECKED = 100;
-
-	private const string DIGITAL = 'digital';
 
 	public function __construct(
 		private OrderRepository $orders,
@@ -52,48 +49,36 @@ final readonly class OrderQuery
 	 */
 	public function search(array $filters, int $page, int $perPage = 50): array
 	{
-		$rows = $this->orders->index();
-
+		$holding = [];
 		foreach (['paymentStatus', 'fulfillmentStatus'] as $field) {
 			$value = $this->text($filters, $field);
 			if ($value !== '') {
-				$rows = array_filter($rows, static fn (array $row): bool => ($row[$field] ?? '') === $value);
+				$holding[$field] = $value;
 			}
 		}
 
-		if (filter_var($filters['needsAttention'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-			$stale = array_flip($this->staleIds($rows));
-			$rows  = array_filter($rows, static fn (array $row): bool => ($row['needsAttention'] ?? '') !== '' || isset($stale[$row['id'] ?? '']));
-		}
-
-		$from = $this->day($filters, 'from');
-		$to   = $this->day($filters, 'to');
-		if ($from !== '' || $to !== '') {
-			$rows = array_filter($rows, function (array $row) use ($from, $to): bool {
-				$placed = $this->dayOf($row['created'] ?? '');
-
-				return $placed !== '' && ($from === '' || $placed >= $from) && ($to === '' || $placed <= $to);
-			});
-		}
-
-		$q = $this->needle($this->text($filters, 'q'));
-		if ($q !== '') {
-			$rows = array_filter($rows, static fn (array $row): bool => str_contains((string)self::number($row), $q)
-				|| (is_string($row['email'] ?? null) && str_contains(mb_strtolower($row['email']), $q)));
-		}
-
-		usort($rows, static fn (array $a, array $b): int => self::number($b) <=> self::number($a));
-
+		$from    = $this->day($filters, 'from');
+		$to      = $this->day($filters, 'to');
 		$perPage = max(1, $perPage);
-		$found   = [];
-		foreach (array_slice($rows, (max(1, $page) - 1) * $perPage, $perPage) as $row) {
-			$order = is_string($row['id'] ?? null) ? $this->orders->find($row['id']) : null;
+		$page    = $this->orders->search(
+			$holding,
+			$from === '' ? null : self::startOf($from),
+			$to === '' ? null : self::startOf($to . ' +1 day'),
+			$this->needle($this->text($filters, 'q')),
+			filter_var($filters['needsAttention'] ?? false, FILTER_VALIDATE_BOOLEAN) ? $this->staleIds() : null,
+			$perPage,
+			(max(1, $page) - 1) * $perPage,
+		);
+
+		$found = [];
+		foreach ($page['ids'] as $id) {
+			$order = $this->orders->find($id);
 			if ($order instanceof OrderData) {
 				$found[] = $order;
 			}
 		}
 
-		return ['orders' => $found, 'total' => count($rows)];
+		return ['orders' => $found, 'total' => $page['total']];
 	}
 
 	/**
@@ -103,9 +88,7 @@ final readonly class OrderQuery
 	 */
 	public function attentionCount(): int
 	{
-		$stale = $this->staleIds($this->orders->paidUndelivered(time() - self::STALE_AFTER, self::STALE_CHECKED));
-
-		return $this->orders->countFlagged() + count($stale);
+		return $this->orders->countFlagged() + count($this->staleIds());
 	}
 
 	/** Why an order needs someone, or '' when it does not. */
@@ -119,28 +102,21 @@ final readonly class OrderQuery
 	}
 
 	/**
-	 * The ids, among these index rows, of paid orders with a download that
-	 * has gone undelivered too long. The index says which orders are paid,
-	 * not yet delivered and old enough; only those are opened, to look at
-	 * their lines. An order that is only waiting to be shipped is not one:
-	 * that takes a person, and days.
-	 *
-	 * @param array<array<string,mixed>> $rows
+	 * The ids of paid orders with a download that has gone undelivered too
+	 * long, and that nobody has been told of yet. The orders table says
+	 * which orders are paid, old enough and may have a download waiting;
+	 * only those are opened, to look at their lines. An order that is only
+	 * waiting to be shipped is not one, and the table knows it: that takes a
+	 * person, and days.
 	 *
 	 * @return list<string>
 	 */
-	private function staleIds(array $rows): array
+	private function staleIds(): array
 	{
-		$cutoff     = time() - self::STALE_AFTER;
-		$candidates = array_filter($rows, static fn (array $row): bool => ($row['paymentStatus'] ?? '') === OrderStateMachine::PAID
-			&& in_array($row['fulfillmentStatus'] ?? '', [OrderStateMachine::UNFULFILLED, OrderStateMachine::PARTIAL], true)
-			&& is_string($row['paidAt'] ?? null) && $row['paidAt'] !== '' && strtotime($row['paidAt']) <= $cutoff);
-		usort($candidates, static fn (array $a, array $b): int => self::number($b) <=> self::number($a));
-
 		$stale = [];
-		foreach (array_slice($candidates, 0, self::STALE_CHECKED) as $row) {
+		foreach ($this->orders->paidUndelivered(time() - self::STALE_AFTER, self::STALE_CHECKED) as $row) {
 			$order = is_string($row['id'] ?? null) ? $this->orders->find($row['id']) : null;
-			if ($order instanceof OrderData && !$this->handled($order) && $this->hasUndeliveredDownload($order)) {
+			if ($order instanceof OrderData && !$this->handled($order) && !$order->downloadsDelivered()) {
 				$stale[] = $order->id();
 			}
 		}
@@ -155,18 +131,13 @@ final readonly class OrderQuery
 		return $order->paymentStatus() === OrderStateMachine::PAID
 			&& $paidAt !== false && $paidAt <= time() - self::STALE_AFTER
 			&& !$this->handled($order)
-			&& $this->hasUndeliveredDownload($order);
+			&& !$order->downloadsDelivered();
 	}
 
 	/** Whether staff have said the undelivered download is dealt with. Marked on the order, since nothing else records it. */
 	private function handled(OrderData $order): bool
 	{
 		return ($order->attentionDismissed()['reason'] ?? '') === self::INCOMPLETE;
-	}
-
-	private function hasUndeliveredDownload(OrderData $order): bool
-	{
-		return array_any($order->lines(), fn (array $line): bool => ($line['type'] ?? '') === self::DIGITAL && !in_array($line['fulfillmentStatus'] ?? '', [OrderStateMachine::FULFILLED, OrderStateMachine::NOT_REQUIRED], true));
 	}
 
 	/** What to look for: lower case, without the store's order number prefix. */
@@ -202,17 +173,9 @@ final readonly class OrderQuery
 		return $date instanceof \DateTimeImmutable && $date->format('Y-m-d') === $value ? $value : '';
 	}
 
-	/** The day a stored time falls on, in the server's time zone. */
-	private function dayOf(mixed $when): string
+	/** The first moment of a day, in the server's time zone, as a Unix time. */
+	private static function startOf(string $day): int
 	{
-		$time = is_string($when) && $when !== '' ? strtotime($when) : false;
-
-		return $time === false ? '' : date('Y-m-d', $time);
-	}
-
-	/** @param array<string,mixed> $row */
-	private static function number(array $row): int
-	{
-		return is_numeric($row['number'] ?? null) ? (int)$row['number'] : 0;
+		return (int)strtotime($day . ' 00:00:00');
 	}
 }
