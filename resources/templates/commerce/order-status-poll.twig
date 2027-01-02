@@ -5,7 +5,7 @@
 	The block carries the payment status as a class, `commerce-order-` and
 	one of pending, paid, failed, expired, review, partially_refunded,
 	refunded or disputed, for a page of the store's own to style. Each time
-	it asks again the whole block is swapped (HTMX's `htmx:afterSwap` fires).
+	it asks again the whole block is swapped (HTMX's `htmx:after:swap` fires).
 
 	order    the order, as its buyer may see it, with `downloads`: the links to what they bought
 	token    the order's signed link, which every request for it must carry
