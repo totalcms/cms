@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Cache\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Cache\Service\FilesystemService;
 use TotalCMS\Support\Config;
@@ -53,6 +54,57 @@ final class FilesystemServiceShardTest extends TestCase
 
 		$this->assertTrue($deleted);
 		$this->assertSame([], $warnings);
+	}
+
+	/**
+	 * A write used to empty the file before filling it, so a request reading
+	 * at that moment met an empty file, and unserialize() of nothing raises a
+	 * warning. On a server that prints warnings it landed in the response.
+	 */
+	#[DataProvider('cutShort')]
+	public function testAFileCutShortIsAMissAndRaisesNoWarning(string $content): void
+	{
+		$this->service->set('ns:api:torn', ['a' => 1]);
+		$files = glob($this->root . '/cache/*/*.cache') ?: [];
+		$this->assertCount(1, $files);
+		file_put_contents($files[0], $content);
+
+		$warnings = [];
+		set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+			$warnings[] = $message;
+
+			return true;
+		});
+
+		try {
+			$read    = $this->service->get('ns:api:torn');
+			// A pattern inside one type reads every file of that type to find its keys.
+			$cleared = $this->service->clearByPattern('ns:api:other-*');
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertNull($read);
+		$this->assertTrue($cleared);
+		$this->assertSame([], $warnings);
+	}
+
+	/**
+	 * @return array<string,array{string}>
+	 */
+	public static function cutShort(): array
+	{
+		return ['empty' => [''], 'half written' => ['a:3:{s:3:"key";s:11:"ns:api:to']];
+	}
+
+	public function testAWriteReplacesTheFileWholeAndLeavesNothingBeside(): void
+	{
+		$this->service->set('ns:api:whole', 'first');
+		$this->service->set('ns:api:whole', str_repeat('second', 1000));
+
+		$this->assertSame(str_repeat('second', 1000), $this->service->get('ns:api:whole'));
+		$this->assertSame([], glob($this->root . '/cache/*/*.tmp') ?: []);
+		$this->assertCount(1, glob($this->root . '/cache/*/*.cache') ?: []);
 	}
 
 	public function testEntriesOfOneTypeShareADirectoryOtherTypesDoNot(): void

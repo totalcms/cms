@@ -193,8 +193,8 @@ readonly class FilesystemService implements CacheInterface
 			return null;
 		}
 
-		$data = unserialize($content, ['allowed_classes' => false]);
-		if (!is_array($data) || !isset($data['expires'], $data['value'])) {
+		$data = self::entry($content);
+		if (!isset($data['expires'], $data['value'])) {
 			return null;
 		}
 
@@ -223,11 +223,41 @@ readonly class FilesystemService implements CacheInterface
 			'value'   => $value,
 		];
 
+		// Write beside the file, then rename over it, so a request that reads
+		// while this one writes gets the old entry or the new one, never a
+		// part of one. Writing in place emptied the file first (LOCK_EX is
+		// taken after the file is opened for writing, and a reader takes no
+		// lock), and a reader that met it empty raised a warning from
+		// unserialize(): on a server that prints warnings it landed at the
+		// top of whatever was being served, a script included. The pid keeps
+		// the name unique; the extension keeps it out of what the clears read.
+		$tmp = $filePath . '.' . getmypid() . '.tmp';
+
 		try {
+			if (QuietCall::run(static fn (): bool => file_put_contents($tmp, serialize($data)) !== false && rename($tmp, $filePath))) {
+				return true;
+			}
+			QuietCall::run(static fn (): bool => unlink($tmp));
+
+			// In place as a fallback: an entry a reader may meet half written still beats none.
 			return file_put_contents($filePath, serialize($data), LOCK_EX) !== false;
 		} catch (\Exception) {
 			return false;
 		}
+	}
+
+	/**
+	 * What a cache file holds, or an empty array for one that is empty or
+	 * cut short: a miss, and no warning. Such a file is left by a write that
+	 * was interrupted, or by a version that wrote in place.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function entry(string $content): array
+	{
+		$data = $content === '' ? false : QuietCall::run(static fn (): mixed => unserialize($content, ['allowed_classes' => false]));
+
+		return is_array($data) ? $data : [];
 	}
 
 	#[\Override]
@@ -335,8 +365,8 @@ readonly class FilesystemService implements CacheInterface
 					continue;
 				}
 
-				$data = unserialize($content, ['allowed_classes' => false]);
-				if (!is_array($data) || !isset($data['key'])) {
+				$data = self::entry($content);
+				if (!isset($data['key'])) {
 					continue;
 				}
 
