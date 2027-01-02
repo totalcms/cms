@@ -27,7 +27,7 @@ Manage them under **Automations** in the admin (or `tcms` on the CLI). The edito
 
 ## Scheduling: the process command
 
-Webhook and event automations fire the moment their trigger happens. **Schedules** need a heartbeat — a single command run by cron:
+A synchronous webhook runs the moment it is called. Everything else needs a heartbeat: a **schedule** fires on it, and an event or a queued webhook waits for the next one. The heartbeat is a single command run by cron:
 
 ```bash
 # Composer install
@@ -45,6 +45,14 @@ Each tick `automations:process`:
 2. Fires every schedule whose cron expression is now due.
 
 Run it **every minute**; the command itself decides what's actually due, evaluating cron expressions in your site timezone (Settings → General). A single-flight lock keeps overlapping ticks from double-firing.
+
+A site can have automations nobody set this up for: an extension's, or a store's. When automations are waiting and the command has never run, or has not run for over two hours, the dashboard home says so in its **Needs Attention** card.
+
+## Built-in automations
+
+Some automations are part of Total CMS and appear when the feature they belong to is switched on. A store, for example, has one that [asks its payment provider about orders still waiting to be paid](docs/commerce/orders#orders-that-stay-pending), every 15 minutes.
+
+They are listed on the Automations page under **Built-in Automations**, each with its schedule, its last run and what it returned, and a **Run now** button. Their id starts with `core:`. There is no handler to edit: the code is Total CMS's own. They run on the same `automations:process` heartbeat as your own automations.
 
 ## Failure handling
 

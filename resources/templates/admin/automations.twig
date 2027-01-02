@@ -8,10 +8,10 @@
 	</header>
 
 	<nav class="links" id="automation-links">
-		{# Extension automations are deliberately absent here. They have no editor to
-		   open — the handler is a closure in PHP — so a sidebar row for one would be
-		   the only unclickable entry in a nav made of links. Their status lives on
-		   the landing page instead. #}
+		{# Built-in and extension automations are deliberately absent here. They have
+		   no editor to open — the handler is a closure in PHP — so a sidebar row for
+		   one would be the only unclickable entry in a nav made of links. Their
+		   status lives on the landing page instead. #}
 		{% set automations = cms.collection.objects("automations") %}
 		{% if automations|length == 0 %}
 			<h3>Automations</h3>
@@ -98,21 +98,39 @@
 		</section>
 	</section>
 
-	{# Hidden entirely when no installed extension registers an automation, which
-	   is the common case — the heading lives inside the section so it disappears
-	   with it and picks up the section's own grid spacing. #}
+	{# Automations whose handler is code: the ones Total CMS runs itself (a store's,
+	   say) and the ones installed extensions register. Each section is hidden
+	   entirely when it has nothing, which is the common case — the heading lives
+	   inside the section so it disappears with it and picks up the section's own
+	   grid spacing. #}
+	{% set codeSections = [] %}
+	{% if coreAutomations is defined and coreAutomations is not empty %}
+		{% set codeSections = codeSections|merge([{kind: 'core', groups: {'': coreAutomations}}]) %}
+	{% endif %}
 	{% if extensionAutomations is not empty %}
+		{% set codeSections = codeSections|merge([{kind: 'extension', groups: extensionAutomations}]) %}
+	{% endif %}
+
+	{% for codeSection in codeSections %}
 	<section class="dash-content-section spaced">
+		{% if codeSection.kind == 'core' %}
+		<h2>Built-in Automations</h2>
+		<p>These are part of Total CMS and run through the same scheduler. There is
+		nothing to edit here — the handler is Total CMS's own code — but they can
+		fail like any other automation, so their status is shown, and
+		<strong>Run now</strong> runs one at once.</p>
+		{% else %}
 		<h2>Extension Automations</h2>
 		<p>These are contributed by installed extensions and run through the same
 		scheduler. They cannot be edited here — the handler lives in the extension's
 		PHP, not in a code field — but they can fail and auto-disable like any other
 		automation, so their status is shown. To turn a set of them off, use the
 		<strong>automations</strong> permission on the extension's own settings page.</p>
+		{% endif %}
 
-		{% for extension, rows in extensionAutomations %}
+		{% for extension, rows in codeSection.groups %}
 		<section class="ext-automation">
-			<h3>{{ extension }}</h3>
+			{% if extension %}<h3>{{ extension }}</h3>{% endif %}
 			{% for automation in rows %}
 			{% set last = (lastRuns is defined and lastRuns[automation.id] is defined) ? lastRuns[automation.id] : null %}
 			<details class="cms-accordion">
@@ -185,7 +203,9 @@
 		</section>
 		{% endfor %}
 	</section>
+	{% endfor %}
 
+	{% if codeSections is not empty %}
 	{# The editor-mode script below is gated on url.id, so the list view needs its
 	   own. Same CSRF convention: meta tag, header plus body. #}
 	<script>

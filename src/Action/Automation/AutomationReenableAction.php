@@ -7,6 +7,7 @@ namespace TotalCMS\Action\Automation;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TotalCMS\Domain\Automation\Service\AutomationGuard;
+use TotalCMS\Domain\Automation\Service\AutomationStateStore;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectUpdater;
 
@@ -14,6 +15,10 @@ use TotalCMS\Domain\Object\Service\ObjectUpdater;
  * One-click re-enable for an auto-disabled automation (the editor banner posts
  * here). Flips `enabled` back on and clears the failure counter so the
  * auto-disable breaker starts fresh, then redirects back to the editor.
+ *
+ * An automation whose handler is code (core's own, an extension's) has no
+ * object to switch back on: the list's Reset failures button posts here too,
+ * and its failure count is all there is to clear.
  */
 readonly class AutomationReenableAction
 {
@@ -21,6 +26,7 @@ readonly class AutomationReenableAction
 		private ObjectFetcher $objectFetcher,
 		private ObjectUpdater $objectUpdater,
 		private AutomationGuard $guard,
+		private AutomationStateStore $state,
 	) {
 	}
 
@@ -28,6 +34,13 @@ readonly class AutomationReenableAction
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
 	{
 		$id = $args['id'] ?? '';
+
+		if (str_contains($id, ':')) {
+			$this->state->resetFailures($id);
+			$this->guard->reset($id);
+
+			return $response->withStatus(204);
+		}
 
 		$data            = $this->objectFetcher->fetchObject('automations', $id)->toArray();
 		$data['enabled'] = true;

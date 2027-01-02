@@ -6,6 +6,7 @@ namespace TotalCMS\Action\Admin;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TotalCMS\Domain\Automation\Service\AutomationRegistry;
 use TotalCMS\Domain\Automation\Service\AutomationRunReader;
 use TotalCMS\Domain\Automation\Service\AutomationStateStore;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
@@ -16,7 +17,8 @@ use TotalCMS\Renderer\TwigRenderer;
 
 /**
  * Admin section for automations — list, code editor, and run history, covering
- * both file-based automations and the read-only ones contributed by extensions.
+ * both file-based automations and the read-only ones whose handler is code:
+ * core's own and those contributed by extensions.
  * Mirrors AdminMailerAction (thin controller; the Twig template + form builder
  * do the work). Editor extras: a DangerousCodeScanner advisory on the handler, the
  * per-run history (via AutomationRunReader), and the consecutive-failure count
@@ -32,6 +34,7 @@ readonly class AdminAutomationsAction
 		private AutomationStateStore $state,
 		private AutomationRunReader $runReader,
 		private ExtensionManager $extensions,
+		private AutomationRegistry $registry,
 	) {
 	}
 
@@ -57,6 +60,9 @@ readonly class AdminAutomationsAction
 			// extension job could fail, hit the auto-disable threshold and stop,
 			// with no row in the admin to show it or re-enable it.
 			'extensionAutomations' => $this->extensionAutomations(),
+			// Core's own (a store asking its payment provider about waiting
+			// orders): the same kind of row, under its own heading.
+			'coreAutomations' => $this->coreAutomations(),
 		];
 
 		$reserved = ['', 'new', '-export', '-import'];
@@ -85,6 +91,28 @@ readonly class AdminAutomationsAction
 		}
 
 		return $this->twigRenderer->template($response, 'admin/automations.twig', $templateData);
+	}
+
+	/**
+	 * Core's own automations, in the shape of an extension's rows. Nothing
+	 * forbids one, so `permitted` is always true.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private function coreAutomations(): array
+	{
+		$rows = [];
+		foreach ($this->registry->core() as $key => $definition) {
+			$rows[] = [
+				'id'        => $key,
+				'name'      => $definition->label,
+				'triggers'  => $definition->triggers,
+				'permitted' => true,
+				'failures'  => $this->state->failures($key),
+			];
+		}
+
+		return $rows;
 	}
 
 	/**

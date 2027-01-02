@@ -47,14 +47,26 @@ final readonly class OrderReconciler
 	/**
 	 * @param int  $olderThanMinutes leave alone an order started less than this long ago: its webhook may be on its way
 	 * @param bool $dryRun           ask, and say what was found, but change nothing
+	 * @param ?int $until            stop asking at this time: a run inside a web request has only so long. The orders it
+	 *                               did not reach are left out of the report
 	 *
 	 * @return list<array{number: int, id: string, result: string}> one row for each order looked at, oldest first
 	 */
-	public function run(int $olderThanMinutes = 10, bool $dryRun = false): array
+	public function run(int $olderThanMinutes = 10, bool $dryRun = false, ?int $until = null): array
 	{
 		$cutoff = time() - max(0, $olderThanMinutes) * 60;
+		$orders = $this->orders->pending();
+		if ($until !== null) {
+			// A run that may stop early starts somewhere else each time, so
+			// the same orders are not the ones left out every time.
+			shuffle($orders);
+		}
+
 		$report = [];
-		foreach ($this->orders->pending() as $order) {
+		foreach ($orders as $order) {
+			if ($until !== null && time() >= $until) {
+				break;
+			}
 			if ($this->startedAt($order) > $cutoff) {
 				continue;
 			}

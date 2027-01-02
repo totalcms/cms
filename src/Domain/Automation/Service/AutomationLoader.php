@@ -72,8 +72,9 @@ final readonly class AutomationLoader
 	/**
 	 * Every enabled automation flattened to {id, triggers, isExtension} — the
 	 * shape the schedule + event dispatch paths consume. File-based automations
-	 * come from enabled(); extension automations come from the registry (already
-	 * filtered to enabled, permitted extensions). Webhooks deliberately do NOT
+	 * come from enabled(); core's own and extension automations come from the
+	 * registry (already filtered to enabled, permitted extensions), and
+	 * `isExtension` is true for both: their handler is code. Webhooks deliberately do NOT
 	 * use this (they stay file-only — see AutomationResolver::webhook()).
 	 *
 	 * @return list<AutomationDescriptor>
@@ -103,7 +104,8 @@ final readonly class AutomationLoader
 
 	/**
 	 * Resolve a handler callable. An id containing ':' is an extension
-	 * automation (`{vendor/name}:{id}`) whose handler is an in-memory closure;
+	 * automation (`{vendor/name}:{id}`) or one of core's own (`core:{id}`), whose
+	 * handler is an in-memory closure;
 	 * otherwise it is a file-based automation whose handler is required from its
 	 * externalized sidecar. (File automation ids are slug-formatted and never
 	 * contain a colon, so the split is unambiguous.).

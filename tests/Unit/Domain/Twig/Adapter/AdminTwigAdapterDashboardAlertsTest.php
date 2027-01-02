@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use TotalCMS\Domain\Activity\Data\ActivityFilter;
 use TotalCMS\Domain\Activity\Repository\ActivityRepository;
 use TotalCMS\Domain\Activity\Service\MailActivity;
+use TotalCMS\Domain\Automation\Service\AutomationRunnerHealth;
 use TotalCMS\Domain\Automation\Service\AutomationRunReader;
 use TotalCMS\Domain\Extension\Data\ExtensionState;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
@@ -257,6 +258,10 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 		$ref->getProperty('licenseStatus')->setValue($adapter, $licenseStatus);
 		$ref->getProperty('jobQueueHealth')->setValue($adapter, $jobQueueHealth);
 		$ref->getProperty('automationRunReader')->setValue($adapter, $runReader);
+		// The automations cron job comes by unless a test says otherwise.
+		$runner = $this->createStub(AutomationRunnerHealth::class);
+		$runner->method('alert')->willReturn($overrides['runnerAlert'] ?? null);
+		$ref->getProperty('automationRunnerHealth')->setValue($adapter, $runner);
 		$ref->getProperty('extensionStateRepository')->setValue($adapter, $stateRepo);
 		$ref->getProperty('activity')->setValue($adapter, $activity);
 		$ref->getProperty('config')->setValue($adapter, $config);
@@ -546,6 +551,18 @@ final class AdminTwigAdapterDashboardAlertsTest extends TestCase
 		$adapter = $this->makeAlertsAdapter(['runReader' => $this->stubRunReader($latest)]);
 
 		$this->assertSame([], $adapter->dashboardAlerts());
+	}
+
+	// -------------------------------------------------------------------------
+	// dashboardAlerts() — automations nobody runs
+	// -------------------------------------------------------------------------
+
+	public function testAutomationsWaitingOnACronJobThatDoesNotRunAreListed(): void
+	{
+		$alert  = ['level' => 'warning', 'message' => '1 automation is waiting to run, but the automations cron job has never run.', 'link' => 'docs/automations/overview', 'linkText' => 'Set up the cron job', 'critical' => false];
+		$alerts = $this->makeAlertsAdapter(['runnerAlert' => $alert])->dashboardAlerts();
+
+		$this->assertSame([$alert], $alerts);
 	}
 
 	// -------------------------------------------------------------------------

@@ -64,6 +64,30 @@ it('merges registered extension automations into the dispatch list and runs them
 	expect($ran['count'])->toBe(1);
 });
 
+it('runs one of core\'s own automations as core:{id}, beside the extensions\'', function (): void {
+	$container = $this->app->getContainer();
+	$registry  = $container->get(AutomationRegistry::class);
+	// A store's own automation is there only on a site with Commerce on.
+	$before = array_keys($registry->core());
+
+	$registry->registerCore(new AutomationDefinition('tidy', 'Tidy up', [['type' => 'schedule', 'cron' => '0 3 * * *']], static fn (): string => 'tidied'));
+	$registry->register('test-vendor/ext:beat', new AutomationDefinition('beat', 'Heartbeat', [], static fn (): string => 'beat'));
+
+	expect(array_keys($registry->core()))->toBe([...$before, 'core:tidy'])
+		->and(array_keys($registry->all()))->toContain('core:tidy', 'test-vendor/ext:beat');
+
+	$descriptor = collect($container->get(AutomationLoader::class)->all())->firstWhere('id', 'core:tidy');
+	expect($descriptor->triggers)->toBe([['type' => 'schedule', 'cron' => '0 3 * * *']])
+		// Read-only, as an extension's is: the handler is code.
+		->and($descriptor->isExtension)->toBeTrue();
+
+	$record = $container->get(AutomationRunner::class)->run('core:tidy', ['type' => 'manual'], []);
+
+	expect($record->status)->toBe('success')
+		->and($record->return)->toBe('tidied')
+		->and(glob(cmsDataDir() . '.system/automations/core:tidy/runs/*.json'))->toHaveCount(1);
+});
+
 it('does not attempt to disable a failing extension automation', function (): void {
 	$container = $this->app->getContainer();
 

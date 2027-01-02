@@ -8,9 +8,11 @@ use Slim\Psr7\Response;
 use TotalCMS\Action\Admin\AdminAutomationsAction;
 use TotalCMS\Action\Automation\AutomationReenableAction;
 use TotalCMS\Action\Automation\AutomationRunNowAction;
+use TotalCMS\Domain\Automation\Service\AutomationRegistry;
 use TotalCMS\Domain\Automation\Service\AutomationRunner;
 use TotalCMS\Domain\Automation\Service\AutomationStateStore;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
+use TotalCMS\Domain\Extension\Data\AutomationDefinition;
 use TotalCMS\Domain\Object\Service\ObjectFetcher;
 use TotalCMS\Domain\Object\Service\ObjectSaver;
 
@@ -130,3 +132,43 @@ it('re-enable flips enabled back on and redirects to the editor', function (): v
 	expect($container->get(ObjectFetcher::class)->fetchObject('automations', 'off')->toArray()['enabled'])->toBeTrue();
 	expect($container->get(AutomationStateStore::class)->failures('off'))->toBe(0);
 });
+
+it('lists core\'s own automations under their own heading, with Run now', function (): void {
+	$container = $this->app->getContainer();
+	$container->get(AutomationRegistry::class)->registerCore(
+		new AutomationDefinition('tidy', 'Tidy up after the store', [['type' => 'schedule', 'cron' => '*/15 * * * *']], static fn (): array => ['tidied' => 2]),
+	);
+	$container->get(AutomationRunner::class)->run('core:tidy', ['type' => 'manual'], []);
+
+	$html = (string)$container->get(AdminAutomationsAction::class)(adminRequest('GET', '/admin/automations'), new Response(), [])->getBody();
+
+	expect($html)->toContain('Built-in Automations')
+		->toContain('Tidy up after the store')
+		->toContain('core:tidy')
+		->toContain('*/15 * * * *')
+		// The id is escaped for the script it sits in: the browser reads `core:tidy`.
+		->toContain("postAutomation(event, 'core\\u003Atidy', 'run')")
+		// No extension registered one, so that section is not there.
+		->not->toContain('Extension Automations');
+});
+
+it('shows no built-in section on a site where core registered nothing', function (): void {
+	$html = (string)$this->app->getContainer()->get(AdminAutomationsAction::class)(adminRequest('GET', '/admin/automations'), new Response(), [])->getBody();
+
+	expect($html)->not->toContain('Built-in Automations')
+		->not->toContain('function postAutomation');
+});
+
+// There is no object to switch back on: the failure count is all there is.
+it('Reset failures clears the count of an automation whose handler is code', function (string $id): void {
+	$container = $this->app->getContainer();
+	$state     = $container->get(AutomationStateStore::class);
+	$state->incrementFailures($id);
+	$state->incrementFailures($id);
+
+	$result = $container->get(AutomationReenableAction::class)(adminRequest('POST', "/admin/automations/{$id}/enable"), new Response(), ['id' => $id]);
+
+	expect($result->getStatusCode())->toBe(204)
+		->and($state->failures($id))->toBe(0);
+})->with(['core:tidy', 'test-vendor/ext:prune']);
+

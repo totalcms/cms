@@ -11,15 +11,35 @@ use TotalCMS\Domain\Storage\StorageAdapterInterface;
 
 /**
  * Per-automation runtime state at `.system/automations/<id>.state.json`:
- * per-trigger last-fire timestamps and a consecutive-failure counter.
+ * per-trigger last-fire timestamps and a consecutive-failure counter. Beside
+ * them, when the automations cron job last came by.
  */
 final readonly class AutomationStateStore
 {
+	/** No automation id starts with a dot, so none can take this name. */
+	private const string RUNNER = '.system/automations/.runner.json';
+
 	private AtomicJsonStore $store;
 
 	public function __construct(StorageAdapterInterface $filesystem, ?AtomicJsonStore $store = null)
 	{
 		$this->store = $store ?? new AtomicJsonStore($filesystem, '', new NullLogger());
+	}
+
+	/**
+	 * When `tcms automations:process` or its cron URL last ran a tick: null
+	 * on a site where neither ever has.
+	 */
+	public function lastTick(): ?string
+	{
+		$value = $this->store->load(self::RUNNER, CorruptPolicy::RefuseWrites)['lastTick'] ?? null;
+
+		return is_string($value) ? $value : null;
+	}
+
+	public function recordTick(string $isoTime): void
+	{
+		$this->store->save(self::RUNNER, ['lastTick' => $isoTime]);
 	}
 
 	public function lastFire(string $id, string $triggerKey): ?string

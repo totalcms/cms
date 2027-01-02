@@ -55,6 +55,7 @@ use TotalCMS\Domain\Auth\Login\Service\ImpersonationService;
 use TotalCMS\Domain\Auth\Login\Service\ImpersonationServiceInterface;
 use TotalCMS\Domain\Automation\Service\AutomationActivityLogger;
 use TotalCMS\Domain\Automation\Service\AutomationEventSubscriber;
+use TotalCMS\Domain\Automation\Service\AutomationRegistry;
 use TotalCMS\Domain\Backup\Listener\ObjectBackupListener;
 use TotalCMS\Domain\Builder\EventListener\ReloadPulseListener;
 use TotalCMS\Domain\Builder\PageMiddleware\PageAuthMiddleware;
@@ -98,6 +99,8 @@ use TotalCMS\Domain\Commerce\Order\Service\TableShippingCalculator;
 use TotalCMS\Domain\Commerce\Order\Service\TableTaxCalculator;
 use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
 use TotalCMS\Domain\Commerce\Payment\Data\SubscriptionEvent;
+use TotalCMS\Domain\Commerce\Payment\Service\OrderReconcileAutomation;
+use TotalCMS\Domain\Commerce\Payment\Service\OrderReconciler;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentCatchUp;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
@@ -134,6 +137,7 @@ use TotalCMS\Domain\Event\Listener\FragmentCacheInvalidationListener;
 use TotalCMS\Domain\Event\Listener\IndexBuildListener;
 use TotalCMS\Domain\Event\Listener\McpResourceSubscriptionListener;
 use TotalCMS\Domain\Event\Service\EventDispatcher;
+use TotalCMS\Domain\Extension\Data\AutomationDefinition;
 use TotalCMS\Domain\Extension\Repository\ExtensionStateRepository;
 use TotalCMS\Domain\Extension\Service\EnvironmentResolver;
 use TotalCMS\Domain\Extension\Service\ExtensionDependencySorter;
@@ -1148,6 +1152,33 @@ return [
 
 	// Commerce asks one gate everywhere: Pro, and the Commerce add-on on the license.
 	CommerceGate::class => \DI\get(LicenseCommerceGate::class),
+
+	// The store's automation: the payment provider is asked about the orders
+	// still waiting to be paid. The gate and the reconciler (with it the whole
+	// of what a paid order sets off) are built only when it runs.
+	OrderReconcileAutomation::class => fn (ContainerInterface $container): OrderReconcileAutomation => new OrderReconcileAutomation(
+		$container->get(Config::class),
+		static fn (): CommerceGate => $container->get(CommerceGate::class),
+		static fn (): OrderReconciler => $container->get(OrderReconciler::class),
+	),
+
+	// Core's own automations, beside the site's and the extensions'. Their
+	// handler is code, so the Automations page lists them read-only, as it
+	// does an extension's. The Automation domain does not know the features,
+	// so each hands its own over here; one that gives null has nothing to run
+	// on this site. Extensions add theirs to the same registry when they boot.
+	AutomationRegistry::class => function (ContainerInterface $container): AutomationRegistry {
+		$registry = new AutomationRegistry();
+		foreach ([
+			$container->get(OrderReconcileAutomation::class)->definition(),
+		] as $definition) {
+			if ($definition instanceof AutomationDefinition) {
+				$registry->registerCore($definition);
+			}
+		}
+
+		return $registry;
+	},
 
 	// Which part of the store handles which kind of provider event. The
 	// handler is fetched when an event arrives, not when the router is built.

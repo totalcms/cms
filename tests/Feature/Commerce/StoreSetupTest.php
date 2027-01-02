@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use Tests\Fakes\FakePaymentProvider;
+use TotalCMS\Domain\Automation\Service\AutomationRegistry;
 use TotalCMS\Domain\Collection\Data\CollectionData;
 use TotalCMS\Domain\Collection\Service\CollectionFetcher;
 use TotalCMS\Domain\Commerce\Contract\TaxSetupCheck;
 use TotalCMS\Domain\Commerce\Payment\Data\TaxSetupLine;
+use TotalCMS\Domain\Commerce\Payment\Service\OrderReconcileAutomation;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentProviderRegistry;
 use TotalCMS\Domain\Commerce\Store\Data\CommerceGateStatus;
 use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
@@ -184,3 +186,31 @@ describe('Check Tax Setup', function (): void {
 			->and($results)->not->toContain('<nowhere>', 'Ready: Fake Pay');
 	});
 });
+
+// The store's own automation, which asks about orders whose payment was
+// never reported: listed on the Automations page, and run on a button.
+test('a store\'s check on waiting orders is listed under Automations, and Run now runs it', function (): void {
+	($this->licensed)();
+	($this->enable)();
+	$this->c->get(StoreSetup::class)->install();
+	// The registry was built before this test switched Commerce on.
+	$this->c->get(AutomationRegistry::class)->registerCore($this->c->get(OrderReconcileAutomation::class)->definition());
+
+	expect((string)get('/admin/automations')->assertOk()->getBody())
+		->toContain('Built-in Automations')
+		->toContain('Ask the payment provider about orders still waiting to be paid');
+
+	$run = json_decode((string)post('/admin/automations/core:commerce-reconcile/run')->assertOk()->getBody(), true);
+
+	expect($run['status'])->toBe('success')
+		->and($run['return'])->toBe(['asked' => 0, 'errors' => 0, 'settled' => []]);
+
+	signInAs($this->app, 'editor-user-test-com', 'auth');
+	post('/admin/automations/core:commerce-reconcile/run')->assertStatus(403);
+});
+
+test('a site with Commerce switched off has no such automation', function (): void {
+	expect($this->c->get(OrderReconcileAutomation::class)->definition())->toBeNull()
+		->and($this->c->get(AutomationRegistry::class)->core())->toBe([]);
+});
+

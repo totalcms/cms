@@ -60,6 +60,7 @@ use TotalCMS\Domain\Auth\Actor\Service\ActorContext;
 use TotalCMS\Domain\Auth\Actor\Service\ActorResolver;
 use TotalCMS\Domain\Auth\Login\Service\AuthThrottle;
 use TotalCMS\Domain\Automation\Service\AutomationLoader;
+use TotalCMS\Domain\Automation\Service\AutomationRunnerHealth;
 use TotalCMS\Domain\Automation\Service\AutomationRunReader;
 use TotalCMS\Domain\Builder\Service\BuilderConfigService;
 use TotalCMS\Domain\Builder\Service\BuilderOrderService;
@@ -844,7 +845,7 @@ function buildAdminTwigAdapter(
 		$cacheSizingAdvisor,
 		$translator,
 		$editionFeatures,
-		new DashboardRenderer($config, $auth, $collectionLister, $schemaLister, $templateLister, $jobManager, $cacheReporter, $licenseStatus, $indexReader, $updateChecker, $jobQueueHealth, $editionFeatures, $automationLoader, $automationRunReader, $extensionStateRepository, $activity ?? new ActivityRepository($config), (new ReflectionClass(SecurityReportStore::class))->newInstanceWithoutConstructor(), (new ReflectionClass(SecurityAuditor::class))->newInstanceWithoutConstructor(), (new ReflectionClass(TwigCompatAlert::class))->newInstanceWithoutConstructor(), $unlicensed ?? (new ReflectionClass(UnlicensedExtensions::class))->newInstanceWithoutConstructor()),
+		new DashboardRenderer($config, $auth, $collectionLister, $schemaLister, $templateLister, $jobManager, $cacheReporter, $licenseStatus, $indexReader, $updateChecker, $jobQueueHealth, $editionFeatures, $automationLoader, $automationRunReader, $extensionStateRepository, $activity ?? new ActivityRepository($config), (new ReflectionClass(SecurityReportStore::class))->newInstanceWithoutConstructor(), (new ReflectionClass(SecurityAuditor::class))->newInstanceWithoutConstructor(), (new ReflectionClass(TwigCompatAlert::class))->newInstanceWithoutConstructor(), $unlicensed ?? (new ReflectionClass(UnlicensedExtensions::class))->newInstanceWithoutConstructor(), (new ReflectionClass(AutomationRunnerHealth::class))->newInstanceWithoutConstructor()),
 		new JobQueueRenderer($config, $jobManager, $cronTokens),
 		new BuilderTemplateRenderer($templateLister, $paths, $builderConfig, $indexReader, $collectionFetcher),
 		// The adapter tests never render the rail, so a bare ExtensionManager

@@ -96,7 +96,13 @@ Order 1044: still waiting
 
 An order found to be paid gets everything a paid order gets, the receipt included. It is safe to run as often as you like: an order is only ever paid once.
 
-Run it from cron so a missed webhook mends itself, for example every 15 minutes:
+**A store does this by itself.** A site with Commerce switched on has a [built-in automation](docs/automations/overview#built-in-automations), *Ask the payment provider about orders still waiting to be paid*, that runs every 15 minutes, so a missed webhook mends itself. It is listed under **Automations** in the admin with its last run, what that run settled, and a **Run now** button.
+
+Like every scheduled automation it needs the automations cron job: `tcms automations:process` from cron, or the [cron URL](docs/operations/cron-urls) on a host without cron. The dashboard's Needs Attention card says so when that job is not running.
+
+Each run spends at most about 10 seconds asking. On a store with more waiting orders than that allows, it starts somewhere else in the list each time, and the rest are asked about 15 minutes later.
+
+A busy store can run the command from cron as well, which has no such limit:
 
 ```text
 */15 * * * * tcms commerce:reconcile

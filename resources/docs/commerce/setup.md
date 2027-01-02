@@ -130,6 +130,8 @@ To change a sentence, write your own words in place of the `t()` call. That sent
 
 A receipt is put in the site's job queue when the order is paid, and the job runner sends it. A site with no job runner takes payments and never sends a receipt, so set one up before you sell: see [Cron URLs](docs/operations/cron-urls). On a local site, run `tcms jobs:process` by hand to send what is waiting.
 
+Set up the second cron job, `tcms automations:process`, in the same place. The store's check on [orders whose payment was never reported](docs/commerce/orders#orders-that-stay-pending) runs on it, every 15 minutes. The dashboard's Needs Attention card tells you when it is missing.
+
 ## Business details
 
 A receipt or an invoice names the seller, and the name a business trades under online is often not its legal one. **Settings → Commerce → Business Details** keeps the legal details in one place, for every template to read:

@@ -10,6 +10,7 @@ use TotalCMS\Domain\Activity\Repository\ActivityRepository;
 use TotalCMS\Domain\Activity\Service\MailActivity;
 use TotalCMS\Domain\Auth\Actor\Data\ActorKind;
 use TotalCMS\Domain\Automation\Service\AutomationLoader;
+use TotalCMS\Domain\Automation\Service\AutomationRunnerHealth;
 use TotalCMS\Domain\Automation\Service\AutomationRunReader;
 use TotalCMS\Domain\Cache\CacheReporter;
 use TotalCMS\Domain\Collection\Service\CollectionLister;
@@ -69,6 +70,7 @@ readonly class DashboardRenderer
 		private SecurityAuditor $securityAuditor,
 		private TwigCompatAlert $twigCompatAlert,
 		private UnlicensedExtensions $unlicensedExtensions,
+		private AutomationRunnerHealth $automationRunnerHealth,
 	) {
 	}
 
@@ -515,10 +517,11 @@ readonly class DashboardRenderer
 			];
 		}
 
+		// 4a. Automations waiting on a cron job that does not come by
 		// 4b. Email: not set up, or emails that were not sent
-		foreach ([$this->smtpAlert(), $this->failedEmailAlert()] as $emailAlert) {
-			if ($emailAlert !== null) {
-				$alerts[] = $emailAlert;
+		foreach ([$this->automationRunnerHealth->alert(), $this->smtpAlert(), $this->failedEmailAlert()] as $alert) {
+			if ($alert !== null) {
+				$alerts[] = $alert;
 			}
 		}
 

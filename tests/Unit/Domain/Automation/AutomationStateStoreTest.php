@@ -34,6 +34,21 @@ final class AutomationStateStoreTest extends TestCase
 		expect($store->failures('daily'))->toBe(0);
 	}
 
+	public function testKeepsWhenTheCronJobLastCameBy(): void
+	{
+		$fs    = new InMemoryFilesystem();
+		$store = new AutomationStateStore($fs);
+
+		expect($store->lastTick())->toBeNull();
+
+		$store->recordTick('2027-01-01T10:00:00+00:00');
+		$store->recordTick('2027-01-01T10:01:00+00:00');
+
+		expect($store->lastTick())->toBe('2027-01-01T10:01:00+00:00');
+		// Beside the automations' own state, under a name no automation id can take.
+		expect($fs->fileExists('.system/automations/.runner.json'))->toBeTrue();
+	}
+
 	public function testMalformedStateReadsAsEmptyAndIsNotOverwritten(): void
 	{
 		$fs = new InMemoryFilesystem();

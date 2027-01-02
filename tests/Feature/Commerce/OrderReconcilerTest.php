@@ -5,13 +5,21 @@ declare(strict_types=1);
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 use TotalCMS\CLI\Command\Commerce\CommerceReconcileCommand;
+use TotalCMS\Domain\Automation\Service\AutomationRegistry;
+use TotalCMS\Domain\Automation\Service\AutomationRunner;
+use TotalCMS\Domain\Automation\Service\AutomationRunReader;
+use TotalCMS\Domain\Automation\Service\AutomationStateStore;
+use TotalCMS\Domain\Automation\Service\AutomationTicker;
 use TotalCMS\Domain\Commerce\Order\Data\OrderData;
 use TotalCMS\Domain\Commerce\Order\Repository\OrderRepository;
 use TotalCMS\Domain\Commerce\Payment\Data\PaymentEvent;
 use TotalCMS\Domain\Commerce\Payment\Data\PaymentEventType;
 use TotalCMS\Domain\Commerce\Payment\Repository\TransactionLedger;
+use TotalCMS\Domain\Commerce\Payment\Service\OrderReconcileAutomation;
 use TotalCMS\Domain\Commerce\Payment\Service\OrderReconciler;
 use TotalCMS\Domain\Commerce\Payment\Service\PaymentEventProcessor;
+use TotalCMS\Domain\Commerce\Store\Data\CommerceGateStatus;
+use TotalCMS\Domain\Commerce\Store\Service\CommerceGate;
 use TotalCMS\Support\Config;
 use TotalCMS\TotalCMS;
 
@@ -279,4 +287,112 @@ describe('tcms commerce:reconcile', function (): void {
 		expect($command->execute([]))->toBe(1)
 			->and($command->getDisplay())->toContain('Commerce requires');
 	});
+});
+
+/*
+ * A store with no cron line of its own: core registers an automation that
+ * asks about waiting orders every quarter of an hour, on the automations
+ * cron job (the command or its cron URL).
+ */
+describe('the store\'s automation', function (): void {
+	beforeEach(function (): void {
+		$this->config           = $this->c->get(Config::class);
+		$this->config->commerce = ['enabled' => true] + $this->config->commerce;
+
+		$this->built      = 0;
+		$this->automation = fn (CommerceGateStatus $status = CommerceGateStatus::Allowed): OrderReconcileAutomation => new OrderReconcileAutomation(
+			$this->config,
+			static function () use ($status): CommerceGate {
+				$gate = test()->createStub(CommerceGate::class);
+				$gate->method('status')->willReturn($status);
+
+				return $gate;
+			},
+			function (): OrderReconciler {
+				++$this->built;
+
+				return $this->c->get(OrderReconciler::class);
+			},
+		);
+
+		// The registry is built once, with the settings of that moment: the
+		// store's automation is put in as the container makes it.
+		$this->key = AutomationRegistry::CORE . ':' . OrderReconcileAutomation::ID;
+		$this->c->get(AutomationRegistry::class)->registerCore($this->c->get(OrderReconcileAutomation::class)->definition());
+	});
+
+	test('a store has it, every quarter of an hour, and a site with Commerce switched off does not', function (): void {
+		$definition = ($this->automation)()->definition();
+
+		expect($definition->id)->toBe('commerce-reconcile')
+			->and($definition->triggers)->toBe([['type' => 'schedule', 'cron' => '*/15 * * * *']]);
+
+		$this->config->commerce = ['enabled' => false] + $this->config->commerce;
+
+		expect(($this->automation)()->definition())->toBeNull();
+	});
+
+	test('the automations cron job runs it, and the run says what it settled', function (): void {
+		$paid                    = ($this->waiting)(30);
+		$quiet                   = ($this->waiting)(30, 'sess_2');
+		$this->answers['sess_1'] = fn (): PaymentEvent => commercePaidEvent($paid->id(), $paid->grandTotal(), 'session-sess_1-paid');
+
+		$tick = $this->c->get(AutomationTicker::class)->tick();
+		$run  = $this->c->get(AutomationRunReader::class)->latestPerAutomation()[$this->key];
+
+		expect($tick['fired'])->toBe([$this->key])
+			->and(($this->fresh)($paid)->paymentStatus())->toBe('paid')
+			->and(($this->fresh)($quiet)->paymentStatus())->toBe('pending')
+			->and($run['status'])->toBe('success')
+			->and($run['return'])->toBe(['asked' => 2, 'errors' => 0, 'settled' => [['number' => $paid->number(), 'id' => $paid->id(), 'result' => 'paid']]]);
+	});
+
+	test('runs once in a quarter of an hour, however often the cron job comes by', function (): void {
+		($this->waiting)(30);
+		$ticker = $this->c->get(AutomationTicker::class);
+		$ticker->tick();
+		$ticker->tick();
+
+		expect($this->asked)->toBe(['sess_1']);
+
+		$this->c->get(AutomationStateStore::class)->recordFire($this->key, '0', date('c', time() - 16 * 60));
+		$ticker->tick();
+
+		expect($this->asked)->toBe(['sess_1', 'sess_1']);
+	});
+
+	test('Run now on the Automations page runs it at once', function (): void {
+		$paid                    = ($this->waiting)(30);
+		$this->answers['sess_1'] = fn (): PaymentEvent => commercePaidEvent($paid->id(), $paid->grandTotal(), 'session-sess_1-paid');
+
+		$record = $this->c->get(AutomationRunner::class)->run($this->key, ['type' => 'manual'], []);
+
+		expect($record->status)->toBe('success')
+			->and(($this->fresh)($paid)->paymentStatus())->toBe('paid');
+	});
+
+	test('a license without Commerce: the run says why, asks nothing and builds nothing', function (): void {
+		($this->waiting)(30);
+
+		expect(($this->automation)(CommerceGateStatus::NeedsEntitlement)->run())->toBe(['skipped' => CommerceGateStatus::NeedsEntitlement->refusal()])
+			->and($this->asked)->toBe([])
+			->and($this->built)->toBe(0);
+	});
+
+	test('a provider that is down is counted in the run, which does not fail', function (): void {
+		($this->waiting)(30);
+		$this->answers['sess_1'] = static fn (): PaymentEvent => throw new RuntimeException('the provider is down');
+
+		expect(($this->automation)()->run())->toBe(['asked' => 1, 'errors' => 1, 'settled' => []]);
+	});
+});
+
+// A run inside a web request has only so long.
+test('a run with a time to stop by asks about nothing once that time has come', function (): void {
+	($this->waiting)(30);
+	($this->waiting)(30, 'sess_2');
+
+	expect($this->c->get(OrderReconciler::class)->run(10, false, time() - 1))->toBe([])
+		->and($this->asked)->toBe([])
+		->and($this->c->get(OrderReconciler::class)->run(10, false, time() + 60))->toHaveCount(2);
 });

@@ -49,6 +49,7 @@ Admins see alerts on the home whenever something needs them. Each one links to w
 | A trial has 30 days or less left | Open the License Manager |
 | A trial is not registered | Register it to get reminders before it expires |
 | An automation failed on its last run | Open Automations |
+| Automations are waiting and the automations cron job has never run, or has not for over two hours | Set up `tcms automations:process` or its cron URL: see [Automations](docs/automations/overview#scheduling-the-process-command) |
 | Emails could not be sent since yesterday | Opens the matching `mailer.sent` rows in the [Activity Log](docs/operations/activity), each with its reason |
 
 ### Statistics

@@ -27,6 +27,10 @@ readonly class AutomationTicker
 	/** @return array{fired: list<string>, count: int, drained: int} */
 	public function tick(): array
 	{
+		// Noted before any handler runs: AutomationRunnerHealth reads it to
+		// tell a site whose cron job is set up from one where nothing comes by.
+		$this->state->recordTick(gmdate('c'));
+
 		$drained = 0;
 		$this->queue->drain(function (array $job) use (&$drained): void {
 			$this->runner->run(
